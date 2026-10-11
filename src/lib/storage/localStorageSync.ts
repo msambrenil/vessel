@@ -415,5 +415,7 @@ export const STORAGE_KEYS = {
   SPARK_SESSION: "vessel_spark_session_v1",
   ENCOUNTER_PACTS: "vessel_encounter_pacts_v1",
   USER_SPONTANEOUS_PLANS: "vessel_user_spontaneous_plans_v1",
+  CIRCLE_MEMBERS: "vessel_circle_members_v1",
+  MORNING_REFLECTIONS: "vessel_morning_reflections_v1",
 };
 

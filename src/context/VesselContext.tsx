@@ -67,6 +67,11 @@ import {
   useNocheViva,
   NocheVivaContextType,
 } from "./domains/NocheVivaContext";
+import {
+  CircleProvider,
+  useCircle,
+  CircleContextType,
+} from "./domains/CircleContext";
 
 // Re-export types and domain utilities
 export type {
@@ -94,6 +99,7 @@ export {
   useResonance,
   usePact,
   useNocheViva,
+  useCircle,
 };
 
 // Composite Facade Type that unites all specialized domains
@@ -108,14 +114,15 @@ export type VesselContextType = SettingsContextType &
   EcoContextType &
   ResonanceContextType &
   PactContextType &
-  NocheVivaContextType;
+  NocheVivaContextType &
+  CircleContextType;
 
 const VesselContext = createContext<VesselContextType | undefined>(undefined);
 
 /**
  * VesselProvider
  * Hierarchical composition of all specialized domain providers in dependency order:
- * SettingsProvider -> AuthProvider -> SafetyProvider -> LogisticsProvider -> DiaryProvider -> ChatProvider -> RadarMatrixProvider -> SignalProvider -> EcoProvider -> ResonanceProvider -> PactProvider -> NocheVivaProvider
+ * SettingsProvider -> AuthProvider -> SafetyProvider -> LogisticsProvider -> DiaryProvider -> ChatProvider -> RadarMatrixProvider -> SignalProvider -> EcoProvider -> ResonanceProvider -> PactProvider -> NocheVivaProvider -> CircleProvider
  *
  * 2026 Architecture: Atomic domain providers prevent monolithic re-render cascades.
  */
@@ -132,7 +139,9 @@ export const VesselProvider: React.FC<{ children: React.ReactNode }> = ({ childr
                     <EcoProvider>
                       <ResonanceProvider>
                         <PactProvider>
-                          <NocheVivaProvider>{children}</NocheVivaProvider>
+                          <NocheVivaProvider>
+                            <CircleProvider>{children}</CircleProvider>
+                          </NocheVivaProvider>
                         </PactProvider>
                       </ResonanceProvider>
                     </EcoProvider>

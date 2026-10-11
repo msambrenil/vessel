@@ -15,6 +15,7 @@ import {
   useResonance,
   usePact,
   useNocheViva,
+  useCircle,
 } from "@/context/VesselContext";
 
 
@@ -357,6 +358,19 @@ const NocheVivaModalHost = memo(function NocheVivaModalHost() {
   return <>{isNocheVivaModalOpen && <NocheVivaModal />}</>;
 });
 
+const MorningReflectionModal = dynamic(
+  () =>
+    import("@/components/chat/MorningReflectionModal").then(
+      (m) => m.MorningReflectionModal
+    ),
+  { ssr: false }
+);
+
+const CircleModalHost = memo(function CircleModalHost() {
+  const { isMorningModalOpen } = useCircle();
+  return <>{isMorningModalOpen && <MorningReflectionModal />}</>;
+});
+
 /**
  * ModalHost: Orquestador desacoplado de modales y overlays del sistema VESSEL.
  * Centraliza el code-splitting y renderizado condicional fuera del componente raíz `page.tsx`.
@@ -401,6 +415,9 @@ export const ModalHost: React.FC = memo(function ModalHost() {
 
       {/* 12. Noche Viva — Mapa Barrial & Planes Espontáneos */}
       <NocheVivaModalHost />
+
+      {/* 13. Hilos Efímeros & Diálogo Matutino del Círculo */}
+      <CircleModalHost />
     </>
   );
 });

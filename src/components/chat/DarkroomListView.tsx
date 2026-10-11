@@ -6,6 +6,8 @@ import {
   useChat,
   useDiary,
   useSettings,
+  useCircle,
+  usePact,
   createFallbackProfile,
 } from "@/context/VesselContext";
 import {
@@ -20,6 +22,7 @@ import {
   Calendar,
   Sparkles,
   MapPin,
+  HeartHandshake,
 } from "lucide-react";
 import { VerificationBadge } from "@/components/auth/VerificationBadge";
 import { AntiGhostBadge } from "@/components/auth/AntiGhostBadge";
@@ -32,6 +35,8 @@ import { SegmentedTabGroup, SegmentedTabItem } from "@/components/ui/SegmentedTa
 import { TacticalAvatar } from "@/components/ui/TacticalAvatar";
 import { TacticalBadge } from "@/components/ui/TacticalBadge";
 import { BrutalistButton } from "@/components/ui/BrutalistButton";
+import { PermanentCircleView } from "@/components/chat/PermanentCircleView";
+import { calculateThreadStatus } from "@/lib/circle/threadLifecycleService";
 
 interface DarkroomListViewProps {
   onOpenChat: (profileId: string) => void;
@@ -68,8 +73,17 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
     language,
   } = useSettings();
 
-  // Filtro segmentado de la bandeja: "all" | "mutual" | "hosting" | "unread"
-  const [chatFilter, setChatFilter] = useState<"all" | "mutual" | "hosting" | "unread">("all");
+  const {
+    circleMembers,
+    isCircleMember,
+  } = useCircle();
+
+  const {
+    pacts,
+  } = usePact();
+
+  // Filtro segmentado de la bandeja: "all" | "mutual" | "hosting" | "unread" | "circle"
+  const [chatFilter, setChatFilter] = useState<"all" | "mutual" | "hosting" | "unread" | "circle">("all");
 
   // Mapa de perfiles por ID y Codename combinando radar y perfiles conocidos
   const profilesMap = useMemo(() => {
@@ -193,7 +207,7 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
   }, [chatFilter, profilesWithInteractions, hostingChatProfiles, unreadChatProfiles, hasMutualPulse]);
 
   // Pestañas segmentadas con diseño Brutalista del sistema
-  const tabItems = useMemo<SegmentedTabItem<"all" | "mutual" | "hosting" | "unread">[]>(() => {
+  const tabItems = useMemo<SegmentedTabItem<"all" | "mutual" | "hosting" | "unread" | "circle">[]>(() => {
     return [
       {
         id: "all",
@@ -203,6 +217,16 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
             {profilesWithInteractions.length}
           </span>
         ) : undefined,
+      },
+      {
+        id: "circle",
+        label: language === "es" ? "Círculo 🤝" : "Circle 🤝",
+        badge: circleMembers.length > 0 ? (
+          <span className="text-[9px] px-1.5 py-0.2 rounded-full font-mono font-black bg-mintNeon text-obsidian-deep">
+            {circleMembers.length}
+          </span>
+        ) : undefined,
+        accentClass: "text-mintNeon",
       },
       ...(mutualPulseProfiles.length > 0
         ? [
@@ -244,6 +268,7 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
     t.chat.filterUnread,
     language,
     profilesWithInteractions.length,
+    circleMembers.length,
     mutualPulseProfiles.length,
     hostingChatProfiles.length,
     unreadChatProfiles.length,
@@ -479,18 +504,31 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
         </div>
       )}
 
-      {/* 5. BANDEJA DE CONVERSACIONES ERGONÓMICAS (ALTURA HOMOGÉNEA DE 2 LÍNEAS) */}
-      <div className="space-y-2 pt-1">
-        {filteredChatList.length > 0 ? (
-          filteredChatList.map((profile) => {
-            const thread = chatMessages[profile.id] || [];
-            const lastMsg = thread[thread.length - 1];
-            const signalCount = transmissions[profile.id] || 0;
-            const dossier = getProfileDossier(profile.id);
+      {/* 5. BANDEJA DE CONVERSACIONES ERGONÓMICAS (O VISTA DEL CÍRCULO PERMANENTE) */}
+      {chatFilter === "circle" ? (
+        <PermanentCircleView onOpenChat={onOpenChat} />
+      ) : (
+        <div className="space-y-2 pt-1">
+          {filteredChatList.length > 0 ? (
+            filteredChatList.map((profile) => {
+              const thread = chatMessages[profile.id] || [];
+              const lastMsg = thread[thread.length - 1];
+              const signalCount = transmissions[profile.id] || 0;
+              const dossier = getProfileDossier(profile.id);
+              const inCircle = isCircleMember(profile.id);
+              const hasPactAccepted = Object.values(pacts || {}).some(
+                (p) =>
+                  (p.status === "accepted" || p.status === "completed") &&
+                  (p.partyA?.userId === profile.id || p.partyB?.userId === profile.id)
+              );
+              const threadStatus = calculateThreadStatus(profile.id, thread, {
+                hasPact: hasPactAccepted,
+                isCircleMember: inCircle,
+              });
 
-            const unreadCount = thread.filter(
-              (m) => m.senderId !== "me" && m.senderId !== "system" && !m.isRead
-            ).length;
+              const unreadCount = thread.filter(
+                (m) => m.senderId !== "me" && m.senderId !== "system" && !m.isRead
+              ).length;
 
             // Formateo sintetizado e inequívoco del snippet de última interacción
             let snippetContent: React.ReactNode = null;
@@ -649,6 +687,19 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
                         />
                       )}
                       {/* Micro-tags integrados en línea 1 para no desfasar la altura del card */}
+                      {inCircle ? (
+                        <TacticalBadge
+                          variant="emerald"
+                          size="xs"
+                          className="!px-1.5 !py-0.2 !bg-mintNeon/10 !border-mintNeon/40 !text-mintNeon font-bold"
+                        >
+                          <span>🤝 CÍRCULO</span>
+                        </TacticalBadge>
+                      ) : !hasPactAccepted && threadStatus.hoursRemaining <= 24 ? (
+                        <span className="text-[9px] font-mono text-obsidian-muted/90 bg-obsidian-elevated/60 px-1.5 py-0.2 rounded border border-obsidian-border/50">
+                          ⌛ {threadStatus.hoursRemaining}h
+                        </span>
+                      ) : null}
                       {renderExitProtocolPill(profile.exitProtocol)}
                       {profile.onTheClock?.isActive && (
                         <TacticalBadge
@@ -769,6 +820,7 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
           </div>
         )}
       </div>
+    )}
 
       {/* Espaciador de seguridad para scroll completo sobre dock de navegación */}
       <div className="h-8 flex-shrink-0" aria-hidden="true" />

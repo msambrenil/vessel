@@ -41,6 +41,10 @@ vi.mock("@/components/nightlife/NocheVivaModal", () => ({
   NocheVivaModal: () => <div data-testid="noche-viva-modal">NocheVivaModal Content</div>,
 }));
 
+vi.mock("@/components/chat/MorningReflectionModal", () => ({
+  MorningReflectionModal: () => <div data-testid="morning-reflection-modal">MorningReflectionModal Content</div>,
+}));
+
 let mockVesselState: Record<string, any> = {};
 
 vi.mock("@/context/VesselContext", () => ({
@@ -57,6 +61,7 @@ vi.mock("@/context/VesselContext", () => ({
   useResonance: () => mockVesselState,
   usePact: () => mockVesselState,
   useNocheViva: () => mockVesselState,
+  useCircle: () => mockVesselState,
 }));
 
 
@@ -101,6 +106,7 @@ describe("ModalHost — Orquestador Desacoplado de Modales (Fase 4)", () => {
       isSparkModalOpen: false,
       isPactSheetOpen: false,
       isNocheVivaModalOpen: false,
+      isMorningModalOpen: false,
     };
   });
 
@@ -193,6 +199,15 @@ describe("ModalHost — Orquestador Desacoplado de Modales (Fase 4)", () => {
 
     const nocheVivaModal = await screen.findByTestId("noche-viva-modal");
     expect(nocheVivaModal).toBeInTheDocument();
+  });
+
+  it("debe renderizar MorningReflectionModal cuando isMorningModalOpen es true", async () => {
+    mockVesselState.isMorningModalOpen = true;
+
+    render(<ModalHost />);
+
+    const reflectionModal = await screen.findByTestId("morning-reflection-modal");
+    expect(reflectionModal).toBeInTheDocument();
   });
 });
 

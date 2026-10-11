@@ -1318,4 +1318,44 @@ export interface CityPulseHeatZone {
   dominantVibe: string;
 }
 
+// ==========================================
+// 29. HILOS EFÍMEROS & CÍRCULOS PERMANENTES (FASE 6)
+// ==========================================
+
+export type MorningReflectionChoice = "repeat" | "friendship" | "perfect_as_is";
+
+export interface MorningReflectionRecord {
+  id: string;
+  pactId: string;
+  partnerId: string;
+  partnerCodename?: string;
+  myChoice?: MorningReflectionChoice;
+  partnerChoice?: MorningReflectionChoice;
+  status: "pending" | "matched" | "silent_purged";
+  createdAt: number;
+  resolvedAt?: number;
+}
+
+export type CircleMemberCategory = "repeat" | "friendship" | "trusted";
+
+export interface CircleMember {
+  partnerId: string;
+  partnerCodename: string;
+  avatarUrl?: string;
+  category: CircleMemberCategory;
+  addedAt: number;
+  notes?: string;
+  pactId?: string;
+}
+
+export interface EphemeralThreadStatus {
+  partnerId: string;
+  lastActivityAt: number;
+  expiresAt: number;
+  hasPact: boolean;
+  isExpired: boolean;
+  hoursRemaining: number;
+}
+
+
 

@@ -59,6 +59,9 @@ const { mockAudioEngine, mockVesselState } = vi.hoisted(() => {
       setSelectedProfile: vi.fn(),
       setActiveView: vi.fn(),
       getProfileById: vi.fn((id: string) => (id === "profile-1" ? profile1 : profile2)),
+      circleMembers: [],
+      isCircleMember: vi.fn(() => false),
+      pacts: {},
     },
   };
 });
@@ -83,6 +86,8 @@ vi.mock("@/context/VesselContext", () => {
     useChat: getMockState,
     useLogistics: getMockState,
     useDiary: getMockState,
+    useCircle: getMockState,
+    usePact: getMockState,
     createFallbackProfile: (id: string) => ({ id, codename: id } as any),
   };
 });

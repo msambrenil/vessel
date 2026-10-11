@@ -21,6 +21,7 @@ Cada vez que se implemente una nueva característica o fix relevante en el sprin
 
 ## 📊 Matriz Resumen del Sprint Activo
 
+| **FEAT-195** | 2026-10-10 | `threadLifecycleService.ts`, `CircleContext.tsx`, `MorningReflectionModal.tsx`, `PermanentCircleView.tsx`, `DarkroomListView.tsx`, `ModalHost.tsx`, `ThreadLifecycleAndCircle.test.tsx` | Visión de Primeros Principios — Fase 6 (Hilos Efímeros y Círculos Permanentes): Caducidad estricta a 24h de hilos sin pacto, diálogo matutino confidencial post-pacto (*"¿Querés conservar este Hilo?"*) con opciones `Repetir` | `Amistad` | `Fue perfecto así`, revelación mutua con desvanecimiento silencioso sin rechazo, y sección permanente Círculo integrada | **100%** ✅ |
 | **FEAT-194** | 2026-10-10 | `nocheVivaService.ts`, `NocheVivaContext.tsx`, `CityPulseHeatMap.tsx`, `UserPlansFeed.tsx`, `PlanCreatorSheet.tsx`, `NocheVivaModal.tsx`, `NocheVivaAndPulse.test.tsx` | Visión de Primeros Principios — Fase 5 (Noche Viva & Cruising Comunitario): 100% contenido generado por usuarios (UGC), feed de planes espontáneos (*Previas*, *Cruising*, *Afters*, *Chill*), pulso barrial con k-anonimato estricto (k >= 6) que oculta conteos exactos en zonas bajas, y aislamiento de boliches/organizadores comerciales tras feature flag de Admin | **100%** ✅ |
 | **FEAT-193** | 2026-10-10 | `PactContext.tsx`, `SwipeToAcceptButton.tsx`, `TacticalPactSheet.tsx`, `PactBannerHeader.tsx`, `DarkroomChatModal.tsx`, `ModalHost.tsx`, `TacticalPactAndSwipe.test.tsx` | Visión de Primeros Principios — Fase 4 (El Pacto: Consolidación Táctica de Encuentros): Unificación de los 4 modales dispersos (PreFlight, HostCard, ExitProtocol, Rendezvous) en una única superficie táctica, deslizador Swipe-to-Accept con umbral del 85% y texto explícito "Deslizá para Aceptar", generación de PIN de rendezvous de 4 dígitos, banner superior activo con cronómetro y salida limpia con respeto | **100%** ✅ |
 | **FEAT-192** | 2026-10-10 | `resonanceService.ts`, `ResonanceContext.tsx`, `DesireMapConfigSheet.tsx`, `SparkIcebreakerModal.tsx`, `/api/resonance/calculate`, `ResonanceAndSpark.test.tsx` | Visión de Primeros Principios — Fase 3 (Resonancia Recíproca & Chispa — Motor Seguro): Catálogo categorizado de deseos, cálculo simétrico con exclusión estricta de límites (no), endpoint `/api/resonance/calculate` con defensas anti-sondeo (límite 70% yes y rate limit 30/h), y micro-juego rompehielos Chispa con síntesis analógica a 75 Hz | **100%** ✅ |
@@ -37,6 +38,27 @@ Cada vez que se implemente una nueva característica o fix relevante en el sprin
 | **FEAT-181** | 2026-10-08 | `ProfileGrid`, `ProfileCard`, `BrutalistHeader`, `RadarBottomCommandBar`, `translations` | Radar Táctico Zen (Alternativa A): Switcher 1-tap Gente/Boliches, carrusel de filtros rápidos horizontal en thumb-zone, toque rápido 1-tap directo en cards, desasfixia vertical mobile | **100%** ✅ |
 | **FEAT-180** | 2026-10-08 | `ProfileBentoQuickPeek`, `ProfileCard`, `RadarBottomCommandBar`, `RendezvousSheet`, `translations` | Bento Radar Táctico: Quick Peek Bento 1-Tap desde Grilla, Command Bar ergonómico con morbos colapsables, coordinación single-screen | **100%** ✅ |
 | **FEAT-179** | 2026-10-08 | `ProtocolView`, `BioTab`, `BoundariesTab`, `LogisticsTab`, `CoverPhotoSelectorModal` | Reingeniería Bento Hub de Mi Perfil: Separación de Identidad vs Ajustes, Hero Bento compacto con medidor de completitud, selector 1-tap | **100%** ✅ |
+
+### [FEAT-195] · [2026-10-10] Visión de Primeros Principios — Fase 6: Hilos Efímeros y Círculos Permanentes
+- **Tipo**: `Community & Relationships (P0)`, `Privacy & Anti-Ghost (P0)`, `Architecture (P1)`
+- **Módulo / Eje**: `Ephemeral Threads`, `Morning Reflection`, `Permanent Circle`, `Silent Purge`, `Thread Expiration`
+- **Estado Actual**: `100% — Completado & Verificado (613/613 Tests en Verde, 0 Errores de Tipos)`
+- **Descripción**:
+  1. **Caducidad Estricta de Hilos Efímeros (`threadLifecycleService.ts`)**:
+     - Hilos de chat que no culminan en un Pacto acordado caducan automáticamente a las 24 horas del vencimiento de la Señal (o última actividad).
+     - Micro-etiqueta táctica en la bandeja de chat (`⌛ {hoursRemaining}h`) que explicita el tiempo restante antes de la caducidad.
+     - Hilos asociados a pactos activos o miembros del Círculo quedan 100% protegidos contra la purga automática.
+  2. **Diálogo Confidencial Matutino Post-Pacto (`MorningReflectionModal.tsx`)**:
+     - Tras concluir un pacto (o a la mañana siguiente), ambos participantes reciben la tarjeta privada: *"¿Querés conservar este Hilo?"*.
+     - 3 opciones claras: `Repetir (Hubo fuego)` (accent ámbar), `Amistad / Seguir en contacto` (accent violeta/mint) y `Fue perfecto así` (desvanecimiento sin drama).
+  3. **Mecánica de Revelación Mutua y Purga Silenciosa**:
+     - Si ambos desean mantenerse conectados (`repeat` o `friendship`), el contacto se transfiere al Círculo permanente con su categoría correspondiente y feedback sub-bass a 65 Hz.
+     - Si cualquiera elige `"Fue perfecto así"`, el hilo se purga en silencio sin emitir notificaciones de rechazo ni generar fricción emocional o resentimiento.
+  4. **Sección y Pestaña Círculo Permanente (`PermanentCircleView.tsx` & `DarkroomListView.tsx`)**:
+     - Pestaña segmentada `[ CÍRCULO 🤝 ]` en la bandeja de chats para acceder de forma instantánea a los vínculos guardados.
+     - Filtros por categoría (*Todos*, *Para Repetir*, *Amigos*), buscador por codename/alias, acceso a chat directo permanente y desregistro en un toque.
+  5. **Contexto Atómico (`CircleContext.tsx` & `useCircle`)**:
+     - Provider desacoplado `CircleProvider` compuesto en `VesselProvider` con persistencia en `localStorage` (`STORAGE_KEYS.CIRCLE_MEMBERS` y `STORAGE_KEYS.MORNING_REFLECTIONS`).
 
 ### [FEAT-194] · [2026-10-10] Visión de Primeros Principios — Fase 5: Noche Viva & Cruising Comunitario
 - **Tipo**: `Community & Culture (P0)`, `Privacy & K-Anonymity (P0)`, `User-Generated Content (P0)`
