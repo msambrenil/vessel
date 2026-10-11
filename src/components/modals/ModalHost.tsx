@@ -13,6 +13,7 @@ import {
   useSignal,
   useEco,
   useResonance,
+  usePact,
 } from "@/context/VesselContext";
 
 // ==========================================
@@ -328,6 +329,19 @@ const ResonanceModalHost = memo(function ResonanceModalHost() {
   );
 });
 
+const TacticalPactSheet = dynamic(
+  () =>
+    import("@/components/pact/TacticalPactSheet").then(
+      (m) => m.TacticalPactSheet
+    ),
+  { ssr: false }
+);
+
+const PactModalHost = memo(function PactModalHost() {
+  const { isPactSheetOpen } = usePact();
+  return <>{isPactSheetOpen && <TacticalPactSheet />}</>;
+});
+
 /**
  * ModalHost: Orquestador desacoplado de modales y overlays del sistema VESSEL.
  * Centraliza el code-splitting y renderizado condicional fuera del componente raíz `page.tsx`.
@@ -366,6 +380,10 @@ export const ModalHost: React.FC = memo(function ModalHost() {
 
       {/* 10. Resonancia Recíproca & Chispa (Motor Seguro) */}
       <ResonanceModalHost />
+
+      {/* 11. El Pacto — Consolidación Táctica de Encuentros */}
+      <PactModalHost />
     </>
   );
 });
+

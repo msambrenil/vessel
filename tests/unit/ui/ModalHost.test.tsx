@@ -33,6 +33,9 @@ vi.mock("@/components/radar/GeoBatteryModal", () => ({
   GeoBatteryModal: () => <div data-testid="geo-battery-modal">GeoBatteryModal Content</div>,
 }));
 
+vi.mock("@/components/pact/TacticalPactSheet", () => ({
+  TacticalPactSheet: () => <div data-testid="tactical-pact-sheet">TacticalPactSheet Content</div>,
+}));
 
 let mockVesselState: Record<string, any> = {};
 
@@ -48,7 +51,9 @@ vi.mock("@/context/VesselContext", () => ({
   useSignal: () => mockVesselState,
   useEco: () => mockVesselState,
   useResonance: () => mockVesselState,
+  usePact: () => mockVesselState,
 }));
+
 
 // Import dinámico de ModalHost después de registrar los mocks
 import { ModalHost } from "@/components/modals/ModalHost";
@@ -88,6 +93,7 @@ describe("ModalHost — Orquestador Desacoplado de Modales (Fase 4)", () => {
       isEcoModalOpen: false,
       isDesireMapOpen: false,
       isSparkModalOpen: false,
+      isPactSheetOpen: false,
     };
   });
 
@@ -162,4 +168,14 @@ describe("ModalHost — Orquestador Desacoplado de Modales (Fase 4)", () => {
 
     expect(profileIndex).toBeGreaterThan(chatIndex);
   });
+
+  it("debe renderizar TacticalPactSheet cuando isPactSheetOpen es true", async () => {
+    mockVesselState.isPactSheetOpen = true;
+
+    render(<ModalHost />);
+
+    const pactSheet = await screen.findByTestId("tactical-pact-sheet");
+    expect(pactSheet).toBeInTheDocument();
+  });
 });
+

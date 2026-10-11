@@ -413,4 +413,5 @@ export const STORAGE_KEYS = {
   ECO_ANSWERS: "vessel_eco_answers_v1",
   DESIRE_MAP: "vessel_user_desire_map_v1",
   SPARK_SESSION: "vessel_spark_session_v1",
+  ENCOUNTER_PACTS: "vessel_encounter_pacts_v1",
 };

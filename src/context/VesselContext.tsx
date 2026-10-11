@@ -57,9 +57,14 @@ import {
   useResonance,
   ResonanceContextType,
 } from "./domains/ResonanceContext";
+import {
+  PactProvider,
+  usePact,
+  PactContextType,
+} from "./domains/PactContext";
 
 // Re-export types and domain utilities
-export type { MyProfileState, AppMode, SignalContextType, EcoContextType, ResonanceContextType };
+export type { MyProfileState, AppMode, SignalContextType, EcoContextType, ResonanceContextType, PactContextType };
 export { FREE_TIER_LIMITS, CLEAN_UNAUTHENTICATED_PROFILE, INITIAL_MY_PROFILE, createFallbackProfile };
 
 // Re-export domain hooks for granular consumption in new/refactored components
@@ -74,6 +79,7 @@ export {
   useSignal,
   useEco,
   useResonance,
+  usePact,
 };
 
 // Composite Facade Type that unites all specialized domains
@@ -86,14 +92,15 @@ export type VesselContextType = SettingsContextType &
   DiaryContextType &
   SignalContextType &
   EcoContextType &
-  ResonanceContextType;
+  ResonanceContextType &
+  PactContextType;
 
 const VesselContext = createContext<VesselContextType | undefined>(undefined);
 
 /**
  * VesselProvider
  * Hierarchical composition of all specialized domain providers in dependency order:
- * SettingsProvider -> AuthProvider -> SafetyProvider -> LogisticsProvider -> DiaryProvider -> ChatProvider -> RadarMatrixProvider -> SignalProvider -> EcoProvider -> ResonanceProvider
+ * SettingsProvider -> AuthProvider -> SafetyProvider -> LogisticsProvider -> DiaryProvider -> ChatProvider -> RadarMatrixProvider -> SignalProvider -> EcoProvider -> ResonanceProvider -> PactProvider
  *
  * 2026 Architecture: Atomic domain providers prevent monolithic re-render cascades.
  */
@@ -108,7 +115,9 @@ export const VesselProvider: React.FC<{ children: React.ReactNode }> = ({ childr
                 <RadarMatrixProvider>
                   <SignalProvider>
                     <EcoProvider>
-                      <ResonanceProvider>{children}</ResonanceProvider>
+                      <ResonanceProvider>
+                        <PactProvider>{children}</PactProvider>
+                      </ResonanceProvider>
                     </EcoProvider>
                   </SignalProvider>
                 </RadarMatrixProvider>
@@ -120,6 +129,7 @@ export const VesselProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     </SettingsProvider>
   );
 };
+
 
 /**
  * @deprecated PROHIBIDO en arquitectura 2026 (Rule 11).

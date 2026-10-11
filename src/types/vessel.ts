@@ -1233,6 +1233,9 @@ export interface EncounterPact {
     partyACheckedIn?: boolean;
     partyBCheckedIn?: boolean;
   };
+  rendezvousPin?: string;
+  safetyWord?: string;
+  closureNote?: string;
   createdAt: number;
   updatedAt: number;
 }

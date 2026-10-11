@@ -105,6 +105,8 @@ vi.mock("@/context/VesselContext", () => {
     updateEncounterTicketStatus: vi.fn(),
     confirmH2Ticket: vi.fn(),
     hasMutualPulse: (id: string) => (id === "partner-99" ? mockTestState.hasMutual : false),
+    openPactSheet: vi.fn(),
+    getPactByChatId: vi.fn().mockReturnValue(undefined),
   });
   return {
     useVessel: mockCtx,
@@ -115,8 +117,10 @@ vi.mock("@/context/VesselContext", () => {
     useLogistics: mockCtx,
     useDiary: mockCtx,
     useSafety: mockCtx,
+    usePact: mockCtx,
   };
 });
+
 
 describe("DarkroomChatModal — Pinned Pre-Flight Agreement Banner (Fase 4)", () => {
   const onClose = vi.fn();

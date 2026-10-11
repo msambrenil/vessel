@@ -7,6 +7,7 @@ import {
   useDiary,
   useLogistics,
   useSettings,
+  usePact,
   createFallbackProfile,
 } from "@/context/VesselContext";
 import {
@@ -36,6 +37,7 @@ import { ChatMessageStream } from "./ChatMessageStream";
 import { ChatQuickActionBar } from "./ChatQuickActionBar";
 import { ChatInputBar } from "./ChatInputBar";
 import { BrutalistButton } from "@/components/ui/BrutalistButton";
+import { PactBannerHeader } from "@/components/pact/PactBannerHeader";
 
 interface DarkroomChatModalProps {
   profileId: string;
@@ -81,6 +83,8 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
   } = useDiary();
   const { openEnRouteModal } = useLogistics();
   const { t, language } = useSettings();
+  const { openPactSheet, getPactByChatId } = usePact();
+  const activePactForChat = getPactByChatId(profileId);
 
   const [archivedMediaIds, setArchivedMediaIds] = useState<Record<string, boolean>>({});
   const [inputMessage, setInputMessage] = useState("");
@@ -334,10 +338,14 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
             onToggleRetention={handleToggleRetention}
             onClose={onClose}
             onOpenDossier={() => setIsDossierDrawerOpen(true)}
-            onOpenRendezvous={() => setIsRendezvousSheetOpen(true)}
+            onOpenRendezvous={() => openPactSheet(profileId, profileId)}
             onToggleTacticalMenu={() => setIsTacticalMenuOpen(!isTacticalMenuOpen)}
             isTacticalMenuOpen={isTacticalMenuOpen}
-            hasActiveRendezvous={activeRendezvous?.profileId === profile.id}
+            hasActiveRendezvous={
+              activeRendezvous?.profileId === profile.id ||
+              activePactForChat?.status === "accepted" ||
+              activePactForChat?.status === "in_progress"
+            }
           />
 
           {/* 2. MENÚ TÁCTICO FLOTANTE INTEGRAL */}
@@ -444,8 +452,11 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
             </div>
           )}
 
-          {/* 6. CINTA ULTRA-COMPACTA DE PACTO / PRE-FLIGHT (SOLO SI NO HAY ENCUENTRO EN CURSO) */}
-          {pinnedPreFlight && !activeRendezvous && (
+          {/* 6. PACTO TÁCTICO CONSOLIDADO (FASE 4) */}
+          <PactBannerHeader chatId={profileId} partnerId={profileId} />
+
+          {/* 6b. CINTA ULTRA-COMPACTA DE PACTO / PRE-FLIGHT (SOLO SI NO HAY ENCUENTRO EN CURSO NI PACTO ACTIVO) */}
+          {pinnedPreFlight && !activeRendezvous && (!activePactForChat || activePactForChat.status === "completed" || activePactForChat.status === "expired") && (
             <div
               data-testid="pinned-preflight-banner"
               className="px-3 py-1.5 bg-gradient-to-r from-purple-950/70 via-obsidian-surface to-electricViolet/15 border-b border-electricViolet/40 flex items-center justify-between gap-2 text-xs z-10 shadow-sm flex-shrink-0"

@@ -21,7 +21,67 @@ Cada vez que se implemente una nueva característica o fix relevante en el sprin
 
 ## 📊 Matriz Resumen del Sprint Activo
 
+| **FEAT-193** | 2026-10-10 | `PactContext.tsx`, `SwipeToAcceptButton.tsx`, `TacticalPactSheet.tsx`, `PactBannerHeader.tsx`, `DarkroomChatModal.tsx`, `ModalHost.tsx`, `TacticalPactAndSwipe.test.tsx` | Visión de Primeros Principios — Fase 4 (El Pacto: Consolidación Táctica de Encuentros): Unificación de los 4 modales dispersos (PreFlight, HostCard, ExitProtocol, Rendezvous) en una única superficie táctica, deslizador Swipe-to-Accept con umbral del 85% y texto explícito "Deslizá para Aceptar", generación de PIN de rendezvous de 4 dígitos, banner superior activo con cronómetro y salida limpia con respeto | **100%** ✅ |
 | **FEAT-192** | 2026-10-10 | `resonanceService.ts`, `ResonanceContext.tsx`, `DesireMapConfigSheet.tsx`, `SparkIcebreakerModal.tsx`, `/api/resonance/calculate`, `ResonanceAndSpark.test.tsx` | Visión de Primeros Principios — Fase 3 (Resonancia Recíproca & Chispa — Motor Seguro): Catálogo categorizado de deseos, cálculo simétrico con exclusión estricta de límites (no), endpoint `/api/resonance/calculate` con defensas anti-sondeo (límite 70% yes y rate limit 30/h), y micro-juego rompehielos Chispa con síntesis analógica a 75 Hz | **100%** ✅ |
+| **FEAT-191** | 2026-10-10 | `ecoService.ts`, `EcoContext.tsx`, `EcoDailyModal.tsx`, `EcoCardInline.tsx`, `TideFeedView.tsx`, `ModalHost.tsx`, `EcoServiceAndModal.test.tsx` | Visión de Primeros Principios — Fase 2 (Eco — El Ritual de Audio de las 20:00): Pregunta cultural diaria con ciclo de 24h, mecánica "Dar para Recibir", grabador táctico (5 a 15s), cámara de voces comunitaria con ondas analógicas y reacciones con pulsos de fuego | **100%** ✅ |
+| **FEAT-190** | 2026-10-10 | `SignalContext.tsx`, `SignalOrb.tsx`, `SignalCreatorSheet.tsx`, `SignalRadialMenu.tsx`, `TideFeedView.tsx`, `BrutalistNav.tsx`, `ModalHost.tsx`, `SignalOrbAndTide.test.tsx` | Visión de Primeros Principios — Fase 1 (Shell 3.0, Orbe Háptico de Señal y Feed Inmersivo de la Marea): Navegación centrada en el Orbe con respiración háptica, 4 tokens de Señal efímera, menú radial de acceso rápido, feed de La Marea con Hold-to-Reveal y switch fluido a grilla | **100%** ✅ |
+| **FEAT-189** | 2026-10-10 | `src/types/vessel.ts`, `src/types/admin.ts`, `systemControlService.ts`, `SystemVersionTab.tsx`, `systemVersionControl.test.ts` | Visión de Primeros Principios — Fase 0 (Bases de Tipos y Control de Feature Flags): Tipado de UserSignal, DesireMap, Resonance, EncounterPact, flags dinámicos en Admin (orbNavigationEnabled, audioRitualEchoEnabled, etc.) con persistencia en tiempo real | **100%** ✅ |
+| **FEAT-188** | 2026-10-09 | `ModalHost.tsx`, `mobility.ts`, `ProfileCard.tsx`, `RadarMatrixContext.tsx`, `ChatContext.tsx`, `firestore.rules`, `globals.css`, `vitest.config.mts` | Ejecución Total de la Auditoría Técnica Multidimensional v2.7.0: Desacoplamiento de ModalHost en sub-hosts atómicos por dominio, arquitectura canónica de movilidad (cero regex ad-hoc), Web Worker off-main-thread en Radar, erradicación de framer-motion en cards, blindaje isAdmin() con email_verified, ampliación de cobertura Vitest y semántica accesible (h3 + user-select) | **100%** ✅ |
+| **FEAT-187** | 2026-10-09 | `verify-passcode/route.ts`, `AdminAuthGuard.tsx`, `ProfileCard.tsx`, `ProfileGrid.tsx`, `QuickShareQrModal.tsx`, `BrutalistButton.tsx`, `PlacesGrid.tsx`, `authService.ts`, `diaryBackupCrypto.ts` | Aplicación Integral de Auditoría Técnica Multidimensional: Hardening criptográfico (timingSafeEqual + rate limiting), validación segura de sesión en Admin con expiración, erradicación total de `any` en `src/`, carga diferida (lazy mounting) de modales pesados en reposo, expansión ergonómica de touch targets en botones (WCAG 2.5.5) y roles ARIA en sub-modales | **100%** ✅ |
+| **FEAT-186** | 2026-10-09 | `SubBassAudioEngine`, `sub-bass-processor.js`, `vitest.config.mts`, `localStorageSync`, `AppShell`, `package.json` | Modernización 2026 (Fases 4 y 5) & Corrección de Hidratación SSR: AudioWorklet multihilo de baja latencia con fallback y háptica táctica contextual, optimización Vitest con `vmThreads` (3.8s suite), y solución de asimetría de entorno local en SSR | **100%** ✅ |
+| **FEAT-185** | 2026-10-09 | `ProfileCard`, `ProfileGrid`, `RadarMatrixContext`, `offlineMutationQueue`, `localStorageSync`, `globals.css`, `next.config.ts`, `ProtocolView` | Modernización Arquitectónica 2026: Desacoplamiento de renderizado puro (`PureProfileCard`), eliminación de cascadas de contexto, optimización responsiva Next/Image (AVIF/WebP + blur), persistencia pesada asíncrona en IndexedDB, navegación con View Transitions API y deep linking con historial nativo | **100%** ✅ |
+| **FEAT-184** | 2026-10-09 | `BrutalistModal`, `BrutalistTextarea`, `BrutalistSelect`, `BrutalistSwitch`, `TacticalAvatar`, `TacticalMenuItem`, `DarkroomListView`, `ProfileCard`, `ChatTacticalMenu` | Estandarización Universal de Componentes de Usuario (Fases 1 a 4): Erradicación de elementos ad-hoc, adopción obligatoria de biblioteca (`@/components/ui/`), 15 modales tácticos unificados, switches, selects, textareas y botones brutalistas | **100%** ✅ |
+| **FEAT-183** | 2026-10-09 | `SafetyContext`, `LogisticsContext`, `ModalHost`, `RendezvousSheet`, `IdentityVerificationModal`, `systemVersion` | Poda Táctica del Core: Extirpación de 7 módulos satélite redundantes (Alerta Trago Adulterado, Baliza Óptica, Wingman AI, Conexiones Perdidas, After Hours, Dead-Man Switch y Avatares de Catálogo), desasfixia arquitectónica y versión v2.7.0 | **100%** ✅ |
+| **FEAT-182** | 2026-10-09 | `DateDiaryView`, `DiaryEntryCard`, `translations` | Mi Agenda: Arquitectura de 3 Pestañas Cronológicas (Próximas | Historial | Salud & Doxy) + Bento Card de Métricas & Química, Erradicación de Redundancias y Calibración Rioplatense 2026 | **100%** ✅ |
+| **FEAT-181** | 2026-10-08 | `ProfileGrid`, `ProfileCard`, `BrutalistHeader`, `RadarBottomCommandBar`, `translations` | Radar Táctico Zen (Alternativa A): Switcher 1-tap Gente/Boliches, carrusel de filtros rápidos horizontal en thumb-zone, toque rápido 1-tap directo en cards, desasfixia vertical mobile | **100%** ✅ |
+| **FEAT-180** | 2026-10-08 | `ProfileBentoQuickPeek`, `ProfileCard`, `RadarBottomCommandBar`, `RendezvousSheet`, `translations` | Bento Radar Táctico: Quick Peek Bento 1-Tap desde Grilla, Command Bar ergonómico con morbos colapsables, coordinación single-screen | **100%** ✅ |
+| **FEAT-179** | 2026-10-08 | `ProtocolView`, `BioTab`, `BoundariesTab`, `LogisticsTab`, `CoverPhotoSelectorModal` | Reingeniería Bento Hub de Mi Perfil: Separación de Identidad vs Ajustes, Hero Bento compacto con medidor de completitud, selector 1-tap | **100%** ✅ |
+
+### [FEAT-193] · [2026-10-10] Visión de Primeros Principios — Fase 4: El Pacto — Consolidación Táctica de Encuentros
+- **Tipo**: `Intimacy & Consent (P0)`, `Tactical Ergonomics (P0)`, `UI Unification (P1)`
+- **Módulo / Eje**: `Tactical Pact`, `SwipeToAccept`, `ExitProtocol`, `Rendezvous PIN`, `Post-Encounter Clean Exit`
+- **Estado Actual**: `100% — Completado & Verificado (589/589 Tests en Verde, 0 Errores de Tipos)`
+- **Descripción**:
+  1. **Unificación Táctica de Encuentros (`TacticalPactSheet.tsx`)**:
+     - Fusión integral de los 4 modales dispersos anteriores (`PreFlightCard`, `HostCardModal`, `ExitProtocolSelector`, `RendezvousSheet`) en una única superficie táctica brutalista.
+     - Definición bilateral de: Sintonía de prácticas/deseos, logística de espacio (*Hospedo yo* / *Hospeda compañero* / *Neutral* con comodidades declaradas), ventana horaria estimada (45 min a toda la noche) y palabra de salida rápida (*Safe-word*).
+     - Protocolo de salida transparente con 3 opciones mutuales: `fast_encounter` (*Sin sobremesa*), `chill_cuddle` (*Ducha & charla*), y `sleepover` (*Pasar la noche*).
+  2. **Deslizador de Aceptación Incondicional (`SwipeToAcceptButton.tsx`)**:
+     - Botón de arrastre háptico con umbral estricto del 85% para evitar toques accidentales.
+     - Texto de acción mandatario: `"Deslizá para Aceptar"` (o `"Aceptar"`), conforme al feedback directo de producto.
+     - Feedback sensorial: pulso sub-bass a 60 Hz al confirmar y bloqueo táctil en estado `"PACTO ACEPTADO"`.
+     - Accesibilidad completa: operable vía teclado (`Enter` o `Espacio`) y atributos ARIA de estado.
+  3. **Banner Superior Táctico en Chat (`PactBannerHeader.tsx`)**:
+     - Barra activa persistente anclada en el chat con estado reactivo (`PACTO ACTIVO` con indicador verde pulsante o `PACTO PROPUESTO`).
+     - Revelación y copia del PIN de encuentro presencial de 4 dígitos para verificar mutua presencia física.
+     - Botón de salida limpia (*"Terminar encuentro"*) que sella el pacto con respeto mutuo y desactiva el PIN.
+  4. **Contexto Atómico (`PactContext.tsx` & `usePact`)**:
+     - Provider `PactProvider` con persistencia en almacenamiento local bajo `STORAGE_KEYS.ENCOUNTER_PACTS`.
+     - Integración y re-export en `VesselContext.tsx` y sub-host `PactModalHost` en `ModalHost.tsx`.
+- **Componentes y Archivos Clave**:
+  - `src/components/pact/SwipeToAcceptButton.tsx`
+  - `src/components/pact/TacticalPactSheet.tsx`
+  - `src/components/pact/PactBannerHeader.tsx`
+  - `src/context/domains/PactContext.tsx`
+  - `src/context/domains/index.ts`
+  - `src/context/VesselContext.tsx`
+  - `src/components/modals/ModalHost.tsx`
+  - `src/components/chat/DarkroomChatModal.tsx`
+  - `src/lib/storage/localStorageSync.ts`
+  - `tests/unit/pact/TacticalPactAndSwipe.test.tsx`
+  - `tests/unit/ui/ModalHost.test.tsx`
+  - `tests/unit/chat/DarkroomChatModal.test.tsx`
+- **Criterios de Aceptación & Verificación (DoD)**:
+  - [x] Deslizador `SwipeToAcceptButton` con etiqueta exacta `"Deslizá para Aceptar"` y umbral de arrastre 85%.
+  - [x] Superficie única `TacticalPactSheet` con sintonía, logística, protocolo de salida y palabra de escape.
+  - [x] PIN de encuentro de 4 dígitos generado automáticamente al aceptar bilateralmente.
+  - [x] Banner persistente `PactBannerHeader` en el chat con opción de terminar encuentro y ver pacto.
+  - [x] Suite de pruebas unitarias (`TacticalPactAndSwipe.test.tsx`) cubriendo ciclo de vida completo (crear, aceptar con PIN, completar y cancelar).
+  - [x] 100% de la suite Vitest pasando (95 archivos, 589 pruebas unitarias e integración en verde).
+  - [x] 0 errores en verificación estricta de tipos (`npm run typecheck`).
+
+### [FEAT-192] · [2026-10-10] Visión de Primeros Principios — Fase 3: Resonancia Recíproca & Chispa — Motor Seguro
+
 | **FEAT-191** | 2026-10-10 | `ecoService.ts`, `EcoContext.tsx`, `EcoDailyModal.tsx`, `EcoCardInline.tsx`, `TideFeedView.tsx`, `ModalHost.tsx`, `EcoServiceAndModal.test.tsx` | Visión de Primeros Principios — Fase 2 (Eco — El Ritual de Audio de las 20:00): Pregunta cultural diaria con ciclo de 24h, mecánica "Dar para Recibir", grabador táctico (5 a 15s), cámara de voces comunitaria con ondas analógicas y reacciones con pulsos de fuego | **100%** ✅ |
 | **FEAT-190** | 2026-10-10 | `SignalContext.tsx`, `SignalOrb.tsx`, `SignalCreatorSheet.tsx`, `SignalRadialMenu.tsx`, `TideFeedView.tsx`, `BrutalistNav.tsx`, `ModalHost.tsx`, `SignalOrbAndTide.test.tsx` | Visión de Primeros Principios — Fase 1 (Shell 3.0, Orbe Háptico de Señal y Feed Inmersivo de la Marea): Navegación centrada en el Orbe con respiración háptica, 4 tokens de Señal efímera, menú radial de acceso rápido, feed de La Marea con Hold-to-Reveal y switch fluido a grilla | **100%** ✅ |
 | **FEAT-189** | 2026-10-10 | `src/types/vessel.ts`, `src/types/admin.ts`, `systemControlService.ts`, `SystemVersionTab.tsx`, `systemVersionControl.test.ts` | Visión de Primeros Principios — Fase 0 (Bases de Tipos y Control de Feature Flags): Tipado de UserSignal, DesireMap, Resonance, EncounterPact, flags dinámicos en Admin (orbNavigationEnabled, audioRitualEchoEnabled, etc.) con persistencia en tiempo real | **100%** ✅ |
