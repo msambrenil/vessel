@@ -21,6 +21,7 @@ Cada vez que se implemente una nueva característica o fix relevante en el sprin
 
 ## 📊 Matriz Resumen del Sprint Activo
 
+| **FEAT-192** | 2026-10-10 | `resonanceService.ts`, `ResonanceContext.tsx`, `DesireMapConfigSheet.tsx`, `SparkIcebreakerModal.tsx`, `/api/resonance/calculate`, `ResonanceAndSpark.test.tsx` | Visión de Primeros Principios — Fase 3 (Resonancia Recíproca & Chispa — Motor Seguro): Catálogo categorizado de deseos, cálculo simétrico con exclusión estricta de límites (no), endpoint `/api/resonance/calculate` con defensas anti-sondeo (límite 70% yes y rate limit 30/h), y micro-juego rompehielos Chispa con síntesis analógica a 75 Hz | **100%** ✅ |
 | **FEAT-191** | 2026-10-10 | `ecoService.ts`, `EcoContext.tsx`, `EcoDailyModal.tsx`, `EcoCardInline.tsx`, `TideFeedView.tsx`, `ModalHost.tsx`, `EcoServiceAndModal.test.tsx` | Visión de Primeros Principios — Fase 2 (Eco — El Ritual de Audio de las 20:00): Pregunta cultural diaria con ciclo de 24h, mecánica "Dar para Recibir", grabador táctico (5 a 15s), cámara de voces comunitaria con ondas analógicas y reacciones con pulsos de fuego | **100%** ✅ |
 | **FEAT-190** | 2026-10-10 | `SignalContext.tsx`, `SignalOrb.tsx`, `SignalCreatorSheet.tsx`, `SignalRadialMenu.tsx`, `TideFeedView.tsx`, `BrutalistNav.tsx`, `ModalHost.tsx`, `SignalOrbAndTide.test.tsx` | Visión de Primeros Principios — Fase 1 (Shell 3.0, Orbe Háptico de Señal y Feed Inmersivo de la Marea): Navegación centrada en el Orbe con respiración háptica, 4 tokens de Señal efímera, menú radial de acceso rápido, feed de La Marea con Hold-to-Reveal y switch fluido a grilla | **100%** ✅ |
 | **FEAT-189** | 2026-10-10 | `src/types/vessel.ts`, `src/types/admin.ts`, `systemControlService.ts`, `SystemVersionTab.tsx`, `systemVersionControl.test.ts` | Visión de Primeros Principios — Fase 0 (Bases de Tipos y Control de Feature Flags): Tipado de UserSignal, DesireMap, Resonance, EncounterPact, flags dinámicos en Admin (orbNavigationEnabled, audioRitualEchoEnabled, etc.) con persistencia en tiempo real | **100%** ✅ |
@@ -35,6 +36,47 @@ Cada vez que se implemente una nueva característica o fix relevante en el sprin
 | **FIX-046** | 2026-10-08 | `ChatContext`, `RadarMatrixContext`, `SafetyContext`, `SubBassAudioEngine`, `BrutalistHeader` | Corrección de error de concurrencia React 19: extracción de efectos secundarios de audio de updaters de estado y desacoplamiento con `queueMicrotask` | **100%** ✅ |
 | **FEAT-180** | 2026-10-08 | `ProfileBentoQuickPeek`, `ProfileCard`, `RadarBottomCommandBar`, `RendezvousSheet`, `translations` | Bento Radar Táctico: Quick Peek Bento 1-Tap desde Grilla, Command Bar ergonómico con morbos colapsables, coordinación single-screen | **100%** ✅ |
 | **FEAT-179** | 2026-10-08 | `ProtocolView`, `BioTab`, `BoundariesTab`, `LogisticsTab`, `CoverPhotoSelectorModal` | Reingeniería Bento Hub de Mi Perfil: Separación de Identidad vs Ajustes, Hero Bento compacto con medidor de completitud, selector 1-tap | **100%** ✅ |
+
+### [FEAT-192] · [2026-10-10] Visión de Primeros Principios — Fase 3: Resonancia Recíproca & Chispa — Motor Seguro
+- **Tipo**: `Privacy & Intimacy (P0)`, `Security Defenses (P0)`, `Sensory Engagement (P1)`
+- **Módulo / Eje**: `Desire Mapping`, `Symmetric Resonance`, `Anti-Probing`, `Spark Icebreaker`
+- **Estado Actual**: `100% — Completado & Verificado (581/581 Tests en Verde, 0 Errores de Tipos)`
+- **Descripción**:
+  1. **Servicio y Catálogo de Deseos (`resonanceService.ts`)**:
+     - Catálogo estructurado de 20 intenciones y límites agrupados en 4 ejes: *Dinámicas & Roles*, *Kinks & Fetiches*, *Salud & Prevención*, *Sustancias & Atmósfera*.
+     - Algoritmo de cálculo simétrico de resonancia: las coincidencias solo se establecen si ambos marcan afirmativo (`yes-yes` o `yes-maybe`). Si alguna parte marca `no`, el ítem queda terminantemente excluido de las intersecciones reveladas.
+     - Detección de mapas anómalos y defensas anti-sondeo: penalización y rechazo si más del 70% de las respuestas son afirmativas para prevenir ataques de barrido de privacidad.
+  2. **Endpoint Seguro en Servidor (`/api/resonance/calculate`)**:
+     - Cálculo en memoria de servidor con rate limiting estricto (máximo 30 consultas por hora por usuario).
+     - Validación de integridad anti-sondeo con retorno de error HTTP 400 (`ANTI_PROBING_DETECTED`) ante intentos de raspado de datos íntimos.
+  3. **Contexto Atómico (`ResonanceContext.tsx` & `useResonance`)**:
+     - Provider `ResonanceProvider` compuesto limpiamente dentro de `VesselProvider`.
+     - Persistencia en almacenamiento local bajo `STORAGE_KEYS.DESIRE_MAP` y `STORAGE_KEYS.SPARK_SESSION`.
+     - Caché en memoria de resultados de resonancia por perfil de usuario (`cachedResonances`).
+  4. **Interfaz del Mapa de Deseo (`DesireMapConfigSheet.tsx`)**:
+     - Sheet táctico brutalista con selector de 3 estados (*Sí*, *Onda / Puede ser*, *No / Límite*).
+     - Indicador pedagógico de privacidad: "Cálculo ciego: nadie ve tu catálogo completo salvo que ambos coincidan".
+  5. **Micro-Juego Rompehielos Chispa (`SparkIcebreakerModal.tsx`)**:
+     - 5 dilemas binarios de decisión rápida alternativos al chat transaccional vacío.
+     - Pantalla de revelación con síntesis sub-bass a 75 Hz y cálculo porcentual de afinidad.
+     - Botón para compartir resultado directo en el canal de chat (`sendChatMessage`).
+  6. **Orquestación en [`ModalHost.tsx`](file:///Users/ojitos/Documents/vessel%20app/src/components/modals/ModalHost.tsx)**:
+     - Sub-host memoizado `ResonanceModalHost` con lazy mounting para `DesireMapConfigSheet` y `SparkIcebreakerModal`.
+- **Componentes y Archivos Clave**:
+  - `src/lib/resonance/resonanceService.ts`
+  - `src/app/api/resonance/calculate/route.ts`
+  - `src/context/domains/ResonanceContext.tsx`
+  - `src/components/account/sheets/DesireMapConfigSheet.tsx`
+  - `src/components/chat/SparkIcebreakerModal.tsx`
+  - `src/components/modals/ModalHost.tsx`
+  - `src/context/VesselContext.tsx`
+  - `tests/unit/resonance/ResonanceAndSpark.test.tsx`
+- **Criterios de Aceptación (DoD)**:
+  - 100% de los tests en verde (581 tests en Vitest).
+  - 0 errores de TypeScript (`npm run typecheck`).
+  - Defensas anti-sondeo (>70% yes) y rate limit (30/h) validadas por tests.
+
+---
 
 ### [FEAT-191] · [2026-10-10] Visión de Primeros Principios — Fase 2: Eco — El Ritual de Audio de las 20:00
 - **Tipo**: `Community & Audio Culture (P0)`, `Sensory Engagement (P1)`, `State Architecture (P1)`

@@ -52,9 +52,14 @@ import {
   useEco,
   EcoContextType,
 } from "./domains/EcoContext";
+import {
+  ResonanceProvider,
+  useResonance,
+  ResonanceContextType,
+} from "./domains/ResonanceContext";
 
 // Re-export types and domain utilities
-export type { MyProfileState, AppMode, SignalContextType, EcoContextType };
+export type { MyProfileState, AppMode, SignalContextType, EcoContextType, ResonanceContextType };
 export { FREE_TIER_LIMITS, CLEAN_UNAUTHENTICATED_PROFILE, INITIAL_MY_PROFILE, createFallbackProfile };
 
 // Re-export domain hooks for granular consumption in new/refactored components
@@ -68,6 +73,7 @@ export {
   useDiary,
   useSignal,
   useEco,
+  useResonance,
 };
 
 // Composite Facade Type that unites all specialized domains
@@ -79,14 +85,15 @@ export type VesselContextType = SettingsContextType &
   ChatContextType &
   DiaryContextType &
   SignalContextType &
-  EcoContextType;
+  EcoContextType &
+  ResonanceContextType;
 
 const VesselContext = createContext<VesselContextType | undefined>(undefined);
 
 /**
  * VesselProvider
  * Hierarchical composition of all specialized domain providers in dependency order:
- * SettingsProvider -> AuthProvider -> SafetyProvider -> LogisticsProvider -> DiaryProvider -> ChatProvider -> RadarMatrixProvider -> SignalProvider -> EcoProvider
+ * SettingsProvider -> AuthProvider -> SafetyProvider -> LogisticsProvider -> DiaryProvider -> ChatProvider -> RadarMatrixProvider -> SignalProvider -> EcoProvider -> ResonanceProvider
  *
  * 2026 Architecture: Atomic domain providers prevent monolithic re-render cascades.
  */
@@ -100,7 +107,9 @@ export const VesselProvider: React.FC<{ children: React.ReactNode }> = ({ childr
               <ChatProvider>
                 <RadarMatrixProvider>
                   <SignalProvider>
-                    <EcoProvider>{children}</EcoProvider>
+                    <EcoProvider>
+                      <ResonanceProvider>{children}</ResonanceProvider>
+                    </EcoProvider>
                   </SignalProvider>
                 </RadarMatrixProvider>
               </ChatProvider>

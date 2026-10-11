@@ -7,4 +7,6 @@ export * from "./ChatContext";
 export * from "./DiaryContext";
 export * from "./SignalContext";
 export * from "./EcoContext";
+export * from "./ResonanceContext";
+
 

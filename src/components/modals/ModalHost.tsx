@@ -12,6 +12,7 @@ import {
   useSafety,
   useSignal,
   useEco,
+  useResonance,
 } from "@/context/VesselContext";
 
 // ==========================================
@@ -301,6 +302,32 @@ const EcoModalHost = memo(function EcoModalHost() {
   return <>{isEcoModalOpen && <EcoDailyModal />}</>;
 });
 
+const DesireMapConfigSheet = dynamic(
+  () =>
+    import("@/components/account/sheets/DesireMapConfigSheet").then(
+      (m) => m.DesireMapConfigSheet
+    ),
+  { ssr: false }
+);
+
+const SparkIcebreakerModal = dynamic(
+  () =>
+    import("@/components/chat/SparkIcebreakerModal").then(
+      (m) => m.SparkIcebreakerModal
+    ),
+  { ssr: false }
+);
+
+const ResonanceModalHost = memo(function ResonanceModalHost() {
+  const { isDesireMapOpen, isSparkModalOpen } = useResonance();
+  return (
+    <>
+      {isDesireMapOpen && <DesireMapConfigSheet />}
+      {isSparkModalOpen && <SparkIcebreakerModal />}
+    </>
+  );
+});
+
 /**
  * ModalHost: Orquestador desacoplado de modales y overlays del sistema VESSEL.
  * Centraliza el code-splitting y renderizado condicional fuera del componente raíz `page.tsx`.
@@ -336,6 +363,9 @@ export const ModalHost: React.FC = memo(function ModalHost() {
 
       {/* 9. Eco — Ritual Diario de Audio Comunitario */}
       <EcoModalHost />
+
+      {/* 10. Resonancia Recíproca & Chispa (Motor Seguro) */}
+      <ResonanceModalHost />
     </>
   );
 });
