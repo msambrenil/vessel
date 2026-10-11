@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
-import { useDiary, useSettings } from "@/context/VesselContext";
+import React, { useState, useEffect } from "react";
+import { useDiary } from "@/context/domains/DiaryContext";
+import { useSettings } from "@/context/domains/SettingsContext";
 import {
   ShieldAlert,
   ShieldCheck,
@@ -12,10 +13,17 @@ import {
   Lock,
   X,
   HeartHandshake,
+  Scale,
+  Building,
+  Phone,
 } from "lucide-react";
 import { ItsExposureType } from "@/types/vessel";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import { BrutalistButton, BrutalistModal } from "@/components/ui";
+import {
+  getSystemControlState,
+  subscribeToSystemControl,
+} from "@/lib/version/systemControlService";
 
 export const ItsExposureModal: React.FC = () => {
   const {
@@ -26,10 +34,36 @@ export const ItsExposureModal: React.FC = () => {
   } = useDiary();
   const { language, t } = useSettings();
 
+  const [isAlertFeatureEnabled, setIsAlertFeatureEnabled] = useState(false);
   const [itsType, setItsType] = useState<ItsExposureType>("gonorrhea");
   const [daysWindow, setDaysWindow] = useState<number>(14);
   const [selectedPartners, setSelectedPartners] = useState<string[]>([]);
   const [sentSuccess, setSentSuccess] = useState<boolean>(false);
+
+  // Escuchar estado del Feature Flag en tiempo real
+  useEffect(() => {
+    let active = true;
+    getSystemControlState().then((state) => {
+      if (active) {
+        setIsAlertFeatureEnabled(
+          Boolean(state.featureFlags?.anonymousStiAlertEnabled)
+        );
+      }
+    });
+
+    const unsub = subscribeToSystemControl((state) => {
+      if (active) {
+        setIsAlertFeatureEnabled(
+          Boolean(state.featureFlags?.anonymousStiAlertEnabled)
+        );
+      }
+    });
+
+    return () => {
+      active = false;
+      unsub();
+    };
+  }, []);
 
   if (!isItsExposureModalOpen) return null;
 
@@ -48,6 +82,7 @@ export const ItsExposureModal: React.FC = () => {
   ];
 
   const handleSend = () => {
+    if (!isAlertFeatureEnabled) return;
     audioEngine.playPulse();
     const item = itsList.find((x) => x.id === itsType);
     sendAnonymousItsAlert(itsType, item?.name || itsType, daysWindow, selectedPartners);
@@ -75,15 +110,25 @@ export const ItsExposureModal: React.FC = () => {
       isOpen={isItsExposureModalOpen}
       onClose={closeItsExposureModal}
       icon={
-        <div className="p-2 rounded-xl bg-red-500/20 text-red-400 border border-red-500/30">
+        <div className={`p-2 rounded-xl border ${
+          isAlertFeatureEnabled
+            ? "bg-red-500/20 text-red-400 border-red-500/30"
+            : "bg-amber-500/20 text-amber-400 border-amber-500/30"
+        }`}>
           <ShieldAlert className="w-5 h-5 animate-pulse" />
         </div>
       }
       title={
         <div className="flex items-center gap-2">
           <span>{language === "es" ? "Alerta Clínica Anónima" : "Anonymous Health Alert"}</span>
-          <span className="text-[9px] px-2 py-0.5 rounded-full bg-red-500/20 text-red-300 border border-red-500/40">
-            {language === "es" ? "100% ANÓNIMO" : "100% ANONYMOUS"}
+          <span className={`text-[9px] px-2 py-0.5 rounded-full font-mono border ${
+            isAlertFeatureEnabled
+              ? "bg-red-500/20 text-red-300 border-red-500/40"
+              : "bg-amber-500/20 text-amber-300 border-amber-500/40"
+          }`}>
+            {isAlertFeatureEnabled
+              ? (language === "es" ? "100% ANÓNIMO" : "100% ANONYMOUS")
+              : (language === "es" ? "EN PAUSA ADMINISTRATIVA" : "PAUSED BY ADMIN")}
           </span>
         </div>
       }
@@ -104,37 +149,100 @@ export const ItsExposureModal: React.FC = () => {
               onClick={closeItsExposureModal}
               className="text-xs font-mono"
             >
-              {language === "es" ? "Cancelar" : "Cancel"}
+              {language === "es" ? "Cerrar" : "Close"}
             </BrutalistButton>
-            <BrutalistButton
-              variant="danger"
-              size="compact"
-              onClick={handleSend}
-              className="font-mono text-xs font-bold uppercase tracking-wider flex items-center gap-2"
-            >
-              <Send className="w-3.5 h-3.5" />
-              <span>{language === "es" ? "ENVIAR ALERTA ANÓNIMA" : "SEND ANONYMOUS ALERT"}</span>
-            </BrutalistButton>
+            {isAlertFeatureEnabled ? (
+              <BrutalistButton
+                variant="danger"
+                size="compact"
+                onClick={handleSend}
+                className="font-mono text-xs font-bold uppercase tracking-wider flex items-center gap-2"
+              >
+                <Send className="w-3.5 h-3.5" />
+                <span>{language === "es" ? "ENVIAR ALERTA ANÓNIMA" : "SEND ANONYMOUS ALERT"}</span>
+              </BrutalistButton>
+            ) : (
+              <span className="px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 text-neutral-500 font-mono text-[11px] font-bold uppercase cursor-not-allowed">
+                {language === "es" ? "Emisión Desactivada" : "Broadcast Disabled"}
+              </span>
+            )}
           </div>
         ) : undefined
       }
     >
       {sentSuccess ? (
-            <div className="py-12 flex flex-col items-center justify-center text-center space-y-3 animate-fadeIn">
-              <div className="w-16 h-16 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 flex items-center justify-center shadow-lg shadow-emerald-500/20">
-                <CheckCircle2 className="w-8 h-8" />
-              </div>
-              <h3 className="text-sm font-mono font-bold text-white uppercase tracking-wider">
-                {language === "es" ? "Alerta Clínica Despachada" : "Health Alert Dispatched"}
-              </h3>
-              <p className="text-xs text-neutral-400 font-mono max-w-xs leading-relaxed">
-                {language === "es"
-                  ? "Tus contactos han recibido el aviso médico preventivo de forma 100% anónima. Gracias por cuidar a la comunidad."
-                  : "Your contacts received the preventive medical alert 100% anonymously. Thank you for protecting the community."}
-              </p>
+        <div className="py-12 flex flex-col items-center justify-center text-center space-y-3 animate-fadeIn">
+          <div className="w-16 h-16 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+            <CheckCircle2 className="w-8 h-8" />
+          </div>
+          <h3 className="text-sm font-mono font-bold text-white uppercase tracking-wider">
+            {language === "es" ? "Alerta Clínica Despachada" : "Health Alert Dispatched"}
+          </h3>
+          <p className="text-xs text-neutral-400 font-mono max-w-xs leading-relaxed">
+            {language === "es"
+              ? "Tus contactos han recibido el aviso médico preventivo de forma 100% anónima. Gracias por cuidar a la comunidad."
+              : "Your contacts received the preventive medical alert 100% anonymously. Thank you for protecting the community."}
+          </p>
+        </div>
+      ) : !isAlertFeatureEnabled ? (
+        /* VISTA CUANDO EL FEATURE FLAG ESTÁ DESACTIVADO POR EL ADMIN */
+        <div className="space-y-4">
+          <div className="p-3.5 rounded-xl bg-amber-950/20 border border-amber-500/30 space-y-2 font-mono text-[11px] text-amber-200">
+            <div className="flex items-center gap-2 font-bold uppercase text-amber-300">
+              <AlertCircle className="w-4 h-4 text-amber-400 shrink-0" />
+              <span>{language === "es" ? "Módulo en Revisión Regulatoria (Pausado)" : "Module Under Regulatory Review (Paused)"}</span>
             </div>
-          ) : (
-            <>
+            <p className="text-[11px] text-neutral-300 leading-relaxed font-sans">
+              {language === "es"
+                ? "La emisión automatizada de alertas de ITS se encuentra temporalmente en pausa por la administración de VESSEL mientras se audita el tratamiento de datos sensibles de salud conforme a la Ley 25.326 de Protección de Datos Personales (Argentina) y salvaguardas anti-acoso."
+                : "Automated STI notifications are temporarily paused by VESSEL administration while auditing sensitive health data handling under Argentina's Personal Data Protection Act (Law 25.326) and anti-harassment safeguards."}
+            </p>
+          </div>
+
+          <div className="p-3.5 rounded-xl bg-black/50 border border-white/10 space-y-3 font-mono text-xs">
+            <div className="flex items-center gap-2 text-white font-bold text-xs uppercase">
+              <Building className="w-4 h-4 text-emerald-400" />
+              <span>{language === "es" ? "Recursos Oficiales de Salud Sexual y Prevención" : "Official Health Resources"}</span>
+            </div>
+            <div className="space-y-2.5 text-[11px] text-neutral-300 font-sans">
+              <div className="flex items-start gap-2 bg-black/40 p-2.5 rounded-xl border border-white/5">
+                <span className="text-emerald-400 font-bold font-mono">1.</span>
+                <div>
+                  <strong className="text-white block font-mono text-[11px]">CeSACs y Hospitales Públicos (CABA / PBA)</strong>
+                  <span className="text-neutral-400 text-[10px]">
+                    {language === "es"
+                      ? "Centros de Salud y Acción Comunitaria con testeo rápido, gratuito y confidencial de VIH, Sífilis y Hepatitis sin turno previo."
+                      : "Community health clinics offering free, fast, and confidential STI testing without prior appointment."}
+                  </span>
+                </div>
+              </div>
+              <div className="flex items-start gap-2 bg-black/40 p-2.5 rounded-xl border border-white/5">
+                <span className="text-emerald-400 font-bold font-mono">2.</span>
+                <div>
+                  <strong className="text-white block font-mono text-[11px]">Guardias Hospitalarias // Doxy-PEP & PEP</strong>
+                  <span className="text-neutral-400 text-[10px]">
+                    {language === "es"
+                      ? "Dentro de las 72 hs de una posible exposición podés consultar por Profilaxis Post-Exposición en guardias de infectología."
+                      : "Within 72 hours of potential exposure, emergency hospital departments provide Post-Exposure Prophylaxis (PEP)."}
+                  </span>
+                </div>
+              </div>
+              <div className="flex items-start gap-2 bg-black/40 p-2.5 rounded-xl border border-white/5">
+                <Phone className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                <div>
+                  <strong className="text-white block font-mono text-[11px]">Línea Nacional de Salud Sexual: 0800-222-3444</strong>
+                  <span className="text-neutral-400 text-[10px]">
+                    {language === "es"
+                      ? "Atención telefónica gratuita, anónima y confidencial del Ministerio de Salud de la Nación."
+                      : "Free, anonymous federal healthcare hotline from the Ministry of Health."}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <>
               {/* Explicación de Privacidad & Cero Culpa */}
               <div className="p-3 rounded-xl bg-red-950/20 border border-red-500/20 space-y-1.5 font-mono text-[11px] text-neutral-300">
                 <div className="flex items-center gap-1.5 text-red-400 font-bold uppercase">
@@ -248,6 +356,16 @@ export const ItsExposureModal: React.FC = () => {
                       : "No contacts logged in your Date Diary yet. The alert will be sent as a preventive broadcast to your recent chats."}
                   </p>
                 )}
+              </div>
+
+              {/* Descargo Legal & Sanitario */}
+              <div className="p-2.5 rounded-xl bg-black/40 border border-white/10 text-[10px] font-mono text-neutral-400 flex items-start gap-2">
+                <Scale className="w-3.5 h-3.5 text-red-400 shrink-0 mt-0.5" />
+                <p className="leading-relaxed">
+                  {language === "es"
+                    ? "Descargo Legal & Sanitario: VESSEL no es un prestador de salud ni emite diagnósticos médicos. Las alertas son estrictamente preventivas entre pares. Tratamiento de datos bajo k-anonimato irreversible acorde a la Ley 25.326."
+                    : "Legal & Health Disclaimer: VESSEL is not a healthcare provider and does not issue medical diagnoses. Alerts are peer-to-peer preventive notifications processed with irreversible k-anonymity under Law 25.326."}
+                </p>
               </div>
             </>
           )}

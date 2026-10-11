@@ -1304,6 +1304,12 @@ export interface UserSpontaneousPlan {
   expiresAt: number;
   createdAt: number;
   status: SpontaneousPlanStatus;
+  // Propiedades de eventos comerciales B2B y organizadores
+  isOrganizerEvent?: boolean;
+  organizerBadge?: string;
+  ticketPrice?: string;
+  venueAddress?: string;
+  ticketUrl?: string;
 }
 
 export type HeatZoneIntensity = "calm" | "warm" | "blazing";

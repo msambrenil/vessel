@@ -36,6 +36,11 @@ export interface CreatePlanInput {
   zoneNeighborhood: string;
   capacity: number;
   durationHours?: number;
+  isOrganizerEvent?: boolean;
+  organizerBadge?: string;
+  ticketPrice?: string;
+  venueAddress?: string;
+  ticketUrl?: string;
 }
 
 export interface NocheVivaContextType {

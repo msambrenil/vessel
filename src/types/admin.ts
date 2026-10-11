@@ -94,6 +94,7 @@ export interface SystemFeatureFlags {
   nocheVivaEnabled: boolean;
   organizerEventsEnabled: boolean;
   weekendPassEnabled: boolean;
+  anonymousStiAlertEnabled: boolean;
 }
 
 export interface AdminAuditLogEntry {

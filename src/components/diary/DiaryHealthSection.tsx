@@ -7,8 +7,12 @@ import { DoxyPepTrackerCard } from "./DoxyPepTrackerCard";
 import { SectionHeroHeader } from "@/components/ui/SectionHeroHeader";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import { getLocalTodayIso, getDaysUntilDate, formatDiaryDateDisplay } from "@/lib/calendar/dateLocale";
-import { Plus, ShieldCheck, ShieldAlert, Sparkles, CheckCircle2 } from "lucide-react";
+import { Plus, ShieldCheck, ShieldAlert, Sparkles, CheckCircle2, AlertCircle } from "lucide-react";
 import { TranslationType } from "@/lib/i18n/translations";
+import {
+  getSystemControlState,
+  subscribeToSystemControl,
+} from "@/lib/version/systemControlService";
 
 interface DiaryHealthSectionProps {
   doxyPepTrackers: DoxyPepTracker[];
@@ -35,6 +39,25 @@ export const DiaryHealthSection: React.FC<DiaryHealthSectionProps> = ({
   language,
   t,
 }) => {
+  const [isAlertFeatureEnabled, setIsAlertFeatureEnabled] = React.useState(false);
+
+  React.useEffect(() => {
+    let active = true;
+    getSystemControlState().then((state) => {
+      if (active) {
+        setIsAlertFeatureEnabled(Boolean(state.featureFlags?.anonymousStiAlertEnabled));
+      }
+    });
+    const unsub = subscribeToSystemControl((state) => {
+      if (active) {
+        setIsAlertFeatureEnabled(Boolean(state.featureFlags?.anonymousStiAlertEnabled));
+      }
+    });
+    return () => {
+      active = false;
+      unsub();
+    };
+  }, []);
   // Buscar el recordatorio de laboratorio PrEP 90 días más próximo activo en diaryEntries
   const nextHealthReminder = useMemo(() => {
     const activeReminders = diaryEntries
@@ -231,6 +254,11 @@ export const DiaryHealthSection: React.FC<DiaryHealthSectionProps> = ({
           >
             <ShieldAlert className="w-4 h-4" />
             <span>{language === "es" ? "Emitir Alerta Anónima" : "Broadcast Anonymous Alert"}</span>
+            {!isAlertFeatureEnabled && (
+              <span className="text-[9px] px-1.5 py-0.5 rounded bg-black/40 text-amber-300 border border-amber-500/40 font-mono">
+                {language === "es" ? "EN PAUSA" : "PAUSED"}
+              </span>
+            )}
           </button>
         </div>
       </div>

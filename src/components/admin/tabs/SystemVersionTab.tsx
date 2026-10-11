@@ -44,6 +44,11 @@ import {
   Building2,
   CreditCard,
   Sparkles,
+  ShieldAlert,
+  Scale,
+  FileText,
+  HeartPulse,
+  Ticket,
 } from "lucide-react";
 
 interface SystemVersionTabProps {
@@ -491,31 +496,195 @@ export const SystemVersionTab: React.FC<SystemVersionTabProps> = ({ currentStaff
             </div>
           </div>
 
-          {/* Flag 6: Eventos de Organizadores (Boliches/Marcas) */}
-          <div className="p-4 rounded-xl border border-white/5 bg-black/40 space-y-3">
-            <div className="flex items-start justify-between gap-3">
-              <div className="space-y-1">
-                <div className="text-xs font-bold font-mono text-white flex items-center gap-1.5">
-                  <Building2 className="w-3.5 h-3.5 text-purple-400" />
-                  <span>Eventos de Organizadores (B2B)</span>
+          {/* Flag 6: Eventos de Organizadores B2B & Boliches (Con Desglose Legal y Regulatorio) */}
+          <div className="p-4 sm:p-5 rounded-xl border border-purple-500/30 bg-purple-950/15 space-y-4 md:col-span-2 shadow-sm">
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+              <div className="space-y-1.5 max-w-2xl">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-[10px] font-mono uppercase tracking-widest text-purple-400 font-bold flex items-center gap-1.5">
+                    <Building2 className="w-3.5 h-3.5" />
+                    NOCHE VIVA // B2B COMERCIAL &amp; NOCTURNIDAD
+                  </span>
+                  <span className={`text-[9px] font-mono px-2 py-0.5 rounded border font-bold ${
+                    controlState?.featureFlags?.organizerEventsEnabled
+                      ? "bg-purple-500/20 text-purple-300 border-purple-500/40"
+                      : "bg-white/5 text-neutral-400 border-white/10"
+                  }`}>
+                    {controlState?.featureFlags?.organizerEventsEnabled ? "MÓDULO ACTIVO" : "MÓDULO INACTIVO"}
+                  </span>
                 </div>
-                <p className="text-[11px] text-neutral-400 leading-relaxed">
-                  Habilita la publicación de eventos por parte de boliches, saunas y empresas (Default: OFF).
+                <h4 className="text-sm font-bold font-mono text-white flex items-center gap-2">
+                  <span>Eventos Comerciales de Organizadores (Boliches, Fiestas &amp; Marcas B2B)</span>
+                </h4>
+                <p className="text-xs text-neutral-300 leading-relaxed font-sans">
+                  Habilita la publicación de fiestas oficiales, saunas y eventos de productores nocturnos en el feed de Noche Viva, mostrando insignias de Organizador Verificado 🪩, dirección física y precios de entradas con enlaces directos.
                 </p>
               </div>
-              <BrutalistSwitch
-                checked={controlState?.featureFlags?.organizerEventsEnabled ?? false}
-                onChange={() =>
-                  handleToggleFeatureFlag(
-                    "organizerEventsEnabled",
-                    controlState?.featureFlags?.organizerEventsEnabled ?? false
-                  )
-                }
-                disabled={!canExecuteCommands || isLoading}
-                size="sm"
-                variant="violet"
-                aria-label="Toggle Eventos de Organizadores"
-              />
+
+              <div className="flex items-center gap-3 self-end sm:self-start shrink-0">
+                <span className="text-xs font-mono font-bold text-neutral-400">
+                  {controlState?.featureFlags?.organizerEventsEnabled ? "ON" : "OFF"}
+                </span>
+                <BrutalistSwitch
+                  checked={controlState?.featureFlags?.organizerEventsEnabled ?? false}
+                  onChange={() =>
+                    handleToggleFeatureFlag(
+                      "organizerEventsEnabled",
+                      controlState?.featureFlags?.organizerEventsEnabled ?? false
+                    )
+                  }
+                  disabled={!canExecuteCommands || isLoading}
+                  size="md"
+                  variant="violet"
+                  aria-label="Toggle Eventos de Organizadores"
+                />
+              </div>
+            </div>
+
+            {/* Panel de Advertencias Legales, Fiscales y Regulatorias */}
+            <div className="p-3.5 rounded-xl bg-black/60 border border-white/10 space-y-3 font-mono text-xs">
+              <div className="flex items-center gap-2 text-purple-300 font-bold uppercase tracking-wider text-[11px] border-b border-white/10 pb-2">
+                <Scale className="w-3.5 h-3.5 text-purple-400" />
+                <span>MARCO LEGAL, FISCAL Y REGULATORIO A CONSIDERAR ANTES DE ACTIVAR:</span>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-[11px] font-sans text-neutral-300 leading-relaxed">
+                <div className="bg-white/[0.02] p-2.5 rounded-lg border border-white/5 space-y-1">
+                  <div className="font-mono text-white font-bold flex items-center gap-1.5 text-[11px]">
+                    <span className="text-purple-400">1.</span>
+                    <span>Régimen Tributario &amp; Facturación (ARCA / AFIP)</span>
+                  </div>
+                  <p className="text-neutral-400 text-[10px]">
+                    La intermediación o cobro de comisiones sobre tickets comerciales activa obligaciones tributarias ante ARCA (ex-AFIP) como agente de recaudación o intermediario de servicios digitales (RG 5329), IVA sobre comisiones e Ingresos Brutos (Convenio Multilateral en CABA/PBA). VESSEL opera como tablón informativo sin recaudación directa; los cobros deben derivarse a plataformas externas de los propios organizadores con CUIT verificado.
+                  </p>
+                </div>
+
+                <div className="bg-white/[0.02] p-2.5 rounded-lg border border-white/5 space-y-1">
+                  <div className="font-mono text-white font-bold flex items-center gap-1.5 text-[11px]">
+                    <span className="text-purple-400">2.</span>
+                    <span>Defensa del Consumidor (Ley 24.240)</span>
+                  </div>
+                  <p className="text-neutral-400 text-[10px]">
+                    Cancelaciones de fechas, sobreventa o alteración de line-ups pueden generar reclamos solidarios si la app no delimita su rol. Los Términos y Condiciones deben estipular expresamente que VESSEL no es organizador, productor ni garante del evento físico, eximiendo a la plataforma de reintegros por fallas atribuibles al local comercial.
+                  </p>
+                </div>
+
+                <div className="bg-white/[0.02] p-2.5 rounded-lg border border-white/5 space-y-1">
+                  <div className="font-mono text-white font-bold flex items-center gap-1.5 text-[11px]">
+                    <span className="text-purple-400">3.</span>
+                    <span>Seguridad Nocturna, Aforo y Habilitación (AGC / ReBA)</span>
+                  </div>
+                  <p className="text-neutral-400 text-[10px]">
+                    Locales bailables y boliches están sujetos a rigurosas inspecciones de Bomberos, límites de aforo y habilitaciones comerciales (Agencia Gubernamental de Control en CABA, Registro Provincial ReBA en PBA). Publicitar recintos clausurados o clandestinos expone a la plataforma a sanciones contravencionales. Se requiere verificar personería jurídica y habilitación vigente antes de otorgar la insignia.
+                  </p>
+                </div>
+
+                <div className="bg-white/[0.02] p-2.5 rounded-lg border border-white/5 space-y-1">
+                  <div className="font-mono text-white font-bold flex items-center gap-1.5 text-[11px]">
+                    <span className="text-purple-400">4.</span>
+                    <span>Derecho de Admisión y No Discriminación (Ley 26.370)</span>
+                  </div>
+                  <p className="text-neutral-400 text-[10px]">
+                    La Ley 26.370 prohíbe taxativamente la discriminación arbitraria por orientación sexual, identidad de género, expresión corporal o vestimenta. Si un organizador verificado incurre en conductas discriminatorias o violentas en puerta denunciadas por usuarios de VESSEL, su insignia y publicación serán revocadas de inmediato.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Flag 8: Aviso Anónimo de ITS a Contactos Recientes (Con Desglose Legal y de Salud) */}
+          <div className="p-4 sm:p-5 rounded-xl border border-red-500/30 bg-red-950/15 space-y-4 md:col-span-2 shadow-sm">
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+              <div className="space-y-1.5 max-w-2xl">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-[10px] font-mono uppercase tracking-widest text-red-400 font-bold flex items-center gap-1.5">
+                    <ShieldAlert className="w-3.5 h-3.5" />
+                    SALUD SEXUAL &amp; BIOÉTICA // HÁBEAS DATA
+                  </span>
+                  <span className={`text-[9px] font-mono px-2 py-0.5 rounded border font-bold ${
+                    controlState?.featureFlags?.anonymousStiAlertEnabled
+                      ? "bg-red-500/20 text-red-300 border-red-500/40"
+                      : "bg-white/5 text-neutral-400 border-white/10"
+                  }`}>
+                    {controlState?.featureFlags?.anonymousStiAlertEnabled ? "MÓDULO ACTIVO" : "MÓDULO INACTIVO"}
+                  </span>
+                </div>
+                <h4 className="text-sm font-bold font-mono text-white flex items-center gap-2">
+                  <span>Aviso Clínico Anónimo de ITS a Contactos Recientes</span>
+                </h4>
+                <p className="text-xs text-neutral-300 leading-relaxed font-sans">
+                  Permite a los usuarios notificar diagnósticos o sospechas de ITS de forma 100% anónima a parejas registradas en su Agenda de Encuentros (7, 14 o 30 días). Si se desactiva, el modal entra en modo pausa regulatoria y canaliza a los usuarios exclusivamente hacia centros de salud públicos (CeSACs, hospitales y Doxy-PEP).
+                </p>
+              </div>
+
+              <div className="flex items-center gap-3 self-end sm:self-start shrink-0">
+                <span className="text-xs font-mono font-bold text-neutral-400">
+                  {controlState?.featureFlags?.anonymousStiAlertEnabled ? "ON" : "OFF"}
+                </span>
+                <BrutalistSwitch
+                  checked={controlState?.featureFlags?.anonymousStiAlertEnabled ?? false}
+                  onChange={() =>
+                    handleToggleFeatureFlag(
+                      "anonymousStiAlertEnabled",
+                      controlState?.featureFlags?.anonymousStiAlertEnabled ?? false
+                    )
+                  }
+                  disabled={!canExecuteCommands || isLoading}
+                  size="md"
+                  variant="blood"
+                  aria-label="Toggle Aviso Anónimo de ITS"
+                />
+              </div>
+            </div>
+
+            {/* Panel de Advertencias Legales, Privacidad y Bioética */}
+            <div className="p-3.5 rounded-xl bg-black/60 border border-white/10 space-y-3 font-mono text-xs">
+              <div className="flex items-center gap-2 text-red-300 font-bold uppercase tracking-wider text-[11px] border-b border-white/10 pb-2">
+                <Scale className="w-3.5 h-3.5 text-red-400" />
+                <span>MARCO LEGAL DE DATOS SENSIBLES, PRIVACIDAD Y PROTOCOLO ANTI-ACOSO:</span>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-[11px] font-sans text-neutral-300 leading-relaxed">
+                <div className="bg-white/[0.02] p-2.5 rounded-lg border border-white/5 space-y-1">
+                  <div className="font-mono text-white font-bold flex items-center gap-1.5 text-[11px]">
+                    <span className="text-red-400">1.</span>
+                    <span>Ley 25.326 de Protección de Datos Personales (Datos Sensibles)</span>
+                  </div>
+                  <p className="text-neutral-400 text-[10px]">
+                    Los datos sobre la salud y la vida sexual son calificados expresamente como &quot;Datos Sensibles&quot; (Arts. 2, 7 y 8 de la Ley 25.326 de Hábeas Data en Argentina). Su tratamiento automatizado exige consentimiento informado y desvinculación criptográfica irreversible. VESSEL no almacena relaciones identificables en base de datos: las alertas operan bajo k-anonimato para asegurar que ninguna auditoría judicial o filtración técnica pueda asociar una persona física con un diagnóstico específico.
+                  </p>
+                </div>
+
+                <div className="bg-white/[0.02] p-2.5 rounded-lg border border-white/5 space-y-1">
+                  <div className="font-mono text-white font-bold flex items-center gap-1.5 text-[11px]">
+                    <span className="text-red-400">2.</span>
+                    <span>Prevención de Abuso, Venganza y Acoso (Anti-Griefing)</span>
+                  </div>
+                  <p className="text-neutral-400 text-[10px]">
+                    Riesgo de que usuarios utilicen la función maliciosamente para generar pánico moral, extorsión o desprestigio hacia exparejas. Para neutralizarlo: (a) Se aplica un límite de frecuencia estricto (cooldown de 14 días por cuenta); (b) El texto emitido a los receptores es clínico, preventivo y despersonalizado (&quot;Un contacto reciente sugirió un chequeo de rutina&quot;), sin acusaciones, culpabilización ni detalles que individualicen al remitente.
+                  </p>
+                </div>
+
+                <div className="bg-white/[0.02] p-2.5 rounded-lg border border-white/5 space-y-1">
+                  <div className="font-mono text-white font-bold flex items-center gap-1.5 text-[11px]">
+                    <span className="text-red-400">3.</span>
+                    <span>Límites de Responsabilidad Médica y Sanitaria</span>
+                  </div>
+                  <p className="text-neutral-400 text-[10px]">
+                    VESSEL es una red social y de encuentro entre pares, no un prestador médico habilitado ni un laboratorio de análisis clínicos. La plataforma no emite diagnósticos ni valida serologías. La interfaz contiene descargos expresos eximiendo a VESSEL de responsabilidad por falsos positivos o negativos, canalizando siempre a centros públicos de testeo.
+                  </p>
+                </div>
+
+                <div className="bg-white/[0.02] p-2.5 rounded-lg border border-white/5 space-y-1">
+                  <div className="font-mono text-white font-bold flex items-center gap-1.5 text-[11px]">
+                    <span className="text-red-400">4.</span>
+                    <span>Canalización a Red Pública de Salud &amp; Doxy-PEP</span>
+                  </div>
+                  <p className="text-neutral-400 text-[10px]">
+                    Tanto con el módulo activo como inactivo, la app provee asistencia directa hacia los Centros de Salud y Acción Comunitaria (CeSACs en CABA), guardias de infectología hospitalaria para Profilaxis Post-Exposición (PEP y Doxy-PEP dentro de las 72 hs) y la Línea Nacional de Salud Sexual 0800-222-3444 del Ministerio de Salud.
+                  </p>
+                </div>
+              </div>
             </div>
           </div>
 

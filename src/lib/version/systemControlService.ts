@@ -23,6 +23,7 @@ export const DEFAULT_FEATURE_FLAGS: SystemFeatureFlags = {
   nocheVivaEnabled: false,
   organizerEventsEnabled: false,
   weekendPassEnabled: false,
+  anonymousStiAlertEnabled: false,
 };
 
 export interface SystemControlState {

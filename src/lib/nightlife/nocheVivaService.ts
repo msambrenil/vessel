@@ -121,6 +121,27 @@ const SEED_USER_PLANS: UserSpontaneousPlan[] = [
     createdAt: Date.now() - 45 * 60 * 1000,
     status: "open",
   },
+  {
+    id: "plan_crobar_techno_b2b",
+    creatorUserId: "org_crobar_official",
+    creatorCodename: "CROBAR BSAS 🪩",
+    creatorAvatarUrl: "https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=150",
+    type: "boliche",
+    title: "VESSEL NIGHT // CLUB CROBAR UNDERGROUND",
+    description: "Fiesta oficial con line-up dark techno, pista abierta, sector outdoor y pulsera con acceso preferencial para miembros de VESSEL.",
+    zoneNeighborhood: "Palermo (Bosques)",
+    capacity: 250,
+    joinedUserIds: ["usr_nico_88", "usr_mati_91", "usr_fran_26"],
+    pendingRequestUserIds: [],
+    expiresAt: Date.now() + 8 * 60 * 60 * 1000,
+    createdAt: Date.now() - 60 * 60 * 1000,
+    status: "open",
+    isOrganizerEvent: true,
+    organizerBadge: "ORGANIZADOR VERIFICADO 🪩",
+    ticketPrice: "$8.500 ARS",
+    venueAddress: "Av. Coronel Marcelino Freyre s/n, Palermo",
+    ticketUrl: "https://passline.com/eventos/vessel-night",
+  },
 ];
 
 /**
@@ -210,6 +231,11 @@ export function createSpontaneousPlan(
     zoneNeighborhood: string;
     capacity: number;
     durationHours?: number;
+    isOrganizerEvent?: boolean;
+    organizerBadge?: string;
+    ticketPrice?: string;
+    venueAddress?: string;
+    ticketUrl?: string;
   },
   creator: {
     userId: string;
@@ -219,6 +245,7 @@ export function createSpontaneousPlan(
 ): UserSpontaneousPlan {
   const now = Date.now();
   const durationMs = (input.durationHours || 4) * 60 * 60 * 1000;
+  const maxCap = input.isOrganizerEvent ? 1000 : 12;
 
   const plan: UserSpontaneousPlan = {
     id: `plan_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -231,12 +258,17 @@ export function createSpontaneousPlan(
     title: input.title.trim(),
     description: input.description.trim(),
     zoneNeighborhood: input.zoneNeighborhood,
-    capacity: Math.max(2, Math.min(12, input.capacity)),
+    capacity: Math.max(2, Math.min(maxCap, input.capacity)),
     joinedUserIds: [creator.userId],
     pendingRequestUserIds: [],
     expiresAt: now + durationMs,
     createdAt: now,
     status: "open",
+    isOrganizerEvent: input.isOrganizerEvent,
+    organizerBadge: input.organizerBadge,
+    ticketPrice: input.ticketPrice,
+    venueAddress: input.venueAddress,
+    ticketUrl: input.ticketUrl,
   };
 
   const currentPlans = loadUserSpontaneousPlans();
