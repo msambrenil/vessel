@@ -1,0 +1,111 @@
+"use client";
+
+import React from "react";
+import { Flame, ShieldCheck, Zap, Moon, MapPin } from "lucide-react";
+import { useNocheViva } from "@/context/domains/NocheVivaContext";
+import { useSettings } from "@/context/domains/SettingsContext";
+import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
+
+export const CityPulseHeatMap: React.FC = () => {
+  const { heatZones, selectedZoneFilter, setSelectedZoneFilter } = useNocheViva();
+  const { language } = useSettings();
+
+  const handleSelectZone = (neighborhoodName: string) => {
+    audioEngine.playSubBass(55, 0.2);
+    audioEngine.triggerTacticalPulse();
+    if (selectedZoneFilter === neighborhoodName) {
+      setSelectedZoneFilter(null);
+    } else {
+      setSelectedZoneFilter(neighborhoodName);
+    }
+  };
+
+  return (
+    <div data-testid="city-pulse-heat-map" className="space-y-4">
+      {/* Aviso de k-Anonimato pedagógico */}
+      <div className="p-3 rounded-xl bg-purple-950/20 border border-electricViolet/30 flex items-start gap-2.5">
+        <ShieldCheck className="w-4 h-4 text-electricViolet shrink-0 mt-0.5" />
+        <div className="text-[11px] font-sans leading-relaxed text-neutral-300">
+          <span className="font-bold text-white font-mono uppercase block text-[10px] tracking-wider mb-0.5">
+            Blindaje de Privacidad k-Anonimato (k ≥ 6)
+          </span>
+          {language === "es"
+            ? "Los barrios con menos de 6 señales activas se muestran en calma sin exponer conteos numéricos, protegiendo a los usuarios de deducción individual."
+            : "Neighborhoods with fewer than 6 active signals appear calm without exposing counts, protecting individual privacy."}
+        </div>
+      </div>
+
+      {/* Grid de Sectores Barriales */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        {heatZones.map((zone) => {
+          const isSelected = selectedZoneFilter === zone.neighborhoodName;
+          const isBlazing = zone.intensity === "blazing";
+          const isWarm = zone.intensity === "warm";
+          const isCalm = zone.intensity === "calm";
+
+          return (
+            <button
+              key={zone.geohash}
+              type="button"
+              onClick={() => handleSelectZone(zone.neighborhoodName)}
+              className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer relative overflow-hidden flex flex-col justify-between select-none ${
+                isSelected
+                  ? "ring-2 ring-electricViolet border-electricViolet shadow-[0_0_25px_rgba(139,92,246,0.35)]"
+                  : isBlazing
+                  ? "bg-gradient-to-br from-bloodNeon/20 via-obsidian-deep to-obsidian border-bloodNeon/50 hover:border-bloodNeon"
+                  : isWarm
+                  ? "bg-gradient-to-br from-amber-500/15 via-obsidian-deep to-obsidian border-amber-500/40 hover:border-amber-400"
+                  : "bg-obsidian border-white/10 hover:border-white/20 opacity-75"
+              }`}
+            >
+              {/* Header de la tarjeta */}
+              <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <MapPin className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
+                  <span className="font-mono text-xs font-black uppercase tracking-wider text-white truncate">
+                    {zone.neighborhoodName}
+                  </span>
+                </div>
+
+                {/* Badge de Intensidad */}
+                {isBlazing ? (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-bloodNeon/25 border border-bloodNeon/60 text-[10px] font-mono font-bold text-red-300 animate-pulse">
+                    <Flame className="w-3 h-3 text-bloodNeon" />
+                    <span>+{zone.activeSignalsCount} Señales</span>
+                  </span>
+                ) : isWarm ? (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/20 border border-amber-500/50 text-[10px] font-mono font-bold text-amber-300">
+                    <Zap className="w-3 h-3 text-amber-400" />
+                    <span>{zone.activeSignalsCount} Señales</span>
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/5 border border-white/10 text-[10px] font-mono text-neutral-400">
+                    <Moon className="w-3 h-3 text-neutral-400" />
+                    <span>Calma (&lt;6)</span>
+                  </span>
+                )}
+              </div>
+
+              {/* Dominant Vibe */}
+              <p className="text-[11px] font-mono text-neutral-400 line-clamp-1 mb-2">
+                {zone.dominantVibe}
+              </p>
+
+              {/* Footer con filtro rápido */}
+              <div className="pt-2 border-t border-white/5 flex items-center justify-between text-[10px] font-mono text-neutral-500">
+                <span>{isSelected ? "Filtro activo ✓" : "Tocar para filtrar planes"}</span>
+                <span className="text-electricViolet-glow">
+                  {zone.intensity === "blazing"
+                    ? "ALTA CONCURRENCIA"
+                    : zone.intensity === "warm"
+                    ? "MEDIA"
+                    : "DISCRETO"}
+                </span>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+};

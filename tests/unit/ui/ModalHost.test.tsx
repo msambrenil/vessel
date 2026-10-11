@@ -37,6 +37,10 @@ vi.mock("@/components/pact/TacticalPactSheet", () => ({
   TacticalPactSheet: () => <div data-testid="tactical-pact-sheet">TacticalPactSheet Content</div>,
 }));
 
+vi.mock("@/components/nightlife/NocheVivaModal", () => ({
+  NocheVivaModal: () => <div data-testid="noche-viva-modal">NocheVivaModal Content</div>,
+}));
+
 let mockVesselState: Record<string, any> = {};
 
 vi.mock("@/context/VesselContext", () => ({
@@ -52,7 +56,9 @@ vi.mock("@/context/VesselContext", () => ({
   useEco: () => mockVesselState,
   useResonance: () => mockVesselState,
   usePact: () => mockVesselState,
+  useNocheViva: () => mockVesselState,
 }));
+
 
 
 // Import dinámico de ModalHost después de registrar los mocks
@@ -94,8 +100,10 @@ describe("ModalHost — Orquestador Desacoplado de Modales (Fase 4)", () => {
       isDesireMapOpen: false,
       isSparkModalOpen: false,
       isPactSheetOpen: false,
+      isNocheVivaModalOpen: false,
     };
   });
+
 
   it("no debe renderizar ningún modal cuando todos los flags son falsos o nulos", () => {
     const { container } = render(<ModalHost />);
@@ -177,5 +185,15 @@ describe("ModalHost — Orquestador Desacoplado de Modales (Fase 4)", () => {
     const pactSheet = await screen.findByTestId("tactical-pact-sheet");
     expect(pactSheet).toBeInTheDocument();
   });
+
+  it("debe renderizar NocheVivaModal cuando isNocheVivaModalOpen es true", async () => {
+    mockVesselState.isNocheVivaModalOpen = true;
+
+    render(<ModalHost />);
+
+    const nocheVivaModal = await screen.findByTestId("noche-viva-modal");
+    expect(nocheVivaModal).toBeInTheDocument();
+  });
 });
+
 

@@ -1272,3 +1272,50 @@ export interface EcoAudioAnswer {
   userDistanceMeters?: number;
 }
 
+// ==========================================
+// 28. NOCHE VIVA & PLANES ESPONTÁNEOS (FASE 5)
+// ==========================================
+
+export type SpontaneousPlanType =
+  | "previa"
+  | "boliche"
+  | "after"
+  | "cruising"
+  | "chill"
+  | "sport";
+
+export type SpontaneousPlanStatus = "open" | "full" | "expired";
+
+export interface UserSpontaneousPlan {
+  id: string;
+  creatorUserId: string;
+  creatorCodename: string;
+  creatorAvatarUrl: string;
+  type: SpontaneousPlanType;
+  title: string;
+  description: string;
+  zoneNeighborhood: string;
+  geohash?: string;
+  capacity: number;
+  joinedUserIds: string[];
+  pendingRequestUserIds: string[];
+  expiresAt: number;
+  createdAt: number;
+  status: SpontaneousPlanStatus;
+}
+
+export type HeatZoneIntensity = "calm" | "warm" | "blazing";
+
+export interface CityPulseHeatZone {
+  geohash: string;
+  neighborhoodName: string;
+  activeSignalsCount: number;
+  intensity: HeatZoneIntensity;
+  centerCoords: {
+    lat: number;
+    lng: number;
+  };
+  dominantVibe: string;
+}
+
+

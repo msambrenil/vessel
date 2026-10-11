@@ -62,9 +62,22 @@ import {
   usePact,
   PactContextType,
 } from "./domains/PactContext";
+import {
+  NocheVivaProvider,
+  useNocheViva,
+  NocheVivaContextType,
+} from "./domains/NocheVivaContext";
 
 // Re-export types and domain utilities
-export type { MyProfileState, AppMode, SignalContextType, EcoContextType, ResonanceContextType, PactContextType };
+export type {
+  MyProfileState,
+  AppMode,
+  SignalContextType,
+  EcoContextType,
+  ResonanceContextType,
+  PactContextType,
+  NocheVivaContextType,
+};
 export { FREE_TIER_LIMITS, CLEAN_UNAUTHENTICATED_PROFILE, INITIAL_MY_PROFILE, createFallbackProfile };
 
 // Re-export domain hooks for granular consumption in new/refactored components
@@ -80,6 +93,7 @@ export {
   useEco,
   useResonance,
   usePact,
+  useNocheViva,
 };
 
 // Composite Facade Type that unites all specialized domains
@@ -93,14 +107,15 @@ export type VesselContextType = SettingsContextType &
   SignalContextType &
   EcoContextType &
   ResonanceContextType &
-  PactContextType;
+  PactContextType &
+  NocheVivaContextType;
 
 const VesselContext = createContext<VesselContextType | undefined>(undefined);
 
 /**
  * VesselProvider
  * Hierarchical composition of all specialized domain providers in dependency order:
- * SettingsProvider -> AuthProvider -> SafetyProvider -> LogisticsProvider -> DiaryProvider -> ChatProvider -> RadarMatrixProvider -> SignalProvider -> EcoProvider -> ResonanceProvider -> PactProvider
+ * SettingsProvider -> AuthProvider -> SafetyProvider -> LogisticsProvider -> DiaryProvider -> ChatProvider -> RadarMatrixProvider -> SignalProvider -> EcoProvider -> ResonanceProvider -> PactProvider -> NocheVivaProvider
  *
  * 2026 Architecture: Atomic domain providers prevent monolithic re-render cascades.
  */
@@ -116,7 +131,9 @@ export const VesselProvider: React.FC<{ children: React.ReactNode }> = ({ childr
                   <SignalProvider>
                     <EcoProvider>
                       <ResonanceProvider>
-                        <PactProvider>{children}</PactProvider>
+                        <PactProvider>
+                          <NocheVivaProvider>{children}</NocheVivaProvider>
+                        </PactProvider>
                       </ResonanceProvider>
                     </EcoProvider>
                   </SignalProvider>
@@ -129,6 +146,7 @@ export const VesselProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     </SettingsProvider>
   );
 };
+
 
 
 /**

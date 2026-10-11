@@ -21,6 +21,7 @@ Cada vez que se implemente una nueva característica o fix relevante en el sprin
 
 ## 📊 Matriz Resumen del Sprint Activo
 
+| **FEAT-194** | 2026-10-10 | `nocheVivaService.ts`, `NocheVivaContext.tsx`, `CityPulseHeatMap.tsx`, `UserPlansFeed.tsx`, `PlanCreatorSheet.tsx`, `NocheVivaModal.tsx`, `NocheVivaAndPulse.test.tsx` | Visión de Primeros Principios — Fase 5 (Noche Viva & Cruising Comunitario): 100% contenido generado por usuarios (UGC), feed de planes espontáneos (*Previas*, *Cruising*, *Afters*, *Chill*), pulso barrial con k-anonimato estricto (k >= 6) que oculta conteos exactos en zonas bajas, y aislamiento de boliches/organizadores comerciales tras feature flag de Admin | **100%** ✅ |
 | **FEAT-193** | 2026-10-10 | `PactContext.tsx`, `SwipeToAcceptButton.tsx`, `TacticalPactSheet.tsx`, `PactBannerHeader.tsx`, `DarkroomChatModal.tsx`, `ModalHost.tsx`, `TacticalPactAndSwipe.test.tsx` | Visión de Primeros Principios — Fase 4 (El Pacto: Consolidación Táctica de Encuentros): Unificación de los 4 modales dispersos (PreFlight, HostCard, ExitProtocol, Rendezvous) en una única superficie táctica, deslizador Swipe-to-Accept con umbral del 85% y texto explícito "Deslizá para Aceptar", generación de PIN de rendezvous de 4 dígitos, banner superior activo con cronómetro y salida limpia con respeto | **100%** ✅ |
 | **FEAT-192** | 2026-10-10 | `resonanceService.ts`, `ResonanceContext.tsx`, `DesireMapConfigSheet.tsx`, `SparkIcebreakerModal.tsx`, `/api/resonance/calculate`, `ResonanceAndSpark.test.tsx` | Visión de Primeros Principios — Fase 3 (Resonancia Recíproca & Chispa — Motor Seguro): Catálogo categorizado de deseos, cálculo simétrico con exclusión estricta de límites (no), endpoint `/api/resonance/calculate` con defensas anti-sondeo (límite 70% yes y rate limit 30/h), y micro-juego rompehielos Chispa con síntesis analógica a 75 Hz | **100%** ✅ |
 | **FEAT-191** | 2026-10-10 | `ecoService.ts`, `EcoContext.tsx`, `EcoDailyModal.tsx`, `EcoCardInline.tsx`, `TideFeedView.tsx`, `ModalHost.tsx`, `EcoServiceAndModal.test.tsx` | Visión de Primeros Principios — Fase 2 (Eco — El Ritual de Audio de las 20:00): Pregunta cultural diaria con ciclo de 24h, mecánica "Dar para Recibir", grabador táctico (5 a 15s), cámara de voces comunitaria con ondas analógicas y reacciones con pulsos de fuego | **100%** ✅ |
@@ -36,6 +37,23 @@ Cada vez que se implemente una nueva característica o fix relevante en el sprin
 | **FEAT-181** | 2026-10-08 | `ProfileGrid`, `ProfileCard`, `BrutalistHeader`, `RadarBottomCommandBar`, `translations` | Radar Táctico Zen (Alternativa A): Switcher 1-tap Gente/Boliches, carrusel de filtros rápidos horizontal en thumb-zone, toque rápido 1-tap directo en cards, desasfixia vertical mobile | **100%** ✅ |
 | **FEAT-180** | 2026-10-08 | `ProfileBentoQuickPeek`, `ProfileCard`, `RadarBottomCommandBar`, `RendezvousSheet`, `translations` | Bento Radar Táctico: Quick Peek Bento 1-Tap desde Grilla, Command Bar ergonómico con morbos colapsables, coordinación single-screen | **100%** ✅ |
 | **FEAT-179** | 2026-10-08 | `ProtocolView`, `BioTab`, `BoundariesTab`, `LogisticsTab`, `CoverPhotoSelectorModal` | Reingeniería Bento Hub de Mi Perfil: Separación de Identidad vs Ajustes, Hero Bento compacto con medidor de completitud, selector 1-tap | **100%** ✅ |
+
+### [FEAT-194] · [2026-10-10] Visión de Primeros Principios — Fase 5: Noche Viva & Cruising Comunitario
+- **Tipo**: `Community & Culture (P0)`, `Privacy & K-Anonymity (P0)`, `User-Generated Content (P0)`
+- **Módulo / Eje**: `Noche Viva`, `City Pulse`, `Spontaneous Plans`, `Cruising Spots`, `K-Anonymity Guard`, `Admin Feature Flag Isolation`
+- **Estado Actual**: `100% — Completado & Verificado (600/600 Tests en Verde, 0 Errores de Tipos)`
+- **Descripción**:
+  1. **Enfoque 100% UGC (Contenido Generado por la Comunidad)**:
+     - Lanzamiento centrado exclusivamente en la comunidad: previas espontáneas, spots de cruising, afters y planes barriales organizados por usuarios reales.
+     - Pestaña de Boliches & Eventos comerciales estrictamente aislada y oculta detrás del flag `organizerEventsEnabled: false` en Admin.
+  2. **Pulso Barrial con K-Anonimato Estricto (`k >= 6`) (`CityPulseHeatMap.tsx` & `nocheVivaService.ts`)**:
+     - Agrupación geoespacial en sectores clave (Palermo, Recoleta, San Telmo, etc.) con cálculo de intensidad según señales activas.
+     - Regla de k-anonimato estricto: sectores con menos de 6 señales activas se catalogan como "calma" y ocultan el conteo exacto para evitar la desanonimización de usuarios en áreas con baja densidad.
+  3. **Feed y Publicador de Planes Espontáneos (`UserPlansFeed.tsx` & `PlanCreatorSheet.tsx`)**:
+     - Publicación en 30 segundos con tipo de plan, cupo máximo (1 a 10 personas), barrio/zona, y caducidad automática en 4 a 12 horas.
+     - Gestión de solicitudes de unión (Aceptar/Rechazar por parte del anfitrión) y transición automática a "Cupo lleno".
+  4. **Contexto Atómico (`NocheVivaContext.tsx` & `useNocheViva`)**:
+     - Provider desacoplado con sincronización reactiva de planes en `localStorage` (`USER_SPONTANEOUS_PLANS`) y consumo directo de flags del panel de control de Admin.
 
 ### [FEAT-193] · [2026-10-10] Visión de Primeros Principios — Fase 4: El Pacto — Consolidación Táctica de Encuentros
 - **Tipo**: `Intimacy & Consent (P0)`, `Tactical Ergonomics (P0)`, `UI Unification (P1)`

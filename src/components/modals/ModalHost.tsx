@@ -14,7 +14,9 @@ import {
   useEco,
   useResonance,
   usePact,
+  useNocheViva,
 } from "@/context/VesselContext";
+
 
 // ==========================================
 // 1. Core Overlays & Navegación Táctica
@@ -342,6 +344,19 @@ const PactModalHost = memo(function PactModalHost() {
   return <>{isPactSheetOpen && <TacticalPactSheet />}</>;
 });
 
+const NocheVivaModal = dynamic(
+  () =>
+    import("@/components/nightlife/NocheVivaModal").then(
+      (m) => m.NocheVivaModal
+    ),
+  { ssr: false }
+);
+
+const NocheVivaModalHost = memo(function NocheVivaModalHost() {
+  const { isNocheVivaModalOpen } = useNocheViva();
+  return <>{isNocheVivaModalOpen && <NocheVivaModal />}</>;
+});
+
 /**
  * ModalHost: Orquestador desacoplado de modales y overlays del sistema VESSEL.
  * Centraliza el code-splitting y renderizado condicional fuera del componente raíz `page.tsx`.
@@ -383,7 +398,11 @@ export const ModalHost: React.FC = memo(function ModalHost() {
 
       {/* 11. El Pacto — Consolidación Táctica de Encuentros */}
       <PactModalHost />
+
+      {/* 12. Noche Viva — Mapa Barrial & Planes Espontáneos */}
+      <NocheVivaModalHost />
     </>
   );
 });
+
 

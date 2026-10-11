@@ -9,5 +9,6 @@ export * from "./SignalContext";
 export * from "./EcoContext";
 export * from "./ResonanceContext";
 export * from "./PactContext";
+export * from "./NocheVivaContext";
 
 
