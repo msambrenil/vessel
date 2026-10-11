@@ -11,6 +11,7 @@ import {
   useLogistics,
   useSafety,
   useSignal,
+  useEco,
 } from "@/context/VesselContext";
 
 // ==========================================
@@ -290,6 +291,16 @@ const SignalModalHost = memo(function SignalModalHost() {
   );
 });
 
+const EcoDailyModal = dynamic(
+  () => import("@/components/eco/EcoDailyModal").then((m) => m.EcoDailyModal),
+  { ssr: false }
+);
+
+const EcoModalHost = memo(function EcoModalHost() {
+  const { isEcoModalOpen } = useEco();
+  return <>{isEcoModalOpen && <EcoDailyModal />}</>;
+});
+
 /**
  * ModalHost: Orquestador desacoplado de modales y overlays del sistema VESSEL.
  * Centraliza el code-splitting y renderizado condicional fuera del componente raíz `page.tsx`.
@@ -322,6 +333,9 @@ export const ModalHost: React.FC = memo(function ModalHost() {
 
       {/* 8. Emisor y Menú Radial de Señal Viva (Shell 3.0) */}
       <SignalModalHost />
+
+      {/* 9. Eco — Ritual Diario de Audio Comunitario */}
+      <EcoModalHost />
     </>
   );
 });

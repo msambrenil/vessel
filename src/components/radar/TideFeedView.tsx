@@ -20,6 +20,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import Image from "next/image";
+import { EcoCardInline } from "@/components/eco/EcoCardInline";
 
 interface TideFeedViewProps {
   onSelectProfile?: (profile: any) => void;
@@ -135,6 +136,11 @@ export const TideFeedView: React.FC<TideFeedViewProps> = ({
         <span className="text-[10px] font-mono text-neutral-400 px-2.5 py-1 rounded-lg bg-black/40 border border-white/10">
           {activeTideIndex + 1} / {tideCards.length}
         </span>
+      </div>
+
+      {/* Píldora del Ritual Eco 20:00 */}
+      <div className="px-3 pb-1.5 z-20">
+        <EcoCardInline compact />
       </div>
 
       {/* Tarjeta Inmersiva a Pantalla Completa */}

@@ -1236,3 +1236,36 @@ export interface EncounterPact {
   createdAt: number;
   updatedAt: number;
 }
+
+// ==========================================
+// 27. ECO — RITUAL DIARIO DE AUDIO (20:00 HS)
+// ==========================================
+
+export type EcoPromptCategory = "desire" | "nightlife" | "secrets" | "culture" | "kink";
+
+export interface DailyEcoPrompt {
+  id: string;
+  dateKey: string;
+  questionPrompt: string;
+  category: EcoPromptCategory;
+  totalAnswers: number;
+  publishedAt: number;
+  expiresAt: number;
+}
+
+export interface EcoAudioAnswer {
+  id: string;
+  ecoPromptId: string;
+  userId: string;
+  userCodename: string;
+  userAvatarUrl: string;
+  userRole?: RoleType | string;
+  audioUrl: string;
+  waveform?: number[];
+  durationSeconds: number;
+  transcriptionSnippet?: string;
+  reactionPulsesCount: number;
+  createdAt: number;
+  userDistanceMeters?: number;
+}
+

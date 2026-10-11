@@ -21,6 +21,7 @@ Cada vez que se implemente una nueva característica o fix relevante en el sprin
 
 ## 📊 Matriz Resumen del Sprint Activo
 
+| **FEAT-191** | 2026-10-10 | `ecoService.ts`, `EcoContext.tsx`, `EcoDailyModal.tsx`, `EcoCardInline.tsx`, `TideFeedView.tsx`, `ModalHost.tsx`, `EcoServiceAndModal.test.tsx` | Visión de Primeros Principios — Fase 2 (Eco — El Ritual de Audio de las 20:00): Pregunta cultural diaria con ciclo de 24h, mecánica "Dar para Recibir", grabador táctico (5 a 15s), cámara de voces comunitaria con ondas analógicas y reacciones con pulsos de fuego | **100%** ✅ |
 | **FEAT-190** | 2026-10-10 | `SignalContext.tsx`, `SignalOrb.tsx`, `SignalCreatorSheet.tsx`, `SignalRadialMenu.tsx`, `TideFeedView.tsx`, `BrutalistNav.tsx`, `ModalHost.tsx`, `SignalOrbAndTide.test.tsx` | Visión de Primeros Principios — Fase 1 (Shell 3.0, Orbe Háptico de Señal y Feed Inmersivo de la Marea): Navegación centrada en el Orbe con respiración háptica, 4 tokens de Señal efímera, menú radial de acceso rápido, feed de La Marea con Hold-to-Reveal y switch fluido a grilla | **100%** ✅ |
 | **FEAT-189** | 2026-10-10 | `src/types/vessel.ts`, `src/types/admin.ts`, `systemControlService.ts`, `SystemVersionTab.tsx`, `systemVersionControl.test.ts` | Visión de Primeros Principios — Fase 0 (Bases de Tipos y Control de Feature Flags): Tipado de UserSignal, DesireMap, Resonance, EncounterPact, flags dinámicos en Admin (orbNavigationEnabled, audioRitualEchoEnabled, etc.) con persistencia en tiempo real | **100%** ✅ |
 | **FEAT-188** | 2026-10-09 | `ModalHost.tsx`, `mobility.ts`, `ProfileCard.tsx`, `RadarMatrixContext.tsx`, `ChatContext.tsx`, `firestore.rules`, `globals.css`, `vitest.config.mts` | Ejecución Total de la Auditoría Técnica Multidimensional v2.7.0: Desacoplamiento de ModalHost en sub-hosts atómicos por dominio, arquitectura canónica de movilidad (cero regex ad-hoc), Web Worker off-main-thread en Radar, erradicación de framer-motion en cards, blindaje isAdmin() con email_verified, ampliación de cobertura Vitest y semántica accesible (h3 + user-select) | **100%** ✅ |
@@ -34,6 +35,43 @@ Cada vez que se implemente una nueva característica o fix relevante en el sprin
 | **FIX-046** | 2026-10-08 | `ChatContext`, `RadarMatrixContext`, `SafetyContext`, `SubBassAudioEngine`, `BrutalistHeader` | Corrección de error de concurrencia React 19: extracción de efectos secundarios de audio de updaters de estado y desacoplamiento con `queueMicrotask` | **100%** ✅ |
 | **FEAT-180** | 2026-10-08 | `ProfileBentoQuickPeek`, `ProfileCard`, `RadarBottomCommandBar`, `RendezvousSheet`, `translations` | Bento Radar Táctico: Quick Peek Bento 1-Tap desde Grilla, Command Bar ergonómico con morbos colapsables, coordinación single-screen | **100%** ✅ |
 | **FEAT-179** | 2026-10-08 | `ProtocolView`, `BioTab`, `BoundariesTab`, `LogisticsTab`, `CoverPhotoSelectorModal` | Reingeniería Bento Hub de Mi Perfil: Separación de Identidad vs Ajustes, Hero Bento compacto con medidor de completitud, selector 1-tap | **100%** ✅ |
+
+### [FEAT-191] · [2026-10-10] Visión de Primeros Principios — Fase 2: Eco — El Ritual de Audio de las 20:00
+- **Tipo**: `Community & Audio Culture (P0)`, `Sensory Engagement (P1)`, `State Architecture (P1)`
+- **Módulo / Eje**: `Audio Ritual`, `Eco Chamber`, `Community Voice`, `Tide Feed Integration`
+- **Estado Actual**: `100% — Completado & Verificado (573/573 Tests en Verde, 0 Errores de Tipos)`
+- **Descripción**:
+  1. **Servicio y Reglas del Ritual (`ecoService.ts`)**:
+     - Banco curado de preguntas culturales para la comunidad urbana de Buenos Aires (fantasías, códigos nocturnos, música, límites y anécdotas).
+     - Determinación determinística de la pregunta diaria publicada a las 20:00 hs (hora argentina) con ventana efímera estricta de 24 horas (`DailyEcoPrompt`).
+     - Cálculo en tiempo real de la ventana de transmisión pico (20:00 a 04:00) y horas restantes de expiración.
+     - Persistencia local y generación de formas de onda normalizadas (waveforms de audio analógico) para síntesis sin dependencias pesadas.
+  2. **Motor de Estado Atómico (`EcoContext.tsx` & `useEco`)**:
+     - Gestión del ciclo de vida del Eco: estado de la pregunta activa, carga de respuestas comunitarias y seguimiento de la contribución del usuario.
+     - Invariante **"Dar para Recibir"**: la Cámara de Voces permanece bloqueada hasta que el usuario graba y aporta su propia voz de 5 a 15 segundos.
+     - Grabación y guardado reactivo con feedback acústico a 55 Hz al iniciar y 70 Hz al confirmar.
+     - Reacciones 1-tap con pulsos de fuego (`reactWithPulse`) que incrementan el contador comunitario.
+  3. **Modal Táctico Inmersivo (`EcoDailyModal.tsx`)**:
+     - Header brutalista de transmisión nocturna con indicador "EN VIVO" a las 20:00.
+     - Caja destacada con la pregunta del día en ámbar de alto contraste.
+     - Grabador táctico circular con segundero en vivo (00:00 a 00:15) y tope automático.
+     - Muro desbloqueable de la Cámara de Voces con avatares, roles, distancias, waveform interactiva, Play/Pause con sub-bass y botón de pulso de fuego.
+  4. **Embebido en La Marea (`EcoCardInline.tsx` & `TideFeedView.tsx`)**:
+     - Píldora compacta integrada en la cabecera de la Marea para convocar al ritual con 1 solo toque.
+     - Orquestación centralizada en `ModalHost.tsx` con lazy mounting (`EcoModalHost`).
+- **Componentes y Archivos Clave**:
+  - `src/lib/eco/ecoService.ts`
+  - `src/context/domains/EcoContext.tsx`
+  - `src/components/eco/EcoDailyModal.tsx`
+  - `src/components/eco/EcoCardInline.tsx`
+  - `src/components/radar/TideFeedView.tsx`
+  - `src/components/modals/ModalHost.tsx`
+  - `src/context/VesselContext.tsx`
+  - `tests/unit/eco/EcoServiceAndModal.test.tsx`
+- **Criterios de Aceptación (DoD)**:
+  - 100% de los tests en verde (573 tests en Vitest).
+  - 0 errores de TypeScript (`npm run typecheck`).
+  - Respeto estricto del pacto "Dar para Recibir" verificado mediante tests unitarios.
 
 ---
 

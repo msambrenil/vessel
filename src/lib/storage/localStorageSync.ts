@@ -409,4 +409,6 @@ export const STORAGE_KEYS = {
   SYSTEM_CONTROL: "vessel_system_control_v1",
   USER_SIGNAL: "vessel_user_signal_v1",
   TIDE_VIEW_MODE: "vessel_tide_view_mode_v1",
+  USER_ECO_ANSWER: "vessel_user_eco_answer_v1",
+  ECO_ANSWERS: "vessel_eco_answers_v1",
 };

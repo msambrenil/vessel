@@ -47,9 +47,14 @@ import {
   useSignal,
   SignalContextType,
 } from "./domains/SignalContext";
+import {
+  EcoProvider,
+  useEco,
+  EcoContextType,
+} from "./domains/EcoContext";
 
 // Re-export types and domain utilities
-export type { MyProfileState, AppMode, SignalContextType };
+export type { MyProfileState, AppMode, SignalContextType, EcoContextType };
 export { FREE_TIER_LIMITS, CLEAN_UNAUTHENTICATED_PROFILE, INITIAL_MY_PROFILE, createFallbackProfile };
 
 // Re-export domain hooks for granular consumption in new/refactored components
@@ -62,6 +67,7 @@ export {
   useChat,
   useDiary,
   useSignal,
+  useEco,
 };
 
 // Composite Facade Type that unites all specialized domains
@@ -72,14 +78,15 @@ export type VesselContextType = SettingsContextType &
   RadarMatrixContextType &
   ChatContextType &
   DiaryContextType &
-  SignalContextType;
+  SignalContextType &
+  EcoContextType;
 
 const VesselContext = createContext<VesselContextType | undefined>(undefined);
 
 /**
  * VesselProvider
  * Hierarchical composition of all specialized domain providers in dependency order:
- * SettingsProvider -> AuthProvider -> SafetyProvider -> LogisticsProvider -> DiaryProvider -> ChatProvider -> RadarMatrixProvider -> SignalProvider
+ * SettingsProvider -> AuthProvider -> SafetyProvider -> LogisticsProvider -> DiaryProvider -> ChatProvider -> RadarMatrixProvider -> SignalProvider -> EcoProvider
  *
  * 2026 Architecture: Atomic domain providers prevent monolithic re-render cascades.
  */
@@ -92,7 +99,9 @@ export const VesselProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             <DiaryProvider>
               <ChatProvider>
                 <RadarMatrixProvider>
-                  <SignalProvider>{children}</SignalProvider>
+                  <SignalProvider>
+                    <EcoProvider>{children}</EcoProvider>
+                  </SignalProvider>
                 </RadarMatrixProvider>
               </ChatProvider>
             </DiaryProvider>
