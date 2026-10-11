@@ -9,6 +9,8 @@ import {
   getSystemControlState,
   triggerForceReload,
   triggerForceLogout,
+  updateFeatureFlags,
+  DEFAULT_FEATURE_FLAGS,
   subscribeToSystemControl,
 } from "@/lib/version/systemControlService";
 import { StaffMember } from "@/types/admin";
@@ -105,5 +107,36 @@ describe("VESSEL // Sistema de Versión y Control Remoto", () => {
 
       unsub();
     });
+
+    it("debe inicializar con los feature flags por defecto y permitir alternarlos", async () => {
+      const state = await getSystemControlState("test");
+      expect(state.featureFlags).toEqual(DEFAULT_FEATURE_FLAGS);
+      expect(state.featureFlags.orbNavigationEnabled).toBe(false);
+      expect(state.featureFlags.organizerEventsEnabled).toBe(false);
+
+      // Actualizar flags
+      const updated = await updateFeatureFlags(
+        { orbNavigationEnabled: true, nocheVivaEnabled: true },
+        mockSuperadmin,
+        "test"
+      );
+
+      expect(updated.featureFlags.orbNavigationEnabled).toBe(true);
+      expect(updated.featureFlags.nocheVivaEnabled).toBe(true);
+      expect(updated.featureFlags.organizerEventsEnabled).toBe(false);
+      expect(updated.lastAction).toBe("FLAGS_UPDATED");
+
+      // Verificar persistencia
+      const reloaded = await getSystemControlState("test");
+      expect(reloaded.featureFlags.orbNavigationEnabled).toBe(true);
+      expect(reloaded.featureFlags.nocheVivaEnabled).toBe(true);
+
+      // Verificar auditoría
+      const logs = getAdminAuditLogs("test");
+      const flagLog = logs.find((l) => l.action === "SYSTEM_FEATURE_FLAGS_UPDATED");
+      expect(flagLog).toBeDefined();
+      expect(flagLog?.details).toContain("orbNavigationEnabled");
+    });
   });
 });
+

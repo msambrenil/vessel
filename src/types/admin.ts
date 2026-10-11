@@ -83,7 +83,18 @@ export type AuditActionType =
   | "KINK_TOGGLED"
   | "KINK_DELETED"
   | "SYSTEM_FORCE_RELOAD"
-  | "SYSTEM_FORCE_LOGOUT";
+  | "SYSTEM_FORCE_LOGOUT"
+  | "SYSTEM_FEATURE_FLAGS_UPDATED";
+
+export interface SystemFeatureFlags {
+  orbNavigationEnabled: boolean;
+  ecoDailyPromptEnabled: boolean;
+  desireResonanceEnabled: boolean;
+  pactAgreementEnabled: boolean;
+  nocheVivaEnabled: boolean;
+  organizerEventsEnabled: boolean;
+  weekendPassEnabled: boolean;
+}
 
 export interface AdminAuditLogEntry {
   id: string;

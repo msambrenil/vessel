@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
-import { StaffMember } from "@/types/admin";
+import { StaffMember, SystemFeatureFlags } from "@/types/admin";
 import {
   CURRENT_SYSTEM_VERSION,
   SYSTEM_BUILD_TIMESTAMP,
@@ -13,11 +13,13 @@ import {
   getSystemControlState,
   triggerForceReload,
   triggerForceLogout,
+  updateFeatureFlags,
   SystemControlState,
   subscribeToSystemControl,
 } from "@/lib/version/systemControlService";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import { getActiveAppMode } from "@/lib/storage/localStorageSync";
+import { BrutalistSwitch } from "@/components/ui/BrutalistSwitch";
 import {
   Rocket,
   RefreshCw,
@@ -34,6 +36,14 @@ import {
   Info,
   Server,
   Terminal,
+  Sliders,
+  Radio,
+  Compass,
+  HeartHandshake,
+  MapPin,
+  Building2,
+  CreditCard,
+  Sparkles,
 } from "lucide-react";
 
 interface SystemVersionTabProps {
@@ -102,6 +112,32 @@ export const SystemVersionTab: React.FC<SystemVersionTabProps> = ({ currentStaff
       setTimeout(() => setActionSuccessMsg(null), 6000);
     } catch (err) {
       console.error("Error forzando cierre de sesión:", err);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Manejo de comando: Alternar Feature Flags en tiempo real
+  const handleToggleFeatureFlag = async (
+    flagKey: keyof SystemFeatureFlags,
+    currentValue: boolean
+  ) => {
+    if (!canExecuteCommands || isLoading) return;
+    setIsLoading(true);
+    try {
+      audioEngine.playPulse();
+      const updated = await updateFeatureFlags(
+        { [flagKey]: !currentValue },
+        currentStaff,
+        appMode
+      );
+      setControlState(updated);
+      setActionSuccessMsg(
+        `Feature Flag "${flagKey}" actualizado a ${!currentValue ? "ACTIVADO" : "DESACTIVADO"}.`
+      );
+      setTimeout(() => setActionSuccessMsg(null), 5000);
+    } catch (err) {
+      console.error("Error actualizando feature flag:", err);
     } finally {
       setIsLoading(false);
     }
@@ -283,6 +319,232 @@ export const SystemVersionTab: React.FC<SystemVersionTabProps> = ({ currentStaff
                 * Requiere rol Superadmin para invalidar sesiones globales
               </p>
             )}
+          </div>
+        </div>
+      </div>
+
+      {/* 2.5 INTERRUPTORES DE CARACTERÍSTICAS (FEATURE FLAGS & MIGRACIÓN AL ORBE) */}
+      <div className="rounded-2xl border border-white/10 bg-obsidian-surface p-5 sm:p-6 space-y-5 shadow-card-elevation">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-white/10 pb-4">
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="text-[10px] font-mono uppercase tracking-widest text-electricViolet font-bold flex items-center gap-1.5">
+                <Sliders className="w-3.5 h-3.5" />
+                CONTROL DE DESPLIEGUE MODULAR
+              </span>
+              <span className="text-[9px] font-mono px-2 py-0.5 rounded bg-electricViolet/15 text-electricViolet border border-electricViolet/30">
+                FASE 0 — BASE TÉCNICA
+              </span>
+            </div>
+            <h3 className="text-base font-bold font-mono text-white mt-1">
+              Interruptores de Características (Feature Flags)
+            </h3>
+            <p className="text-xs text-neutral-400">
+              Activa o desactiva módulos de la visión de primeros principios en tiempo real para todos los clientes sin requerir despliegue de código.
+            </p>
+          </div>
+          {!canExecuteCommands && (
+            <span className="text-[10px] font-mono text-neutral-500 self-start sm:self-auto">
+              * Solo lectura (requiere superadmin)
+            </span>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {/* Flag 1: Shell 3.0 & Orbe */}
+          <div className="p-4 rounded-xl border border-white/5 bg-black/40 space-y-3">
+            <div className="flex items-start justify-between gap-3">
+              <div className="space-y-1">
+                <div className="text-xs font-bold font-mono text-white flex items-center gap-1.5">
+                  <Radio className="w-3.5 h-3.5 text-electricViolet" />
+                  <span>Shell 3.0: Navegación &amp; Orbe</span>
+                </div>
+                <p className="text-[11px] text-neutral-400 leading-relaxed">
+                  Activa la barra ergonómica de 3 accesos con el Orbe central y la Marea a pantalla completa.
+                </p>
+              </div>
+              <BrutalistSwitch
+                checked={controlState?.featureFlags?.orbNavigationEnabled ?? false}
+                onChange={() =>
+                  handleToggleFeatureFlag(
+                    "orbNavigationEnabled",
+                    controlState?.featureFlags?.orbNavigationEnabled ?? false
+                  )
+                }
+                disabled={!canExecuteCommands || isLoading}
+                size="sm"
+                variant="violet"
+                aria-label="Toggle Shell 3.0 &amp; Orbe"
+              />
+            </div>
+          </div>
+
+          {/* Flag 2: Eco Diario */}
+          <div className="p-4 rounded-xl border border-white/5 bg-black/40 space-y-3">
+            <div className="flex items-start justify-between gap-3">
+              <div className="space-y-1">
+                <div className="text-xs font-bold font-mono text-white flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Eco: Ritual de Audio (20:00)</span>
+                </div>
+                <p className="text-[11px] text-neutral-400 leading-relaxed">
+                  Habilita la pregunta cultural diaria de 5-15s en formato &quot;dar para recibir&quot;.
+                </p>
+              </div>
+              <BrutalistSwitch
+                checked={controlState?.featureFlags?.ecoDailyPromptEnabled ?? false}
+                onChange={() =>
+                  handleToggleFeatureFlag(
+                    "ecoDailyPromptEnabled",
+                    controlState?.featureFlags?.ecoDailyPromptEnabled ?? false
+                  )
+                }
+                disabled={!canExecuteCommands || isLoading}
+                size="sm"
+                variant="violet"
+                aria-label="Toggle Eco Diario"
+              />
+            </div>
+          </div>
+
+          {/* Flag 3: Resonancia en Servidor */}
+          <div className="p-4 rounded-xl border border-white/5 bg-black/40 space-y-3">
+            <div className="flex items-start justify-between gap-3">
+              <div className="space-y-1">
+                <div className="text-xs font-bold font-mono text-white flex items-center gap-1.5">
+                  <Compass className="w-3.5 h-3.5 text-cyan-400" />
+                  <span>Resonancia Recíproca Segura</span>
+                </div>
+                <p className="text-[11px] text-neutral-400 leading-relaxed">
+                  Cálculo del Mapa de Deseo en endpoint backend con protección anti-sondeo.
+                </p>
+              </div>
+              <BrutalistSwitch
+                checked={controlState?.featureFlags?.desireResonanceEnabled ?? false}
+                onChange={() =>
+                  handleToggleFeatureFlag(
+                    "desireResonanceEnabled",
+                    controlState?.featureFlags?.desireResonanceEnabled ?? false
+                  )
+                }
+                disabled={!canExecuteCommands || isLoading}
+                size="sm"
+                variant="violet"
+                aria-label="Toggle Resonancia Recíproca"
+              />
+            </div>
+          </div>
+
+          {/* Flag 4: El Pacto */}
+          <div className="p-4 rounded-xl border border-white/5 bg-black/40 space-y-3">
+            <div className="flex items-start justify-between gap-3">
+              <div className="space-y-1">
+                <div className="text-xs font-bold font-mono text-white flex items-center gap-1.5">
+                  <HeartHandshake className="w-3.5 h-3.5 text-bloodNeon" />
+                  <span>El Pacto (Deslizar para Aceptar)</span>
+                </div>
+                <p className="text-[11px] text-neutral-400 leading-relaxed">
+                  Unifica Pre-Flight, Ficha de Hospedaje y Salida en una tarjeta única de encuentro.
+                </p>
+              </div>
+              <BrutalistSwitch
+                checked={controlState?.featureFlags?.pactAgreementEnabled ?? false}
+                onChange={() =>
+                  handleToggleFeatureFlag(
+                    "pactAgreementEnabled",
+                    controlState?.featureFlags?.pactAgreementEnabled ?? false
+                  )
+                }
+                disabled={!canExecuteCommands || isLoading}
+                size="sm"
+                variant="blood"
+                aria-label="Toggle El Pacto"
+              />
+            </div>
+          </div>
+
+          {/* Flag 5: Noche Viva */}
+          <div className="p-4 rounded-xl border border-white/5 bg-black/40 space-y-3">
+            <div className="flex items-start justify-between gap-3">
+              <div className="space-y-1">
+                <div className="text-xs font-bold font-mono text-white flex items-center gap-1.5">
+                  <MapPin className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>Noche Viva &amp; Planes de Usuarios</span>
+                </div>
+                <p className="text-[11px] text-neutral-400 leading-relaxed">
+                  Mapa de calor barrial con k-anonimato y planes comunitarios espontáneos.
+                </p>
+              </div>
+              <BrutalistSwitch
+                checked={controlState?.featureFlags?.nocheVivaEnabled ?? false}
+                onChange={() =>
+                  handleToggleFeatureFlag(
+                    "nocheVivaEnabled",
+                    controlState?.featureFlags?.nocheVivaEnabled ?? false
+                  )
+                }
+                disabled={!canExecuteCommands || isLoading}
+                size="sm"
+                variant="emerald"
+                aria-label="Toggle Noche Viva"
+              />
+            </div>
+          </div>
+
+          {/* Flag 6: Eventos de Organizadores (Boliches/Marcas) */}
+          <div className="p-4 rounded-xl border border-white/5 bg-black/40 space-y-3">
+            <div className="flex items-start justify-between gap-3">
+              <div className="space-y-1">
+                <div className="text-xs font-bold font-mono text-white flex items-center gap-1.5">
+                  <Building2 className="w-3.5 h-3.5 text-purple-400" />
+                  <span>Eventos de Organizadores (B2B)</span>
+                </div>
+                <p className="text-[11px] text-neutral-400 leading-relaxed">
+                  Habilita la publicación de eventos por parte de boliches, saunas y empresas (Default: OFF).
+                </p>
+              </div>
+              <BrutalistSwitch
+                checked={controlState?.featureFlags?.organizerEventsEnabled ?? false}
+                onChange={() =>
+                  handleToggleFeatureFlag(
+                    "organizerEventsEnabled",
+                    controlState?.featureFlags?.organizerEventsEnabled ?? false
+                  )
+                }
+                disabled={!canExecuteCommands || isLoading}
+                size="sm"
+                variant="violet"
+                aria-label="Toggle Eventos de Organizadores"
+              />
+            </div>
+          </div>
+
+          {/* Flag 7: Pases Finde / Noche */}
+          <div className="p-4 rounded-xl border border-white/5 bg-black/40 space-y-3 md:col-span-2">
+            <div className="flex items-start justify-between gap-3">
+              <div className="space-y-1">
+                <div className="text-xs font-bold font-mono text-white flex items-center gap-1.5">
+                  <CreditCard className="w-3.5 h-3.5 text-amber-300" />
+                  <span>Pases Finde &amp; Noche (Monetización Flexible)</span>
+                </div>
+                <p className="text-[11px] text-neutral-400 leading-relaxed">
+                  Ofrece pases cortos de 24h y 72h vía Mercado Pago en lugar del bloqueo rígido de 99 perfiles.
+                </p>
+              </div>
+              <BrutalistSwitch
+                checked={controlState?.featureFlags?.weekendPassEnabled ?? false}
+                onChange={() =>
+                  handleToggleFeatureFlag(
+                    "weekendPassEnabled",
+                    controlState?.featureFlags?.weekendPassEnabled ?? false
+                  )
+                }
+                disabled={!canExecuteCommands || isLoading}
+                size="sm"
+                variant="violet"
+                aria-label="Toggle Pases Finde"
+              />
+            </div>
           </div>
         </div>
       </div>

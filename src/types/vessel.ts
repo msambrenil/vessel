@@ -1167,5 +1167,72 @@ export interface BetaFeedbackReport {
   adminNotes?: string;
 }
 
+// ==========================================
+// 26. SISTEMA VESSEL PRIMEROS PRINCIPIOS (ORBE, SEÑAL, RESONANCIA, PACTO)
+// ==========================================
 
+export type SignalIntent = "encounter" | "chat" | "social_plan" | "kink" | "friendship";
+export type SignalTimeframe = "now_30m" | "later_2h" | "tonight" | "weekend";
+export type SignalLocationType = "has_place" | "mobile" | "at_venue" | "to_decide";
+export type SignalVibeTone = "chill" | "fiery" | "playful" | "intense" | "mysterious" | "after_hours";
 
+export interface UserSignal {
+  id: string;
+  userId: string;
+  intent: SignalIntent;
+  timeframe: SignalTimeframe;
+  locationType: SignalLocationType;
+  vibeTone: SignalVibeTone;
+  voiceSnippetUrl?: string;
+  expiresAt: number; // Unix ms
+  createdAt: number;
+  isActive: boolean;
+}
+
+export type DesirePreference = "yes" | "maybe" | "no";
+
+export interface UserDesireMap {
+  userId: string;
+  updatedAt: number;
+  editCountThisWeek: number;
+  items: Record<string, DesirePreference>;
+}
+
+export interface ResonanceResult {
+  resonanceCount: number;
+  sharedIntersections: string[];
+  toneMatch: boolean;
+}
+
+export type EncounterPactStatus = "draft" | "accepted" | "in_progress" | "completed" | "expired";
+
+export interface EncounterPact {
+  id: string;
+  chatId: string;
+  partyA: {
+    userId: string;
+    acceptedAt?: number;
+  };
+  partyB: {
+    userId: string;
+    acceptedAt?: number;
+  };
+  timeWindow: {
+    start: number;
+    end: number;
+  };
+  hostLocation: {
+    hostUserId: string;
+    amenities: string[];
+    type: string;
+  };
+  resonanceSnapshot: string[];
+  exitProtocol: ExitProtocol;
+  status: EncounterPactStatus;
+  safetyCheck: {
+    partyACheckedIn?: boolean;
+    partyBCheckedIn?: boolean;
+  };
+  createdAt: number;
+  updatedAt: number;
+}

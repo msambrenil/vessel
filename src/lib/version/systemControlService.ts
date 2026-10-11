@@ -12,8 +12,18 @@ import {
   AppMode,
   getActiveAppMode,
 } from "@/lib/storage/localStorageSync";
-import { StaffMember } from "@/types/admin";
+import { StaffMember, SystemFeatureFlags } from "@/types/admin";
 import { logAdminAction } from "@/lib/admin/adminService";
+
+export const DEFAULT_FEATURE_FLAGS: SystemFeatureFlags = {
+  orbNavigationEnabled: false,
+  ecoDailyPromptEnabled: false,
+  desireResonanceEnabled: false,
+  pactAgreementEnabled: false,
+  nocheVivaEnabled: false,
+  organizerEventsEnabled: false,
+  weekendPassEnabled: false,
+};
 
 export interface SystemControlState {
   currentVersion: string;
@@ -21,7 +31,8 @@ export interface SystemControlState {
   formattedDate: string;
   forceReloadTimestamp: number;
   forceLogoutTimestamp: number;
-  lastAction?: "RELOAD_TRIGGERED" | "LOGOUT_TRIGGERED" | "INITIALIZED";
+  featureFlags: SystemFeatureFlags;
+  lastAction?: "RELOAD_TRIGGERED" | "LOGOUT_TRIGGERED" | "FLAGS_UPDATED" | "INITIALIZED";
   lastActionBy?: string;
   lastActionAt?: string;
   updatedAt: string;
@@ -33,6 +44,7 @@ export const DEFAULT_SYSTEM_CONTROL_STATE: SystemControlState = {
   formattedDate: SYSTEM_BUILD_FORMATTED,
   forceReloadTimestamp: 0,
   forceLogoutTimestamp: 0,
+  featureFlags: DEFAULT_FEATURE_FLAGS,
   lastAction: "INITIALIZED",
   updatedAt: new Date().toISOString(),
 };
@@ -58,6 +70,10 @@ export async function getSystemControlState(
         const merged: SystemControlState = {
           ...DEFAULT_SYSTEM_CONTROL_STATE,
           ...data,
+          featureFlags: {
+            ...DEFAULT_FEATURE_FLAGS,
+            ...(data?.featureFlags || {}),
+          },
           currentVersion: CURRENT_SYSTEM_VERSION, // Garantizar que la versión del código manda
           buildReleaseDate: SYSTEM_BUILD_TIMESTAMP,
           formattedDate: SYSTEM_BUILD_FORMATTED,
@@ -70,10 +86,18 @@ export async function getSystemControlState(
     }
   }
 
-  return loadFromStorage<SystemControlState>(
+  const cached = loadFromStorage<SystemControlState>(
     STORAGE_KEYS.SYSTEM_CONTROL,
     DEFAULT_SYSTEM_CONTROL_STATE
   );
+  return {
+    ...DEFAULT_SYSTEM_CONTROL_STATE,
+    ...cached,
+    featureFlags: {
+      ...DEFAULT_FEATURE_FLAGS,
+      ...(cached?.featureFlags || {}),
+    },
+  };
 }
 
 /**
@@ -97,6 +121,10 @@ export function subscribeToSystemControl(
             const merged: SystemControlState = {
               ...DEFAULT_SYSTEM_CONTROL_STATE,
               ...data,
+              featureFlags: {
+                ...DEFAULT_FEATURE_FLAGS,
+                ...(data?.featureFlags || {}),
+              },
               currentVersion: CURRENT_SYSTEM_VERSION,
               buildReleaseDate: SYSTEM_BUILD_TIMESTAMP,
               formattedDate: SYSTEM_BUILD_FORMATTED,
@@ -113,7 +141,14 @@ export function subscribeToSystemControl(
             STORAGE_KEYS.SYSTEM_CONTROL,
             DEFAULT_SYSTEM_CONTROL_STATE
           );
-          callback(cached);
+          callback({
+            ...DEFAULT_SYSTEM_CONTROL_STATE,
+            ...cached,
+            featureFlags: {
+              ...DEFAULT_FEATURE_FLAGS,
+              ...(cached?.featureFlags || {}),
+            },
+          });
         }
       );
       return unsubscribe;
@@ -253,3 +288,60 @@ export async function triggerForceLogout(
 
   return updatedState;
 }
+
+/**
+ * Disparador de comando: Actualizar Feature Flags del sistema en tiempo real.
+ */
+export async function updateFeatureFlags(
+  flagsToUpdate: Partial<SystemFeatureFlags>,
+  operator: StaffMember,
+  mode?: AppMode
+): Promise<SystemControlState> {
+  const currentMode = mode || getActiveAppMode();
+  const dateStr = new Date().toLocaleString("es-AR", {
+    timeZone: "America/Argentina/Buenos_Aires",
+  });
+
+  const previous = await getSystemControlState(currentMode);
+  const updatedFlags: SystemFeatureFlags = {
+    ...DEFAULT_FEATURE_FLAGS,
+    ...previous.featureFlags,
+    ...flagsToUpdate,
+  };
+
+  const updatedState: SystemControlState = {
+    ...previous,
+    featureFlags: updatedFlags,
+    lastAction: "FLAGS_UPDATED",
+    lastActionBy: `${operator.name} (${operator.role})`,
+    lastActionAt: `${dateStr} ART`,
+    updatedAt: new Date().toISOString(),
+  };
+
+  saveToStorage(STORAGE_KEYS.SYSTEM_CONTROL, updatedState);
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(
+      new CustomEvent("vessel:system-control-updated", { detail: updatedState })
+    );
+  }
+
+  if (currentMode === "real" && db) {
+    try {
+      const docRef = doc(db, SYSTEM_CONTROL_COLLECTION, SYSTEM_CONTROL_DOC);
+      await setDoc(docRef, updatedState, { merge: true });
+    } catch (err) {
+      console.error("[VESSEL Control] Error guardando featureFlags en Firestore:", err);
+    }
+  }
+
+  logAdminAction({
+    operatorId: operator.id,
+    operatorName: operator.name,
+    operatorRole: operator.role,
+    action: "SYSTEM_FEATURE_FLAGS_UPDATED",
+    details: `Feature flags actualizados: ${JSON.stringify(flagsToUpdate)}`,
+  });
+
+  return updatedState;
+}
+
