@@ -11,6 +11,10 @@ describe("Reglas de Negocio — FREE_TIER_LIMITS & Cuotas de Usuario", () => {
       expect(FREE_TIER_LIMITS.canUseVideo).toBe(false);
       expect(FREE_TIER_LIMITS.maxFreeRadarDistanceMeters).toBe(1000);
       expect(FREE_TIER_LIMITS.maxFreeProfilesInMatrix).toBe(99);
+      expect(FREE_TIER_LIMITS.isGridQuotaEnforced).toBe(false);
+      expect(FREE_TIER_LIMITS.partyPassDurationHours).toBe(24);
+      expect(FREE_TIER_LIMITS.weekendPassDurationHours).toBe(72);
+      expect(FREE_TIER_LIMITS.signalFlashDurationMinutes).toBe(30);
     });
   });
 

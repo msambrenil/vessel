@@ -30,6 +30,7 @@ import { registerPeriodicGeoSync } from "@/lib/pwa/periodicSyncService";
 import { initOfflineQueueListeners, flushOfflineMutations } from "@/lib/sync/offlineMutationQueue";
 import { loadFromStorage, saveToStorage, removeFromStorage, STORAGE_KEYS, getActiveAppMode } from "@/lib/storage/localStorageSync";
 import { saveFullUserDataToCloud, FullUserDataPayload } from "@/lib/firebase/userDataService";
+import { FREE_TIER_LIMITS } from "@/lib/business/freeTierLimits";
 import { MOCK_HOTSPOTS } from "@/data/mockHotspots";
 import { MOCK_NIGHTLIFE_EVENTS } from "@/data/mockNightlifeEvents";
 import {
@@ -1255,7 +1256,9 @@ export const LogisticsProvider: React.FC<LogisticsProviderProps> = ({
   const activatePartyPass = useCallback((eventId?: string) => {
     const newPass: PartyPassState = {
       isActive: true,
-      expiresAt: new Date(Date.now() + 12 * 3600 * 1000).toISOString(),
+      expiresAt: new Date(
+        Date.now() + FREE_TIER_LIMITS.partyPassDurationHours * 3600 * 1000
+      ).toISOString(),
       eventId,
     };
     setPartyPass(newPass);

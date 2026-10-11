@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { useSettings, useLogistics } from "@/context/VesselContext";
+import { useSettings, useLogistics, useSignalOptional } from "@/context/VesselContext";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import {
   X,
@@ -28,6 +28,7 @@ import {
 
 type PaymentMethodType = "card" | "mercadopago" | "apple_pay";
 type CheckoutStep = "select" | "checkout" | "processing" | "success";
+type SubscriptionTier = "annual" | "monthly" | "weekend" | "party" | "flash";
 
 export const UnlimitedPaywallModal: React.FC = () => {
   const {
@@ -42,8 +43,9 @@ export const UnlimitedPaywallModal: React.FC = () => {
     language,
   } = useSettings();
   const { partyPass, activatePartyPass } = useLogistics();
+  const signalCtx = useSignalOptional();
 
-  const [selectedTier, setSelectedTier] = useState<"annual" | "monthly" | "weekend" | "party">("party");
+  const [selectedTier, setSelectedTier] = useState<SubscriptionTier>("party");
   const [step, setStep] = useState<CheckoutStep>("select");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethodType>("card");
 
@@ -97,13 +99,39 @@ export const UnlimitedPaywallModal: React.FC = () => {
   const currentMode = appMode || getActiveAppMode();
 
   const tierDetails: Record<
-    "annual" | "monthly" | "weekend" | "party",
+    SubscriptionTier,
     { name: string; price: number; priceLabel: string; period: string }
   > = {
-    party: { name: "Pase Fiesta Nocturna", price: 1.99, priceLabel: "$1.99", period: "12 hs ilimitadas" },
-    weekend: { name: "Pase Fin de Semana 48h", price: 2.99, priceLabel: "$2.99", period: "48 hs de acceso" },
-    monthly: { name: "VESSEL UNLIMITED Mensual", price: 9.99, priceLabel: "$9.99", period: "por mes" },
-    annual: { name: "VESSEL UNLIMITED Pasaporte Anual", price: 59.99, priceLabel: "$59.99", period: "facturado anual ($4.99/mes)" },
+    flash: {
+      name: "Destello de Señal",
+      price: 0.99,
+      priceLabel: "$0.99",
+      period: "30 min de máxima visibilidad",
+    },
+    party: {
+      name: "Pase Noche 24h",
+      price: 1.99,
+      priceLabel: "$1.99",
+      period: "24 hs ilimitadas",
+    },
+    weekend: {
+      name: "Pase Finde 72h",
+      price: 2.99,
+      priceLabel: "$2.99",
+      period: "72 hs (Vie - Dom)",
+    },
+    monthly: {
+      name: "VESSEL UNLIMITED Mensual",
+      price: 9.99,
+      priceLabel: "$9.99",
+      period: "por mes",
+    },
+    annual: {
+      name: "VESSEL UNLIMITED Pasaporte Anual",
+      price: 59.99,
+      priceLabel: "$59.99",
+      period: "facturado anual ($4.99/mes)",
+    },
   };
 
   // Algoritmo de Luhn estricto para validar números de tarjeta bancaria
@@ -159,6 +187,8 @@ export const UnlimitedPaywallModal: React.FC = () => {
       activatePartyPass();
     } else if (selectedTier === "weekend") {
       activateWeekendPass();
+    } else if (selectedTier === "flash") {
+      signalCtx?.activateSignalFlash();
     } else {
       setUserPlan("unlimited");
     }
@@ -245,6 +275,8 @@ export const UnlimitedPaywallModal: React.FC = () => {
         activatePartyPass();
       } else if (selectedTier === "weekend") {
         activateWeekendPass();
+      } else if (selectedTier === "flash") {
+        signalCtx?.activateSignalFlash();
       } else {
         setUserPlan("unlimited");
       }
@@ -383,10 +415,11 @@ export const UnlimitedPaywallModal: React.FC = () => {
               </div>
 
               {/* Pricing Selector */}
-              <div className="pt-2 grid grid-cols-2 sm:grid-cols-4 gap-2">
-                {/* Pase Fiesta Nocturna 12h */}
+              <div className="pt-2 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+                {/* Pase Noche 24h */}
                 <button
                   type="button"
+                  data-testid="paywall-tier-party"
                   onClick={() => setSelectedTier("party")}
                   className={`p-2.5 min-h-[44px] rounded-2xl border text-center font-mono cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400 active:scale-[0.96] ${
                     selectedTier === "party"
@@ -395,18 +428,19 @@ export const UnlimitedPaywallModal: React.FC = () => {
                   }`}
                 >
                   <span className="text-[8.5px] px-1.5 py-0.5 rounded-full bg-purple-500 text-white uppercase tracking-wider font-extrabold block mb-1">
-                    🎉 ESTA NOCHE
+                    🎉 24 HORAS
                   </span>
                   <span className="text-[9.5px] text-purple-300 uppercase tracking-wider block font-bold">
-                    PASE FIESTA
+                    PASE NOCHE
                   </span>
                   <div className="text-base font-black text-white mt-0.5">$1.99</div>
-                  <span className="text-[8px] text-neutral-400 block">12 hs ilimitadas</span>
+                  <span className="text-[8px] text-neutral-400 block">24 hs ilimitadas</span>
                 </button>
 
-                {/* Pase Fin de Semana 48h */}
+                {/* Pase Fin de Semana 72h */}
                 <button
                   type="button"
+                  data-testid="paywall-tier-weekend"
                   onClick={() => setSelectedTier("weekend")}
                   className={`p-2.5 min-h-[44px] rounded-2xl border text-center font-mono cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet active:scale-[0.96] ${
                     selectedTier === "weekend"
@@ -415,18 +449,40 @@ export const UnlimitedPaywallModal: React.FC = () => {
                   }`}
                 >
                   <span className="text-[8.5px] px-1.5 py-0.5 rounded-full bg-electricViolet text-white uppercase tracking-wider font-extrabold block mb-1 shadow-sm">
-                    {language === "es" ? "POPULAR • 48 HS" : "POPULAR • 48H"}
+                    {language === "es" ? "POPULAR • 72 HS" : "POPULAR • 72H"}
                   </span>
                   <span className="text-[9.5px] text-electricViolet-glow uppercase tracking-wider block font-bold">
                     PASE FINDE
                   </span>
                   <div className="text-base font-black text-white mt-0.5">$2.99</div>
-                  <span className="text-[8px] text-neutral-400 block">Pago único</span>
+                  <span className="text-[8px] text-neutral-400 block">Vie a Dom</span>
+                </button>
+
+                {/* Destello de Señal (Boost 30m) */}
+                <button
+                  type="button"
+                  data-testid="paywall-tier-flash"
+                  onClick={() => setSelectedTier("flash")}
+                  className={`p-2.5 min-h-[44px] rounded-2xl border text-center font-mono cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 active:scale-[0.96] ${
+                    selectedTier === "flash"
+                      ? "border-amber-400 bg-amber-950/40 shadow-[0_0_15px_rgba(251,191,36,0.4)] scale-[1.02]"
+                      : "border-neutral-800 bg-neutral-900/60 hover:border-neutral-700"
+                  }`}
+                >
+                  <span className="text-[8.5px] px-1.5 py-0.5 rounded-full bg-amber-500 text-black uppercase tracking-wider font-extrabold block mb-1">
+                    ⚡ 30 MIN
+                  </span>
+                  <span className="text-[9.5px] text-amber-300 uppercase tracking-wider block font-bold">
+                    DESTELLO
+                  </span>
+                  <div className="text-base font-black text-white mt-0.5">$0.99</div>
+                  <span className="text-[8px] text-neutral-400 block">Máxima visibilidad</span>
                 </button>
 
                 {/* Mensual Flex */}
                 <button
                   type="button"
+                  data-testid="paywall-tier-monthly"
                   onClick={() => setSelectedTier("monthly")}
                   className={`p-2.5 min-h-[44px] rounded-2xl border text-center font-mono cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet active:scale-[0.96] ${
                     selectedTier === "monthly"
@@ -446,6 +502,7 @@ export const UnlimitedPaywallModal: React.FC = () => {
                 {/* Pasaporte Anual */}
                 <button
                   type="button"
+                  data-testid="paywall-tier-annual"
                   onClick={() => setSelectedTier("annual")}
                   className={`p-2.5 min-h-[44px] rounded-2xl border text-center font-mono cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet active:scale-[0.96] ${
                     selectedTier === "annual"
@@ -466,7 +523,7 @@ export const UnlimitedPaywallModal: React.FC = () => {
 
             {/* Footer */}
             <div className="p-4 border-t border-electricViolet/20 bg-neutral-950 flex flex-col gap-2">
-              {isAlreadyUnlimited ? (
+              {isAlreadyUnlimited && selectedTier !== "flash" ? (
                 <BrutalistButton
                   variant="secondary"
                   size="lg"
@@ -483,7 +540,7 @@ export const UnlimitedPaywallModal: React.FC = () => {
                     onClick={handleDirectTestUpgrade}
                     className="w-full min-h-[48px] uppercase tracking-wider font-black text-xs bg-amber-500 hover:bg-amber-400 text-black border-amber-400"
                   >
-                    Activar en Modo Prueba ($0) ⚡
+                    Activar en Modo Prueba ({tierDetails[selectedTier].priceLabel} = $0) ⚡
                   </BrutalistButton>
                   <button
                     type="button"

@@ -622,8 +622,14 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
                   <div className="@container grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 @xs:grid-cols-2 @md:grid-cols-3 @lg:grid-cols-4 gap-2.5 sm:gap-3.5">
                     {cluster.profiles.map((profile, idx) => {
                       const globalIndex = profileIndexMap.get(profile.id) ?? -1;
-                      const isLockedByLimit = !isUnlimited && globalIndex >= FREE_TIER_LIMITS.maxFreeProfilesInMatrix;
-                      const showPromoAfterThis = !isUnlimited && globalIndex === FREE_TIER_LIMITS.maxFreeProfilesInMatrix - 1;
+                      const isLockedByLimit =
+                        !isUnlimited &&
+                        FREE_TIER_LIMITS.isGridQuotaEnforced &&
+                        globalIndex >= FREE_TIER_LIMITS.maxFreeProfilesInMatrix;
+                      const showPromoAfterThis =
+                        !isUnlimited &&
+                        FREE_TIER_LIMITS.isGridQuotaEnforced &&
+                        globalIndex === FREE_TIER_LIMITS.maxFreeProfilesInMatrix - 1;
 
                       return (
                         <React.Fragment key={profile.id}>
@@ -665,8 +671,14 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
             /* Fallback: Cuadrícula directa tradicional (tests unitarios o filtros sin racimos) */
             <div className="@container grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 @xs:grid-cols-2 @md:grid-cols-3 @lg:grid-cols-4 gap-2.5 sm:gap-3.5">
               {sortedProfiles.map((profile, index) => {
-                const isLockedByLimit = !isUnlimited && index >= FREE_TIER_LIMITS.maxFreeProfilesInMatrix;
-                const showPromoAfterThis = !isUnlimited && index === FREE_TIER_LIMITS.maxFreeProfilesInMatrix - 1;
+                const isLockedByLimit =
+                  !isUnlimited &&
+                  FREE_TIER_LIMITS.isGridQuotaEnforced &&
+                  index >= FREE_TIER_LIMITS.maxFreeProfilesInMatrix;
+                const showPromoAfterThis =
+                  !isUnlimited &&
+                  FREE_TIER_LIMITS.isGridQuotaEnforced &&
+                  index === FREE_TIER_LIMITS.maxFreeProfilesInMatrix - 1;
 
                 return (
                   <React.Fragment key={profile.id}>

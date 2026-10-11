@@ -23,6 +23,7 @@ import {
   getActiveAppMode,
 } from "@/lib/storage/localStorageSync";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
+import { FREE_TIER_LIMITS } from "@/lib/business/freeTierLimits";
 import { useAuth } from "./AuthContext";
 import { useRadarMatrix } from "./RadarMatrixContext";
 
@@ -36,6 +37,7 @@ export interface EnrichedTideCard {
 export interface SignalContextType {
   mySignal: UserSignal | null;
   isSignalActive: boolean;
+  isSignalBoosted: boolean;
   remainingMinutes: number;
   viewMode: "tide" | "grid";
   setViewMode: (mode: "tide" | "grid") => void;
@@ -51,6 +53,7 @@ export interface SignalContextType {
     voiceSnippetUrl?: string;
   }) => void;
   quickEmitSignal: (timeframe: SignalTimeframe, intent?: SignalIntent) => void;
+  activateSignalFlash: () => void;
   deactivateSignal: () => void;
   tideCards: EnrichedTideCard[];
   activeTideIndex: number;
@@ -129,6 +132,13 @@ export const SignalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const isSignalActive = Boolean(mySignal?.isActive && mySignal.expiresAt > nowTimestamp);
 
+  const isSignalBoosted = Boolean(
+    mySignal?.isActive &&
+      mySignal?.isBoosted &&
+      mySignal?.boostExpiresAt &&
+      mySignal.boostExpiresAt > nowTimestamp
+  );
+
   const remainingMinutes = useMemo(() => {
     if (!isSignalActive || !mySignal) return 0;
     return Math.max(0, Math.ceil((mySignal.expiresAt - nowTimestamp) / 60000));
@@ -201,6 +211,40 @@ export const SignalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     [emitSignal]
   );
 
+  const activateSignalFlash = useCallback(() => {
+    const boostDurationMs = FREE_TIER_LIMITS.signalFlashDurationMinutes * 60 * 1000;
+    const boostExpiresAt = Date.now() + boostDurationMs;
+    audioEngine.playSubBass(80);
+
+    if (mySignal && mySignal.isActive) {
+      const boosted: UserSignal = {
+        ...mySignal,
+        isBoosted: true,
+        boostExpiresAt,
+      };
+      setMySignal(boosted);
+      saveToStorage(STORAGE_KEYS.USER_SIGNAL, boosted);
+    } else {
+      const now = Date.now();
+      const expiresAt = now + 60 * 60 * 1000;
+      const flashSignal: UserSignal = {
+        id: `sig_${now}_flash`,
+        userId: currentUserUid || myProfile?.codename || "guest",
+        intent: "encounter",
+        timeframe: "now_30m",
+        locationType: "to_decide",
+        vibeTone: "fiery",
+        createdAt: now,
+        expiresAt,
+        isActive: true,
+        isBoosted: true,
+        boostExpiresAt,
+      };
+      setMySignal(flashSignal);
+      saveToStorage(STORAGE_KEYS.USER_SIGNAL, flashSignal);
+    }
+  }, [mySignal, currentUserUid, myProfile]);
+
   // Generación de tarjetas para la Marea a partir de los perfiles cercanos
   const tideCards = useMemo<EnrichedTideCard[]>(() => {
     const list = profiles.filter(
@@ -263,6 +307,7 @@ export const SignalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     () => ({
       mySignal,
       isSignalActive,
+      isSignalBoosted,
       remainingMinutes,
       viewMode,
       setViewMode,
@@ -272,6 +317,7 @@ export const SignalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       setIsRadialMenuOpen,
       emitSignal,
       quickEmitSignal,
+      activateSignalFlash,
       deactivateSignal,
       tideCards,
       activeTideIndex,
@@ -280,6 +326,7 @@ export const SignalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     [
       mySignal,
       isSignalActive,
+      isSignalBoosted,
       remainingMinutes,
       viewMode,
       setViewMode,
@@ -287,6 +334,7 @@ export const SignalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       isRadialMenuOpen,
       emitSignal,
       quickEmitSignal,
+      activateSignalFlash,
       deactivateSignal,
       tideCards,
       activeTideIndex,
@@ -302,4 +350,8 @@ export const useSignal = (): SignalContextType => {
     throw new Error("useSignal debe usarse dentro de un SignalProvider");
   }
   return context;
+};
+
+export const useSignalOptional = (): SignalContextType | null => {
+  return useContext(SignalContext);
 };

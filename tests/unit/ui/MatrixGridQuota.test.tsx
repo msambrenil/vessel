@@ -118,8 +118,8 @@ describe("Cuota de Matriz Estilo Grindr (99 Perfiles + Card Promocional + 110 Mo
     });
   });
 
-  describe("ProfileGrid — Inserción de Card Promocional y Bloqueo en Free Tier", () => {
-    it("en Plan Gratuito, debe renderizar la card promocional inmediatamente tras el perfil 99", () => {
+  describe("ProfileGrid — Retiro de la Cuota Rígida de 99 Perfiles en Fase 7", () => {
+    it("en Plan Gratuito, con isGridQuotaEnforced=false, no debe bloquear perfiles por cuota ni forzar card promocional", () => {
       mockIsUnlimited = false;
 
       render(
@@ -129,18 +129,11 @@ describe("Cuota de Matriz Estilo Grindr (99 Perfiles + Card Promocional + 110 Mo
         />
       );
 
-      const promoCard = screen.getByTestId("matrix-unlimited-promo-card");
-      expect(promoCard).toBeInTheDocument();
-      expect(promoCard).toHaveTextContent(/DESBLOQUEÁ TODA LA MATRIZ/i);
-      expect(promoCard).toHaveTextContent(/99 personas/i);
-
-      // El botón de la card promocional debe abrir el modal de membresía
-      const unlockBtn = screen.getByTestId("matrix-promo-unlock-btn");
-      fireEvent.click(unlockBtn);
-      expect(mockOpenUnlimitedModal).toHaveBeenCalled();
+      // En Fase 7, la cuota rígida está retirada para permitir exploración local libre
+      expect(screen.queryByTestId("matrix-unlimited-promo-card")).toBeNull();
     });
 
-    it("en Plan Unlimited, NO debe renderizar la card promocional de venta", () => {
+    it("en Plan Unlimited, tampoco renderiza la card promocional de venta", () => {
       mockIsUnlimited = true;
 
       render(

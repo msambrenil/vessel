@@ -196,6 +196,13 @@ Historial cronológico de las decisiones técnicas y de producto vigentes en el 
   4. **Protección del Main Thread y Semántica Accesible**: Eliminación de `framer-motion` en `ProfileCard.tsx` (reemplazado por CSS transforms), delegado del cálculo Haversine a Web Worker en segundo plano, títulos semánticos `<h3>` en perfiles para lectores de pantalla y desasfixia de `user-select: text` para párrafos, notas y mensajes en `globals.css`.
 - **Motivación**: Cumplir con la totalidad de los hallazgos y prioridades (P0 a P3) de la Auditoría Técnica Multidimensional de VESSEL (v2.7.0), erradicando re-renders parásitos en la grilla y garantizando una base de código robusta, accesible y testeada al 100%.
 
-
-
-
+### [ADR-145] · [2026-10-10 23:10] Retiro de Cuota Artificial de 99 Perfiles, Pases Flexibles y Destello de Señal (FEAT-196)
+- **Decisión**:
+  1. **Retiro del Muro de 99 Perfiles en Radar Local**: Eliminación del bloqueo artificial de perfiles a partir del número 100 en la grilla y la Marea (`FREE_TIER_LIMITS.isGridQuotaEnforced = false`). Los usuarios en plan Free pueden navegar libremente los perfiles cercanos (< 1.0 km) sin tarjetas promocionales intrusivas ni desenfoques forzados.
+  2. **Monetización por Alcance Satelital y Bóvedas**: La propuesta de valor de membresía se concentra en: (a) Desbloqueo de perfiles remotos (> 1.0 km) y chat directo satelital sin esperar toques de regreso, (b) Bóvedas temáticas privadas ilimitadas y auditoría de accesos en vivo, (c) Modo Sigilo quirúrgico (incógnito total), (d) Modo Viajero (teleportación 48h antes de viajar).
+  3. **Pases Flexibles de Corta Duración**:
+     - **Pase Noche (24 hs, $1.99)**: Actualizado de 12 a 24 horas continuas para salidas nocturnas completas.
+     - **Pase Finde (72 hs, $2.99)**: Actualizado de 48 a 72 horas para cubrir viernes a domingo ininterrumpidamente.
+     - **VESSEL UNLIMITED Mensual ($9.99/mes)** y **Pasaporte Anual ($59.99/año)**.
+  4. **Destello de Señal (Boost 30m, $0.99)**: Micro-compra individual para destacar la Señal comunitaria por 30 minutos con distintivo ámbar `⚡BOOST` en el Orbe central y feedback háptico sub-bass a 80 Hz.
+- **Motivación**: Cumplir con la visión de producto desde primeros principios: eliminar mecánicas artificiales hostiles de retención visual heredadas de Grindr, asegurando que la app sea útil y disfrutable para usuarios gratuitos locales mientras se monetiza por conveniencia, alcance satelital y privacidad avanzada.

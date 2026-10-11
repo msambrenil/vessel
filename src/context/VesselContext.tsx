@@ -45,6 +45,7 @@ import {
 import {
   SignalProvider,
   useSignal,
+  useSignalOptional,
   SignalContextType,
 } from "./domains/SignalContext";
 import {
@@ -95,6 +96,7 @@ export {
   useChat,
   useDiary,
   useSignal,
+  useSignalOptional,
   useEco,
   useResonance,
   usePact,

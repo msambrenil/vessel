@@ -520,7 +520,7 @@ export interface BatteryEngineState {
 
 export interface VesselPaymentReceipt {
   id: string;
-  tier: "annual" | "monthly" | "weekend" | "party";
+  tier: "annual" | "monthly" | "weekend" | "party" | "flash";
   planName: string;
   amount: number;
   currency: string;
@@ -1187,6 +1187,8 @@ export interface UserSignal {
   expiresAt: number; // Unix ms
   createdAt: number;
   isActive: boolean;
+  isBoosted?: boolean;
+  boostExpiresAt?: number;
 }
 
 export type DesirePreference = "yes" | "maybe" | "no";

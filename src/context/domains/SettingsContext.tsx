@@ -420,7 +420,9 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
   }, []);
 
   const activateWeekendPass = useCallback(() => {
-    const expiresAt = new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString();
+    const expiresAt = new Date(
+      Date.now() + FREE_TIER_LIMITS.weekendPassDurationHours * 60 * 60 * 1000
+    ).toISOString();
     const pass: WeekendPassState = {
       isActive: true,
       expiresAt,

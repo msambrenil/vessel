@@ -9,6 +9,7 @@ import { Radio, Flame, Sparkles } from "lucide-react";
 export const SignalOrb: React.FC = () => {
   const {
     isSignalActive,
+    isSignalBoosted,
     mySignal,
     remainingMinutes,
     setIsSignalCreatorOpen,
@@ -120,6 +121,16 @@ export const SignalOrb: React.FC = () => {
         {isSignalActive && remainingMinutes > 0 && (
           <span className="absolute -bottom-1 z-20 px-1.5 py-0.2 rounded-full bg-black/90 border border-electricViolet text-[9px] font-mono font-black text-electricViolet-glow shadow-sm">
             {remainingMinutes}m
+          </span>
+        )}
+
+        {/* Badge de Destello de Señal (Boost 30m) */}
+        {isSignalActive && isSignalBoosted && (
+          <span
+            data-testid="signal-flash-badge"
+            className="absolute -top-1 -right-1 z-20 px-1.5 py-0.2 rounded-full bg-amber-400 border border-amber-300 text-[8px] font-mono font-black text-black shadow-[0_0_10px_rgba(251,191,36,0.8)] animate-pulse"
+          >
+            ⚡BOOST
           </span>
         )}
       </motion.button>

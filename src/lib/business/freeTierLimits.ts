@@ -10,6 +10,10 @@ export const FREE_TIER_LIMITS = {
   canUseVideo: false,
   maxFreeRadarDistanceMeters: 1000,
   maxFreeProfilesInMatrix: 99,
+  isGridQuotaEnforced: false,
+  partyPassDurationHours: 24,
+  weekendPassDurationHours: 72,
+  signalFlashDurationMinutes: 30,
 } as const;
 
 export type FreeTierLimits = typeof FREE_TIER_LIMITS;
