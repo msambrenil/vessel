@@ -21,6 +21,8 @@ Cada vez que se implemente una nueva característica o fix relevante en el sprin
 
 ## 📊 Matriz Resumen del Sprint Activo
 
+| **FEAT-190** | 2026-10-10 | `SignalContext.tsx`, `SignalOrb.tsx`, `SignalCreatorSheet.tsx`, `SignalRadialMenu.tsx`, `TideFeedView.tsx`, `BrutalistNav.tsx`, `ModalHost.tsx`, `SignalOrbAndTide.test.tsx` | Visión de Primeros Principios — Fase 1 (Shell 3.0, Orbe Háptico de Señal y Feed Inmersivo de la Marea): Navegación centrada en el Orbe con respiración háptica, 4 tokens de Señal efímera, menú radial de acceso rápido, feed de La Marea con Hold-to-Reveal y switch fluido a grilla | **100%** ✅ |
+| **FEAT-189** | 2026-10-10 | `src/types/vessel.ts`, `src/types/admin.ts`, `systemControlService.ts`, `SystemVersionTab.tsx`, `systemVersionControl.test.ts` | Visión de Primeros Principios — Fase 0 (Bases de Tipos y Control de Feature Flags): Tipado de UserSignal, DesireMap, Resonance, EncounterPact, flags dinámicos en Admin (orbNavigationEnabled, audioRitualEchoEnabled, etc.) con persistencia en tiempo real | **100%** ✅ |
 | **FEAT-188** | 2026-10-09 | `ModalHost.tsx`, `mobility.ts`, `ProfileCard.tsx`, `RadarMatrixContext.tsx`, `ChatContext.tsx`, `firestore.rules`, `globals.css`, `vitest.config.mts` | Ejecución Total de la Auditoría Técnica Multidimensional v2.7.0: Desacoplamiento de ModalHost en sub-hosts atómicos por dominio, arquitectura canónica de movilidad (cero regex ad-hoc), Web Worker off-main-thread en Radar, erradicación de framer-motion en cards, blindaje isAdmin() con email_verified, ampliación de cobertura Vitest y semántica accesible (h3 + user-select) | **100%** ✅ |
 | **FEAT-187** | 2026-10-09 | `verify-passcode/route.ts`, `AdminAuthGuard.tsx`, `ProfileCard.tsx`, `ProfileGrid.tsx`, `QuickShareQrModal.tsx`, `BrutalistButton.tsx`, `PlacesGrid.tsx`, `authService.ts`, `diaryBackupCrypto.ts` | Aplicación Integral de Auditoría Técnica Multidimensional: Hardening criptográfico (timingSafeEqual + rate limiting), validación segura de sesión en Admin con expiración, erradicación total de `any` en `src/`, carga diferida (lazy mounting) de modales pesados en reposo, expansión ergonómica de touch targets en botones (WCAG 2.5.5) y roles ARIA en sub-modales | **100%** ✅ |
 | **FEAT-186** | 2026-10-09 | `SubBassAudioEngine`, `sub-bass-processor.js`, `vitest.config.mts`, `localStorageSync`, `AppShell`, `package.json` | Modernización 2026 (Fases 4 y 5) & Corrección de Hidratación SSR: AudioWorklet multihilo de baja latencia con fallback y háptica táctica contextual, optimización Vitest con `vmThreads` (3.8s suite), y solución de asimetría de entorno local en SSR | **100%** ✅ |
@@ -32,6 +34,71 @@ Cada vez que se implemente una nueva característica o fix relevante en el sprin
 | **FIX-046** | 2026-10-08 | `ChatContext`, `RadarMatrixContext`, `SafetyContext`, `SubBassAudioEngine`, `BrutalistHeader` | Corrección de error de concurrencia React 19: extracción de efectos secundarios de audio de updaters de estado y desacoplamiento con `queueMicrotask` | **100%** ✅ |
 | **FEAT-180** | 2026-10-08 | `ProfileBentoQuickPeek`, `ProfileCard`, `RadarBottomCommandBar`, `RendezvousSheet`, `translations` | Bento Radar Táctico: Quick Peek Bento 1-Tap desde Grilla, Command Bar ergonómico con morbos colapsables, coordinación single-screen | **100%** ✅ |
 | **FEAT-179** | 2026-10-08 | `ProtocolView`, `BioTab`, `BoundariesTab`, `LogisticsTab`, `CoverPhotoSelectorModal` | Reingeniería Bento Hub de Mi Perfil: Separación de Identidad vs Ajustes, Hero Bento compacto con medidor de completitud, selector 1-tap | **100%** ✅ |
+
+---
+
+### [FEAT-190] · [2026-10-10] Visión de Primeros Principios — Fase 1: Shell 3.0, Orbe Háptico de Señal y Feed Inmersivo de la Marea
+- **Tipo**: `Core UX/UI Redesign (P0)`, `Sensory & Haptics (P1)`, `State Management (P1)`
+- **Módulo / Eje**: `Navigation Shell`, `Signal Engine`, `Tide Feed`, `Radar Alternative`
+- **Estado Actual**: `100% — Completado & Verificado (566/566 Tests en Verde, 0 Errores de Tipos)`
+- **Descripción**:
+  1. **Motor de Estado de Señal (`SignalContext.tsx`)**:
+     - Implementado hook atómico `useSignal()` y provider `SignalProvider` compuesto jerárquicamente en `VesselProvider`.
+     - Manejo de ciclo de vida de la señal efímera del usuario (`UserSignal`), cálculo de expiración en tiempo real y persistencia local (`STORAGE_KEYS.USER_SIGNAL`).
+     - Generación de tarjetas enriquecidas de La Marea (`EnrichedTideCard`) calculando resonancias simuladas y tiempo estimado de llegada a pie según distancia discretizada.
+  2. **El Orbe Central Háptico (`SignalOrb.tsx`)**:
+     - Botón flotante central con micro-interacciones táctiles en la barra de navegación: tap corto para abrir el creador de señal y long-press (450ms) con feedback acústico de 55 Hz para disparar el menú radial.
+     - Animación de respiración orgánica reactiva al estado de la señal (cadencia rápida para `now_30m`, calmada para estados extendidos o reposo).
+     - Badge dinámico de cuenta regresiva en minutos (`remainingMinutes`m) y aura violeta pulsante.
+  3. **Menú Radial y Creador de Señal Táctico**:
+     - `SignalCreatorSheet.tsx`: Bottom sheet ergonómica para configurar los 4 tokens de intención (`intent`, `timeframe`, `locationType`, `vibeTone`) sin campos de texto ni fricción.
+     - `SignalRadialMenu.tsx`: Menú radial de acceso rápido para emitir intenciones instantáneas de 1 toque (Ahora 30m, Trago Rápido, Esta Noche, Apagar Señal).
+  4. **Feed Inmersivo de La Marea (`TideFeedView.tsx`)**:
+     - Feed vertical inmersivo tipo canvas sensorial que reemplaza la cuadrícula estática tradicional de e-commerce.
+     - Interacción **Hold-to-Reveal** (toque sostenido de 280ms) para desvelar fotos adicionales con síntesis analógica a 50 Hz.
+     - Switcher fluido entre modo Marea y cuadrícula de radar clásica memorizado en almacenamiento local.
+  5. **Navegación Táctica 3-Slot (`BrutalistNav.tsx`)**:
+     - Modo adaptativo según el feature flag `orbNavigationEnabled`: barra clásica de 5 botones o layout minimalista de 3 accesos (`CIUDAD`, `Orbe Central`, `HILOS / MENSAJES`).
+- **Componentes y Archivos Clave**:
+  - `src/context/domains/SignalContext.tsx`
+  - `src/components/navigation/SignalOrb.tsx`
+  - `src/components/navigation/BrutalistNav.tsx`
+  - `src/components/signal/SignalCreatorSheet.tsx`
+  - `src/components/signal/SignalRadialMenu.tsx`
+  - `src/components/radar/TideFeedView.tsx`
+  - `src/app/radar/page.tsx`
+  - `src/components/modals/ModalHost.tsx`
+  - `tests/unit/signal/SignalOrbAndTide.test.tsx`
+- **Criterios de Aceptación (DoD)**:
+  - 100% de la suite de Vitest pasando (566 tests en verde).
+  - Verificación estricta de TypeScript con `npm run typecheck` en 0 errores.
+  - Compatibilidad total hacia atrás: si `orbNavigationEnabled` se desactiva, la navegación opera en modo clásico.
+
+---
+
+### [FEAT-189] · [2026-10-10] Visión de Primeros Principios — Fase 0: Bases de Tipos y Control de Feature Flags
+- **Tipo**: `Architecture Foundation (P0)`, `Data Modeling (P1)`, `Admin Governance (P1)`
+- **Módulo / Eje**: `Types System`, `Remote Config & Feature Flags`, `Admin Panel`
+- **Estado Actual**: `100% — Completado & Verificado (559/559 Tests en Verde)`
+- **Descripción**:
+  1. **Tipado Fundacional (`src/types/vessel.ts`)**:
+     - `UserSignal`: Modelo de señal efímera con intenciones explícitas (`encounter`, `chat`, `social_plan`, `kink`, `friendship`), ventanas de tiempo (`now_30m`, `later_2h`, `tonight`, `weekend`), disponibilidad de hospedaje y vibra sonora.
+     - `UserDesireMap` & `DesirePreference`: Representación discreta de preferencias de química sexual y fetiches sin exposición pública de catálogo.
+     - `ResonanceResult`: Estructura para cálculo de resonancia ciega y compatibilidad mutua.
+     - `EncounterPact`: Estructura del pacto bilateral de encuentro con verificación de consentimiento y palabra de seguridad.
+  2. **Feature Flags y Gobernanza Dinámica (`src/types/admin.ts`, `systemControlService.ts`)**:
+     - Inclusión de 5 flags de lanzamiento en `SystemFeatureFlags`: `orbNavigationEnabled`, `audioRitualEchoEnabled`, `desireResonanceEnabled`, `bilateralPactEnabled` y `organizerEventsEnabled`.
+     - Persistencia reactiva en Firestore / LocalStorage con método `updateFeatureFlags`.
+     - Panel de control en Admin (`SystemVersionTab.tsx`) con switches brutalistas interactivos para activar/desactivar cada módulo en tiempo real.
+- **Componentes y Archivos Clave**:
+  - `src/types/vessel.ts`
+  - `src/types/admin.ts`
+  - `src/lib/version/systemControlService.ts`
+  - `src/components/admin/tabs/SystemVersionTab.tsx`
+  - `tests/unit/admin/systemVersionControl.test.ts`
+- **Criterios de Aceptación (DoD)**:
+  - Cero regresiones en la suite de pruebas unitarias.
+  - Flags desactivados por defecto en producción salvo `orbNavigationEnabled: true` para despliegue progresivo.
 
 ---
 

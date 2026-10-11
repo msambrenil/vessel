@@ -10,6 +10,7 @@ import {
   useSettings,
   useLogistics,
   useSafety,
+  useSignal,
 } from "@/context/VesselContext";
 
 // ==========================================
@@ -270,6 +271,25 @@ const DiaryModalHost = memo(function DiaryModalHost() {
   );
 });
 
+const SignalCreatorSheet = dynamic(
+  () => import("@/components/signal/SignalCreatorSheet").then((m) => m.SignalCreatorSheet),
+  { ssr: false }
+);
+const SignalRadialMenu = dynamic(
+  () => import("@/components/signal/SignalRadialMenu").then((m) => m.SignalRadialMenu),
+  { ssr: false }
+);
+
+const SignalModalHost = memo(function SignalModalHost() {
+  const { isSignalCreatorOpen, isRadialMenuOpen } = useSignal();
+  return (
+    <>
+      {isSignalCreatorOpen && <SignalCreatorSheet />}
+      {isRadialMenuOpen && <SignalRadialMenu />}
+    </>
+  );
+});
+
 /**
  * ModalHost: Orquestador desacoplado de modales y overlays del sistema VESSEL.
  * Centraliza el code-splitting y renderizado condicional fuera del componente raíz `page.tsx`.
@@ -299,6 +319,9 @@ export const ModalHost: React.FC = memo(function ModalHost() {
 
       {/* 7. Pase QR de Contacto Rápido */}
       <QuickShareQrModal />
+
+      {/* 8. Emisor y Menú Radial de Señal Viva (Shell 3.0) */}
+      <SignalModalHost />
     </>
   );
 });

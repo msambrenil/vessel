@@ -45,6 +45,7 @@ vi.mock("@/context/VesselContext", () => ({
   useSettings: () => mockVesselState,
   useLogistics: () => mockVesselState,
   useSafety: () => mockVesselState,
+  useSignal: () => mockVesselState,
 }));
 
 // Import dinámico de ModalHost después de registrar los mocks
@@ -80,6 +81,8 @@ describe("ModalHost — Orquestador Desacoplado de Modales (Fase 4)", () => {
       isNightlifeModalOpen: false,
       stealthMode: false,
       isGenderOnboardingOpen: false,
+      isSignalCreatorOpen: false,
+      isRadialMenuOpen: false,
     };
   });
 

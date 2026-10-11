@@ -407,4 +407,6 @@ export const STORAGE_KEYS = {
   DELETED_USER_IDS: "vessel_deleted_user_ids_v1",
   BETA_SIMULATED_LOCATION: "vessel_beta_simulated_location_v1",
   SYSTEM_CONTROL: "vessel_system_control_v1",
+  USER_SIGNAL: "vessel_user_signal_v1",
+  TIDE_VIEW_MODE: "vessel_tide_view_mode_v1",
 };

@@ -42,9 +42,14 @@ import {
   useDiary,
   DiaryContextType,
 } from "./domains/DiaryContext";
+import {
+  SignalProvider,
+  useSignal,
+  SignalContextType,
+} from "./domains/SignalContext";
 
 // Re-export types and domain utilities
-export type { MyProfileState, AppMode };
+export type { MyProfileState, AppMode, SignalContextType };
 export { FREE_TIER_LIMITS, CLEAN_UNAUTHENTICATED_PROFILE, INITIAL_MY_PROFILE, createFallbackProfile };
 
 // Re-export domain hooks for granular consumption in new/refactored components
@@ -56,25 +61,27 @@ export {
   useRadarMatrix,
   useChat,
   useDiary,
+  useSignal,
 };
 
-// Composite Facade Type that unites all 7 specialized domains
+// Composite Facade Type that unites all specialized domains
 export type VesselContextType = SettingsContextType &
   AuthContextType &
   SafetyContextType &
   LogisticsContextType &
   RadarMatrixContextType &
   ChatContextType &
-  DiaryContextType;
+  DiaryContextType &
+  SignalContextType;
 
 const VesselContext = createContext<VesselContextType | undefined>(undefined);
 
 /**
  * VesselProvider
- * Hierarchical composition of all 7 specialized domain providers in dependency order:
- * SettingsProvider -> AuthProvider -> SafetyProvider -> LogisticsProvider -> DiaryProvider -> ChatProvider -> RadarMatrixProvider
+ * Hierarchical composition of all specialized domain providers in dependency order:
+ * SettingsProvider -> AuthProvider -> SafetyProvider -> LogisticsProvider -> DiaryProvider -> ChatProvider -> RadarMatrixProvider -> SignalProvider
  *
- * 2026 Architecture: VesselFacadeBridge eliminated to prevent monolithic re-render cascades.
+ * 2026 Architecture: Atomic domain providers prevent monolithic re-render cascades.
  */
 export const VesselProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   return (
@@ -84,7 +91,9 @@ export const VesselProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           <LogisticsProvider>
             <DiaryProvider>
               <ChatProvider>
-                <RadarMatrixProvider>{children}</RadarMatrixProvider>
+                <RadarMatrixProvider>
+                  <SignalProvider>{children}</SignalProvider>
+                </RadarMatrixProvider>
               </ChatProvider>
             </DiaryProvider>
           </LogisticsProvider>
