@@ -418,5 +418,6 @@ export const STORAGE_KEYS = {
   CIRCLE_MEMBERS: "vessel_circle_members_v1",
   MORNING_REFLECTIONS: "vessel_morning_reflections_v1",
   SIGNAL_FLASH_BOOST: "vessel_signal_flash_boost_v1",
+  VENUE_CROWD_REPORTS: "vessel_venue_crowd_reports_v1",
 };
 

@@ -49,9 +49,7 @@ export function AppShell({ children, activeViewOverride }: AppShellProps) {
   }, []);
 
   const currentView: ActiveNavView = useMemo(() => {
-    if (pathname === "/pulses") return "pulses";
-    if (pathname === "/chat") return "chat";
-    if (pathname === "/diary") return "diary";
+    if (pathname === "/chat" || pathname === "/pulses" || pathname === "/diary") return "chat";
     if (pathname === "/account") return "account";
     if (pathname === "/radar" || pathname === "/") return "grid";
     return activeViewOverride || activeView;
@@ -89,12 +87,11 @@ export function AppShell({ children, activeViewOverride }: AppShellProps) {
   }
 
   return (
-    <div className="flex flex-col flex-1 relative bg-obsidian text-white min-h-screen w-full selection:bg-electricViolet selection:text-white">
+    <div className="flex flex-col flex-1 relative bg-obsidian text-white min-h-screen min-h-[100dvh] w-full selection:bg-electricViolet selection:text-white">
       {/* Contenedor Responsivo Centralizado */}
-      <div className="w-full max-w-4xl mx-auto flex flex-col flex-1 relative min-h-screen">
-        {/* Cabecera Brutalista Esbelta (App Shell 2.0 - Máxima Área Vertical para Perfiles) */}
-        <header className="sticky top-0 z-50 bg-obsidian-deep/95 backdrop-blur-md border-b border-white/10 select-none shadow-sm transition-all duration-200">
-          <BrutalistHeader isCompact={currentView === "grid" && isScrolled} />
+      <div className="w-full max-w-4xl lg:max-w-5xl xl:max-w-6xl mx-auto flex flex-col flex-1 relative min-h-screen min-h-[100dvh]">
+        <header className={`sticky top-0 z-50 bg-obsidian-deep/95 backdrop-blur-md border-b border-white/10 select-none shadow-sm transition-all duration-200 ${isScrolled ? "border-white/15 shadow-md bg-obsidian-deep/98" : ""}`}>
+          <BrutalistHeader isCompact={isScrolled} />
         </header>
 
         {/* Banner Táctico de Modo "En Camino" con Telemetría */}
@@ -104,7 +101,7 @@ export function AppShell({ children, activeViewOverride }: AppShellProps) {
         {currentView === "grid" && <UpcomingEncounterBanner />}
 
         {/* Contenido de la vista */}
-        <main className="flex-1 flex flex-col view-transition-container">
+        <main className="flex-1 flex flex-col view-transition-container px-0 sm:px-2 lg:px-4">
           {children}
         </main>
 

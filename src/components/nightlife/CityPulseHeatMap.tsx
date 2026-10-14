@@ -1,14 +1,23 @@
 "use client";
 
 import React from "react";
-import { Flame, ShieldCheck, Zap, Moon, MapPin } from "lucide-react";
+import { Flame, ShieldCheck, Zap, Moon, MapPin, Radio } from "lucide-react";
 import { useNocheViva } from "@/context/domains/NocheVivaContext";
 import { useSettings } from "@/context/domains/SettingsContext";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
+import { VENUE_REPORT_OPTIONS } from "@/lib/nightlife/nocheVivaService";
 
 export const CityPulseHeatMap: React.FC = () => {
-  const { heatZones, selectedZoneFilter, setSelectedZoneFilter } = useNocheViva();
+  const {
+    heatZones,
+    selectedZoneFilter,
+    setSelectedZoneFilter,
+    venueReports,
+    submitVenueReport,
+  } = useNocheViva();
   const { language } = useSettings();
+
+  const [lastReportedStatus, setLastReportedStatus] = React.useState<string | null>(null);
 
   const handleSelectZone = (neighborhoodName: string) => {
     audioEngine.playSubBass(55, 0.2);
@@ -19,6 +28,11 @@ export const CityPulseHeatMap: React.FC = () => {
       setSelectedZoneFilter(neighborhoodName);
     }
   };
+
+  const currentZone = selectedZoneFilter || "Palermo Soho";
+  const recentReports = venueReports.filter(
+    (r) => !selectedZoneFilter || r.venueOrZoneName === selectedZoneFilter
+  );
 
   return (
     <div data-testid="city-pulse-heat-map" className="space-y-4">
@@ -105,6 +119,71 @@ export const CityPulseHeatMap: React.FC = () => {
             </button>
           );
         })}
+      </div>
+
+      {/* Crowdsourcing de Estado de Zona / Local en 1-Tap */}
+      <div
+        data-testid="venue-crowdsource-section"
+        className="p-4 rounded-2xl bg-black/40 border border-white/10 space-y-3 mt-4"
+      >
+        <div className="flex items-center justify-between">
+          <div>
+            <h4 className="font-mono text-xs font-black uppercase tracking-wider text-white flex items-center gap-2">
+              <Radio className="w-3.5 h-3.5 text-electricViolet animate-pulse" />
+              <span>Reporte Táctico de Concurrencia</span>
+              <span className="text-[10px] text-electricViolet-glow font-bold">
+                ({currentZone})
+              </span>
+            </h4>
+            <p className="text-[11px] text-neutral-400 font-sans mt-0.5">
+              Avisá en 1 tap el estado de la noche. Reporte 100% anónimo para la comunidad.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          {VENUE_REPORT_OPTIONS.map((opt) => (
+            <button
+              key={opt.status}
+              type="button"
+              onClick={() => {
+                submitVenueReport(currentZone, opt.status);
+                setLastReportedStatus(opt.status);
+              }}
+              className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer active:scale-95 group focus-visible:outline-none ${
+                lastReportedStatus === opt.status
+                  ? "bg-electricViolet/25 border-electricViolet text-white shadow-violet-soft"
+                  : "bg-white/[0.04] hover:bg-electricViolet/20 border-white/10 hover:border-electricViolet/50"
+              }`}
+            >
+              <div className="text-base mb-1">{opt.emoji}</div>
+              <span className="font-mono text-xs font-bold text-white block group-hover:text-electricViolet-glow">
+                {opt.label}
+              </span>
+              <span className="text-[9px] text-neutral-500 font-sans block truncate">
+                {opt.description}
+              </span>
+            </button>
+          ))}
+        </div>
+
+        {/* Resumen de reportes recientes de la zona */}
+        {recentReports.length > 0 && (
+          <div className="pt-2 border-t border-white/5 flex items-center gap-2 flex-wrap text-[10px] font-mono text-neutral-400">
+            <span className="text-neutral-500 font-bold uppercase">Últimos reportes:</span>
+            {recentReports.slice(0, 3).map((rep) => {
+              const meta = VENUE_REPORT_OPTIONS.find((o) => o.status === rep.status);
+              return (
+                <span
+                  key={rep.id}
+                  className="px-2 py-0.5 rounded-md bg-white/5 border border-white/10 text-neutral-300"
+                >
+                  {meta?.emoji} {meta?.label} ({rep.venueOrZoneName})
+                </span>
+              );
+            })}
+          </div>
+        )}
       </div>
     </div>
   );

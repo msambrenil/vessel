@@ -11,7 +11,7 @@ describe("Modal & Fullscreen Z-Index Hierarchy", () => {
       </BrutalistModal>
     );
 
-    const backdrop = container.querySelector('[role="dialog"]');
+    const backdrop = document.body.querySelector('[role="dialog"]');
     expect(backdrop).not.toBeNull();
     expect(backdrop?.className).toContain("z-[70]");
   });

@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useState, useEffect, useMemo, useCallback, useRef } from "react";
 import {
   AppSettings,
+  ContextPreset,
   SupportedLanguage,
   UnitSystem,
   UserSubscriptionTier,
@@ -59,6 +60,7 @@ const INITIAL_APP_SETTINGS: AppSettings = {
   hapticFeedbackEnabled: true,
   highPrecisionGps: true,
   antiTriangulationStrict: false,
+  contextPreset: "home",
 };
 
 const INITIAL_WEEKEND_PASS: WeekendPassState = {
@@ -73,6 +75,8 @@ export interface SettingsContextType {
   cleanupUserSessionData: () => void;
   appSettings: AppSettings;
   updateAppSettings: (updates: Partial<AppSettings>) => void;
+  contextPreset: ContextPreset;
+  setContextPreset: (preset: ContextPreset) => void;
   language: SupportedLanguage;
   setLanguage: (lang: SupportedLanguage) => void;
   unitSystem: UnitSystem;
@@ -386,6 +390,25 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
       });
     },
     [appMode]
+  );
+
+  const contextPreset: ContextPreset = appSettings.contextPreset || "home";
+
+  const setContextPreset = useCallback(
+    (preset: ContextPreset) => {
+      updateAppSettings({ contextPreset: preset });
+      if (preset === "home") {
+        audioEngine.playSubBass(70, 0.12);
+      } else if (preset === "street") {
+        audioEngine.playSubBass(55, 0.15);
+      } else if (preset === "work") {
+        audioEngine.playSubBass(45, 0.2);
+      } else if (preset === "party") {
+        audioEngine.triggerTacticalPulse();
+        audioEngine.playSubBass(80, 0.15);
+      }
+    },
+    [updateAppSettings]
   );
 
   const formatDist = useCallback(
@@ -817,6 +840,8 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
       cleanupUserSessionData,
       appSettings,
       updateAppSettings,
+      contextPreset,
+      setContextPreset,
       language,
       setLanguage,
       unitSystem,
@@ -857,6 +882,8 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
       cleanupUserSessionData,
       appSettings,
       updateAppSettings,
+      contextPreset,
+      setContextPreset,
       language,
       setLanguage,
       unitSystem,

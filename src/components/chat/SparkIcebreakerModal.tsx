@@ -13,6 +13,7 @@ import {
   Flame,
   MessageSquare,
 } from "lucide-react";
+import { BrutalistModal } from "@/components/ui/BrutalistModal";
 
 export const SparkIcebreakerModal: React.FC = () => {
   const { isSparkModalOpen, closeSparkModal, sparkChatId } = useResonance();
@@ -66,37 +67,19 @@ export const SparkIcebreakerModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/85 backdrop-blur-md animate-fade-in">
-      <div className="relative w-full max-w-md flex flex-col rounded-3xl bg-obsidian-surface border border-bloodNeon/40 shadow-[0_0_40px_rgba(255,0,85,0.2)] overflow-hidden">
-        {/* Cabecera */}
-        <div className="p-4 border-b border-white/10 flex items-center justify-between bg-gradient-to-r from-obsidian-deep via-bloodNeon/20 to-obsidian-deep">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-bloodNeon/20 border border-bloodNeon/50 flex items-center justify-center text-bloodNeon">
-              <Zap className="w-4 h-4 fill-current" />
-            </div>
-            <div>
-              <span className="text-xs font-mono font-black uppercase tracking-widest text-bloodNeon">
-                CHISPA // ROMPEHIELOS BILATERAL
-              </span>
-              <p className="text-[10px] font-mono text-neutral-400">
-                5 elecciones rápidas • Revelación instantánea
-              </p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={closeSparkModal}
-            className="w-8 h-8 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-neutral-400 hover:text-white transition-colors"
-            aria-label="Cerrar modal de Chispa"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        {/* Cuerpo del Juego */}
-        <div className="p-5">
-          {!isFinished ? (
+    <BrutalistModal
+      isOpen={isSparkModalOpen}
+      onClose={closeSparkModal}
+      title="CHISPA // ROMPEHIELOS BILATERAL"
+      subtitle="5 elecciones rápidas • Revelación instantánea"
+      icon={<Zap className="w-5 h-5 text-bloodNeon fill-current" />}
+      maxWidth="md"
+      className="border-bloodNeon/40 shadow-[0_0_40px_rgba(255,0,85,0.2)]"
+      testId="spark-icebreaker-modal"
+      closeButtonAriaLabel="Cerrar juego de Chispa"
+    >
+      <div className="space-y-4">
+        {!isFinished ? (
             <div className="space-y-6">
               {/* Barra de Progreso */}
               <div className="space-y-1.5">
@@ -192,8 +175,7 @@ export const SparkIcebreakerModal: React.FC = () => {
               </div>
             </div>
           )}
-        </div>
       </div>
-    </div>
+    </BrutalistModal>
   );
 };

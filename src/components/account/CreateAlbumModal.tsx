@@ -1,7 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
-import { createPortal } from "react-dom";
+import React, { useState, useRef } from "react";
 import { useSettings, FREE_TIER_LIMITS } from "@/context/VesselContext";
 import { AlbumPrivacy, MediaType } from "@/types/vessel";
 import { compressImage } from "@/lib/firebase/storageService";
@@ -20,6 +19,7 @@ import {
 import {
   BrutalistButton,
   BrutalistInput,
+  BrutalistModal,
   BrutalistTextarea,
   TacticalBadge,
   TacticalMorphingLock,
@@ -54,21 +54,6 @@ export const CreateAlbumModal: React.FC<CreateAlbumModalProps> = ({
   const [isProcessingFiles, setIsProcessingFiles] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-
-  useEffect(() => {
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [onClose]);
 
   const isUnlimited = userPlan === "unlimited" || userPlan === "pro";
   const publicCount = userAlbums.filter((a) => a.privacy === "public").length;
@@ -216,50 +201,19 @@ export const CreateAlbumModal: React.FC<CreateAlbumModalProps> = ({
     onClose();
   };
 
-  const modalContent = (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={t?.account?.createAlbumModalTitle || (language === "es" ? "Crear Nuevo Álbum" : "Create New Album")}
-      className="fixed inset-0 z-[70] bg-black/90 backdrop-blur-xl flex items-end sm:items-center justify-center p-0 sm:p-4 select-none animate-in fade-in [overscroll-behavior:contain]"
-      onClick={onClose}
+  return (
+    <BrutalistModal
+      isOpen={true}
+      onClose={onClose}
+      title={t?.account?.createAlbumModalTitle || (language === "es" ? "Crear Nuevo Álbum" : "Create New Album")}
+      subtitle={language === "es" ? "Fotos y videos desde tu galería o cámara" : "Photos and videos from your gallery"}
+      icon={<UploadCloud className="w-5 h-5 text-electricViolet-glow" />}
+      maxWidth="xl"
+      testId="create-album-modal"
+      closeButtonAriaLabel="Cerrar modal"
+      noBodyPadding={true}
     >
-      <div
-        className="w-full max-w-xl bg-obsidian-deep border-t sm:border border-white/15 rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl flex flex-col max-h-[88vh] sm:max-h-[92vh] animate-in slide-in-from-bottom duration-200 sm:animate-none"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Mobile Tactical Drag Handle */}
-        <div className="w-12 h-1 bg-neutral-700 rounded-full mx-auto mt-2.5 mb-1 sm:hidden flex-shrink-0" />
-
-        {/* Cabecera */}
-        <div className="p-4 bg-obsidian-surface border-b border-white/10 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-electricViolet/15 text-electricViolet-glow border border-electricViolet/30">
-              <UploadCloud className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="text-sm font-bold text-white uppercase font-mono tracking-wider">
-                {t?.account?.createAlbumModalTitle || (language === "es" ? "Crear Nuevo Álbum" : "Create New Album")}
-              </h2>
-              <p className="text-[10px] text-neutral-400 font-mono">
-                {language === "es"
-                  ? "Fotos y videos desde tu galería o cámara"
-                  : "Photos and videos from your gallery"}
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Cerrar modal"
-            className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full bg-white/5 hover:bg-white/15 text-neutral-400 hover:text-white transition-all cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        {/* Formulario con Scroll */}
-        <form onSubmit={handleSubmit} className="p-4 space-y-4 overflow-y-auto flex-1 text-xs font-mono">
+      <form onSubmit={handleSubmit} className="p-4 space-y-4 text-xs font-mono">
           {/* Mensaje de Error */}
           {errorMessage && (
             <div className="bg-bloodNeon/15 border border-bloodNeon/50 p-3 rounded-2xl flex items-start gap-2 text-bloodNeon text-xs animate-fade-in">
@@ -563,11 +517,6 @@ export const CreateAlbumModal: React.FC<CreateAlbumModalProps> = ({
             </BrutalistButton>
           </div>
         </form>
-      </div>
-    </div>
+    </BrutalistModal>
   );
-
-  return typeof document !== "undefined"
-    ? createPortal(modalContent, document.body)
-    : modalContent;
 };

@@ -12,6 +12,7 @@ import {
   saveToStorage,
   STORAGE_KEYS,
 } from "@/lib/storage/localStorageSync";
+import { MOCK_CIRCLE_MEMBERS } from "@/data/mockCircleMembers";
 
 export const EPHEMERAL_THREAD_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 
@@ -149,7 +150,11 @@ export function resolveMorningReflection(
  * Gestión de almacenamiento de miembros del Círculo
  */
 export function loadCircleMembers(): CircleMember[] {
-  return loadFromStorage<CircleMember[]>(STORAGE_KEYS.CIRCLE_MEMBERS, []);
+  const stored = loadFromStorage<CircleMember[]>(STORAGE_KEYS.CIRCLE_MEMBERS, []);
+  if (!stored || stored.length === 0) {
+    return MOCK_CIRCLE_MEMBERS;
+  }
+  return stored;
 }
 
 export function saveCircleMembers(members: CircleMember[]): void {

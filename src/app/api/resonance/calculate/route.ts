@@ -55,13 +55,24 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 2. Defensas Anti-Sondeo (Anti-Probing Defenses)
-    const integrityCheck = validateDesireMapIntegrity(myDesireMap, 0.7);
-    if (!integrityCheck.isValid) {
+    // 2. Defensas Anti-Sondeo (Anti-Probing Defenses: Ley 25.326)
+    const myIntegrityCheck = validateDesireMapIntegrity(myDesireMap, 0.7);
+    if (!myIntegrityCheck.isValid) {
       return NextResponse.json(
         {
           success: false,
-          error: integrityCheck.reason || "ANTI_PROBING_DETECTED",
+          error: myIntegrityCheck.reason || "ANTI_PROBING_DETECTED",
+        },
+        { status: 400 }
+      );
+    }
+
+    const targetIntegrityCheck = validateDesireMapIntegrity(targetDesireMap, 0.7);
+    if (!targetIntegrityCheck.isValid) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: targetIntegrityCheck.reason || "ANTI_PROBING_DETECTED_TARGET",
         },
         { status: 400 }
       );

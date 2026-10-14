@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { useSignal } from "@/context/VesselContext";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
@@ -65,9 +66,11 @@ export const SignalCreatorSheet: React.FC = () => {
     });
   };
 
-  return (
+  if (typeof document === "undefined") return null;
+
+  return createPortal(
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-end justify-center pointer-events-auto">
+      <div className="fixed inset-0 z-[100] flex items-end justify-center pointer-events-auto overflow-hidden overscroll-none">
         {/* Backdrop oscuro */}
         <motion.div
           initial={{ opacity: 0 }}
@@ -86,10 +89,10 @@ export const SignalCreatorSheet: React.FC = () => {
           animate={{ y: 0 }}
           exit={{ y: "100%" }}
           transition={{ type: "spring", damping: 28, stiffness: 320 }}
-          className="relative z-10 w-full max-w-lg bg-obsidian-surface border-t border-white/15 rounded-t-3xl p-5 sm:p-6 max-h-[90vh] overflow-y-auto space-y-5 shadow-card-elevation"
+          className="relative z-10 w-full max-w-lg bg-obsidian-surface border-t sm:border border-white/15 rounded-t-3xl sm:rounded-3xl max-h-[88dvh] sm:max-h-[90dvh] flex flex-col shadow-card-elevation overflow-hidden"
         >
-          {/* Header */}
-          <div className="flex items-center justify-between border-b border-white/10 pb-3">
+          {/* Header Fijo */}
+          <div className="flex items-center justify-between border-b border-white/10 px-5 pt-4 pb-3.5 bg-obsidian-deep/95 shrink-0 select-none">
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-electricViolet animate-ping" />
               <h2 className="text-sm font-bold font-mono uppercase tracking-widest text-white">
@@ -105,7 +108,7 @@ export const SignalCreatorSheet: React.FC = () => {
             </button>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto px-5 py-4 sm:px-6 space-y-5 no-scrollbar pb-[calc(2.5rem+env(safe-area-inset-bottom,0px))]">
             {/* Token 1: QUÉ BUSCAS */}
             <div className="space-y-2">
               <label className="text-[11px] font-mono uppercase tracking-wider text-neutral-400 flex items-center gap-1.5 font-bold">
@@ -217,22 +220,23 @@ export const SignalCreatorSheet: React.FC = () => {
               </div>
             </div>
 
-            {/* Botón de Emisión Principal */}
-            <div className="pt-2">
+            {/* Botón de Emisión Principal con amplio respiro */}
+            <div className="pt-2 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))]">
               <button
                 type="submit"
-                className="w-full min-h-[50px] bg-electricViolet hover:bg-electricViolet-glow text-white font-mono font-black text-sm uppercase tracking-widest rounded-2xl shadow-violet-glow flex items-center justify-center gap-2 transition-all cursor-pointer touch-manipulation"
+                className="w-full min-h-[50px] bg-electricViolet hover:bg-electricViolet-glow text-white font-mono font-black text-sm uppercase tracking-widest rounded-2xl shadow-violet-glow flex items-center justify-center gap-2 transition-all cursor-pointer touch-manipulation active:scale-[0.98]"
               >
                 <Radio className="w-5 h-5 animate-pulse" />
                 <span>EMITIR SEÑAL AHORA</span>
               </button>
-              <p className="text-[10px] font-mono text-neutral-500 text-center mt-2">
+              <p className="text-[10.5px] font-mono text-neutral-400 text-center mt-3 leading-relaxed">
                 * Tu señal caducará sola al finalizar la ventana elegida.
               </p>
             </div>
           </form>
         </motion.div>
       </div>
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 };

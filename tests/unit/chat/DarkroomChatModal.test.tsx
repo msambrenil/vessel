@@ -107,6 +107,7 @@ vi.mock("@/context/VesselContext", () => {
     hasMutualPulse: (id: string) => (id === "partner-99" ? mockTestState.hasMutual : false),
     openPactSheet: vi.fn(),
     getPactByChatId: vi.fn().mockReturnValue(undefined),
+    openSparkModal: vi.fn(),
   });
   return {
     useVessel: mockCtx,
@@ -118,6 +119,23 @@ vi.mock("@/context/VesselContext", () => {
     useDiary: mockCtx,
     useSafety: mockCtx,
     usePact: mockCtx,
+    useCircle: () => ({
+      circleProfiles: [],
+      feedbacks: [],
+      morningModalPact: null,
+      isMorningModalOpen: false,
+      openMorningModal: vi.fn(),
+      closeMorningModal: vi.fn(),
+      submitFeedback: vi.fn(),
+      hasFeedbackForPact: vi.fn().mockReturnValue(false),
+    }),
+    useCircleOptional: () => null,
+    useResonance: () => ({
+      openSparkModal: vi.fn(),
+      closeSparkModal: vi.fn(),
+      isSparkModalOpen: false,
+      sparkChatId: null,
+    }),
   };
 });
 

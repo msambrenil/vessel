@@ -36,6 +36,8 @@ import { TacticalAvatar } from "@/components/ui/TacticalAvatar";
 import { TacticalBadge } from "@/components/ui/TacticalBadge";
 import { BrutalistButton } from "@/components/ui/BrutalistButton";
 import { PermanentCircleView } from "@/components/chat/PermanentCircleView";
+import { PulsesHorizontalRail } from "@/components/chat/PulsesHorizontalRail";
+import { PactsAndAgendaView } from "@/components/chat/PactsAndAgendaView";
 import { calculateThreadStatus } from "@/lib/circle/threadLifecycleService";
 
 interface DarkroomListViewProps {
@@ -53,6 +55,7 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
     transmissions,
     receivedPulses,
     unreadPulsesCount,
+    returnPulse,
     hasMutualPulse,
     setActiveView,
     setSelectedProfile,
@@ -66,6 +69,7 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
   const {
     diaryEntries,
     getProfileDossier,
+    doxyPepTrackers,
   } = useDiary();
 
   const {
@@ -80,10 +84,11 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
 
   const {
     pacts,
+    activePact,
   } = usePact();
 
-  // Filtro segmentado de la bandeja: "all" | "mutual" | "hosting" | "unread" | "circle"
-  const [chatFilter, setChatFilter] = useState<"all" | "mutual" | "hosting" | "unread" | "circle">("all");
+  // Filtro segmentado de la bandeja: "all" | "circle" | "pacts" | "mutual" | "hosting" | "unread"
+  const [chatFilter, setChatFilter] = useState<"all" | "circle" | "pacts" | "mutual" | "hosting" | "unread">("all");
 
   // Mapa de perfiles por ID y Codename combinando radar y perfiles conocidos
   const profilesMap = useMemo(() => {
@@ -207,7 +212,7 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
   }, [chatFilter, profilesWithInteractions, hostingChatProfiles, unreadChatProfiles, hasMutualPulse]);
 
   // Pestañas segmentadas con diseño Brutalista del sistema
-  const tabItems = useMemo<SegmentedTabItem<"all" | "mutual" | "hosting" | "unread" | "circle">[]>(() => {
+  const tabItems = useMemo<SegmentedTabItem<"all" | "circle" | "pacts" | "mutual" | "hosting" | "unread">[]>(() => {
     return [
       {
         id: "all",
@@ -217,6 +222,16 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
             {profilesWithInteractions.length}
           </span>
         ) : undefined,
+      },
+      {
+        id: "pacts",
+        label: language === "es" ? "Agenda Privada" : "Private Agenda",
+        badge: (todayUpcomingDates.length > 0 || activeRendezvous || activePact || (doxyPepTrackers && doxyPepTrackers.length > 0)) ? (
+          <span className="text-[9px] px-1.5 py-0.2 rounded-full font-mono font-black bg-bloodNeon text-white animate-pulse">
+            {(activeRendezvous || activePact ? 1 : 0) + todayUpcomingDates.length + (doxyPepTrackers?.length || 0)}
+          </span>
+        ) : undefined,
+        accentClass: "text-amber-400",
       },
       {
         id: "circle",
@@ -268,6 +283,10 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
     t.chat.filterUnread,
     language,
     profilesWithInteractions.length,
+    todayUpcomingDates.length,
+    activeRendezvous,
+    activePact,
+    doxyPepTrackers,
     circleMembers.length,
     mutualPulseProfiles.length,
     hostingChatProfiles.length,
@@ -313,39 +332,21 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
         />
       </div>
 
-      {/* 2. CHIP DISCRETO DE TOQUES PENDIENTES (Solo si hay nuevos toques, sin robar pantalla) */}
-      {enrichedReceivedPulses.length > 0 && (
-        <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-purple-950/30 border border-purple-500/20 text-xs shadow-xs">
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="w-2 h-2 rounded-full bg-electricViolet animate-ping flex-shrink-0" />
-            <span className="font-mono text-[11px] text-neutral-300 truncate">
-              <strong className="text-white">{enrichedReceivedPulses.length}</strong>{" "}
-              {enrichedReceivedPulses.length === 1
-                ? (language === "es" ? "toque recibido" : "tap received")
-                : (language === "es" ? "toques recibidos" : "taps received")}
-              {unreadPulsesCount > 0 && (
-                <span className="ml-1.5 text-[9px] px-1.5 py-0.2 rounded bg-bloodNeon text-white font-bold">
-                  {unreadPulsesCount} {language === "es" ? "NUEVOS" : "NEW"}
-                </span>
-              )}
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              audioEngine.playPulse();
-              setActiveView("pulses");
-            }}
-            className="text-[11px] font-mono font-bold text-electricViolet-glow hover:text-white flex items-center gap-1 cursor-pointer flex-shrink-0 focus-visible:outline-none focus-visible:underline"
-          >
-            <span>{language === "es" ? "Ver" : "View"}</span>
-            <ChevronRight className="w-3.5 h-3.5" />
-          </button>
-        </div>
+      {/* 2. CARRIL HORIZONTAL DE TOQUES (Integración canónica de toques recibidos en Hilos) */}
+      {chatFilter !== "circle" && chatFilter !== "pacts" && enrichedReceivedPulses.length > 0 && (
+        <PulsesHorizontalRail
+          pulses={enrichedReceivedPulses}
+          unreadCount={unreadPulsesCount}
+          onOpenChat={onOpenChat}
+          onReturnPulse={returnPulse}
+          onSelectProfile={setSelectedProfile}
+          hasMutualPulse={hasMutualPulse}
+          language={language}
+        />
       )}
 
       {/* 3. SMART TRAY 1: CITAS DE HOY & PIN ACTIVO (CONFIRMADOS REALES) */}
-      {(activeRendezvous || todayUpcomingDates.length > 0) && (
+      {chatFilter !== "circle" && chatFilter !== "pacts" && (activeRendezvous || todayUpcomingDates.length > 0) && (
         <div className="space-y-1.5 pt-0.5">
           <div className="flex items-center justify-between px-1">
             <span className="text-[10px] font-black uppercase font-mono tracking-wider text-bloodNeon flex items-center gap-1.5">
@@ -447,7 +448,7 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
       )}
 
       {/* 4. SMART TRAY 2: PEGARON ONDA 🔥 (MATCHES MUTUOS LISTOS PARA HABLAR) */}
-      {mutualPulseProfiles.length > 0 && (
+      {chatFilter !== "circle" && chatFilter !== "pacts" && mutualPulseProfiles.length > 0 && (
         <div className="space-y-1.5 pt-0.5">
           <div className="flex items-center justify-between px-1">
             <span className="text-[10px] font-black uppercase font-mono tracking-wider text-mintNeon flex items-center gap-1.5">
@@ -504,9 +505,11 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
         </div>
       )}
 
-      {/* 5. BANDEJA DE CONVERSACIONES ERGONÓMICAS (O VISTA DEL CÍRCULO PERMANENTE) */}
+      {/* 5. BANDEJA DE CONVERSACIONES ERGONÓMICAS (O VISTA DEL CÍRCULO PERMANENTE / PACTOS & CITAS) */}
       {chatFilter === "circle" ? (
         <PermanentCircleView onOpenChat={onOpenChat} />
+      ) : chatFilter === "pacts" ? (
+        <PactsAndAgendaView onOpenChat={onOpenChat} />
       ) : (
         <div className="space-y-2 pt-1">
           {filteredChatList.length > 0 ? (

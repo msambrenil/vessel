@@ -71,7 +71,7 @@ const TIMEFRAME_DURATIONS_MS: Record<SignalTimeframe, number> = {
 
 export const SignalProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { myProfile, currentUserUid, isAuthenticated } = useAuth();
-  const { profiles } = useRadarMatrix();
+  const { profiles, filteredProfiles } = useRadarMatrix();
   const appMode = getActiveAppMode();
 
   const [mySignal, setMySignal] = useState<UserSignal | null>(() => {
@@ -247,7 +247,8 @@ export const SignalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   // Generación de tarjetas para la Marea a partir de los perfiles cercanos
   const tideCards = useMemo<EnrichedTideCard[]>(() => {
-    const list = profiles.filter(
+    const sourceProfiles = filteredProfiles !== undefined ? filteredProfiles : profiles;
+    const list = sourceProfiles.filter(
       (p) => !p.isCurrentUser && p.id !== currentUserUid && p.codename !== myProfile?.codename
     );
 
@@ -301,7 +302,14 @@ export const SignalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         resonatesCount,
       };
     });
-  }, [profiles, currentUserUid, myProfile?.codename]);
+  }, [profiles, filteredProfiles, currentUserUid, myProfile?.codename]);
+
+  // Si el filtrado reduce la cantidad de tarjetas, asegurar que el índice activo no quede fuera de rango
+  useEffect(() => {
+    if (activeTideIndex >= tideCards.length && tideCards.length > 0) {
+      setActiveTideIndex(0);
+    }
+  }, [tideCards.length, activeTideIndex]);
 
   const value = useMemo(
     () => ({

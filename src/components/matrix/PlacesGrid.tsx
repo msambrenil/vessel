@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import { useLogistics, useAuth, useSettings } from "@/context/VesselContext";
+import { useLogistics, useAuth, useSettings, useNocheViva } from "@/context/VesselContext";
 import {
   TacticalHotspot,
   HotspotCategory,
@@ -30,6 +30,7 @@ import {
   Plane,
   Sparkles,
   Zap,
+  Flame,
 } from "lucide-react";
 
 import {
@@ -77,6 +78,7 @@ export const PlacesGrid: React.FC<PlacesGridProps> = ({
   } = useLogistics();
   const { currentUserUid } = useAuth();
   const { language, t } = useSettings();
+  const { openNocheVivaModal } = useNocheViva();
 
   const currentUserId = currentUserUid || "anon_user";
 
@@ -299,6 +301,25 @@ export const PlacesGrid: React.FC<PlacesGridProps> = ({
               onClear={() => setSearchQuery("")}
               testId="places-grid-search-input"
             />
+
+            {/* Botón Destacado: Noche Viva & Pulso Barrial */}
+            <BrutalistButton
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                audioEngine.playPulse();
+                openNocheVivaModal();
+              }}
+              aria-label="Abrir mapa de Noche Viva y pulso barrial"
+              title="Abrir mapa de calor nocturno y planes espontáneos"
+              className="border border-electricViolet/40 bg-electricViolet/10 text-electricViolet-glow hover:bg-electricViolet/20 flex-shrink-0"
+              data-testid="places-open-noche-viva-btn"
+            >
+              <Flame className="w-4 h-4 text-bloodNeon fill-current animate-pulse" />
+              <span className="hidden sm:inline uppercase text-[10.5px] font-black">
+                {language === "es" ? "Noche Viva" : "Night Pulse"}
+              </span>
+            </BrutalistButton>
 
             {/* Botón Destacado: Proponer Lugar */}
             <BrutalistButton

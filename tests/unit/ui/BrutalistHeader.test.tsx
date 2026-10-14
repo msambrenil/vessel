@@ -13,11 +13,14 @@ const mockSetActiveChatProfileId = vi.fn();
 const mockUpdateAppSettings = vi.fn();
 const mockStartOnTheClock = vi.fn();
 const mockStopOnTheClock = vi.fn();
+const mockSetSelectedProfile = vi.fn();
+const mockSetMyBodyState = vi.fn();
 
 const mockAudioEngine = vi.hoisted(() => ({
   playPulse: vi.fn(),
   triggerTacticalPulse: vi.fn(),
   playSubBass: vi.fn(),
+  playStateSwitch: vi.fn(),
   getIsAudioUnlocked: vi.fn(() => true),
   subscribeAudioUnlocked: vi.fn(() => () => {}),
   unlockAudioOnUserGesture: vi.fn(async () => {}),
@@ -31,6 +34,7 @@ let mockIsAuthenticated = false;
 let mockUserPlan = "free";
 let mockActiveRendezvous: { profileId: string; profileCodename: string } | null = null;
 let mockHarmReductionSession: { isActive: boolean } | null = null;
+let mockMyBodyState = "open";
 let mockOnTheClock: {
   isActive: boolean;
   durationMinutes: number;
@@ -55,6 +59,10 @@ vi.mock("@/context/VesselContext", () => {
     setActiveView: mockSetActiveView,
     authUser: mockIsAuthenticated ? { email: "alex@vessel.app", uid: "user-123" } : null,
     isAuthenticated: mockIsAuthenticated,
+    myBodyState: mockMyBodyState,
+    setMyBodyState: mockSetMyBodyState,
+    myFullProfile: { id: "test-user-id", codename: "ALEX_TACTICAL" },
+    setSelectedProfile: mockSetSelectedProfile,
     userPlan: mockUserPlan,
     openUnlimitedModal: mockOpenUnlimitedModal,
     harmReductionSession: mockHarmReductionSession,
@@ -122,7 +130,7 @@ describe("BrutalistHeader — Cabecera Táctica Zen (Fase 2)", () => {
     expect(screen.getByText(/Mi Pase QR de Fiesta/i)).toBeInTheDocument();
     expect(screen.getByText(/Verificar Identidad 3D/i)).toBeInTheDocument();
     expect(screen.getByText(/Mejorar a Unlimited/i)).toBeInTheDocument();
-    expect(screen.getByText(/Ingresar con mi Cuenta/i)).toBeInTheDocument();
+    expect(screen.getByText(/Entrar con mi Cuenta|Ingresar con mi Cuenta/i)).toBeInTheDocument();
   });
 
   it("permite abrir el modal de verificación 3D desde el menú táctico", () => {
@@ -181,5 +189,41 @@ describe("BrutalistHeader — Cabecera Táctica Zen (Fase 2)", () => {
     expect(screen.getByTestId("beta-tester-lab-section")).toBeInTheDocument();
     expect(screen.getByTestId("test-environment-section")).toBeInTheDocument();
     expect(screen.getByText(/VERSIÓN DE PRUEBA/i)).toBeInTheDocument();
+  });
+
+  it("permite previsualizar la tarjeta pública (Cómo me ven) directamente desde el Tactical Sheet", () => {
+    render(<BrutalistHeader />);
+
+    const userMenuBtn = screen.getByTestId("header-user-menu-btn");
+    fireEvent.click(userMenuBtn);
+
+    const previewBtn = screen.getByTitle(/Previsualizar mi ficha como la ven otros/i);
+    fireEvent.click(previewBtn);
+
+    expect(mockSetSelectedProfile).toHaveBeenCalledWith({
+      id: "test-user-id",
+      codename: "ALEX_TACTICAL",
+    });
+    expect(mockAudioEngine.playPulse).toHaveBeenCalled();
+    expect(screen.queryByTestId("header-tactical-menu")).not.toBeInTheDocument();
+  });
+
+  it("permite conmutar el estado de disponibilidad corporal (Body State) con sonido háptico", () => {
+    render(<BrutalistHeader />);
+
+    const userMenuBtn = screen.getByTestId("header-user-menu-btn");
+    fireEvent.click(userMenuBtn);
+
+    const busyBtn = screen.getByRole("button", { name: /En Cita/i });
+    fireEvent.click(busyBtn);
+
+    expect(mockSetMyBodyState).toHaveBeenCalledWith("occupied");
+    expect(mockAudioEngine.playStateSwitch).toHaveBeenCalledWith("occupied");
+
+    const quietBtn = screen.getByRole("button", { name: /Sigiloso/i });
+    fireEvent.click(quietBtn);
+
+    expect(mockSetMyBodyState).toHaveBeenCalledWith("dormant");
+    expect(mockAudioEngine.playStateSwitch).toHaveBeenCalledWith("dormant");
   });
 });

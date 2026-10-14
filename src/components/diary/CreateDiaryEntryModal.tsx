@@ -49,6 +49,7 @@ import {
   BrutalistInput,
   BrutalistSelect,
   BrutalistTextarea,
+  BrutalistModal,
 } from "@/components/ui";
 
 interface CreateDiaryEntryModalProps {
@@ -520,126 +521,167 @@ export const CreateDiaryEntryModal: React.FC<CreateDiaryEntryModalProps> = ({ on
     };
   }, [profileMode, selectedProfileId, profiles, customCodename, customAvatarUrl]);
 
+  const modalTitle = editingDiaryEntry
+    ? isUpcoming
+      ? t.diary?.modalEditScheduleTitle || "Editar Cita Agendada"
+      : t.diary?.modalEditLogTitle || "Editar Cita Pasada"
+    : isUpcoming
+    ? t.diary?.modalScheduleTitle || "Agendar Salida"
+    : t.diary?.modalLogTitle || "Pasar Cita en Limpio";
+
+  const modalSubtitle = currentStep === 1
+    ? `${t.diary?.modalStep1Of2 || "Paso 1 de 2"} • ${
+        isUpcoming
+          ? t.diary?.modalStepWho || "¿Con quién?"
+          : t.diary?.modalStepWhoWhere || "¿Quién y Dónde fue?"
+      }`
+    : `${t.diary?.modalStep2Of2 || "Paso 2 de 2"} • ${
+        isUpcoming
+          ? t.diary?.modalStepLogistics || "¿Cuándo y Dónde?"
+          : t.diary?.modalStepChemistry || "La Ficha & Química"
+      }`;
+
+  const modalFooter = (
+    <div className="w-full flex items-center justify-between gap-3">
+      {currentStep === 2 ? (
+        <BrutalistButton
+          variant="secondary"
+          data-testid="diary-modal-back-btn"
+          onClick={() => {
+            setCurrentStep(1);
+            audioEngine.playPulse();
+          }}
+        >
+          <ChevronLeft className="w-4 h-4" />
+          <span>{t.diary?.modalBtnBack || "Volver"}</span>
+        </BrutalistButton>
+      ) : (
+        <BrutalistButton
+          variant="ghost"
+          onClick={onClose}
+        >
+          {t.diary?.modalBtnCancel || "Cancelar"}
+        </BrutalistButton>
+      )}
+
+      {currentStep === 1 ? (
+        <BrutalistButton
+          variant="primary"
+          data-testid="diary-modal-next-btn"
+          onClick={() => {
+            setCurrentStep(2);
+            audioEngine.playPulse();
+          }}
+          className="ml-auto"
+        >
+          <span>{t.diary?.modalBtnNext || "Continuar"}</span>
+          <ChevronRight className="w-4 h-4" />
+        </BrutalistButton>
+      ) : (
+        <BrutalistButton
+          variant="primary"
+          data-testid="diary-modal-submit-btn"
+          disabled={isSaving || isSuccess}
+          isSaving={isSaving}
+          isSuccess={isSuccess}
+          savingText={t.diary?.modalBtnSaving || "Guardando..."}
+          successText="¡Guardado con Éxito!"
+          onClick={handleSave}
+          className="ml-auto !bg-gradient-to-r !from-electricViolet !to-purple-600"
+        >
+          <CheckCircle2 className="w-4 h-4" />
+          <span>
+            {isSaving
+              ? t.diary?.modalBtnSaving || "Guardando..."
+              : editingDiaryEntry
+              ? t.diary?.modalBtnSaveChanges || "Guardar Cambios"
+              : isUpcoming
+              ? t.diary?.modalBtnScheduleNow || "📅 Agendar Salida"
+              : t.diary?.modalBtnSaveLog || "✓ Guardar en la Libreta"}
+          </span>
+        </BrutalistButton>
+      )}
+    </div>
+  );
+
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Cita Agendada"
-      className="fixed inset-0 z-[70] bg-black/90 backdrop-blur-2xl flex justify-center items-end sm:items-center p-0 sm:p-4 select-none animate-in fade-in [overscroll-behavior:contain]"
-      onClick={onClose}
+    <BrutalistModal
+      isOpen={true}
+      onClose={onClose}
+      title={modalTitle}
+      subtitle={modalSubtitle}
+      icon={
+        <div className="text-electricViolet-glow">
+          {isUpcoming ? <Calendar className="w-5 h-5" /> : <Flame className="w-5 h-5 text-bloodNeon" />}
+        </div>
+      }
+      maxWidth="lg"
+      testId="create-diary-modal"
+      footer={modalFooter}
+      noBodyPadding={true}
     >
-      <div
-        className="w-full max-w-lg bg-obsidian-surface border-t sm:border border-white/10 rounded-t-3xl sm:rounded-3xl flex flex-col max-h-[88vh] sm:max-h-[92vh] overflow-hidden shadow-card-elevation relative animate-in slide-in-from-bottom duration-200 sm:animate-none"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Mobile Tactical Drag Handle */}
-        <div className="w-12 h-1 bg-neutral-700 rounded-full mx-auto mt-2.5 mb-1 sm:hidden flex-shrink-0" />
-
-        {/* Cabecera Táctica del Modal */}
-        <div className="p-3.5 sm:p-4 border-b border-white/10 bg-obsidian-deep/90 backdrop-blur-md space-y-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-2xl bg-electricViolet/15 border border-electricViolet/30 flex items-center justify-center text-electricViolet-glow shadow-violet-soft">
-                {isUpcoming ? <Calendar className="w-4 h-4" /> : <Flame className="w-4 h-4" />}
-              </div>
-              <div>
-                <h2 className="text-sm font-bold text-white tracking-wide">
-                  {editingDiaryEntry
-                    ? isUpcoming
-                      ? t.diary?.modalEditScheduleTitle || "Editar Cita Agendada"
-                      : t.diary?.modalEditLogTitle || "Editar Cita Pasada"
-                    : isUpcoming
-                    ? t.diary?.modalScheduleTitle || "Agendar Salida"
-                    : t.diary?.modalLogTitle || "Pasar Cita en Limpio"}
-                </h2>
-                <p className="text-[11px] text-neutral-400 font-mono">
-                  {currentStep === 1
-                    ? `${t.diary?.modalStep1Of2 || "Paso 1 de 2"} • ${
-                        isUpcoming
-                          ? t.diary?.modalStepWho || "¿Con quién?"
-                          : t.diary?.modalStepWhoWhere || "¿Quién y Dónde fue?"
-                      }`
-                    : `${t.diary?.modalStep2Of2 || "Paso 2 de 2"} • ${
-                        isUpcoming
-                          ? t.diary?.modalStepLogistics || "¿Cuándo y Dónde?"
-                          : t.diary?.modalStepChemistry || "La Ficha & Química"
-                      }`}
-                </p>
-              </div>
-            </div>
-
-            <BrutalistButton
-              variant="ghost"
-              size="icon"
-              onClick={onClose}
-              aria-label="Cerrar modal"
+      <div className="p-4 sm:p-5 space-y-4">
+        {/* Switch de Intención Superior (Agendar vs Pasar en Limpio) */}
+        {!editingDiaryEntry && (
+          <div className="grid grid-cols-2 gap-1.5 p-1 bg-black/50 rounded-2xl border border-white/5">
+            <button
+              type="button"
+              data-testid="diary-modal-tab-schedule"
+              onClick={() => {
+                if (!isUpcoming) {
+                  setIsUpcoming(true);
+                  audioEngine.playPulse();
+                }
+              }}
+              aria-pressed={isUpcoming}
+              className={`py-2 px-3 min-h-[40px] rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet ${
+                isUpcoming
+                  ? "bg-electricViolet text-white shadow-violet-soft font-extrabold border border-electricViolet/50"
+                  : "text-neutral-400 hover:text-white hover:bg-white/5"
+              }`}
             >
-              <X className="w-5 h-5" />
-            </BrutalistButton>
-          </div>
+              <span>{t.diary?.modalModeScheduleTab || "📅 Agendar Salida"}</span>
+            </button>
 
-          {/* Switch de Intención Superior (Agendar vs Pasar en Limpio) */}
-          {!editingDiaryEntry && (
-            <div className="grid grid-cols-2 gap-1.5 p-1 bg-black/50 rounded-2xl border border-white/5">
-              <button
-                type="button"
-                data-testid="diary-modal-tab-schedule"
-                onClick={() => {
-                  if (!isUpcoming) {
-                    setIsUpcoming(true);
-                    audioEngine.playPulse();
-                  }
-                }}
-                aria-pressed={isUpcoming}
-                className={`py-2 px-3 min-h-[40px] rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet ${
-                  isUpcoming
-                    ? "bg-electricViolet text-white shadow-violet-soft font-extrabold border border-electricViolet/50"
-                    : "text-neutral-400 hover:text-white hover:bg-white/5"
-                }`}
-              >
-                <span>{t.diary?.modalModeScheduleTab || "📅 Agendar Salida"}</span>
-              </button>
-
-              <button
-                type="button"
-                data-testid="diary-modal-tab-log"
-                onClick={() => {
-                  if (isUpcoming) {
-                    setIsUpcoming(false);
-                    audioEngine.playPulse();
-                  }
-                }}
-                aria-pressed={!isUpcoming}
-                className={`py-2 px-3 min-h-[40px] rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet ${
-                  !isUpcoming
-                    ? "bg-electricViolet text-white shadow-violet-soft font-extrabold border border-electricViolet/50"
-                    : "text-neutral-400 hover:text-white hover:bg-white/5"
-                }`}
-              >
-                <span>{t.diary?.modalModeLogTab || "⚡ Pasar en Limpio"}</span>
-              </button>
-            </div>
-          )}
-
-          {/* Barra de progreso de 2 pasos */}
-          <div className="grid grid-cols-2 gap-2 pt-0.5">
             <button
               type="button"
-              onClick={() => setCurrentStep(1)}
-              aria-label="Ir al paso 1"
-              className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
-                currentStep >= 1 ? "bg-electricViolet shadow-violet-soft" : "bg-white/10"
+              data-testid="diary-modal-tab-log"
+              onClick={() => {
+                if (isUpcoming) {
+                  setIsUpcoming(false);
+                  audioEngine.playPulse();
+                }
+              }}
+              aria-pressed={!isUpcoming}
+              className={`py-2 px-3 min-h-[40px] rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet ${
+                !isUpcoming
+                  ? "bg-electricViolet text-white shadow-violet-soft font-extrabold border border-electricViolet/50"
+                  : "text-neutral-400 hover:text-white hover:bg-white/5"
               }`}
-            />
-            <button
-              type="button"
-              onClick={() => setCurrentStep(2)}
-              aria-label="Ir al paso 2"
-              className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
-                currentStep === 2 ? "bg-electricViolet shadow-violet-soft" : "bg-white/10"
-              }`}
-            />
+            >
+              <span>{t.diary?.modalModeLogTab || "⚡ Pasar en Limpio"}</span>
+            </button>
           </div>
+        )}
+
+        {/* Barra de progreso de 2 pasos */}
+        <div className="grid grid-cols-2 gap-2 pt-0.5">
+          <button
+            type="button"
+            onClick={() => setCurrentStep(1)}
+            aria-label="Ir al paso 1"
+            className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
+              currentStep >= 1 ? "bg-electricViolet shadow-violet-soft" : "bg-white/10"
+            }`}
+          />
+          <button
+            type="button"
+            onClick={() => setCurrentStep(2)}
+            aria-label="Ir al paso 2"
+            className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
+              currentStep === 2 ? "bg-electricViolet shadow-violet-soft" : "bg-white/10"
+            }`}
+          />
         </div>
 
         {/* ========================================================
@@ -1512,72 +1554,7 @@ export const CreateDiaryEntryModal: React.FC<CreateDiaryEntryModalProps> = ({ on
             )
           )}
         </div>
-
-        {/* ========================================================
-            BARRA DE NAVEGACIÓN INFERIOR (Paso 1 -> Paso 2 -> Guardar)
-            ======================================================== */}
-        <div className="p-3.5 sm:p-4 border-t border-white/10 bg-obsidian-deep/95 backdrop-blur-md flex items-center justify-between gap-3">
-          {currentStep === 2 ? (
-            <BrutalistButton
-              variant="secondary"
-              data-testid="diary-modal-back-btn"
-              onClick={() => {
-                setCurrentStep(1);
-                audioEngine.playPulse();
-              }}
-            >
-              <ChevronLeft className="w-4 h-4" />
-              <span>{t.diary?.modalBtnBack || "Volver"}</span>
-            </BrutalistButton>
-          ) : (
-            <BrutalistButton
-              variant="ghost"
-              onClick={onClose}
-            >
-              {t.diary?.modalBtnCancel || "Cancelar"}
-            </BrutalistButton>
-          )}
-
-          {currentStep === 1 ? (
-            <BrutalistButton
-              variant="primary"
-              data-testid="diary-modal-next-btn"
-              onClick={() => {
-                setCurrentStep(2);
-                audioEngine.playPulse();
-              }}
-              className="ml-auto"
-            >
-              <span>{t.diary?.modalBtnNext || "Continuar"}</span>
-              <ChevronRight className="w-4 h-4" />
-            </BrutalistButton>
-          ) : (
-            <BrutalistButton
-              variant="primary"
-              data-testid="diary-modal-submit-btn"
-              disabled={isSaving || isSuccess}
-              isSaving={isSaving}
-              isSuccess={isSuccess}
-              savingText={t.diary?.modalBtnSaving || "Guardando..."}
-              successText="¡Guardado con Éxito!"
-              onClick={handleSave}
-              className="ml-auto !bg-gradient-to-r !from-electricViolet !to-purple-600"
-            >
-
-              <CheckCircle2 className="w-4 h-4" />
-              <span>
-                {isSaving
-                  ? t.diary?.modalBtnSaving || "Guardando..."
-                  : editingDiaryEntry
-                  ? t.diary?.modalBtnSaveChanges || "Guardar Cambios"
-                  : isUpcoming
-                  ? t.diary?.modalBtnScheduleNow || "📅 Agendar Salida"
-                  : t.diary?.modalBtnSaveLog || "✓ Guardar en la Libreta"}
-              </span>
-            </BrutalistButton>
-          )}
-        </div>
       </div>
-    </div>
+    </BrutalistModal>
   );
 };

@@ -7,18 +7,16 @@ import {
   useSettings,
   useAuth,
   useLogistics,
+  usePact,
 } from "@/context/VesselContext";
-import { VesselProfile, HotspotCategory, KinkMutualMatch } from "@/types/vessel";
+import { useSignalOptional } from "@/context/domains/SignalContext";
+import { VesselProfile, HotspotCategory, KinkMutualMatch, UserSignal } from "@/types/vessel";
 import { ProfileCard } from "./ProfileCard";
 import { PlacesGrid } from "./PlacesGrid";
 import { MatrixUnlimitedPromoCard } from "./MatrixUnlimitedPromoCard";
 import { RadarBottomCommandBar } from "./RadarBottomCommandBar";
 import { FREE_TIER_LIMITS } from "@/lib/business/freeTierLimits";
 
-const RendezvousSheet = dynamic(
-  () => import("@/components/chat/RendezvousSheet").then((m) => m.RendezvousSheet),
-  { ssr: false }
-);
 const ProfileBentoQuickPeek = dynamic(
   () => import("./ProfileBentoQuickPeek").then((m) => m.ProfileBentoQuickPeek),
   { ssr: false }
@@ -37,6 +35,7 @@ import {
   Plane,
   Plus,
   Star,
+  LayoutGrid,
 } from "lucide-react";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import {
@@ -89,8 +88,18 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
     nightlifeEvents,
   } = useLogistics();
 
-  // Estado desacoplado del sheet táctico de Rendezvous (Singleton en memoria)
-  const [rendezvousTargetProfile, setRendezvousTargetProfile] = React.useState<VesselProfile | null>(null);
+  const { openPactSheet } = usePact();
+
+  const handleOpenRendezvous = React.useCallback(
+    (target: VesselProfile) => {
+      openPactSheet(target.id, target.id);
+    },
+    [openPactSheet]
+  );
+
+  const signalContext = useSignalOptional();
+  const viewMode = signalContext?.viewMode ?? "grid";
+  const setViewMode = signalContext?.setViewMode;
 
   // Estado desacoplado de Quick Peek Bento (Singleton para toda la Grilla)
   const [quickPeekProfile, setQuickPeekProfile] = React.useState<VesselProfile | null>(null);
@@ -245,7 +254,30 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
     [isUnlimited]
   );
 
-  // Ordenamiento reactivo según criterio táctico y jerarquía comercial
+  // Mapa de mutualMatches O(1) con referencias estables de array para blindar React.memo(ProfileCard)
+  const mutualMatchesMap = React.useMemo(() => {
+    const map = new Map<string, readonly KinkMutualMatch[]>();
+    if (!getMutualKinkMatches) return map;
+    for (let i = 0; i < filteredProfiles.length; i++) {
+      const p = filteredProfiles[i];
+      map.set(p.id, getMutualKinkMatches(p.kinkMatrix) || EMPTY_MUTUAL_MATCHES);
+    }
+    return map;
+  }, [filteredProfiles, getMutualKinkMatches]);
+
+  // Mapa O(1) de señales activas de la Marea por ID de perfil
+  const activeSignalsMap = React.useMemo(() => {
+    const map = new Map<string, UserSignal>();
+    if (!signalContext?.tideCards) return map;
+    for (const card of signalContext.tideCards) {
+      if (card.signal?.isActive) {
+        map.set(card.profile.id, card.signal);
+      }
+    }
+    return map;
+  }, [signalContext?.tideCards]);
+
+  // Ordenamiento reactivo según criterio táctico y jerarquía comercial (Resonancia Recíproca como filtro primario)
   const sortedProfiles = React.useMemo(() => {
     const list = [...filteredProfiles];
 
@@ -261,7 +293,14 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
           return tierB - tierA;
         }
 
-        // 2. Si comparten tier, ordenar por proximidad física (distancia)
+        // 2. Prioridad de Resonancia Recíproca (matches de Kink / Deseo mutuo)
+        const resonanceA = mutualMatchesMap.get(a.id)?.length || 0;
+        const resonanceB = mutualMatchesMap.get(b.id)?.length || 0;
+        if (resonanceB !== resonanceA) {
+          return resonanceB - resonanceA;
+        }
+
+        // 3. Proximidad física (distancia euclidiana como desempate táctico)
         return a.distanceMeters - b.distanceMeters;
       });
     }
@@ -325,7 +364,7 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
     }
 
     return list;
-  }, [filteredProfiles, sortBy, getPriorityTier]);
+  }, [filteredProfiles, sortBy, getPriorityTier, mutualMatchesMap]);
 
   // Mapa de índices O(1) para evitar escaneos O(N*M) con findIndex dentro del renderizado de racimos
   const profileIndexMap = React.useMemo(() => {
@@ -341,17 +380,6 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
     () => new Set(favoriteProfileIds),
     [favoriteProfileIds]
   );
-
-  // Mapa de mutualMatches O(1) con referencias estables de array para blindar React.memo(ProfileCard)
-  const mutualMatchesMap = React.useMemo(() => {
-    const map = new Map<string, readonly KinkMutualMatch[]>();
-    if (!getMutualKinkMatches) return map;
-    for (let i = 0; i < sortedProfiles.length; i++) {
-      const p = sortedProfiles[i];
-      map.set(p.id, getMutualKinkMatches(p.kinkMatrix) || EMPTY_MUTUAL_MATCHES);
-    }
-    return map;
-  }, [sortedProfiles, getMutualKinkMatches]);
 
   const handleResetAllFilters = () => {
     audioEngine.playPulse();
@@ -369,6 +397,48 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
           SWITCHER 1-TAP (GENTE vs BOLICHES)
           ========================================================= */}
       <div className="flex flex-col gap-2 p-2 sm:p-3 pb-1">
+        {/* Switch Superior: Marea vs Grilla Densa */}
+        {setViewMode && (
+          <div className="flex items-center justify-between pb-0.5 z-20">
+            <div className="flex items-center gap-1 bg-black/60 p-1 rounded-xl border border-white/10 backdrop-blur-md">
+              <button
+                type="button"
+                onClick={() => {
+                  audioEngine.playSubBass(60, 0.1);
+                  setViewMode("tide");
+                }}
+                className={`px-3 py-1 rounded-lg text-xs font-mono font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                  viewMode === "tide"
+                    ? "bg-electricViolet text-white shadow-violet-soft"
+                    : "text-neutral-400 hover:text-white"
+                }`}
+              >
+                <span>🌊</span>
+                <span>{language === "es" ? "La Marea" : "The Tide"}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  audioEngine.playSubBass(60, 0.1);
+                  setViewMode("grid");
+                }}
+                className={`px-3 py-1 rounded-lg text-xs font-mono font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                  viewMode === "grid"
+                    ? "bg-electricViolet text-white shadow-violet-soft"
+                    : "text-neutral-400 hover:text-white"
+                }`}
+              >
+                <LayoutGrid className="w-3.5 h-3.5" />
+                <span>{language === "es" ? "Matriz" : "Matrix"}</span>
+              </button>
+            </div>
+
+            <span className="text-[10px] font-mono text-neutral-400 px-2.5 py-1 rounded-lg bg-black/40 border border-white/10">
+              {sortedProfiles.length} {language === "es" ? "perfiles" : "profiles"}
+            </span>
+          </div>
+        )}
+
         {/* Fila 1: Switcher 1-Tap Unificado (Full Width) */}
         <div
           role="tablist"
@@ -638,7 +708,7 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
                               profile={profile}
                               onSelect={setQuickPeekProfile}
                               onOpenChat={onOpenChat}
-                              onOpenRendezvous={setRendezvousTargetProfile}
+                              onOpenRendezvous={handleOpenRendezvous}
                               isPriority={idx < 2}
                               isLockedByGridLimit={isLockedByLimit}
                               isFavorite={favoriteIdsSet.has(profile.id)}
@@ -652,6 +722,7 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
                               language={language}
                               isUnlimited={isUnlimited}
                               openUnlimitedModal={openUnlimitedModal}
+                              activeSignal={activeSignalsMap.get(profile.id) || null}
                             />
                           </div>
                           {showPromoAfterThis && (
@@ -687,7 +758,7 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
                         profile={profile}
                         onSelect={setQuickPeekProfile}
                         onOpenChat={onOpenChat}
-                        onOpenRendezvous={setRendezvousTargetProfile}
+                        onOpenRendezvous={handleOpenRendezvous}
                         isPriority={index < 4}
                         isLockedByGridLimit={isLockedByLimit}
                         isFavorite={favoriteIdsSet.has(profile.id)}
@@ -701,6 +772,7 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
                         language={language}
                         isUnlimited={isUnlimited}
                         openUnlimitedModal={openUnlimitedModal}
+                        activeSignal={activeSignalsMap.get(profile.id) || null}
                       />
                     </div>
                     {showPromoAfterThis && (
@@ -766,7 +838,7 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
             </div>
             <p className="text-xs text-neutral-400 leading-relaxed font-sans max-w-sm">
               {language === "es"
-                ? "Estás operando en Modo Real. El entorno inicia limpio y sin datos ficticios. Registra tu perfil o inicia sesión para transmitir tu presencia en Firestore."
+                ? "Estás en Modo Real, sin datos ficticios. Registrá tu perfil o iniciá sesión para aparecer en el radar."
                 : "Operating in Real Mode with clean production data. Register or log in to broadcast your presence on Firestore."}
             </p>
           </div>
@@ -927,7 +999,7 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
           }}
           onOpenRendezvous={(p) => {
             setQuickPeekProfile(null);
-            setRendezvousTargetProfile(p);
+            handleOpenRendezvous(p);
           }}
           onViewFullProfile={(p) => {
             setQuickPeekProfile(null);
@@ -936,14 +1008,7 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
         />
       )}
 
-      {/* Sheet Táctico Desacoplado de Rendezvous / Pre-Flight (Singleton para toda la Grilla) */}
-      {rendezvousTargetProfile && (
-        <RendezvousSheet
-          isOpen={Boolean(rendezvousTargetProfile)}
-          onClose={() => setRendezvousTargetProfile(null)}
-          targetProfile={rendezvousTargetProfile}
-        />
-      )}
+      {/* RendezvousSheet consolidado en El Pacto global (PactModalHost) */}
 
       {/* Barra de Comandos Flotante con BottomSheet Deslizable (App Shell 2.0) */}
       <RadarBottomCommandBar

@@ -19,7 +19,7 @@ import {
   RotateCcw,
   Sliders,
 } from "lucide-react";
-import { BrutalistSelect, BrutalistSwitch, BrutalistButton } from "@/components/ui";
+import { BrutalistSelect, BrutalistSwitch, BrutalistButton, BrutalistModal } from "@/components/ui";
 import {
   BOUNDARY_PROTOCOLS_CATALOG,
   BoundaryProtocolItem,
@@ -180,44 +180,17 @@ export const BoundaryManagerModal: React.FC<BoundaryManagerModalProps> = ({
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={t.boundaries.modalTitle}
-      className="fixed inset-0 z-[70] bg-black/90 backdrop-blur-xl flex items-end sm:items-center justify-center p-0 sm:p-4 select-none animate-in fade-in [overscroll-behavior:contain]"
-      onClick={onClose}
+    <BrutalistModal
+      isOpen={true}
+      onClose={onClose}
+      title={t.boundaries.modalTitle}
+      subtitle={`${t.boundaries.modalSub} — ${profile.codename}`}
+      icon={<ShieldCheck className="w-5 h-5 text-emerald-400 stroke-[2.3]" />}
+      maxWidth="md"
+      testId="boundary-manager-modal"
+      closeButtonAriaLabel={lang === "en" ? "Close boundary manager modal" : "Cerrar modal de gestión de límites"}
     >
-      <div
-        className="w-full max-w-md bg-obsidian-surface border-t sm:border border-white/10 rounded-t-3xl sm:rounded-2xl p-5 space-y-4 shadow-2xl relative max-h-[88vh] sm:max-h-[92vh] overflow-y-auto animate-in slide-in-from-bottom duration-200 sm:animate-none"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Mobile Tactical Drag Handle */}
-        <div className="w-12 h-1 bg-neutral-700 rounded-full mx-auto -mt-2 mb-1 sm:hidden flex-shrink-0" />
-        {/* Cabecera del Modal */}
-        <div className="flex items-center justify-between border-b border-white/5 pb-3">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 flex-shrink-0">
-              <ShieldCheck className="w-5 h-5 stroke-[2.3]" />
-            </div>
-            <div>
-              <h2 className="text-sm font-bold text-white uppercase tracking-wider">
-                {t.boundaries.modalTitle}
-              </h2>
-              <p className="text-[11px] text-neutral-400">
-                {t.boundaries.modalSub} — <strong>{profile.codename}</strong>
-              </p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={lang === "en" ? "Close boundary manager modal" : "Cerrar modal de gestión de límites"}
-            className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full hover:bg-white/10 text-neutral-400 hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+      <div className="space-y-4">
 
         {/* Banner de Estado Existente si ya hay límite */}
         {existingBoundary && (
@@ -537,6 +510,6 @@ export const BoundaryManagerModal: React.FC<BoundaryManagerModalProps> = ({
           </div>
         )}
       </div>
-    </div>
+    </BrutalistModal>
   );
 };

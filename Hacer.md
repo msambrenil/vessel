@@ -325,3 +325,17 @@ Genera un documento estratégico de alto impacto en Markdown estructurado en:
 4. **Métricas de Retención Clave:** Cómo validaremos que los usuarios regresan a la app por disfrute y comunidad, más allá de la necesidad transaccional.
 
 *Nota:* No generes código de implementación aún. Este es un documento fundacional de arquitectura de producto, visión creativa y diseño de interacción para alinear la dirección del proyecto.
+
+
+---
+
+analizar la mejor forma de hacer una app nativa para android y para iphone
+
+---
+
+quiero entender esta caracteristica:
+1 - Banco curado de preguntas culturales para la comunidad urbana de Buenos Aires (fantasías, códigos nocturnos, música, límites y anécdotas).
+
+- Determinación determinística de la pregunta diaria publicada a las 20:00 hs (hora argentina) con ventana efímera estricta de 24 horas
+2 - Al llegar a radio <100m, se desbloquea el **Waypoint Fase 2** (piso y timbre exactos).
+	debe informarse de alguna manera que ese evento pasará para que los usuarios sepan como funciona.

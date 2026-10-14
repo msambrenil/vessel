@@ -52,9 +52,8 @@ export const LogisticsSheet: React.FC<LogisticsSheetProps> = ({ isOpen, onClose 
       subtitle="Convivencia, comodidades del depto e insumos listos sin vueltas"
       icon={<Home className="w-5 h-5 text-amber-400" />}
       maxWidth="3xl"
-      className="p-1 sm:p-2"
     >
-      <div data-testid="logistics-tab" className="overflow-y-auto max-h-[75vh] sm:max-h-[80vh] p-2 sm:p-4 space-y-4">
+      <div data-testid="logistics-tab" className="space-y-4">
         <div className="bg-obsidian-surface/90 rounded-3xl p-4 sm:p-5 border border-amber-500/30 space-y-4 shadow-card-elevation backdrop-blur-md">
           <SectionHeroHeader
             title={language === "es" ? "¿CÓMO ES TU CASA?" : "HOW IS YOUR PLACE?"}

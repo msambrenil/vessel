@@ -1,7 +1,6 @@
 "use client";
 
-import React, { useRef, useState, useEffect } from "react";
-import { createPortal } from "react-dom";
+import React, { useRef, useState } from "react";
 import { useAuth, useSettings } from "@/context/VesselContext";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import { uploadMediaFile, compressImage } from "@/lib/firebase/storageService";
@@ -16,7 +15,7 @@ import {
   Sparkles,
   Image as ImageIcon,
 } from "lucide-react";
-import { BrutalistButton } from "@/components/ui";
+import { BrutalistButton, BrutalistModal } from "@/components/ui";
 
 interface CoverPhotoSelectorModalProps {
   onClose: () => void;
@@ -45,21 +44,6 @@ export const CoverPhotoSelectorModal: React.FC<CoverPhotoSelectorModalProps> = (
   const cameraInputRef = useRef<HTMLInputElement | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [successToast, setSuccessToast] = useState<string | null>(null);
-
-  useEffect(() => {
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [onClose]);
 
   // Obtener todas las fotos disponibles en los álbumes del usuario
   const albumPhotos = userAlbums
@@ -146,54 +130,19 @@ export const CoverPhotoSelectorModal: React.FC<CoverPhotoSelectorModalProps> = (
     }
   };
 
-  const modalContent = (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Foto Principal de Portada"
-      className="fixed inset-0 z-[70] bg-black/90 backdrop-blur-2xl flex items-end sm:items-center justify-center p-0 sm:p-4 select-none animate-in fade-in [overscroll-behavior:contain]"
-      onClick={onClose}
+  return (
+    <BrutalistModal
+      isOpen={true}
+      onClose={onClose}
+      title="Foto Principal de Portada"
+      subtitle="Esta es la foto que todos verán en tu tarjeta de la matriz y el radar"
+      icon={<Camera className="w-5 h-5 text-electricViolet" />}
+      maxWidth="2xl"
+      className="border-electricViolet/40 shadow-[0_0_40px_rgba(139,92,246,0.15)]"
+      testId="cover-photo-selector-modal"
+      closeButtonAriaLabel="Cerrar selector de portada"
     >
-      <div
-        className="w-full max-w-lg md:max-w-2xl lg:max-w-3xl bg-obsidian-deep border-t sm:border border-electricViolet/40 rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl flex flex-col max-h-[88vh] sm:max-h-[92vh] animate-in slide-in-from-bottom duration-200 sm:animate-none"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Mobile Tactical Drag Handle */}
-        <div className="w-12 h-1 bg-neutral-700 rounded-full mx-auto mt-2.5 mb-1 sm:hidden flex-shrink-0" />
-        {/* Cabecera */}
-        <div className="p-4 bg-obsidian-surface border-b border-white/10 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2.5 rounded-2xl bg-electricViolet/15 text-electricViolet border border-electricViolet/30 flex items-center justify-center">
-              <Camera className="w-4 h-4" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-sm font-extrabold text-white uppercase tracking-wider font-mono">
-                  Foto Principal de Portada
-                </h2>
-                <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-electricViolet/20 text-electricViolet-glow font-bold border border-electricViolet/40">
-                  {t.account?.cardCoverBadge || "PORTADA"}
-                </span>
-              </div>
-              <p className="text-[10px] text-neutral-400 font-mono">
-                Esta es la foto que todos verán en tu tarjeta de la matriz y el radar
-              </p>
-            </div>
-          </div>
-
-          <BrutalistButton
-            variant="ghost"
-            size="icon"
-            onClick={onClose}
-            aria-label="Cerrar selector de portada"
-            className="text-neutral-400 hover:text-white"
-          >
-            <X className="w-4 h-4" />
-          </BrutalistButton>
-        </div>
-
-        {/* Cuerpo */}
-        <div className="p-5 space-y-4 overflow-y-auto flex-1 text-xs">
+      <div className="space-y-4 text-xs">
           {successToast && (
             <div className="p-3 bg-emerald-950/40 border border-emerald-500/50 rounded-2xl flex items-center gap-2 text-emerald-200 text-xs font-bold animate-in fade-in">
               <Check className="w-4 h-4 text-emerald-400 stroke-[3]" />
@@ -347,11 +296,6 @@ export const CoverPhotoSelectorModal: React.FC<CoverPhotoSelectorModalProps> = (
             )}
           </div>
         </div>
-      </div>
-    </div>
+    </BrutalistModal>
   );
-
-  return typeof document !== "undefined"
-    ? createPortal(modalContent, document.body)
-    : modalContent;
 };

@@ -10,14 +10,10 @@ import {
   useLogistics,
   useAuth,
   useSettings,
+  usePact,
 } from "@/context/VesselContext";
 
 import { hasHostingCapability } from "@/lib/geo/mobility";
-
-const RendezvousSheet = dynamic(
-  () => import("@/components/chat/RendezvousSheet").then((m) => m.RendezvousSheet),
-  { ssr: false }
-);
 import { PrivateVault } from "./PrivateVault";
 import { TestimonialsSection } from "./TestimonialsSection";
 import {
@@ -93,6 +89,7 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({
   const { openHostCardModal, openVoiceRecorder } = useLogistics();
   const { openLivenessModal } = useAuth();
   const { t, language, isUnlimited, openUnlimitedModal } = useSettings();
+  const { openPactSheet } = usePact();
 
   const isFavoriteProfile = isFavProp || (() => false);
   const toggleFavoriteProfile = toggleFavProp || (() => {});
@@ -100,7 +97,6 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({
   const [currentProfile, setCurrentProfile] = useState<VesselProfile>(profile);
   const [selectedPhotoIdx, setSelectedPhotoIdx] = useState(0);
   const [isBoundaryModalOpen, setIsBoundaryModalOpen] = useState(false);
-  const [isRendezvousOpen, setIsRendezvousOpen] = useState(false);
   type DetailTab = "profile" | "chemistry" | "trust";
   const [activeTab, setActiveTab] = useState<DetailTab>("profile");
 
@@ -918,13 +914,13 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({
                       soundEffect="none"
                       onClick={() => {
                         audioEngine.playSubBass(60);
-                        setIsRendezvousOpen(true);
+                        openPactSheet(currentProfile.id, currentProfile.id);
                       }}
-                      aria-label={language === "es" ? "Coordinar Cita" : "Coordinate Date"}
+                      aria-label={language === "es" ? "Pactar encuentro" : "Seal Pact"}
                       className="flex-1 min-h-[48px]"
                     >
                       <Zap className="w-4 h-4 fill-current text-white flex-shrink-0" />
-                      <span className="truncate">{language === "es" ? "Coordinar Cita ⚡" : "Coordinate Date ⚡"}</span>
+                      <span className="truncate">{language === "es" ? "Pactar encuentro ⚡" : "Seal Pact ⚡"}</span>
                     </BrutalistButton>
                     <BrutalistButton
                       variant="secondary"
@@ -963,15 +959,6 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({
           <BoundaryManagerModal
             profileId={currentProfile.id}
             onClose={() => setIsBoundaryModalOpen(false)}
-          />
-        )}
-
-        {/* Modal de Sintonía Pre-Flight (Action-First) */}
-        {isRendezvousOpen && (
-          <RendezvousSheet
-            isOpen={isRendezvousOpen}
-            onClose={() => setIsRendezvousOpen(false)}
-            targetProfile={currentProfile}
           />
         )}
       </div>

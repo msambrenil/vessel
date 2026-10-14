@@ -8,6 +8,7 @@ import {
   useLogistics,
   useSettings,
   usePact,
+  useResonance,
   createFallbackProfile,
 } from "@/context/VesselContext";
 import {
@@ -28,7 +29,6 @@ import { ChatMediaViewerModal } from "./ChatMediaViewerModal";
 import { KIND_CLOSURE_MESSAGES } from "@/data/energyCatalog";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import { ChatMediaAttachment } from "@/types/vessel";
-import { RendezvousSheet } from "./RendezvousSheet";
 import { EncounterContextBar } from "./EncounterContextBar";
 import { ChatProfileDrawer } from "./ChatProfileDrawer";
 import { ChatHeader } from "./ChatHeader";
@@ -84,6 +84,7 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
   const { openEnRouteModal } = useLogistics();
   const { t, language } = useSettings();
   const { openPactSheet, getPactByChatId } = usePact();
+  const { openSparkModal } = useResonance();
   const activePactForChat = getPactByChatId(profileId);
 
   const [archivedMediaIds, setArchivedMediaIds] = useState<Record<string, boolean>>({});
@@ -97,7 +98,6 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
   const [isBoundaryModalOpen, setIsBoundaryModalOpen] = useState(false);
   const [showRespectToast, setShowRespectToast] = useState(false);
   const [isTacticalMenuOpen, setIsTacticalMenuOpen] = useState(false);
-  const [isRendezvousSheetOpen, setIsRendezvousSheetOpen] = useState(false);
   const [quickBarMode, setQuickBarMode] = useState<"quick" | "antiGhost">("quick");
   const [isDossierDrawerOpen, setIsDossierDrawerOpen] = useState(false);
   const [isClearConfirmOpen, setIsClearConfirmOpen] = useState(false);
@@ -248,8 +248,8 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
   }, [confirmH2Ticket]);
 
   const handleOpenRendezvousSheet = React.useCallback(() => {
-    setIsRendezvousSheetOpen(true);
-  }, []);
+    openPactSheet(profileId, profileId);
+  }, [openPactSheet, profileId]);
 
   const handleCancelRendezvousPin = React.useCallback((pId: string) => {
     cancelRendezvousPin(pId);
@@ -373,7 +373,7 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
           {/* 3. BARRA CONTEXTUAL DINÁMICA DE ENCUENTRO */}
           <EncounterContextBar
             profile={profile}
-            onOpenRendezvousSheet={() => setIsRendezvousSheetOpen(true)}
+            onOpenRendezvousSheet={handleOpenRendezvousSheet}
             onOpenEnRoute={() => openEnRouteModal(profile)}
             onCancelRendezvousPin={activeRendezvous?.profileId === profile.id ? () => cancelRendezvousPin(profile.id) : undefined}
             onOpenDossier={() => setIsDossierDrawerOpen(true)}
@@ -494,7 +494,7 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
                 soundEffect="none"
                 onClick={() => {
                   audioEngine.playSubBass(60);
-                  setIsRendezvousSheetOpen(true);
+                  handleOpenRendezvousSheet();
                 }}
                 aria-label="Ajustar sintonía"
                 className="!px-2 !py-0.5 !text-[9px] !rounded-lg !border-electricViolet/40 text-electricViolet-glow hover:text-white"
@@ -542,6 +542,7 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
               onQuickReply={handleQuickReply}
               onSendKindClosure={handleSendKindClosure}
               onOpenKindClosureInfo={() => setIsKindClosureOpen(!isKindClosureOpen)}
+              onOpenSparkIcebreaker={() => openSparkModal(profileId)}
             />
           )}
 
@@ -607,15 +608,10 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
         isOpen={isDossierDrawerOpen}
         onClose={() => setIsDossierDrawerOpen(false)}
         profile={profile}
-        onOpenRendezvousSheet={() => setIsRendezvousSheetOpen(true)}
+        onOpenRendezvousSheet={handleOpenRendezvousSheet}
       />
 
-      {/* ASISTENTE UNIFICADO DE ENCUENTROS */}
-      <RendezvousSheet
-        isOpen={isRendezvousSheetOpen}
-        onClose={() => setIsRendezvousSheetOpen(false)}
-        targetProfile={profile}
-      />
+      {/* RendezvousSheet consolidado en El Pacto global (PactModalHost) */}
 
       {/* MODAL BRUTALISTA DE CONFIRMACIÓN PARA LIMPIAR CHAT (CON BRUTALIST BUTTON) */}
       {isClearConfirmOpen && (
@@ -707,13 +703,13 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
 
             {/* Grilla 2x3 de acciones tácticas */}
             <div className="grid grid-cols-2 gap-2.5">
-              {/* 1. Pactar Cita Express */}
+              {/* 1. Pactar al toque */}
               <button
                 type="button"
                 onClick={() => {
                   audioEngine.playSubBass(60);
                   setIsActionHubOpen(false);
-                  setIsRendezvousSheetOpen(true);
+                  handleOpenRendezvousSheet();
                 }}
                 className="p-3 rounded-2xl bg-white/[0.04] hover:bg-electricViolet/20 border border-electricViolet/30 hover:border-electricViolet text-left transition-all group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet active:scale-95 flex flex-col justify-between min-h-[80px]"
               >
@@ -727,10 +723,10 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
                 </div>
                 <div>
                   <span className="text-xs font-bold text-white block group-hover:text-electricViolet-glow transition-colors">
-                    {t.chat.actionHubPactar || (language === "es" ? "Pactar Cita Express" : "Schedule Express Date")}
+                    {t.chat.actionHubPactar || (language === "es" ? "Pactar al toque" : "Schedule Express Date")}
                   </span>
                   <span className="text-[10px] text-neutral-400 font-mono leading-tight block">
-                    {t.chat.actionHubPactarDesc || (language === "es" ? "Esquina, lugar o PIN" : "Corner, place or PIN")}
+                    {t.chat.actionHubPactarDesc || (language === "es" ? "Lugar, punto y PIN" : "Corner, place or PIN")}
                   </span>
                 </div>
               </button>
@@ -741,7 +737,7 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
                 onClick={() => {
                   audioEngine.playSubBass(55);
                   setIsActionHubOpen(false);
-                  setIsRendezvousSheetOpen(true);
+                  handleOpenRendezvousSheet();
                 }}
                 className="p-3 rounded-2xl bg-white/[0.04] hover:bg-emerald-500/20 border border-emerald-500/30 hover:border-emerald-500 text-left transition-all group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 active:scale-95 flex flex-col justify-between min-h-[80px]"
               >
@@ -844,6 +840,34 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
                   </span>
                   <span className="text-[10px] text-neutral-400 font-mono leading-tight block">
                     {t.chat.actionHubDossierDesc || (language === "es" ? "Kinks, límites y notas" : "Kinks, boundaries and notes")}
+                  </span>
+                </div>
+              </button>
+
+              {/* 6. Chispa Rompehielos (5 preguntas rápidas) */}
+              <button
+                type="button"
+                onClick={() => {
+                  audioEngine.playSubBass(70, 0.15);
+                  setIsActionHubOpen(false);
+                  openSparkModal(profileId);
+                }}
+                className="p-3 rounded-2xl bg-white/[0.04] hover:bg-amber-500/20 border border-amber-500/30 hover:border-amber-500 text-left transition-all group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 active:scale-95 flex flex-col justify-between min-h-[80px]"
+              >
+                <div className="flex items-center justify-between w-full mb-1.5">
+                  <div className="w-7 h-7 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-300 flex items-center justify-center group-hover:scale-110 transition-transform">
+                    <Zap className="w-3.5 h-3.5 fill-amber-400" />
+                  </div>
+                  <span className="text-[9px] font-mono text-amber-400 uppercase font-black">
+                    CHISPA
+                  </span>
+                </div>
+                <div>
+                  <span className="text-xs font-bold text-white block group-hover:text-amber-300 transition-colors">
+                    {language === "es" ? "Rompehielos ⚡" : "Icebreaker ⚡"}
+                  </span>
+                  <span className="text-[10px] text-neutral-400 font-mono leading-tight block">
+                    {language === "es" ? "5 preguntas rápidas" : "5 quick questions"}
                   </span>
                 </div>
               </button>

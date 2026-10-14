@@ -96,7 +96,7 @@ describe("IdentityVerificationModal — Flujo Limpio de Verificación Google y L
     const handleClose = vi.fn();
     render(<IdentityVerificationModal onClose={handleClose} />);
 
-    const emailLink = screen.getByText(/Iniciar Sesión \/ Registrarse/i);
+    const emailLink = screen.getByText(/Entrá o creá tu cuenta|Iniciar Sesión \/ Registrarse/i);
     fireEvent.click(emailLink);
 
     expect(handleClose).toHaveBeenCalledTimes(1);

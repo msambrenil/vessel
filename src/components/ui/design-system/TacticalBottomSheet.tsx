@@ -113,8 +113,8 @@ export const TacticalBottomSheet: React.FC<TacticalBottomSheetProps> = ({
         className={`fixed left-0 right-0 max-w-4xl mx-auto transition-all duration-300 cubic-bezier(0.16, 1, 0.3, 1) ${
           isExpanded
             ? fullscreen
-              ? "inset-0 h-[100dvh] max-h-[100dvh] rounded-none sm:rounded-t-3xl sm:top-auto sm:h-auto sm:max-h-[92vh] sm:bottom-0 sm:border-x border-t border-white/15 bg-obsidian-deep/98 backdrop-blur-2xl flex flex-col z-50 shadow-[0_-16px_50px_rgba(0,0,0,0.98)]"
-              : "bottom-0 max-h-[85vh] rounded-t-3xl shadow-[0_-16px_40px_rgba(0,0,0,0.95)] border-t border-x border-white/15 bg-obsidian-surface/95 backdrop-blur-xl flex flex-col z-50"
+              ? "inset-0 h-[100dvh] max-h-[100dvh] rounded-none sm:rounded-3xl sm:top-auto sm:h-auto sm:max-h-[92vh] sm:bottom-4 sm:border border-t border-white/15 bg-obsidian-deep/98 backdrop-blur-2xl flex flex-col z-50 shadow-[0_-16px_50px_rgba(0,0,0,0.98)] overflow-hidden"
+              : "bottom-0 max-h-[85vh] rounded-t-3xl sm:rounded-3xl sm:bottom-4 shadow-[0_-16px_40px_rgba(0,0,0,0.95)] border-t sm:border border-white/15 bg-obsidian-surface/95 backdrop-blur-xl flex flex-col z-50 overflow-hidden"
             : "bottom-[calc(76px+env(safe-area-inset-bottom,0px))] sm:bottom-[82px] px-3 sm:px-4 pointer-events-none z-38"
         } ${className}`}
       >
@@ -165,7 +165,7 @@ export const TacticalBottomSheet: React.FC<TacticalBottomSheetProps> = ({
             onClick={() => setExpanded(false)}
             onTouchStart={handleHandleTouchStart}
             onTouchEnd={handleHandleTouchEnd}
-            className="pt-2.5 pb-2 px-4 flex flex-col items-center justify-center cursor-pointer select-none border-b border-white/10 bg-obsidian-deep/90 active:opacity-75 touch-none"
+            className="pt-2.5 pb-2 px-4 flex flex-col items-center justify-center cursor-pointer select-none border-b border-white/10 bg-obsidian-deep/90 active:opacity-75 touch-none sm:rounded-t-3xl"
           >
             <div className="w-10 h-1.2 rounded-full bg-white/25 hover:bg-white/40 transition-colors mb-2" />
             <div className="w-full flex items-center justify-between">
@@ -197,7 +197,7 @@ export const TacticalBottomSheet: React.FC<TacticalBottomSheetProps> = ({
 
           {/* Footer con acciones primarias fijas si se proporciona */}
           {footer && (
-            <div className="sticky bottom-0 bg-obsidian-surface/95 border-t border-white/10 p-3 sm:p-4 backdrop-blur-xl pb-[calc(1rem+env(safe-area-inset-bottom,0px))] z-10">
+            <div className="sticky bottom-0 bg-obsidian-surface/95 border-t border-white/10 p-3 sm:p-4 backdrop-blur-xl pb-[calc(1rem+env(safe-area-inset-bottom,0px))] z-10 sm:rounded-b-3xl">
               {footer}
             </div>
           )}

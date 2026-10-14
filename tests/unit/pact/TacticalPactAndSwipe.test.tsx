@@ -175,6 +175,51 @@ describe("Fase 4 — El Pacto: Deslizador y Gestión Táctica", () => {
       fireEvent.click(screen.getByText("Abrir Sheet"));
       expect(screen.getByTestId("is-sheet-open")).toHaveTextContent("open");
     });
+
+    it("permite registrar el check-in de Salida Limpia (¿Llegaste bien?)", async () => {
+      const CleanExitConsumer: React.FC = () => {
+        const { createOrUpdatePact, acceptPact, checkInCleanExit, pacts } = usePact();
+        const firstPact = Object.values(pacts)[0];
+
+        React.useEffect(() => {
+          const p = createOrUpdatePact({
+            chatId: "chat_clean_exit",
+            partnerId: "partner_clean_exit",
+            exitProtocol: "chill_cuddle",
+          });
+          acceptPact(p.id);
+        }, []);
+
+        return (
+          <div>
+            <span data-testid="clean-exit-answer">
+              {firstPact?.safetyCheck?.partyACleanExitAnswer || "none"}
+            </span>
+            <button
+              onClick={() => firstPact && checkInCleanExit(firstPact.id, "safe")}
+            >
+              Confirmar Llegada Segura
+            </button>
+          </div>
+        );
+      };
+
+      render(
+        <PactProvider>
+          <CleanExitConsumer />
+        </PactProvider>
+      );
+
+      await waitFor(() => {
+        expect(screen.getByTestId("clean-exit-answer")).toHaveTextContent("none");
+      });
+
+      fireEvent.click(screen.getByText("Confirmar Llegada Segura"));
+
+      await waitFor(() => {
+        expect(screen.getByTestId("clean-exit-answer")).toHaveTextContent("safe");
+      });
+    });
   });
 
   describe("PactBannerHeader", () => {

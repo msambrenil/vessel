@@ -18,7 +18,7 @@ import {
   Smartphone,
   Cpu,
 } from "lucide-react";
-import { BrutalistInput, BrutalistTextarea, BrutalistButton } from "@/components/ui";
+import { BrutalistInput, BrutalistTextarea, BrutalistButton, BrutalistModal } from "@/components/ui";
 
 interface BetaFeedbackModalProps {
   isOpen: boolean;
@@ -85,53 +85,21 @@ export const BetaFeedbackModal: React.FC<BetaFeedbackModalProps> = ({ isOpen, on
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      className="fixed inset-0 z-50 bg-black/90 backdrop-blur-xl flex justify-center items-end sm:items-center p-0 sm:p-4 select-none animate-in fade-in [overscroll-behavior:contain]"
-      onClick={onClose}
+    <BrutalistModal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={language === "es" ? "HERRAMIENTAS BETA // REPORTE TÁCTICO" : "BETA TOOLS // TACTICAL REPORT"}
+      subtitle={
+        language === "es"
+          ? "Reportá errores, cuellos de botella o mejoras directamente a ingeniería."
+          : "Report bugs, bottlenecks or UX issues directly to engineering."
+      }
+      icon={<Bug className="w-5 h-5 text-electricViolet-glow" />}
+      maxWidth="lg"
+      testId="beta-feedback-modal"
+      closeButtonAriaLabel="Cerrar modal"
     >
-      <div
-        className="w-full max-w-lg bg-obsidian-surface border-t sm:border border-white/15 rounded-t-3xl sm:rounded-3xl flex flex-col max-h-[88vh] sm:max-h-[92vh] overflow-hidden shadow-card-elevation relative animate-in slide-in-from-bottom duration-200 sm:animate-none"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Mobile Tactical Drag Handle */}
-        <div className="w-12 h-1 bg-neutral-700 rounded-full mx-auto mt-2.5 mb-1 sm:hidden flex-shrink-0" />
-
-        {/* Cabecera */}
-        <div className="p-4 border-b border-white/10 flex items-center justify-between bg-obsidian-deep/90">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-electricViolet/20 border border-electricViolet/40 text-electricViolet-glow">
-              <Bug className="w-4 h-4" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-xs font-mono font-black text-white uppercase tracking-wider">
-                  {language === "es" ? "HERRAMIENTAS BETA // REPORTE TÁCTICO" : "BETA TOOLS // TACTICAL REPORT"}
-                </h2>
-                <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-electricViolet text-white font-extrabold uppercase">
-                  TESTER
-                </span>
-              </div>
-              <p className="text-[10px] text-neutral-400">
-                {language === "es"
-                  ? "Reportá errores, cuellos de botella o mejoras directamente a ingeniería."
-                  : "Report bugs, bottlenecks or UX issues directly to engineering."}
-              </p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Cerrar modal"
-            className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full hover:bg-white/10 text-neutral-400 hover:text-white transition-colors cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        {/* Contenido / Formulario */}
+      <div className="space-y-4">
         {isSuccess ? (
           <div className="p-8 flex flex-col items-center justify-center text-center space-y-3">
             <div className="p-4 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/40">
@@ -256,6 +224,6 @@ export const BetaFeedbackModal: React.FC<BetaFeedbackModalProps> = ({ isOpen, on
           </form>
         )}
       </div>
-    </div>
+    </BrutalistModal>
   );
 };

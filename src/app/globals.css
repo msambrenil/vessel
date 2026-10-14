@@ -356,3 +356,52 @@ article p,
     animation: none !important;
   }
 }
+
+/* =========================================================
+   ERONOMÍA MOBILE & VIEWPORT GUARDS (CSS NATIVO BLINDADO)
+   Garantía contra recortes y falta de clases arbitrarias dvh en Tailwind v4
+   ========================================================= */
+
+/* 1. Menú Táctico de Usuario (BrutalistHeader User Menu) */
+.tactical-user-menu {
+  height: min(88dvh, calc(100dvh - 56px));
+  max-height: min(88dvh, calc(100dvh - 56px));
+}
+
+@media (min-width: 640px) {
+  .tactical-user-menu {
+    height: auto;
+    max-height: 85vh;
+  }
+}
+
+/* 2. El Pacto Táctico (TacticalPactSheet Snap Heights) */
+.tactical-pact-sheet-container[data-snap="peek"] {
+  height: 26vh;
+  max-height: 26vh;
+  min-height: 190px;
+}
+
+.tactical-pact-sheet-container[data-snap="half"] {
+  height: 56vh;
+  max-height: 56vh;
+  min-height: 380px;
+}
+
+.tactical-pact-sheet-container[data-snap="full"] {
+  height: min(88dvh, calc(100dvh - 32px));
+  max-height: min(88dvh, calc(100dvh - 32px));
+}
+
+@media (min-width: 640px) {
+  .tactical-pact-sheet-container[data-snap="full"] {
+    height: 86dvh;
+    max-height: 86dvh;
+  }
+}
+
+/* 3. Hit Target Ergonómico Mínimo (WCAG AA 44x44px) */
+.hit-target-44 {
+  min-height: 44px;
+  min-width: 44px;
+}

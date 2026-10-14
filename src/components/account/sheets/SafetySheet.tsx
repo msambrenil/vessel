@@ -38,9 +38,8 @@ export const SafetySheet: React.FC<SafetySheetProps> = ({ isOpen, onClose }) => 
       subtitle="Verificación facial, límites claros, karma anti-plantones y auxilio SOS"
       icon={<ShieldCheck className="w-5 h-5 text-mintNeon" />}
       maxWidth="3xl"
-      className="p-1 sm:p-2"
     >
-      <div className="overflow-y-auto max-h-[75vh] sm:max-h-[80vh] p-2 sm:p-4 space-y-3.5">
+      <div className="space-y-4">
         <SegmentedTabGroup
           tabs={tabs}
           activeTab={activeTab}

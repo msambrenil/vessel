@@ -10,6 +10,7 @@ import { CityPulseHeatMap } from "./CityPulseHeatMap";
 import { UserPlansFeed } from "./UserPlansFeed";
 import { PlanCreatorSheet } from "./PlanCreatorSheet";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
+import { BrutalistModal } from "@/components/ui";
 
 export const NocheVivaModal: React.FC = () => {
   const {
@@ -28,47 +29,23 @@ export const NocheVivaModal: React.FC = () => {
 
   return (
     <>
-      <AnimatePresence>
-        <div
-          data-testid="noche-viva-modal"
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/85 backdrop-blur-md"
-        >
-          <motion.div
-            initial={{ opacity: 0, y: 100 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 100 }}
-            transition={{ type: "spring", damping: 25, stiffness: 280 }}
-            className="relative w-full max-w-2xl bg-obsidian-surface border border-electricViolet/40 sm:rounded-3xl rounded-t-3xl shadow-[0_0_50px_rgba(139,92,246,0.25)] flex flex-col max-h-[92vh] overflow-hidden"
-          >
-            {/* Header */}
-            <div className="flex items-center justify-between p-4 border-b border-white/10 bg-gradient-to-r from-purple-950/40 via-obsidian-deep to-obsidian-surface shrink-0">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-bloodNeon/20 border border-bloodNeon/50 flex items-center justify-center text-bloodNeon">
-                  <Flame className="w-5 h-5 stroke-[2.5]" />
-                </div>
-                <div>
-                  <h2 className="text-base font-mono font-black uppercase tracking-wider text-white flex items-center gap-2">
-                    <span>NOCHE VIVA</span>
-                    <span className="text-[10px] font-sans px-2 py-0.5 rounded-full bg-bloodNeon/20 text-red-300 border border-bloodNeon/40">
-                      Pulso Colectivo
-                    </span>
-                  </h2>
-                  <p className="text-[11px] text-neutral-400 font-sans">
-                    {language === "es"
-                      ? "Mapa de calor con k-anonimato y planes comunitarios en tiempo real."
-                      : "Heatmap with k-anonymity and real-time community plans."}
-                  </p>
-                </div>
-              </div>
-
-              <button
-                onClick={closeNocheVivaModal}
-                aria-label="Cerrar Noche Viva"
-                className="w-8 h-8 rounded-full bg-neutral-900 border border-white/10 flex items-center justify-center text-neutral-400 hover:text-white transition-colors cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
+      <BrutalistModal
+        isOpen={isNocheVivaModalOpen}
+        onClose={closeNocheVivaModal}
+        title="NOCHE VIVA"
+        subtitle={
+          language === "es"
+            ? "Mapa de calor con k-anonimato y planes comunitarios en tiempo real."
+            : "Heatmap with k-anonymity and real-time community plans."
+        }
+        icon={<Flame className="w-5 h-5 text-bloodNeon stroke-[2.5]" />}
+        maxWidth="2xl"
+        className="border-electricViolet/40 shadow-[0_0_50px_rgba(139,92,246,0.25)]"
+        testId="noche-viva-modal"
+        closeButtonAriaLabel="Cerrar Noche Viva"
+        noBodyPadding={true}
+      >
+        <div className="flex flex-col">
 
             {/* Pestañas de Navegación */}
             <div className="flex items-center gap-1 p-2 bg-black/40 border-b border-white/5 shrink-0 overflow-x-auto no-scrollbar">
@@ -156,9 +133,8 @@ export const NocheVivaModal: React.FC = () => {
                 </div>
               )}
             </div>
-          </motion.div>
-        </div>
-      </AnimatePresence>
+          </div>
+        </BrutalistModal>
 
       {/* Sheet para Crear Plan si está abierto */}
       {isPlanCreatorOpen && <PlanCreatorSheet />}

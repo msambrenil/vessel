@@ -6,6 +6,9 @@ import {
   useRadarMatrix,
   useAuth,
   useSettings,
+  usePact,
+  useNocheViva,
+  useCircle,
 } from "@/context/VesselContext";
 import { DiaryEntry, VesselProfile } from "@/types/vessel";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
@@ -43,6 +46,10 @@ import {
   Sparkles,
   Star,
   RotateCcw,
+  Key,
+  CheckCircle2,
+  Navigation,
+  PartyPopper,
 } from "lucide-react";
 import { getRoleDisplayLabel } from "@/data/roleActionCatalog";
 
@@ -73,6 +80,9 @@ export const DateDiaryView: React.FC = () => {
   } = useRadarMatrix();
   const { myProfile, currentUserUid } = useAuth();
   const { language, t } = useSettings();
+  const { pacts, openPactSheet, completePact } = usePact();
+  const { userPlans, openNocheVivaModal, openPlanCreator } = useNocheViva();
+  const { openMorningModal } = useCircle();
 
   const favoriteProfileIds = favIdsProp || [];
   const isFavoriteProfile = isFavProp || (() => false);
@@ -113,6 +123,26 @@ export const DateDiaryView: React.FC = () => {
     [diaryEntries]
   );
   const upcomingCount = upcomingEntries.length;
+
+  // Pactos tácticos activos con PIN y consentimiento
+  const activePactsList = useMemo(() => {
+    if (!pacts) return [];
+    return Object.values(pacts).filter(
+      (p) =>
+        p.status === "accepted" ||
+        p.status === "in_progress" ||
+        p.status === "draft"
+    );
+  }, [pacts]);
+
+  // Planes de Noche Viva comunitarios activos
+  const activeUserPlansList = useMemo(() => {
+    if (!userPlans) return [];
+    return userPlans.filter((p) => p.status === "open" || p.status === "full");
+  }, [userPlans]);
+
+  const totalUpcomingCount = upcomingCount + activePactsList.length + activeUserPlansList.length;
+
   const completedCount = useMemo(
     () => diaryEntries.filter((e) => !e.isUpcoming).length,
     [diaryEntries]
@@ -361,7 +391,7 @@ export const DateDiaryView: React.FC = () => {
               testId: "diary-tab-schedule",
               badge: (
                 <span className="text-[10px] px-1.5 py-0.2 rounded-full font-mono bg-white/15 text-white font-bold ml-0.5">
-                  {upcomingCount}
+                  {totalUpcomingCount}
                 </span>
               ),
             },
@@ -417,37 +447,253 @@ export const DateDiaryView: React.FC = () => {
             </div>
           )}
 
-          {/* SECCIÓN A: PRÓXIMO ENCUENTRO INMINENTE (HERO CARD) */}
-          {upcomingEntries.length === 0 ? (
-            <div className="bg-obsidian-surface/80 p-6 sm:p-8 rounded-3xl border border-white/10 text-center space-y-3 shadow-card-elevation backdrop-blur-md">
-              <div className="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-electricViolet-glow mx-auto">
-                <Calendar className="w-6 h-6" />
+          {/* SECCIÓN 1: PACTOS TÁCTICOS ACTIVOS (EL PACTO CON PIN) */}
+          {activePactsList.length > 0 && (
+            <div className="space-y-3" data-testid="active-pacts-section">
+              <div className="flex items-center justify-between px-1">
+                <div className="flex items-center gap-2">
+                  <span className="w-2.5 h-2.5 rounded-full bg-mintNeon animate-pulse" />
+                  <h3 className="font-mono text-xs font-black uppercase text-white tracking-wider">
+                    {language === "es" ? "Pactos Activos de Encuentro" : "Active Encounter Pacts"}
+                  </h3>
+                  <span className="px-1.5 py-0.2 rounded-full font-mono text-[9px] font-bold bg-mintNeon/20 text-mintNeon border border-mintNeon/40">
+                    {activePactsList.length}
+                  </span>
+                </div>
               </div>
-              <div className="space-y-1">
-                <h4 className="text-sm font-mono font-bold text-white uppercase">
-                  {language === "es"
-                    ? "Nada en agenda por hoy"
-                    : "No upcoming dates scheduled"}
-                </h4>
-                <p className="text-xs text-neutral-400 max-w-sm mx-auto font-sans leading-relaxed">
-                  {language === "es"
-                    ? "Agenda despejada y cero presiones. Si pinta conectar con alguien, agendá una salida o activá el radar."
-                    : "Your schedule is clear. Ready to connect? Schedule a date or check the radar."}
-                </p>
+
+              <div className="space-y-3">
+                {activePactsList.map((pact) => {
+                  const isPartyA = pact.partyA?.userId === currentUserUid;
+                  const partnerUserId = isPartyA ? pact.partyB?.userId : pact.partyA?.userId;
+                  const partnerId = partnerUserId || pact.chatId;
+                  const partnerProfile = partnerUserId ? (getProfileById(partnerUserId) || profiles.find((p) => p.id === partnerUserId)) : undefined;
+                  const partnerCodename = partnerProfile?.codename || partnerUserId || (language === "es" ? "Compañero" : "Partner");
+                  const partnerAvatar = partnerProfile?.avatarUrl || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=800&auto=format&fit=crop&q=80";
+                  const isConfirmed = pact.status === "accepted" || pact.status === "in_progress";
+
+                  return (
+                    <div
+                      key={pact.id}
+                      className="p-4 rounded-3xl bg-gradient-to-b from-mintNeon/10 via-obsidian-surface to-obsidian-deep border border-mintNeon/40 space-y-3.5 shadow-[0_0_24px_rgba(16,185,129,0.12)] backdrop-blur-xl relative overflow-hidden"
+                    >
+                      <div className="flex items-center justify-between gap-2 flex-wrap relative z-10">
+                        <div className="flex items-center gap-3">
+                          <img
+                            src={partnerAvatar}
+                            alt={partnerCodename}
+                            className="w-12 h-12 rounded-2xl object-cover border-2 border-mintNeon/60 shadow-md"
+                          />
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <span className="font-mono text-sm font-black text-white uppercase">
+                                {partnerCodename}
+                              </span>
+                              <span className={`px-2 py-0.5 rounded-full font-mono text-[9px] font-black uppercase ${
+                                isConfirmed
+                                  ? "bg-mintNeon/20 text-mintNeon border border-mintNeon/40 shadow-mint-glow"
+                                  : "bg-electricViolet/20 text-electricViolet-glow border border-electricViolet/40"
+                              }`}>
+                                {isConfirmed ? (language === "es" ? "PACTO CERRADO" : "PACT SEALED") : (language === "es" ? "PROPUESTO" : "PROPOSED")}
+                              </span>
+                            </div>
+                            <span className="font-mono text-[11px] text-neutral-300">
+                              {pact.hostLocation?.addressPhase1 || (language === "es" ? "Ubicación táctica acordada" : "Agreed location")}
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* PIN DE RENDEZVOUS */}
+                        {pact.rendezvousPin && (
+                          <div className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-black/80 border border-mintNeon/60 text-mintNeon font-mono font-black text-xs shadow-inner">
+                            <Key className="w-3.5 h-3.5 text-mintNeon" />
+                            <span className="tracking-widest">PIN: {pact.rendezvousPin}</span>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Protocolo de Salida & Acciones */}
+                      <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-white/10 flex-wrap relative z-10">
+                        <span className="font-mono text-[11px] text-neutral-300">
+                          {pact.exitProtocol === "fast_encounter" ? "⏱️ Sin sobremesa" : pact.exitProtocol === "sleepover" ? "🌙 Pasar la noche" : "🫂 Ducha & charla"}
+                        </span>
+
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              audioEngine.playSubBass(60);
+                              openPactSheet(pact.chatId, partnerId);
+                            }}
+                            className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white font-mono text-[10.5px] font-bold transition-all cursor-pointer"
+                          >
+                            {language === "es" ? "Ver Pacto" : "View Pact"}
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              audioEngine.playPulse();
+                              setActiveChatProfileId(partnerId);
+                            }}
+                            className="px-3 py-1.5 rounded-xl bg-electricViolet/20 hover:bg-electricViolet/30 border border-electricViolet/40 text-electricViolet-glow font-mono text-[10.5px] font-bold transition-all cursor-pointer"
+                          >
+                            {language === "es" ? "Chat" : "Chat"}
+                          </button>
+
+                          {isConfirmed && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                audioEngine.playSubBass(55);
+                                completePact(pact.id, "Completado desde Mi Agenda");
+                                openMorningModal(pact);
+                              }}
+                              className="px-3 py-1.5 rounded-xl bg-mintNeon/20 hover:bg-mintNeon/30 border border-mintNeon/60 text-mintNeon font-mono text-[10.5px] font-black transition-all cursor-pointer shadow-mint-glow"
+                            >
+                              {language === "es" ? "Concluir & Evaluar" : "Finish & Review"}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
-              <BrutalistButton
-                variant="primary"
-                size="default"
-                onClick={() => {
-                  openCreateDiaryModal();
-                  audioEngine.playPulse();
-                }}
-                className="mx-auto"
-              >
-                <Plus className="w-4 h-4" />
-                <span>+ {t.diary.scheduleBtn}</span>
-              </BrutalistButton>
             </div>
+          )}
+
+          {/* SECCIÓN 2: NOCHE VIVA & PLANES COMUNITARIOS */}
+          <div className="space-y-3" data-testid="noche-viva-diary-section">
+            <div className="flex items-center justify-between px-1">
+              <div className="flex items-center gap-2">
+                <span className="w-2.5 h-2.5 rounded-full bg-electricViolet animate-pulse" />
+                <h3 className="font-mono text-xs font-black uppercase text-white tracking-wider">
+                  {language === "es" ? "Noche Viva & Planes Espontáneos" : "Night Pulse & Plans"}
+                </h3>
+                {activeUserPlansList.length > 0 && (
+                  <span className="px-1.5 py-0.2 rounded-full font-mono text-[9px] font-bold bg-electricViolet/20 text-electricViolet-glow border border-electricViolet/40">
+                    {activeUserPlansList.length}
+                  </span>
+                )}
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    audioEngine.playPulse();
+                    openPlanCreator();
+                  }}
+                  className="px-2.5 py-1 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-neutral-300 hover:text-white font-mono text-[10px] font-bold transition-colors cursor-pointer"
+                >
+                  + {language === "es" ? "Crear Plan" : "New Plan"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    audioEngine.playPulse();
+                    openNocheVivaModal();
+                  }}
+                  className="px-2.5 py-1 rounded-xl bg-electricViolet/20 hover:bg-electricViolet/30 border border-electricViolet/40 text-electricViolet-glow font-mono text-[10px] font-black transition-colors cursor-pointer"
+                >
+                  {language === "es" ? "Mapa S2 ➔" : "S2 Map ➔"}
+                </button>
+              </div>
+            </div>
+
+            {activeUserPlansList.length > 0 ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {activeUserPlansList.map((plan) => (
+                  <div
+                    key={plan.id}
+                    onClick={() => {
+                      audioEngine.playPulse();
+                      openNocheVivaModal();
+                    }}
+                    className="p-3.5 rounded-2xl bg-obsidian-surface/90 border border-white/10 hover:border-electricViolet/40 transition-all cursor-pointer space-y-2 group"
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="font-mono text-xs font-black text-white group-hover:text-electricViolet-glow transition-colors truncate">
+                        {plan.title}
+                      </span>
+                      <span className="px-1.5 py-0.2 rounded-md font-mono text-[9px] font-bold bg-white/5 text-neutral-400 uppercase">
+                        {plan.type}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-neutral-400 line-clamp-1">
+                      {plan.description}
+                    </p>
+                    <div className="flex items-center justify-between text-[10px] font-mono text-neutral-400 pt-1 border-t border-white/5">
+                      <span>📍 {plan.zoneNeighborhood}</span>
+                      <span className="text-electricViolet-glow font-bold">
+                        👥 {plan.joinedUserIds.length}/{plan.capacity} cupos
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div
+                onClick={() => {
+                  audioEngine.playPulse();
+                  openNocheVivaModal();
+                }}
+                className="p-3.5 rounded-2xl bg-white/[0.03] hover:bg-white/[0.06] border border-white/10 hover:border-electricViolet/30 transition-all cursor-pointer flex items-center justify-between gap-3"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-electricViolet/15 border border-electricViolet/30 flex items-center justify-center text-electricViolet-glow">
+                    <Flame className="w-4 h-4 text-bloodNeon fill-current animate-pulse" />
+                  </div>
+                  <div>
+                    <span className="font-mono text-xs font-bold text-white block">
+                      {language === "es" ? "Planes Comunitarios Activos en Buenos Aires" : "Active Community Plans in Buenos Aires"}
+                    </span>
+                    <span className="text-[11px] text-neutral-400">
+                      {language === "es" ? "Previas, afters y cruising espontáneo con k-anonimato" : "Meetups, afters & cruising with k-anonymity"}
+                    </span>
+                  </div>
+                </div>
+                <span className="font-mono text-[10px] font-black text-electricViolet-glow uppercase shrink-0">
+                  {language === "es" ? "Explorar ➔" : "Explore ➔"}
+                </span>
+              </div>
+            )}
+          </div>
+
+          {/* SECCIÓN 3: PRÓXIMO ENCUENTRO INMINENTE (HERO CARD) */}
+          {upcomingEntries.length === 0 ? (
+            activePactsList.length === 0 && (
+              <div className="bg-obsidian-surface/80 p-6 sm:p-8 rounded-3xl border border-white/10 text-center space-y-3 shadow-card-elevation backdrop-blur-md">
+                <div className="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-electricViolet-glow mx-auto">
+                  <Calendar className="w-6 h-6" />
+                </div>
+                <div className="space-y-1">
+                  <h4 className="text-sm font-mono font-bold text-white uppercase">
+                    {language === "es"
+                      ? "Nada en agenda por hoy"
+                      : "No upcoming dates scheduled"}
+                  </h4>
+                  <p className="text-xs text-neutral-400 max-w-sm mx-auto font-sans leading-relaxed">
+                    {language === "es"
+                      ? "Agenda despejada y cero presiones. Si pinta conectar con alguien, agendá una salida o activá el radar."
+                      : "Your schedule is clear. Ready to connect? Schedule a date or check the radar."}
+                  </p>
+                </div>
+                <BrutalistButton
+                  variant="primary"
+                  size="default"
+                  onClick={() => {
+                    openCreateDiaryModal();
+                    audioEngine.playPulse();
+                  }}
+                  className="mx-auto"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>+ {t.diary.scheduleBtn}</span>
+                </BrutalistButton>
+              </div>
+            )
           ) : (
             <div className="space-y-3">
               {/* HERO CARD DE LA CITA MÁS PRÓXIMA */}

@@ -1266,7 +1266,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               className="w-full mt-2"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Volver a Iniciar Sesión</span>
+              <span>Volver a entrar</span>
             </BrutalistButton>
           )}
 

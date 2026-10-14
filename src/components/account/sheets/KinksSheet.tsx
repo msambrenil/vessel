@@ -24,9 +24,8 @@ export const KinksSheet: React.FC<KinksSheetProps> = ({ isOpen, onClose }) => {
       subtitle="Coincidencia ciega mutua: solo se revela ante coincidencia mutua"
       icon={<Flame className="w-5 h-5 text-bloodNeon" />}
       maxWidth="3xl"
-      className="p-1 sm:p-2"
     >
-      <div data-testid="kinks-tab" className="overflow-y-auto max-h-[75vh] sm:max-h-[80vh] p-2 sm:p-4 space-y-4">
+      <div data-testid="kinks-tab" className="space-y-4">
         {/* MATRIZ DE MORBOS & FETICHES */}
         <KinksTab />
       </div>

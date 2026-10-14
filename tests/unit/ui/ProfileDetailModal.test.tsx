@@ -115,7 +115,10 @@ const mockVesselState = {
 };
 
 vi.mock("@/context/VesselContext", () => {
-  const mockFn = () => mockVesselState;
+  const mockFn = () => ({
+    ...mockVesselState,
+    openPactSheet: vi.fn(),
+  });
   return {
     useVessel: mockFn,
     useAuth: mockFn,
@@ -123,6 +126,7 @@ vi.mock("@/context/VesselContext", () => {
     useChat: mockFn,
     useLogistics: mockFn,
     useDiary: mockFn,
+    usePact: mockFn,
     useRadarMatrix: () => ({
       ...mockVesselState,
       favoriteProfileIds: mockFavoriteProfileIds,
@@ -258,7 +262,7 @@ describe("ProfileDetailModal — Refactor Ergonómico de 3 Pestañas (Fase 3)", 
       />
     );
 
-    const sintonizarBtns = screen.getAllByRole("button", { name: /Coordinar Cita|Sintonizar con Pre-Flight/i });
+    const sintonizarBtns = screen.getAllByRole("button", { name: /Pactar encuentro|Coordinar Cita|Sintonizar con Pre-Flight/i });
     expect(sintonizarBtns.length).toBeGreaterThanOrEqual(1);
     fireEvent.click(sintonizarBtns[0]);
 

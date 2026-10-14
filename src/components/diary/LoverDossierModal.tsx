@@ -26,7 +26,7 @@ import {
   Loader2,
   ShieldCheck,
 } from "lucide-react";
-import { BrutalistTextarea } from "@/components/ui";
+import { BrutalistModal, BrutalistTextarea } from "@/components/ui";
 
 const INTIMATE_BADGES = [
   { id: "chem_nuclear", label: "🔥 Química Nuclear", desc: "Atracción animal fuera de serie" },
@@ -244,67 +244,31 @@ export const LoverDossierModal: React.FC = () => {
     }
   };
 
+  if (!isDossierModalOpen || !selectedDossierProfileId) return null;
+
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="lover-dossier-title"
-      className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/80 backdrop-blur-md animate-fade-in select-none [overscroll-behavior:contain]"
-      onClick={closeLoverDossierModal}
-    >
-      <div
-        className="relative w-full max-w-2xl bg-obsidian-surface/95 border-t sm:border border-white/10 rounded-t-3xl sm:rounded-3xl max-h-[88vh] sm:max-h-[92vh] flex flex-col shadow-2xl overflow-hidden backdrop-blur-xl animate-in slide-in-from-bottom duration-200 sm:animate-none"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Mobile Tactical Drag Handle */}
-        <div className="w-12 h-1 bg-neutral-700 rounded-full mx-auto mt-2.5 mb-1 sm:hidden flex-shrink-0" />
-        {/* CABECERA TÁCTICA */}
-        <div className="p-4 sm:p-5 border-b border-white/10 flex items-center justify-between gap-3 bg-gradient-to-r from-obsidian to-obsidian-surface">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="relative flex-shrink-0">
-              <VaultEncryptedImage
-                src={avatarUrl}
-                alt={codename}
-                className="w-14 h-14 rounded-2xl object-cover border-2 border-electricViolet/50 shadow-md"
-              />
-              <div className="absolute -bottom-1 -right-1 p-1 rounded-lg bg-electricViolet text-white shadow-sm">
-                <Flame className="w-3 h-3" />
-              </div>
-            </div>
-
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <h2
-                  id="lover-dossier-title"
-                  className="text-base sm:text-lg font-mono font-black text-white truncate"
-                >
-                  {codename}
-                </h2>
-                <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-full bg-electricViolet/20 text-electricViolet-glow border border-electricViolet/40">
-                  {t.diary?.tabLoversVault || "Agenda Íntima"}
-                </span>
-              </div>
-              <p className="text-[11px] font-mono text-neutral-400 truncate">
-                {loverEncounters.length} encuentros registrados · Química {chemistryLevel}/5
-              </p>
-            </div>
+    <BrutalistModal
+      isOpen={isDossierModalOpen}
+      onClose={closeLoverDossierModal}
+      title={codename}
+      subtitle={`${loverEncounters.length} encuentros registrados · Química ${chemistryLevel}/5`}
+      icon={
+        <div className="relative flex-shrink-0">
+          <VaultEncryptedImage
+            src={avatarUrl}
+            alt={codename}
+            className="w-10 h-10 rounded-xl object-cover border border-electricViolet/50 shadow-md"
+          />
+          <div className="absolute -bottom-1 -right-1 p-0.5 rounded bg-electricViolet text-white shadow-sm">
+            <Flame className="w-2.5 h-2.5" />
           </div>
-
-          <button
-            type="button"
-            onClick={() => {
-              audioEngine.playPulse();
-              closeLoverDossierModal();
-            }}
-            className="p-2.5 rounded-2xl bg-white/5 hover:bg-white/10 text-neutral-400 hover:text-white transition-all cursor-pointer min-h-[44px] min-w-[44px] flex items-center justify-center"
-            aria-label="Cerrar Ficha del Amante"
-          >
-            <X className="w-5 h-5" />
-          </button>
         </div>
-
-        {/* CUERPO CON SCROLL */}
-        <div className="p-4 sm:p-6 overflow-y-auto space-y-6 no-scrollbar">
+      }
+      maxWidth="2xl"
+      testId="lover-dossier-modal"
+      closeButtonAriaLabel="Cerrar Ficha del Amante"
+    >
+      <div className="space-y-6">
           {/* 1. BÓVEDA VISUAL DEL AMANTE (CIFRADA EN SERVIDOR AES-GCM 256) */}
           <div className="bg-black/50 border border-white/10 rounded-3xl p-4 sm:p-5 space-y-3">
             <div className="flex items-center justify-between gap-2">
@@ -795,7 +759,6 @@ export const LoverDossierModal: React.FC = () => {
             </div>
           </div>
         </div>
-      </div>
-    </div>
-  );
-};
+      </BrutalistModal>
+    );
+  };

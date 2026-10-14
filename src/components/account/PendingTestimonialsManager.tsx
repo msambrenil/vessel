@@ -207,7 +207,7 @@ export const PendingTestimonialsManager: React.FC = () => {
           ) : (
             <div className="p-6 bg-white/5 rounded-2xl border border-white/5 text-center text-xs text-neutral-400 space-y-1">
               <p className="font-semibold text-white">Bandeja al día</p>
-              <p>No tienes testimonios pendientes por moderar.</p>
+              <p>No tenés testimonios pendientes por moderar.</p>
             </div>
           )}
         </div>
@@ -281,7 +281,7 @@ export const PendingTestimonialsManager: React.FC = () => {
             ))
           ) : (
             <div className="p-6 bg-white/5 rounded-2xl border border-white/5 text-center text-xs text-neutral-400">
-              Aún no tienes testimonios públicos activos en tu perfil.
+              Todavía no tenés testimonios públicos activos en tu perfil.
             </div>
           )}
         </div>
@@ -296,7 +296,7 @@ export const PendingTestimonialsManager: React.FC = () => {
               <span>Visibilidad Selectiva Activa</span>
             </div>
             <p className="text-[11px] text-neutral-300 font-sans leading-relaxed">
-              Estas reseñas permanecen privadas para ti. <strong>Validadas por Doble Consentimiento</strong>, continúan sumando al contador público de tus encuentros reales sin exponer el texto.
+              Estas reseñas permanecen privadas para vos. <strong>Validadas por Doble Consentimiento</strong>, continúan sumando al contador público de tus encuentros reales sin exponer el texto.
             </p>
           </div>
 
@@ -365,7 +365,7 @@ export const PendingTestimonialsManager: React.FC = () => {
             ))
           ) : (
             <div className="p-6 bg-white/5 rounded-2xl border border-white/5 text-center text-xs text-neutral-400">
-              No tienes reseñas en modo oculto.
+              No tenés reseñas en modo oculto.
             </div>
           )}
         </div>

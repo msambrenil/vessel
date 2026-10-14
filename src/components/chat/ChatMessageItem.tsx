@@ -18,6 +18,7 @@ import {
   RefreshCw,
   Maximize2,
   EyeOff,
+  Eye,
   Film,
   Ghost,
   X,
@@ -29,6 +30,63 @@ import { formatDiaryDateDisplay } from "@/lib/calendar/dateLocale";
 import { PreFlightCard } from "./PreFlightCard";
 import { ChatVoiceMessageBubble } from "./ChatVoiceMessageBubble";
 import { BrutalistButton } from "@/components/ui/BrutalistButton";
+
+export function formatChatMessageDateTime(
+  timestamp?: string,
+  createdAt?: string,
+  language: string = "es"
+): string {
+  const rawDateStr = createdAt || timestamp;
+  if (!rawDateStr) return "";
+
+  // Si rawDateStr parece un ISO o fecha completa
+  const parsed = new Date(rawDateStr);
+  if (!isNaN(parsed.getTime()) && rawDateStr.includes("-")) {
+    const now = new Date();
+    const isToday =
+      parsed.getDate() === now.getDate() &&
+      parsed.getMonth() === now.getMonth() &&
+      parsed.getFullYear() === now.getFullYear();
+
+    const yesterday = new Date(now);
+    yesterday.setDate(now.getDate() - 1);
+    const isYesterday =
+      parsed.getDate() === yesterday.getDate() &&
+      parsed.getMonth() === yesterday.getMonth() &&
+      parsed.getFullYear() === yesterday.getFullYear();
+
+    const timeStr = parsed.toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    });
+
+    if (isToday) {
+      return language === "es" ? `Hoy · ${timeStr}` : `Today · ${timeStr}`;
+    }
+    if (isYesterday) {
+      return language === "es" ? `Ayer · ${timeStr}` : `Yesterday · ${timeStr}`;
+    }
+
+    const dateStr = parsed.toLocaleDateString(language === "es" ? "es-AR" : "en-US", {
+      day: "numeric",
+      month: "short",
+    });
+    return `${dateStr} · ${timeStr}`;
+  }
+
+  // Si timestamp es solo hora (ej: "17:25")
+  if (timestamp && /^\d{1,2}:\d{2}/.test(timestamp)) {
+    const today = new Date();
+    const dateStr = today.toLocaleDateString(language === "es" ? "es-AR" : "en-US", {
+      day: "numeric",
+      month: "short",
+    });
+    return `${dateStr} · ${timestamp}`;
+  }
+
+  return timestamp || "";
+}
 
 export interface ChatMessageItemProps {
   msg: ChatMessage;
@@ -75,6 +133,7 @@ const ChatMessageItemComponent: React.FC<ChatMessageItemProps> = ({
 }) => {
   const isMe = msg.senderId === "me";
   const isSystem = msg.senderId === "system";
+  const [isHoldingBlurredMedia, setIsHoldingBlurredMedia] = React.useState(false);
 
   if (isSystem) {
     return (
@@ -430,11 +489,21 @@ const ChatMessageItemComponent: React.FC<ChatMessageItemProps> = ({
                 )}
               </div>
             ) : (
-              <p className="text-[10px] text-neutral-400 font-mono">
-                {isReceiver
-                  ? "El piso y timbre se desbloquearán cuando confirmes que estás en la esquina."
-                  : "Tu dirección exacta se revelará cuando la otra persona arribe a la esquina."}
-              </p>
+              <div className="space-y-2">
+                <p className="text-[10px] text-neutral-400 font-mono">
+                  {isReceiver
+                    ? "El piso y timbre se desbloquearán cuando confirmes que estás en la esquina o a menos de 100m."
+                    : "Tu dirección exacta se revelará automáticamente cuando la otra persona arribe a la esquina (<100m)."}
+                </p>
+                <div className="flex items-start gap-1.5 text-[9.5px] font-mono text-purple-300/90 bg-purple-950/40 p-2 rounded-lg border border-purple-500/20">
+                  <ShieldAlert className="w-3.5 h-3.5 text-electricViolet shrink-0 mt-0.5" />
+                  <span className="leading-snug">
+                    {language === "es"
+                      ? "Protocolo anti-doxxing: El piso y timbre están encriptados. Se liberan recién al llegar al radio <100m o al confirmar en la esquina. Si la cita se cancela antes, el domicilio nunca queda expuesto."
+                      : "Anti-doxxing protocol: Exact floor and buzzer are encrypted. They unlock only within <100m or on arrival confirmation. If cancelled beforehand, the address is never exposed."}
+                  </span>
+                </div>
+              </div>
             )}
           </div>
 
@@ -682,38 +751,66 @@ const ChatMessageItemComponent: React.FC<ChatMessageItemProps> = ({
                 </BrutalistButton>
               )
             ) : msg.mediaAttachment.mode === "privacy_blur" ? (
-              /* PRIVACY BLUR */
-              <div className="relative rounded-xl overflow-hidden border border-purple-500/40 bg-black group">
-                {revealedBlurredMediaIds[msg.id] ? (
-                  <img
-                    src={msg.mediaAttachment.url}
-                    alt="Contenido"
-                    onClick={() =>
-                      onOpenViewerMedia(msg.mediaAttachment!, msg.id, isMe ? "Vos" : profile.codename)
-                    }
-                    className="w-full max-h-56 object-cover cursor-pointer hover:scale-105 transition-transform"
-                    loading="lazy"
-                    decoding="async"
-                  />
+              /* PRIVACY BLUR CON HOLD-TO-REVEAL */
+              <div
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  setIsHoldingBlurredMedia(true);
+                  audioEngine.playVaultUnlock();
+                }}
+                onPointerUp={() => setIsHoldingBlurredMedia(false)}
+                onPointerLeave={() => setIsHoldingBlurredMedia(false)}
+                onPointerCancel={() => setIsHoldingBlurredMedia(false)}
+                onTouchStart={() => {
+                  setIsHoldingBlurredMedia(true);
+                  audioEngine.playVaultUnlock();
+                }}
+                onTouchEnd={() => setIsHoldingBlurredMedia(false)}
+                onTouchCancel={() => setIsHoldingBlurredMedia(false)}
+                className="relative rounded-xl overflow-hidden border border-purple-500/40 bg-black group select-none cursor-pointer"
+                title={language === "es" ? "Mantené presionado para ver • Niebla al soltar" : "Hold to reveal • Fog on release"}
+              >
+                {revealedBlurredMediaIds[msg.id] || isHoldingBlurredMedia ? (
+                  <div className="relative">
+                    <img
+                      src={msg.mediaAttachment.url}
+                      alt="Contenido revelado"
+                      onClick={() =>
+                        onOpenViewerMedia(msg.mediaAttachment!, msg.id, isMe ? "Vos" : profile.codename)
+                      }
+                      className="w-full max-h-56 object-cover cursor-pointer hover:scale-105 transition-transform"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                    {isHoldingBlurredMedia && !revealedBlurredMediaIds[msg.id] && (
+                      <div className="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-black/75 backdrop-blur-md border border-mintNeon/50 text-[9px] font-mono text-mintNeon font-bold flex items-center gap-1 pointer-events-none">
+                        <Eye className="w-3 h-3" />
+                        <span>REVELADO</span>
+                      </div>
+                    )}
+                  </div>
                 ) : (
                   <div
-                    onClick={() => {
+                    onDoubleClick={() => {
                       audioEngine.playPulse();
                       onRevealBlurredMedia(msg.id);
                     }}
-                    className="relative cursor-pointer"
+                    className="relative cursor-pointer select-none active:scale-98 transition-transform"
                   >
                     <img
                       src={msg.mediaAttachment.url}
                       alt="Contenido protegido"
-                      className="w-full max-h-56 object-cover filter blur-2xl scale-110"
+                      className="w-full max-h-56 object-cover filter blur-2xl scale-110 pointer-events-none"
                       loading="lazy"
                       decoding="async"
                     />
-                    <div className="absolute inset-0 bg-obsidian-950/70 flex flex-col items-center justify-center gap-1.5 p-3 text-center">
+                    <div className="absolute inset-0 bg-obsidian-950/75 flex flex-col items-center justify-center gap-1.5 p-3 text-center">
                       <EyeOff className="w-6 h-6 text-purple-400 animate-pulse" />
                       <span className="text-xs font-mono font-bold text-purple-300 uppercase">
-                        {t.chat.tapToReveal}
+                        {language === "es" ? "Mantené presionado para ver" : "Hold to reveal"}
+                      </span>
+                      <span className="text-[9px] font-mono text-neutral-400">
+                        {language === "es" ? "Niebla al soltar" : "Fog on release"}
                       </span>
                     </div>
                   </div>
@@ -815,7 +912,7 @@ const ChatMessageItemComponent: React.FC<ChatMessageItemProps> = ({
         ) : (
           <>
             <span className="text-[9px] text-neutral-400 font-mono font-medium">
-              {msg.timestamp}
+              {formatChatMessageDateTime(msg.timestamp, msg.createdAt, language)}
             </span>
             {isMe && (
               <span

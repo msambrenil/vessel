@@ -4,6 +4,8 @@ import {
   UserSignal,
   HeatZoneIntensity,
   SpontaneousPlanType,
+  VenueReportStatus,
+  VenueCrowdReport,
 } from "@/types/vessel";
 import {
   loadFromStorage,
@@ -335,4 +337,62 @@ export function respondToJoinRequest(
   plans[index] = updated;
   saveUserSpontaneousPlans(plans);
   return updated;
+}
+
+// ==========================================
+// 4. REPORTE CROWDSOURCING DE ESTADO DE LOCAL / ZONA
+// ==========================================
+
+export const VENUE_REPORT_OPTIONS: {
+  status: VenueReportStatus;
+  label: string;
+  emoji: string;
+  description: string;
+}[] = [
+  { status: "explotado", label: "Explotado", emoji: "🔥", description: "Lleno total, energía al pico" },
+  { status: "buena_onda", label: "Buena onda", emoji: "✨", description: "Ambiente prendido y receptivo" },
+  { status: "tranqui", label: "Tranqui", emoji: "🍸", description: "Relajado, para charlar o tomar algo" },
+  { status: "fila_larga", label: "Fila larga", emoji: "⏳", description: "Demora en puerta / entrada lenta" },
+];
+
+/**
+  * Envía un reporte anónimo de concurrencia en 1-tap.
+  */
+export function submitVenueCrowdReport(
+  venueOrZoneName: string,
+  status: VenueReportStatus
+): VenueCrowdReport {
+  const report: VenueCrowdReport = {
+    id: `rep_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    venueOrZoneName,
+    status,
+    reportedAt: Date.now(),
+  };
+
+  const stored = loadFromStorage<VenueCrowdReport[]>(
+    STORAGE_KEYS.VENUE_CROWD_REPORTS,
+    []
+  );
+  // Mantener solo reportes de las últimas 4 horas
+  const fourHoursAgo = Date.now() - 4 * 60 * 60 * 1000;
+  const filtered = stored.filter((r) => r.reportedAt > fourHoursAgo);
+  const updated = [report, ...filtered];
+  saveToStorage(STORAGE_KEYS.VENUE_CROWD_REPORTS, updated);
+  return report;
+}
+
+/**
+  * Carga los reportes anónimos recientes (últimas 4 horas).
+  */
+export function loadVenueCrowdReports(venueOrZoneName?: string): VenueCrowdReport[] {
+  const stored = loadFromStorage<VenueCrowdReport[]>(
+    STORAGE_KEYS.VENUE_CROWD_REPORTS,
+    []
+  );
+  const fourHoursAgo = Date.now() - 4 * 60 * 60 * 1000;
+  const valid = stored.filter((r) => r.reportedAt > fourHoursAgo);
+  if (venueOrZoneName) {
+    return valid.filter((r) => r.venueOrZoneName === venueOrZoneName);
+  }
+  return valid;
 }

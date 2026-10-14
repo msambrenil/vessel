@@ -44,4 +44,9 @@ next-env.d.ts
 
 # Obsidian Vault (Workspace & local cache)
 .obsidian/
+*.canvas
+Sin título*
+
+# Local Archives & Scratch
+*.zip
 

@@ -208,3 +208,7 @@ export const useCircle = (): CircleContextType => {
   }
   return ctx;
 };
+
+export const useCircleOptional = (): CircleContextType | null => {
+  return useContext(CircleContext);
+};

@@ -21,6 +21,7 @@ import {
 import { useSettings, useChat } from "@/context/VesselContext";
 import { ChatMediaAttachment, ChatMediaMode, UserAlbum } from "@/types/vessel";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
+import { BrutalistModal } from "@/components/ui";
 
 interface SendMediaModalProps {
   isOpen: boolean;
@@ -260,52 +261,42 @@ export const SendMediaModal: React.FC<SendMediaModalProps> = ({
     (activeTab === "albums" && !!selectedAlbum && (sendWholeAlbum || selectedAlbumPhotos.length > 0));
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="send-media-modal-title"
-      className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center bg-black/90 backdrop-blur-2xl animate-fade-in p-0 sm:p-4 select-none [overscroll-behavior:contain]"
-      onClick={onClose}
-    >
-      <div
-        className="w-full max-w-lg bg-obsidian-surface border-t sm:border border-white/10 rounded-t-3xl sm:rounded-3xl shadow-card-elevation flex flex-col max-h-[92vh] sm:max-h-[88vh] overflow-hidden animate-slide-up relative"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Mobile Tactical Drag Handle */}
-        <div className="w-12 h-1 bg-neutral-700 rounded-full mx-auto mt-2.5 mb-1 sm:hidden flex-shrink-0" />
-        {/* CABECERA TÁCTICA */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-white/10 bg-obsidian-deep/95 backdrop-blur-md">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-2xl bg-electricViolet/15 border border-electricViolet/30 flex items-center justify-center text-electricViolet-glow shadow-sm">
-              <Camera className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3
-                  id="send-media-modal-title"
-                  className="text-xs font-mono font-bold tracking-widest text-white uppercase"
-                >
-                  {t.chat.sendMediaTitle}
-                </h3>
-                <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-white/5 text-electricViolet-glow border border-electricViolet/30 font-bold">
-                  {language === "en" ? "TRANSMIT" : "TRANSMISIÓN"}
-                </span>
-              </div>
-              <p className="text-[10px] font-mono text-neutral-400 flex items-center gap-1.5 mt-0.5">
-                <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                {language === "en" ? "RECIPIENT:" : "DESTINATARIO:"} <strong className="text-electricViolet-glow font-bold">{targetCodename}</strong>
-              </p>
-            </div>
-          </div>
-
+    <BrutalistModal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={t.chat.sendMediaTitle}
+      subtitle={`${language === "en" ? "RECIPIENT:" : "DESTINATARIO:"} ${targetCodename}`}
+      icon={<Camera className="w-5 h-5 text-electricViolet-glow" />}
+      maxWidth="lg"
+      testId="send-media-modal"
+      closeButtonAriaLabel={language === "en" ? "Close modal" : "Cerrar modal"}
+      noBodyPadding={true}
+      footer={
+        <div className="flex gap-3 w-full">
           <button
+            type="button"
             onClick={onClose}
-            className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full hover:bg-white/10 text-neutral-400 hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet"
-            aria-label={language === "en" ? "Close modal" : "Cerrar modal"}
+            className="px-5 py-3 rounded-2xl border border-white/10 text-neutral-400 hover:text-white hover:bg-white/5 text-xs font-mono uppercase transition-colors cursor-pointer min-h-[44px]"
           >
-            <X className="w-5 h-5" />
+            Cancelar
+          </button>
+          <button
+            type="button"
+            onClick={handleSend}
+            disabled={!isFormValid}
+            className={`flex-1 py-3 px-5 rounded-2xl font-mono font-bold text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 min-h-[44px] cursor-pointer ${
+              isFormValid
+                ? "bg-electricViolet hover:bg-electricViolet-glow text-white shadow-violet-soft active:scale-[0.98]"
+                : "opacity-30 cursor-not-allowed bg-white/5 text-neutral-500 border border-white/10"
+            }`}
+          >
+            <Sparkles className="w-4 h-4" />
+            {t.chat.sendMediaButton}
           </button>
         </div>
+      }
+    >
+      <div className="flex flex-col">
 
         {/* CONMUTADOR SEGMENTADO DE PESTAÑAS (MIS ÁLBUMES PRIMERO PARA FLUJO RÁPIDO) */}
         <div className="p-2.5 border-b border-white/10 bg-obsidian-deep/60">
@@ -812,31 +803,7 @@ export const SendMediaModal: React.FC<SendMediaModalProps> = ({
             </div>
           </div>
         </div>
-
-        {/* PIE DE MODAL ERGONÓMICO & STICKY */}
-        <div className="p-4 border-t border-white/10 bg-obsidian-deep/95 backdrop-blur-md flex gap-3">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-5 py-3 rounded-2xl border border-white/10 text-neutral-400 hover:text-white hover:bg-white/5 text-xs font-mono uppercase transition-colors cursor-pointer min-h-[44px]"
-          >
-            Cancelar
-          </button>
-          <button
-            type="button"
-            onClick={handleSend}
-            disabled={!isFormValid}
-            className={`flex-1 py-3 px-5 rounded-2xl font-mono font-bold text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 min-h-[44px] cursor-pointer ${
-              isFormValid
-                ? "bg-electricViolet hover:bg-electricViolet-glow text-white shadow-violet-soft active:scale-[0.98]"
-                : "opacity-30 cursor-not-allowed bg-white/5 text-neutral-500 border border-white/10"
-            }`}
-          >
-            <Sparkles className="w-4 h-4" />
-            {t.chat.sendMediaButton}
-          </button>
-        </div>
       </div>
-    </div>
+    </BrutalistModal>
   );
 };

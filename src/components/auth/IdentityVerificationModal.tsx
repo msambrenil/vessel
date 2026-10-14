@@ -397,7 +397,7 @@ export const IdentityVerificationModal: React.FC<IdentityVerificationModalProps>
                   }}
                   className="text-[11px] text-neutral-400 hover:text-white font-mono transition-colors hover:underline cursor-pointer"
                 >
-                  ¿Preferís entrar con correo y contraseña? <strong className="text-electricViolet-glow">Iniciar Sesión / Registrarse</strong>
+                  ¿Preferís entrar con correo y contraseña? <strong className="text-electricViolet-glow">Entrá o creá tu cuenta</strong>
                 </button>
               </div>
             </div>
@@ -411,7 +411,7 @@ export const IdentityVerificationModal: React.FC<IdentityVerificationModalProps>
                   Prueba de Vida Biométrica 3D
                 </h3>
                 <p className="text-neutral-400 text-[11px] leading-relaxed">
-                  Garantiza que eres un humano real y único. La biometría se procesa de forma local y se destruye tras generar tu certificado Zero-Knowledge.
+                  Garantiza que sos un humano real y único. La biometría se procesa de forma local y se destruye tras generar tu certificado Zero-Knowledge.
                 </p>
               </div>
 

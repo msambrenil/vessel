@@ -156,7 +156,7 @@ export const IdentityVerificationCard: React.FC = () => {
               <span>Verificación de Identidad Requerida</span>
             </div>
             <p className="text-[11px] text-neutral-400 leading-relaxed font-sans">
-              Para erradicar perfiles falsos y bots, VESSEL exige validación digital de persona real. Puedes mantener tu rostro público difuminado o usar un avatar estilizado mientras conservas tu estatus de Verificado.
+              Para erradicar perfiles falsos y bots, VESSEL exige validación digital de persona real. Podés mantener tu cara difuminada o usar un avatar mientras conservás tu estatus de Verificado.
             </p>
 
             {/* Incentivos Exclusivos */}

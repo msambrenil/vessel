@@ -18,6 +18,7 @@ import {
   X,
   ShieldCheck,
 } from "lucide-react";
+import { BrutalistModal } from "@/components/ui/BrutalistModal";
 
 export const EcoDailyModal: React.FC = () => {
   const {
@@ -85,43 +86,24 @@ export const EcoDailyModal: React.FC = () => {
   if (!isEcoModalOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/85 backdrop-blur-md animate-fade-in">
-      <div className="relative w-full max-w-lg max-h-[92vh] flex flex-col rounded-3xl bg-obsidian-surface border border-amber-500/30 shadow-[0_0_40px_rgba(245,158,11,0.15)] overflow-hidden">
-        {/* Cabecera Brutalista de Transmisión */}
-        <div className="p-4 sm:p-5 border-b border-white/10 flex items-center justify-between bg-gradient-to-r from-obsidian-deep via-amber-950/20 to-obsidian-deep">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-2xl bg-amber-500/20 border border-amber-500/50 flex items-center justify-center text-amber-400">
-              <Radio className="w-5 h-5 animate-pulse" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-mono font-black uppercase tracking-widest text-amber-400">
-                  ECO 20:00 // RITUAL URBANO
-                </span>
-                {isEchoLive && (
-                  <span className="px-1.5 py-0.5 rounded-full bg-bloodNeon/20 border border-bloodNeon/40 text-[9px] font-mono text-bloodNeon-glow font-bold animate-pulse">
-                    EN VIVO
-                  </span>
-                )}
-              </div>
-              <p className="text-[11px] font-mono text-neutral-400">
-                Sincronía de audio • {todayPrompt.totalAnswers} voces hoy
-              </p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={closeEcoModal}
-            className="w-8 h-8 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-neutral-400 hover:text-white transition-colors"
-            aria-label="Cerrar modal de Eco"
-          >
-            <X className="w-4 h-4" />
-          </button>
+    <BrutalistModal
+      isOpen={isEcoModalOpen}
+      onClose={closeEcoModal}
+      title="ECO 20:00 // RITUAL URBANO"
+      subtitle={`Sincronía de audio • ${todayPrompt.totalAnswers} voces hoy`}
+      icon={<Radio className="w-5 h-5 text-amber-400 animate-pulse" />}
+      maxWidth="lg"
+      className="border-amber-500/30 shadow-[0_0_40px_rgba(245,158,11,0.15)]"
+      testId="eco-daily-modal"
+      closeButtonAriaLabel="Cerrar modal de Eco"
+      footer={
+        <div className="flex items-center justify-between text-[11px] font-mono text-neutral-400">
+          <span>El audio expira automáticamente en 24h</span>
+          <span className="text-amber-400 font-bold">VESSEL // ECO 20:00</span>
         </div>
-
-        {/* Contenido con Scroll */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-5 custom-scrollbar">
+      }
+    >
+      <div className="space-y-5">
           {/* Tarjeta de la Pregunta Diaria */}
           <div className="p-4 rounded-2xl bg-gradient-to-b from-amber-500/10 to-transparent border border-amber-500/30 space-y-2">
             <div className="flex items-center justify-between text-[10px] font-mono text-amber-400/80 uppercase">
@@ -336,13 +318,6 @@ export const EcoDailyModal: React.FC = () => {
             )}
           </div>
         </div>
-
-        {/* Footer Táctico */}
-        <div className="p-3 border-t border-white/10 bg-obsidian-deep flex items-center justify-between text-[11px] font-mono text-neutral-400">
-          <span>El audio expira automáticamente en 24h</span>
-          <span className="text-amber-400 font-bold">VESSEL // ECO 20:00</span>
-        </div>
-      </div>
-    </div>
+    </BrutalistModal>
   );
 };

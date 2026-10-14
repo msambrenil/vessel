@@ -104,6 +104,23 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
+// Neutralizar rechazo benigno de Happy-DOM al cancelar animaciones Web Animations API
+if (
+  typeof process !== "undefined" &&
+  typeof process.on === "function" &&
+  !(process as unknown as { __vesselAbortHandlerAttached?: boolean }).__vesselAbortHandlerAttached
+) {
+  (process as unknown as { __vesselAbortHandlerAttached?: boolean }).__vesselAbortHandlerAttached = true;
+  process.on("unhandledRejection", (reason: any) => {
+    if (
+      reason?.name === "AbortError" ||
+      reason?.message?.includes?.("The animation was canceled")
+    ) {
+      return;
+    }
+  });
+}
+
 beforeEach(() => {
   if (typeof window !== "undefined") {
     window.localStorage.clear();

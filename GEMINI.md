@@ -19,7 +19,7 @@ Bienvenido al repositorio central de **VESSEL**. Este documento sirve como punto
 
 ## 📚 Documentos de Contexto del Sistema
 
-Los siguientes 8 documentos contienen el conocimiento arquitectónico, histórico, operativo y técnico de VESSEL:
+Los siguientes 9 documentos contienen el conocimiento arquitectónico, histórico, operativo y técnico de VESSEL:
 
 1. @docs/contexto/arquitectura.md — **Arquitectura del Sistema**: Stack tecnológico (Next.js 16, React 19, Tailwind CSS v4, Web Audio API, Google S2), capas de componentes, servicios i18n y flujo de datos centralizado en `VesselContext`.
 2. @docs/contexto/convenciones.md — **Convenciones de Código y Diseño**: Estándares de TypeScript, uniones discriminadas estrictas, tokens de diseño brutalistas (`obsidian`, `electricViolet`, `bloodNeon`), reglas de i18n e invariantes de hidratación SSR.
@@ -29,6 +29,7 @@ Los siguientes 8 documentos contienen el conocimiento arquitectónico, históric
 6. @docs/contexto/errores-conocidos.md — **Errores Conocidos y Mitigaciones**: Manejo de políticas de autoplay de audio, desajustes de hidratación SSR, cuotas de álbumes, compatibilidad multiplataforma y caché de Webpack.
 7. @docs/contexto/registro-de-features.md — **Registro de Features, Entregas y Control de Estado (Sprint Activo)**: Bitácora del sprint actual con ID, fecha, % de avance y DoD (historial previo en `docs/contexto/historico/registro-de-features-historico.md`).
 8. @docs/contexto/arquetipos.md — **Arquetipos de Usuario y Psicografía de Mercado**: 20 perfiles tácticos detallados para el lanzamiento inicial en Argentina (tecnologías, dispositivos, dolores, hooks funcionales y oportunidades de mejora).
+9. @docs/contexto/vision-estrategica-2026.md — **Visión Estratégica & Manifiesto de Producto 2026**: Rediseño desde primeros principios (Orbe Háptico, Marea Viva, Matriz de Deseo Ciega, Pacto Táctico con PIN y Noche Viva).
 
 ---
 

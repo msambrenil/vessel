@@ -92,7 +92,7 @@ export const TravelModeModal: React.FC = () => {
       </div>
 
       <p className="text-[11px] text-neutral-500">
-        Al activar el Modo Viajero, el radar de proximidad y la grilla cargan los perfiles locales de la ciudad seleccionada.
+        Al activar Modo Viaje, el radar busca perfiles en la ciudad que elijas.
       </p>
     </BrutalistModal>
   );

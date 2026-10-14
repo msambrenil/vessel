@@ -193,6 +193,29 @@ vi.mock("@/context/VesselContext", () => ({
   useRadarMatrix: () => mockDiaryContextValue,
   useAuth: () => mockDiaryContextValue,
   useSettings: () => mockDiaryContextValue,
+  usePact: () => ({
+    pacts: {},
+    activePact: null,
+    openPactSheet: vi.fn(),
+    completePact: vi.fn(),
+    cancelPact: vi.fn(),
+    getPactByChatId: vi.fn().mockReturnValue(undefined),
+  }),
+  useNocheViva: () => ({
+    userPlans: [],
+    openNocheVivaModal: vi.fn(),
+    openPlanCreator: vi.fn(),
+    joinPlan: vi.fn(),
+    leavePlan: vi.fn(),
+  }),
+  useCircle: () => ({
+    openMorningModal: vi.fn(),
+    circleProfiles: [],
+    feedbacks: [],
+    submitFeedback: vi.fn(),
+    hasFeedbackForPact: vi.fn().mockReturnValue(false),
+  }),
+  useCircleOptional: () => null,
 }));
 
 vi.mock("@/lib/audio/SubBassAudioEngine", () => ({

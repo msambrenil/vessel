@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Sparkles, MapPin, Users, Clock } from "lucide-react";
 import { SpontaneousPlanType } from "@/types/vessel";
@@ -52,18 +53,20 @@ export const PlanCreatorSheet: React.FC = () => {
     }
   };
 
-  return (
+  if (typeof document === "undefined") return null;
+
+  return createPortal(
     <AnimatePresence>
       <div
         data-testid="plan-creator-sheet"
-        className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/85 backdrop-blur-md"
+        className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/85 backdrop-blur-md overflow-hidden overscroll-none"
       >
         <motion.div
           initial={{ opacity: 0, y: 100 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 100 }}
           transition={{ type: "spring", damping: 25, stiffness: 280 }}
-          className="relative w-full max-w-lg bg-obsidian-surface border border-electricViolet/40 sm:rounded-3xl rounded-t-3xl shadow-[0_0_50px_rgba(139,92,246,0.25)] flex flex-col max-h-[92vh] overflow-hidden"
+          className="relative w-full max-w-lg bg-obsidian-surface border border-electricViolet/40 sm:rounded-3xl rounded-t-3xl shadow-[0_0_50px_rgba(139,92,246,0.25)] flex flex-col max-h-[88dvh] sm:max-h-[90dvh] overflow-hidden"
         >
           {/* Header */}
           <div className="flex items-center justify-between p-4 border-b border-white/10 bg-gradient-to-r from-purple-950/40 via-obsidian-deep to-obsidian-surface shrink-0">
@@ -89,7 +92,7 @@ export const PlanCreatorSheet: React.FC = () => {
           </div>
 
           {/* Formulario Scrollable */}
-          <form onSubmit={handleSubmit} className="p-4 space-y-4 overflow-y-auto custom-scrollbar flex-1 text-xs">
+          <form onSubmit={handleSubmit} className="p-4 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] space-y-4 overflow-y-auto custom-scrollbar flex-1 text-xs">
             {/* Tipo de Plan */}
             <div>
               <label className="font-mono text-[10px] font-bold uppercase text-neutral-400 block mb-2">
@@ -223,6 +226,7 @@ export const PlanCreatorSheet: React.FC = () => {
           </form>
         </motion.div>
       </div>
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 };

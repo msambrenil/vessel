@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { useLogistics, useRadarMatrix, useAuth, useSettings } from "@/context/VesselContext";
 import { NightlifeEvent } from "@/types/vessel";
+import { BrutalistModal } from "@/components/ui";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import { getRoleDisplayLabel } from "@/data/roleActionCatalog";
 import {
@@ -56,38 +57,26 @@ export const EventDetailModal: React.FC<Props> = ({ event, onClose }) => {
   );
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={event.name}
-      className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/85 backdrop-blur-xl animate-in fade-in select-none [overscroll-behavior:contain]"
-      onClick={onClose}
+    <BrutalistModal
+      isOpen={true}
+      onClose={onClose}
+      title={event.name}
+      subtitle={`${event.venueName} • ${event.neighborhood}`}
+      icon={<MapPin className="w-5 h-5 text-electricViolet-glow" />}
+      maxWidth="lg"
+      testId="event-detail-modal"
+      closeButtonAriaLabel="Cerrar detalle del evento"
+      noBodyPadding={true}
     >
-      <div
-        className="w-full max-w-lg bg-obsidian border-t sm:border border-white/15 rounded-t-3xl sm:rounded-2xl shadow-2xl flex flex-col max-h-[88vh] sm:max-h-[90vh] overflow-hidden animate-in slide-in-from-bottom duration-200 sm:animate-none"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Mobile Tactical Drag Handle */}
-        <div className="w-12 h-1 bg-neutral-700 rounded-full mx-auto mt-2.5 mb-1 sm:hidden flex-shrink-0" />
-
+      <div className="flex flex-col">
         {/* Flyer Hero */}
-        <div className="relative h-48 sm:h-56 w-full overflow-hidden flex-shrink-0">
+        <div className="relative h-44 sm:h-52 w-full overflow-hidden flex-shrink-0">
           <img
             src={event.flyerUrl}
             alt={event.name}
             className="w-full h-full object-cover"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-obsidian via-obsidian/40 to-transparent" />
-
-          {/* Close button */}
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Cerrar detalle del evento"
-            className="absolute top-3 right-3 w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-black/60 hover:bg-black/80 backdrop-blur-md border border-white/20 flex items-center justify-center text-white transition-colors cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
 
           {/* Badges superiores */}
           <div className="absolute top-3 left-3 flex items-center gap-2">
@@ -239,6 +228,6 @@ export const EventDetailModal: React.FC<Props> = ({ event, onClose }) => {
           </div>
         </div>
       </div>
-    </div>
+    </BrutalistModal>
   );
 };

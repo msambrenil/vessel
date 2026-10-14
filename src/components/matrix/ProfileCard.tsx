@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { VesselProfile, KinkMutualMatch } from "@/types/vessel";
+import { VesselProfile, KinkMutualMatch, UserSignal } from "@/types/vessel";
 import {
   useRadarMatrix,
   useSettings,
@@ -35,6 +35,7 @@ export interface ProfileCardProps {
   language?: "es" | "en";
   isUnlimited?: boolean;
   openUnlimitedModal?: () => void;
+  activeSignal?: UserSignal | null;
 }
 
 interface PureProfileCardProps extends ProfileCardProps {
@@ -49,6 +50,7 @@ interface PureProfileCardProps extends ProfileCardProps {
   language: "es" | "en";
   isUnlimited: boolean;
   openUnlimitedModal?: () => void;
+  activeSignal?: UserSignal | null;
 }
 
 const BLUR_PLACEHOLDER_DATA_URL =
@@ -77,6 +79,7 @@ const PureProfileCardComponent: React.FC<PureProfileCardProps> = ({
   language = "es",
   isUnlimited = false,
   openUnlimitedModal,
+  activeSignal,
 }) => {
   const t = TRANSLATIONS[language] || TRANSLATIONS.es;
 
@@ -249,23 +252,6 @@ const PureProfileCardComponent: React.FC<PureProfileCardProps> = ({
         />
       )}
 
-      {/* Badge Flotante Superior Izquierdo: Bloqueo de Cuota Gratuita (Grindr 99+ Quota) */}
-      {isQuotaLocked && (
-        <div
-          data-testid="quota-locked-badge"
-          className="absolute top-2 left-2 z-20 pointer-events-none"
-        >
-          <TacticalBadge
-            variant="purple"
-            size="xs"
-            icon={<Lock className="w-2.5 h-2.5 text-electricViolet-glow" />}
-            className="!px-2 !py-0.5 bg-black/85 border-purple-500/60 text-purple-300 shadow-lg backdrop-blur-md"
-          >
-            <span>{t.card?.gridLimitLockedBadge || (language === "es" ? "99+ MEMBRESÍA" : "99+ UNLIMITED")}</span>
-          </TacticalBadge>
-        </div>
-      )}
-
       {/* Foto de Perfil Full Bleed con Fallback Seguro */}
       {!imgError && resolvedAvatarUrl ? (
         <div className="relative w-full h-full overflow-hidden">
@@ -334,40 +320,75 @@ const PureProfileCardComponent: React.FC<PureProfileCardProps> = ({
       {/* Degradado Táctico de Legibilidad Calibrado al 46% */}
       <div className="absolute inset-x-0 bottom-0 h-[46%] bg-gradient-to-t from-black via-black/85 via-50% to-transparent pointer-events-none" />
 
-      {/* Badge Superior Izquierdo: Solo para Usuario Actual o Listo YA */}
-      {profile.isCurrentUser ? (
-        <div className="absolute top-2 left-2 pointer-events-none z-10">
-          <TacticalBadge
-            variant="violet"
-            size="xs"
-            pulse
-            className="!px-2 !py-0.5 shadow-violet-soft font-bold whitespace-nowrap !bg-electricViolet !text-white border-transparent"
-          >
-            <span className="text-[9px] font-black font-mono uppercase tracking-wider">
-              {t.card?.youBadge || (language === "es" ? "⭐ VOS" : "⭐ YOU")}
-            </span>
-          </TacticalBadge>
-        </div>
-      ) : (
-        profile.onTheClock?.isActive && (
-          <div className="absolute top-2 left-2 z-10 pointer-events-none">
+      {/* =========================================================
+          CABECERA UNIFICADA DE LA TARJETA (Anti-Solapamiento Brutalista)
+          ========================================================= */}
+      <div className="absolute top-2 inset-x-2 z-20 flex items-start justify-between gap-1 pointer-events-none">
+        {/* Lado Izquierdo: Badges de Estado Táctico */}
+        <div className="flex items-center gap-1 flex-wrap min-w-0 max-w-[calc(100%-85px)] pointer-events-auto">
+          {profile.isCurrentUser ? (
             <TacticalBadge
-              variant="amber"
+              variant="violet"
               size="xs"
               pulse
-              className="!px-1.5 !py-0.5 text-[8px] font-mono font-black shadow-[0_0_10px_rgba(251,191,36,0.3)] uppercase tracking-wider backdrop-blur-md"
+              className="!px-2 !py-0.5 shadow-violet-soft font-bold whitespace-nowrap !bg-electricViolet !text-white border-transparent"
             >
-              <span className="hidden sm:inline">⚡ {language === "es" ? (readinessMinutes ? `LISTO ${readinessMinutes}m` : "LISTO YA") : (readinessMinutes ? `READY ${readinessMinutes}m` : "READY NOW")}</span>
-              <span className="sm:hidden font-black">⚡ {readinessMinutes ? `${readinessMinutes}m` : (language === "es" ? "YA" : "NOW")}</span>
+              <span className="text-[9px] font-black font-mono uppercase tracking-wider">
+                {t.card?.youBadge || (language === "es" ? "⭐ VOS" : "⭐ YOU")}
+              </span>
             </TacticalBadge>
-          </div>
-        )
-      )}
+          ) : isQuotaLocked ? (
+            <div data-testid="quota-locked-badge">
+              <TacticalBadge
+                variant="purple"
+                size="xs"
+                icon={<Lock className="w-2.5 h-2.5 text-electricViolet-glow" />}
+                className="!px-2 !py-0.5 bg-black/85 border-purple-500/60 text-purple-300 shadow-lg backdrop-blur-md"
+              >
+                <span>{t.card?.gridLimitLockedBadge || (language === "es" ? "99+ MEMBRESÍA" : "99+ UNLIMITED")}</span>
+              </TacticalBadge>
+            </div>
+          ) : (
+            <>
+              {/* Badge de Señal Activa en Marea */}
+              {activeSignal && activeSignal.isActive && (
+                <div data-testid="active-signal-badge">
+                  <span className="px-2 py-0.5 rounded-full bg-bloodNeon/90 border border-bloodNeon text-white text-[9px] font-mono font-black uppercase tracking-wider flex items-center gap-1 shadow-blood-glow backdrop-blur-md truncate max-w-[85px]">
+                    <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse flex-shrink-0" />
+                    <span className="truncate">
+                      {activeSignal.intent === "encounter"
+                        ? (language === "es" ? "ENCUENTRO" : "ENCOUNTER")
+                        : activeSignal.intent === "chat"
+                        ? (language === "es" ? "CHARLA" : "CHAT")
+                        : activeSignal.intent === "kink"
+                        ? "KINK"
+                        : activeSignal.intent === "social_plan"
+                        ? (language === "es" ? "PLAN" : "PLAN")
+                        : (language === "es" ? "AMISTAD" : "FRIEND")}
+                    </span>
+                  </span>
+                </div>
+              )}
 
-      {/* Píldora Superior Derecha: Telemetría Unificada Usando TelemetryPill */}
-      {!profile.isCurrentUser && (
-        <div className="absolute top-2 right-2 z-20 flex flex-col items-end gap-1 pointer-events-auto">
-          <div className="flex items-center gap-1">
+              {/* Badge Listo YA / On The Clock */}
+              {profile.onTheClock?.isActive && (
+                <TacticalBadge
+                  variant="amber"
+                  size="xs"
+                  pulse
+                  className="!px-1.5 !py-0.5 text-[8px] font-mono font-black shadow-[0_0_10px_rgba(251,191,36,0.3)] uppercase tracking-wider backdrop-blur-md"
+                >
+                  <span className="hidden sm:inline">⚡ {language === "es" ? (readinessMinutes ? `LISTO ${readinessMinutes}m` : "LISTO YA") : (readinessMinutes ? `READY ${readinessMinutes}m` : "READY NOW")}</span>
+                  <span className="sm:hidden font-black">⚡ {readinessMinutes ? `${readinessMinutes}m` : (language === "es" ? "YA" : "NOW")}</span>
+                </TacticalBadge>
+              )}
+            </>
+          )}
+        </div>
+
+        {/* Lado Derecho: Telemetría y Botón de Favorito */}
+        {!profile.isCurrentUser && (
+          <div className="flex items-center gap-1 flex-shrink-0 pointer-events-auto">
             <BrutalistButton
               type="button"
               data-testid={`profile-favorite-toggle-${profile.id}`}
@@ -380,7 +401,7 @@ const PureProfileCardComponent: React.FC<PureProfileCardProps> = ({
               }}
               aria-pressed={isFavorite}
               aria-label={isFavorite ? (t.card?.favoriteActive || "Quitar de favoritos") : (t.card?.favoriteBtn || "Marcar favorito")}
-              className={`relative !w-7 !h-7 sm:!w-8 sm:!h-8 !min-w-0 !min-h-0 !p-0 !rounded-full transition-all duration-300 flex items-center justify-center after:absolute after:-inset-2 after:content-[''] ${
+              className={`relative !w-6 !h-6 sm:!w-7 sm:!h-7 !min-w-0 !min-h-0 !p-0 !rounded-full transition-all duration-300 flex items-center justify-center ${
                 isFavorite
                   ? "!bg-amber-950/90 !border-amber-400 !text-amber-400 shadow-[0_0_12px_rgba(251,191,36,0.6)]"
                   : "!bg-black/70 !border-white/20 !text-neutral-400 hover:!text-amber-300 hover:!border-amber-400/50 opacity-0 group-hover:opacity-100 sm:opacity-80 focus:opacity-100 backdrop-blur-xs"
@@ -392,7 +413,7 @@ const PureProfileCardComponent: React.FC<PureProfileCardProps> = ({
                 }`}
               >
                 <Star
-                  className={`w-3.5 h-3.5 sm:w-4 sm:h-4 transition-colors ${
+                  className={`w-3 h-3 sm:w-3.5 sm:h-3.5 transition-colors ${
                     isFavorite
                       ? "fill-amber-400 text-amber-400 stroke-[2] drop-shadow-[0_0_6px_rgba(251,191,36,0.9)]"
                       : "stroke-[2.2] text-neutral-300 group-hover:text-amber-300"
@@ -406,15 +427,15 @@ const PureProfileCardComponent: React.FC<PureProfileCardProps> = ({
               isRemote={isLockedByDistance}
               title={isLockedByDistance ? (t.card?.remoteSignal || "Señal Remota") : undefined}
             />
-          </div>
 
-          {profile.hasSafetyAlert && (
-            <div className="flex items-center gap-1 bg-red-950/95 border border-red-500 text-red-300 px-1.5 py-0.5 rounded-full text-[8px] font-mono font-bold uppercase tracking-wider shadow-sm pointer-events-none">
-              <span>⚠️</span>
-            </div>
-          )}
-        </div>
-      )}
+            {profile.hasSafetyAlert && (
+              <div className="flex items-center gap-1 bg-red-950/95 border border-red-500 text-red-300 px-1 py-0.5 rounded-full text-[8px] font-mono font-bold uppercase tracking-wider shadow-sm pointer-events-none">
+                <span>⚠️</span>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
 
       {/* Pie de Foto Impeccable: Jerarquía Táctica */}
       <div className="absolute bottom-2 inset-x-2 z-10 flex flex-col gap-1 pointer-events-none">
@@ -655,6 +676,8 @@ const PureProfileCard = React.memo(PureProfileCardComponent, (prevProps, nextPro
     prevProps.onSelect === nextProps.onSelect &&
     prevProps.onOpenChat === nextProps.onOpenChat &&
     prevProps.onOpenRendezvous === nextProps.onOpenRendezvous &&
+    prevProps.activeSignal?.id === nextProps.activeSignal?.id &&
+    prevProps.activeSignal?.isActive === nextProps.activeSignal?.isActive &&
     (prevProps.mutualMatches?.length ?? 0) === (nextProps.mutualMatches?.length ?? 0)
   ) {
     return true;

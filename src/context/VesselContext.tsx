@@ -71,6 +71,7 @@ import {
 import {
   CircleProvider,
   useCircle,
+  useCircleOptional,
   CircleContextType,
 } from "./domains/CircleContext";
 
@@ -102,6 +103,7 @@ export {
   usePact,
   useNocheViva,
   useCircle,
+  useCircleOptional,
 };
 
 // Composite Facade Type that unites all specialized domains

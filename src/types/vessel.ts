@@ -337,6 +337,7 @@ export interface ChatMessage {
   revokedAt?: string;
   isKindClosure?: boolean; // True si fue enviado mediante el protocolo de salida amable Anti-Ghost
   timestamp: string;
+  createdAt?: string; // Fecha y hora ISO para formateo preciso
   isRendezvousPin?: boolean;
   rendezvousData?: RendezvousPin;
   isCancelledRendezvous?: boolean;
@@ -602,6 +603,7 @@ export interface UserBoundarySetting {
 
 export type SupportedLanguage = "es" | "en";
 export type UnitSystem = "metric" | "imperial";
+export type ContextPreset = "home" | "street" | "work" | "party";
 
 export interface AppSettings {
   language: SupportedLanguage;
@@ -615,6 +617,7 @@ export interface AppSettings {
   highPrecisionGps: boolean;
   antiTriangulationStrict: boolean;
   chatRetentionMode?: "ephemeral" | "persistent";
+  contextPreset?: ContextPreset;
 }
 
 // ==========================================
@@ -1227,13 +1230,23 @@ export interface EncounterPact {
     hostUserId: string;
     amenities: string[];
     type: string;
+    addressPhase1?: string;
+    addressPhase2?: string;
   };
   resonanceSnapshot: string[];
+  healthPracticesSnapshot?: {
+    protection: string;
+    substancesVibe: string;
+    prepUEqualsU: boolean;
+  };
   exitProtocol: ExitProtocol;
   status: EncounterPactStatus;
   safetyCheck: {
     partyACheckedIn?: boolean;
     partyBCheckedIn?: boolean;
+    cleanExitPromptSentAt?: number;
+    partyACleanExitAnswer?: "safe" | "need_help";
+    partyBCleanExitAnswer?: "safe" | "need_help";
   };
   rendezvousPin?: string;
   safetyWord?: string;
@@ -1324,6 +1337,15 @@ export interface CityPulseHeatZone {
     lng: number;
   };
   dominantVibe: string;
+}
+
+export type VenueReportStatus = "explotado" | "buena_onda" | "tranqui" | "fila_larga";
+
+export interface VenueCrowdReport {
+  id: string;
+  venueOrZoneName: string;
+  status: VenueReportStatus;
+  reportedAt: number;
 }
 
 // ==========================================

@@ -22,6 +22,7 @@ import {
 } from "@/lib/storage/localStorageSync";
 import { useAuth } from "./AuthContext";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
+import { verifyPin } from "@/lib/security/cryptoUtils";
 
 export interface CreatePactInput {
   chatId: string;
@@ -34,8 +35,15 @@ export interface CreatePactInput {
     hostUserId: string;
     amenities: string[];
     type: string;
+    addressPhase1?: string;
+    addressPhase2?: string;
   };
   resonanceSnapshot?: string[];
+  healthPracticesSnapshot?: {
+    protection: string;
+    substancesVibe: string;
+    prepUEqualsU: boolean;
+  };
   exitProtocol?: ExitProtocol;
   safetyWord?: string;
 }
@@ -51,8 +59,10 @@ export interface PactContextType {
   getPactByChatId: (chatId: string) => EncounterPact | undefined;
   createOrUpdatePact: (input: CreatePactInput) => EncounterPact;
   acceptPact: (pactId: string) => Promise<void>;
+  checkInCleanExit: (pactId: string, answer: "safe" | "need_help") => void;
   completePact: (pactId: string, closureNote?: string) => void;
   cancelPact: (pactId: string) => void;
+  verifyPactPin: (pactId: string, enteredPin: string) => boolean;
 }
 
 const PactContext = createContext<PactContextType | null>(null);
@@ -162,6 +172,9 @@ export const PactProvider: React.FC<{ children: React.ReactNode }> = ({
             "Consentimiento Explícito",
             "Protección Acordada",
           ],
+        healthPracticesSnapshot:
+          input.healthPracticesSnapshot ||
+          existing?.healthPracticesSnapshot,
         exitProtocol:
           input.exitProtocol || existing?.exitProtocol || "fast_encounter",
         status: existing?.status || "draft",
@@ -222,6 +235,32 @@ export const PactProvider: React.FC<{ children: React.ReactNode }> = ({
     [currentUserId]
   );
 
+  const checkInCleanExit = useCallback(
+    (pactId: string, answer: "safe" | "need_help") => {
+      const now = Date.now();
+      setPacts((prev) => {
+        const target = prev[pactId];
+        if (!target) return prev;
+        const isPartyA = target.partyA.userId === currentUserId;
+        const updated: EncounterPact = {
+          ...target,
+          safetyCheck: {
+            ...target.safetyCheck,
+            partyACleanExitAnswer: isPartyA ? answer : target.safetyCheck.partyACleanExitAnswer,
+            partyBCleanExitAnswer: !isPartyA ? answer : target.safetyCheck.partyBCleanExitAnswer,
+          },
+          updatedAt: now,
+        };
+        return {
+          ...prev,
+          [pactId]: updated,
+        };
+      });
+      audioEngine.playSubBass(50, 0.2);
+    },
+    [currentUserId]
+  );
+
   const completePact = useCallback(
     (pactId: string, closureNote?: string) => {
       const now = Date.now();
@@ -269,6 +308,15 @@ export const PactProvider: React.FC<{ children: React.ReactNode }> = ({
     audioEngine.playSubBass(40, 0.2);
   }, []);
 
+  const verifyPactPin = useCallback(
+    (pactId: string, enteredPin: string): boolean => {
+      const target = pacts[pactId];
+      if (!target || !target.rendezvousPin) return false;
+      return verifyPin(enteredPin, target.rendezvousPin);
+    },
+    [pacts]
+  );
+
   const value = useMemo(
     () => ({
       pacts,
@@ -281,8 +329,10 @@ export const PactProvider: React.FC<{ children: React.ReactNode }> = ({
       getPactByChatId,
       createOrUpdatePact,
       acceptPact,
+      checkInCleanExit,
       completePact,
       cancelPact,
+      verifyPactPin,
     }),
     [
       pacts,
@@ -295,8 +345,10 @@ export const PactProvider: React.FC<{ children: React.ReactNode }> = ({
       getPactByChatId,
       createOrUpdatePact,
       acceptPact,
+      checkInCleanExit,
       completePact,
       cancelPact,
+      verifyPactPin,
     ]
   );
 

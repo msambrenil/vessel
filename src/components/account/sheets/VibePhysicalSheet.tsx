@@ -21,9 +21,8 @@ export const VibePhysicalSheet: React.FC<VibePhysicalSheetProps> = ({ isOpen, on
       subtitle="Tu rol, qué pinta hoy, contextura física y redes sin vueltas"
       icon={<Zap className="w-5 h-5 text-electricViolet-glow" />}
       maxWidth="3xl"
-      className="p-1 sm:p-2"
     >
-      <div data-testid="bio-tab" className="overflow-y-auto max-h-[75vh] sm:max-h-[80vh] p-2 sm:p-4 space-y-4">
+      <div data-testid="bio-tab" className="space-y-4">
         <BioTab />
       </div>
     </BrutalistModal>

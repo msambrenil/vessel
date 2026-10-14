@@ -32,7 +32,70 @@ import { BOUNDARY_PROTOCOLS_CATALOG } from "@/data/energyCatalog";
 import { fetchPublicProfileById } from "@/lib/firebase/profileService";
 import { useAuth } from "./AuthContext";
 
-const INITIAL_MESSAGES: Record<string, ChatMessage[]> = {};
+const INITIAL_MESSAGES: Record<string, ChatMessage[]> = {
+  "vessel-01": [
+    {
+      id: "msg-klaus-1",
+      senderId: "vessel-01",
+      text: "Tremenda la química de anoche en Saavedra. La pasé de diez.",
+      timestamp: new Date(Date.now() - 1000 * 60 * 60 * 36).toISOString(),
+      isRead: true,
+      deliveryStatus: "read",
+    },
+    {
+      id: "msg-klaus-2",
+      senderId: "me",
+      text: "Totalmente! Todo de primera, respetamos los límites y fluyó genial. Me alegro que coincidamos en el Círculo.",
+      timestamp: new Date(Date.now() - 1000 * 60 * 60 * 34).toISOString(),
+      isRead: true,
+      deliveryStatus: "read",
+    },
+    {
+      id: "msg-klaus-3",
+      senderId: "vessel-01",
+      text: "De una, quedamos en contacto directo por acá. Cuando pinte repetir me pegás un toque ⚡",
+      timestamp: new Date(Date.now() - 1000 * 60 * 60 * 20).toISOString(),
+      isRead: true,
+      deliveryStatus: "read",
+    },
+  ],
+  "vessel-02": [
+    {
+      id: "msg-receptor-1",
+      senderId: "vessel-02",
+      text: "Buenas! Qué buena charla post encuentro. Me encantó la vibra de anoche.",
+      timestamp: new Date(Date.now() - 1000 * 60 * 60 * 70).toISOString(),
+      isRead: true,
+      deliveryStatus: "read",
+    },
+    {
+      id: "msg-receptor-2",
+      senderId: "me",
+      text: "Lo mismo digo! Quedamos como amigos para salir a algún after de techno.",
+      timestamp: new Date(Date.now() - 1000 * 60 * 60 * 68).toISOString(),
+      isRead: true,
+      deliveryStatus: "read",
+    },
+  ],
+  "vessel-03": [
+    {
+      id: "msg-void-1",
+      senderId: "vessel-03",
+      text: "Sesión impecable en Alberdi. Código de honor y respeto mutuo. Repetimos fijo.",
+      timestamp: new Date(Date.now() - 1000 * 60 * 60 * 48).toISOString(),
+      isRead: true,
+      deliveryStatus: "read",
+    },
+    {
+      id: "msg-void-2",
+      senderId: "me",
+      text: "Un lujo el espacio y el sonido ambiente. Quedamos en el Círculo.",
+      timestamp: new Date(Date.now() - 1000 * 60 * 60 * 46).toISOString(),
+      isRead: true,
+      deliveryStatus: "read",
+    },
+  ],
+};
 const INITIAL_BOUNDARIES: Record<string, UserBoundarySetting> = {};
 
 const persistChatMessages = (next: Record<string, ChatMessage[]>) => {
@@ -156,7 +219,11 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
   // Hidratación local-first
   useEffect(() => {
     const localChatMessages = loadFromStorage<Record<string, ChatMessage[]>>(STORAGE_KEYS.CHAT_MESSAGES, INITIAL_MESSAGES);
-    if (localChatMessages && Object.keys(localChatMessages).length > 0) setChatMessages(localChatMessages);
+    if (localChatMessages && Object.keys(localChatMessages).length > 0) {
+      setChatMessages((prev) => ({ ...INITIAL_MESSAGES, ...localChatMessages }));
+    } else {
+      setChatMessages(INITIAL_MESSAGES);
+    }
 
     // Hidratación profunda asíncrona desde IndexedDB para colecciones voluminosas (>5MB)
     loadHeavyCollection<Record<string, ChatMessage[]>>(STORAGE_KEYS.CHAT_MESSAGES, INITIAL_MESSAGES)
@@ -323,6 +390,7 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
         isBurned: false,
         isRead: true,
         timestamp: new Date().toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", hour12: false }),
+        createdAt: new Date().toISOString(),
       };
 
       setChatMessages((prev) => {

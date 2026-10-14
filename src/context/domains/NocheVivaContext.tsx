@@ -12,6 +12,8 @@ import {
   UserSpontaneousPlan,
   CityPulseHeatZone,
   SpontaneousPlanType,
+  VenueReportStatus,
+  VenueCrowdReport,
 } from "@/types/vessel";
 import {
   calculateCityPulseZones,
@@ -20,6 +22,9 @@ import {
   createSpontaneousPlan,
   requestJoinPlan as serviceRequestJoinPlan,
   respondToJoinRequest as serviceRespondToJoinRequest,
+  submitVenueCrowdReport as serviceSubmitVenueCrowdReport,
+  loadVenueCrowdReports,
+  VENUE_REPORT_OPTIONS,
 } from "@/lib/nightlife/nocheVivaService";
 import {
   getSystemControlState,
@@ -46,6 +51,7 @@ export interface CreatePlanInput {
 export interface NocheVivaContextType {
   userPlans: UserSpontaneousPlan[];
   heatZones: CityPulseHeatZone[];
+  venueReports: VenueCrowdReport[];
   selectedZoneFilter: string | null;
   isNocheVivaModalOpen: boolean;
   isPlanCreatorOpen: boolean;
@@ -62,6 +68,7 @@ export interface NocheVivaContextType {
     applicantUserId: string,
     action: "accept" | "decline"
   ) => Promise<void>;
+  submitVenueReport: (venueOrZoneName: string, status: VenueReportStatus) => void;
 }
 
 const NocheVivaContext = createContext<NocheVivaContextType | null>(null);
@@ -80,6 +87,9 @@ export const NocheVivaProvider: React.FC<{ children: React.ReactNode }> = ({
   );
   const [selectedZoneFilter, setSelectedZoneFilter] = useState<string | null>(
     null
+  );
+  const [venueReports, setVenueReports] = useState<VenueCrowdReport[]>(() =>
+    loadVenueCrowdReports()
   );
   const [isNocheVivaModalOpen, setIsNocheVivaModalOpen] = useState(false);
   const [isPlanCreatorOpen, setIsPlanCreatorOpen] = useState(false);
@@ -187,10 +197,21 @@ export const NocheVivaProvider: React.FC<{ children: React.ReactNode }> = ({
     []
   );
 
+  const submitVenueReport = useCallback(
+    (venueOrZoneName: string, status: VenueReportStatus) => {
+      audioEngine.playSubBass(60, 0.2);
+      audioEngine.playPulse();
+      const newReport = serviceSubmitVenueCrowdReport(venueOrZoneName, status);
+      setVenueReports((prev) => [newReport, ...prev.filter((r) => r.id !== newReport.id)]);
+    },
+    []
+  );
+
   const value = useMemo(
     () => ({
       userPlans,
       heatZones,
+      venueReports,
       selectedZoneFilter,
       isNocheVivaModalOpen,
       isPlanCreatorOpen,
@@ -203,10 +224,12 @@ export const NocheVivaProvider: React.FC<{ children: React.ReactNode }> = ({
       createPlan,
       requestJoinPlan,
       respondToJoinRequest,
+      submitVenueReport,
     }),
     [
       userPlans,
       heatZones,
+      venueReports,
       selectedZoneFilter,
       isNocheVivaModalOpen,
       isPlanCreatorOpen,
@@ -219,6 +242,7 @@ export const NocheVivaProvider: React.FC<{ children: React.ReactNode }> = ({
       createPlan,
       requestJoinPlan,
       respondToJoinRequest,
+      submitVenueReport,
     ]
   );
 

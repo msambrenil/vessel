@@ -21,6 +21,11 @@ const TideFeedView = dynamic(
   }
 );
 
+const RadarBottomCommandBar = dynamic(
+  () => import("@/components/matrix/RadarBottomCommandBar").then((m) => m.RadarBottomCommandBar),
+  { ssr: false }
+);
+
 export default function RadarPage() {
   const { setSelectedProfile } = useRadarMatrix();
   const { setActiveChatProfileId } = useChat();
@@ -28,10 +33,13 @@ export default function RadarPage() {
 
   if (viewMode === "tide") {
     return (
-      <TideFeedView
-        onSelectProfile={setSelectedProfile}
-        onOpenChat={setActiveChatProfileId}
-      />
+      <>
+        <TideFeedView
+          onSelectProfile={setSelectedProfile}
+          onOpenChat={setActiveChatProfileId}
+        />
+        <RadarBottomCommandBar hidePeekBar={true} />
+      </>
     );
   }
 

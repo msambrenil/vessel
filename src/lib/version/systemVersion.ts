@@ -10,11 +10,30 @@ export interface SystemVersionEntry {
   isCurrent?: boolean;
 }
 
-export const CURRENT_SYSTEM_VERSION = "v2.7.0";
-export const SYSTEM_BUILD_TIMESTAMP = "2026-10-09T01:30:00-03:00";
-export const SYSTEM_BUILD_FORMATTED = "09/10/2026, 01:30:00 ART";
+export const CURRENT_SYSTEM_VERSION = "v2.8.0";
+export const SYSTEM_BUILD_TIMESTAMP = "2026-10-13T22:30:00-03:00";
+export const SYSTEM_BUILD_FORMATTED = "13/10/2026, 22:30:00 ART";
 
 export const SYSTEM_CHANGELOG: SystemVersionEntry[] = [
+  {
+    version: "v2.8.0",
+    releaseDate: "2026-10-13T22:30:00-03:00",
+    formattedDate: "13/10/2026, 22:30 ART",
+    title: "Portalización Universal de Modales, Ergonomía Thumb-First & Arquitectura Zen de Navegación",
+    type: "core",
+    modules: ["Modales & Stacking Context", "Thumb-First UX", "El Pacto", "Agenda Táctica", "Design System"],
+    description:
+      "Portalización integral de BrutalistModal a document.body eliminando recortes por stacking context con backdrop-blur, Orbe de Señal háptico (Swipe-Up 65Hz) hacia MyProfileBentoHub, flujo de Citas en 2 etapas (Modo Rápido 1-Tap vs Bóveda Avanzada), verificación criptográfica de PIN en PactContext y estandarización al 100% en la biblioteca de diseño.",
+    changes: [
+      "Portalización universal vía createPortal(..., document.body) en BrutalistModal blindando modales frente a filtros o transforms de ancestros.",
+      "Overlay con overflow-hidden y scroll interno garantizado en TacticalPactSheet y hojas de perfil tácticas.",
+      "Orbe de Señal con microinteracción gestual Swipe-Up y pulso sub-bass a 65Hz para apertura inmediata del Bento Hub.",
+      "Flujo progresivo en Citas (Agenda íntima): Modo Rápido (1-Tap Log) y Bóveda Avanzada con encriptación.",
+      "Poda definitiva de 850+ líneas de código huérfano con la remoción de RendezvousSheet en favor de hojas tácticas estandarizadas.",
+      "Verificación de PIN criptográfica integrada de forma nativa en PactContext.",
+    ],
+    isCurrent: true,
+  },
   {
     version: "v2.7.0",
     releaseDate: "2026-10-09T01:30:00-03:00",
@@ -31,7 +50,7 @@ export const SYSTEM_CHANGELOG: SystemVersionEntry[] = [
       "Optimización de SafetyContext y LogisticsContext: remoción de más de 600 líneas de estado huérfano, timers y listeners parásitos.",
       "Preservación y blindaje de características nucleares: Testimonios y Vessel Wrapped preservados para próxima etapa de refinamiento.",
     ],
-    isCurrent: true,
+    isCurrent: false,
   },
   {
     version: "v2.6.0",

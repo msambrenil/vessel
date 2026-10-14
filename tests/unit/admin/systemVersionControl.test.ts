@@ -36,7 +36,7 @@ describe("VESSEL // Sistema de Versión y Control Remoto", () => {
   describe("Constantes de Versión y Changelog Oficial", () => {
     it("debe tener una versión válida semver que comience con 'v'", () => {
       expect(CURRENT_SYSTEM_VERSION).toMatch(/^v\d+\.\d+\.\d+/);
-      expect(CURRENT_SYSTEM_VERSION).toBe("v2.7.0");
+      expect(CURRENT_SYSTEM_VERSION).toBe("v2.8.0");
     });
 
     it("debe contener la fecha de build en formato ISO y localizado ART", () => {
@@ -111,25 +111,25 @@ describe("VESSEL // Sistema de Versión y Control Remoto", () => {
     it("debe inicializar con los feature flags por defecto y permitir alternarlos", async () => {
       const state = await getSystemControlState("test");
       expect(state.featureFlags).toEqual(DEFAULT_FEATURE_FLAGS);
-      expect(state.featureFlags.orbNavigationEnabled).toBe(false);
+      expect(state.featureFlags.orbNavigationEnabled).toBe(true);
       expect(state.featureFlags.organizerEventsEnabled).toBe(false);
 
       // Actualizar flags
       const updated = await updateFeatureFlags(
-        { orbNavigationEnabled: true, nocheVivaEnabled: true },
+        { orbNavigationEnabled: false, nocheVivaEnabled: false },
         mockSuperadmin,
         "test"
       );
 
-      expect(updated.featureFlags.orbNavigationEnabled).toBe(true);
-      expect(updated.featureFlags.nocheVivaEnabled).toBe(true);
+      expect(updated.featureFlags.orbNavigationEnabled).toBe(false);
+      expect(updated.featureFlags.nocheVivaEnabled).toBe(false);
       expect(updated.featureFlags.organizerEventsEnabled).toBe(false);
       expect(updated.lastAction).toBe("FLAGS_UPDATED");
 
       // Verificar persistencia
       const reloaded = await getSystemControlState("test");
-      expect(reloaded.featureFlags.orbNavigationEnabled).toBe(true);
-      expect(reloaded.featureFlags.nocheVivaEnabled).toBe(true);
+      expect(reloaded.featureFlags.orbNavigationEnabled).toBe(false);
+      expect(reloaded.featureFlags.nocheVivaEnabled).toBe(false);
 
       // Verificar auditoría
       const logs = getAdminAuditLogs("test");

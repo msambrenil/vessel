@@ -85,6 +85,16 @@ vi.mock("@/context/VesselContext", () => ({
     reportTacticalHotspot: vi.fn(),
     nightlifeEvents: [],
   }),
+  usePact: () => ({
+    openPactSheet: vi.fn(),
+    activePact: null,
+    pacts: {},
+  }),
+  useNocheViva: () => ({
+    openNocheVivaModal: vi.fn(),
+    openPlanCreator: vi.fn(),
+    userPlans: [],
+  }),
   useVessel: () => ({
     tacticalHotspots: [],
     checkInHotspot: vi.fn(),

@@ -14,6 +14,7 @@ interface ChatQuickActionBarProps {
   onQuickReply: (text: string) => void;
   onSendKindClosure: (text: string) => void;
   onOpenKindClosureInfo: () => void;
+  onOpenSparkIcebreaker?: () => void;
 }
 
 export const ChatQuickActionBar: React.FC<ChatQuickActionBarProps> = ({
@@ -26,6 +27,7 @@ export const ChatQuickActionBar: React.FC<ChatQuickActionBarProps> = ({
   onQuickReply,
   onSendKindClosure,
   onOpenKindClosureInfo,
+  onOpenSparkIcebreaker,
 }) => {
   return (
     <div
@@ -35,6 +37,22 @@ export const ChatQuickActionBar: React.FC<ChatQuickActionBarProps> = ({
     >
       {quickBarMode === "quick" ? (
         <>
+          {/* Botón Chispa Rompehielos (5 preguntas rápidas) */}
+          {onOpenSparkIcebreaker && (
+            <button
+              type="button"
+              onClick={() => {
+                audioEngine.playSubBass(70, 0.15);
+                onOpenSparkIcebreaker();
+              }}
+              className="px-2.5 py-1 rounded-full bg-amber-950/60 hover:bg-amber-900/60 border border-amber-500/40 hover:border-amber-400 text-amber-300 text-[10px] font-mono font-bold whitespace-nowrap transition-all flex items-center gap-1.5 flex-shrink-0 cursor-pointer active:scale-95 shadow-sm"
+              title={language === "es" ? "Lanzar Chispa ⚡ Rompehielos (Juego de 5 preguntas)" : "Launch Spark ⚡ Icebreaker (5 rapid questions)"}
+            >
+              <Zap className="w-3 h-3 text-amber-400 flex-shrink-0 fill-current" />
+              <span>{language === "es" ? "CHISPA ⚡" : "SPARK ⚡"}</span>
+            </button>
+          )}
+
           {/* Switcher a modo Anti-Ghost (+5 Karma) */}
           <button
             type="button"

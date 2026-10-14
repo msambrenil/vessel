@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect } from "react";
+import { createPortal } from "react-dom";
 import { BrutalistButton } from "./BrutalistButton";
 
 export interface BrutalistModalProps {
@@ -20,6 +21,8 @@ export interface BrutalistModalProps {
   variant?: "standard" | "fullscreen";
   ariaLabel?: string;
   closeButtonAriaLabel?: string;
+  testId?: string;
+  noBodyPadding?: boolean;
 }
 
 export const BrutalistModal: React.FC<BrutalistModalProps> = ({
@@ -39,6 +42,8 @@ export const BrutalistModal: React.FC<BrutalistModalProps> = ({
   variant = "standard",
   ariaLabel,
   closeButtonAriaLabel = "Cerrar modal",
+  testId,
+  noBodyPadding = false,
 }) => {
   const dialogRef = React.useRef<HTMLDivElement>(null);
   const previousActiveElement = React.useRef<HTMLElement | null>(null);
@@ -140,6 +145,7 @@ export const BrutalistModal: React.FC<BrutalistModalProps> = ({
   };
 
   if (!isOpen) return null;
+  if (typeof document === "undefined") return null;
 
   const maxWidthClasses = {
     sm: "max-w-sm",
@@ -153,7 +159,7 @@ export const BrutalistModal: React.FC<BrutalistModalProps> = ({
   }[maxWidth];
 
   if (variant === "fullscreen") {
-    return (
+    return createPortal(
       <div
         ref={dialogRef}
         role="dialog"
@@ -162,7 +168,7 @@ export const BrutalistModal: React.FC<BrutalistModalProps> = ({
         aria-describedby={subtitle ? subtitleId : undefined}
         aria-label={!title ? (ariaLabel || "Modal de pantalla completa") : undefined}
         tabIndex={-1}
-        className={`fixed inset-0 z-[60] bg-obsidian-deep flex flex-col w-full h-[100dvh] overflow-hidden select-none animate-in fade-in duration-200 outline-none ${className}`}
+        className={`fixed inset-0 z-[100] bg-obsidian-deep flex flex-col w-full h-[100dvh] overflow-hidden select-none animate-in fade-in duration-200 outline-none ${className}`}
       >
         {customHeader ? (
           customHeader
@@ -200,7 +206,7 @@ export const BrutalistModal: React.FC<BrutalistModalProps> = ({
           </div>
         ) : null}
 
-        <div className={`flex-1 overflow-y-auto overscroll-contain ${contentClassName}`}>
+        <div className={`flex-1 min-h-0 overflow-y-auto overscroll-contain ${contentClassName}`}>
           {children}
         </div>
 
@@ -209,24 +215,26 @@ export const BrutalistModal: React.FC<BrutalistModalProps> = ({
             {footer}
           </div>
         )}
-      </div>
+      </div>,
+      document.body
     );
   }
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby={title ? titleId : undefined}
       aria-describedby={subtitle ? subtitleId : undefined}
       aria-label={!title ? (ariaLabel || "Diálogo táctico") : undefined}
-      className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/85 backdrop-blur-md animate-fadeIn select-none [overscroll-behavior:contain]"
+      data-testid={testId}
+      className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/85 backdrop-blur-md animate-fadeIn select-none overflow-hidden overscroll-none"
       onClick={onClose}
     >
       <div
         ref={dialogRef}
         tabIndex={-1}
-        className={`relative w-full ${maxWidthClasses} bg-obsidian-surface border-t sm:border border-white/15 rounded-t-3xl sm:rounded-2xl shadow-2xl flex flex-col max-h-[88dvh] sm:max-h-[90dvh] overflow-hidden animate-in slide-in-from-bottom duration-200 sm:animate-none outline-none ${className}`}
+        className={`relative w-full ${maxWidthClasses} bg-obsidian-surface border-t sm:border border-white/15 rounded-t-3xl sm:rounded-2xl shadow-2xl flex flex-col max-h-[85dvh] sm:max-h-[88dvh] overflow-hidden animate-in slide-in-from-bottom duration-200 sm:animate-none outline-none ${className}`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Mobile Tactical Drag Handle with gesture support */}
@@ -277,8 +285,12 @@ export const BrutalistModal: React.FC<BrutalistModalProps> = ({
           </div>
         ) : null}
 
-        {/* Contenido scrolleable con clearance táctico */}
-        <div className={`p-4 sm:p-5 overflow-y-auto overscroll-contain flex-1 ${contentClassName}`}>
+        {/* Contenido scrolleable con clearance táctico y safe area */}
+        <div
+          className={`${noBodyPadding ? "p-0" : "p-4 sm:p-5"} overflow-y-auto overscroll-contain flex-1 min-h-0 ${
+            !footer ? "pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:pb-5" : ""
+          } ${contentClassName}`}
+        >
           {children}
         </div>
 
@@ -288,6 +300,7 @@ export const BrutalistModal: React.FC<BrutalistModalProps> = ({
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

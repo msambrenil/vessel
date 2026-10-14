@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import { createPortal } from "react-dom";
 import { UserAlbum, AlbumPhoto, MediaType } from "@/types/vessel";
 import { useSettings, useAuth, useChat } from "@/context/VesselContext";
 import {
@@ -31,7 +30,7 @@ import { uploadMediaFile } from "@/lib/firebase/storageService";
 import { formatDiaryDateDisplay } from "@/lib/calendar/dateLocale";
 import { DrmBlackoutProtector } from "@/components/security/DrmBlackoutProtector";
 import { SteganographicWatermark } from "@/components/security/SteganographicWatermark";
-import { TacticalBadge, BrutalistButton } from "@/components/ui";
+import { TacticalBadge, BrutalistButton, BrutalistModal } from "@/components/ui";
 
 interface AlbumDetailModalProps {
   album: UserAlbum;
@@ -198,65 +197,24 @@ export const AlbumDetailModal: React.FC<AlbumDetailModalProps> = ({
 
   const modalContent = (
     <>
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={album.title}
-        className="fixed inset-0 z-[70] bg-black/95 backdrop-blur-xl flex items-end sm:items-center justify-center p-0 sm:p-4 select-none animate-in fade-in [overscroll-behavior:contain]"
-        onClick={onClose}
+      <BrutalistModal
+        isOpen={true}
+        onClose={onClose}
+        title={album.title}
+        subtitle={`${formatDiaryDateDisplay(album.createdAt, language)} • ${album.photos.length} medios (${photoCount} fotos, ${videoCount} videos)`}
+        icon={
+          isPrivate ? (
+            <Lock className="w-5 h-5 text-bloodNeon" />
+          ) : (
+            <Globe className="w-5 h-5 text-electricViolet-glow" />
+          )
+        }
+        maxWidth="xl"
+        testId="album-detail-modal"
+        closeButtonAriaLabel="Cerrar modal"
+        noBodyPadding={true}
       >
-        <div
-          className="w-full max-w-xl bg-obsidian-deep border-t sm:border border-white/15 rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl flex flex-col max-h-[88vh] sm:max-h-[92vh] animate-in slide-in-from-bottom duration-200 sm:animate-none"
-          onClick={(e) => e.stopPropagation()}
-        >
-          {/* Mobile Tactical Drag Handle */}
-          <div className="w-12 h-1 bg-neutral-700 rounded-full mx-auto mt-2.5 mb-1 sm:hidden flex-shrink-0" />
-          {/* Cabecera del Álbum */}
-        <div className="p-4 bg-obsidian-surface border-b border-white/10 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div
-              className={`p-2.5 rounded-2xl ${
-                isPrivate
-                  ? "bg-bloodNeon/15 text-bloodNeon border border-bloodNeon/30"
-                  : "bg-electricViolet/15 text-electricViolet-glow border border-electricViolet/30"
-              }`}
-            >
-              {isPrivate ? <Lock className="w-5 h-5" /> : <Globe className="w-5 h-5" />}
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-sm font-bold text-white tracking-wide">
-                  {album.title}
-                </h2>
-                <TacticalBadge variant={isPrivate ? "blood" : "violet"} size="sm">
-                  {isPrivate
-                    ? (language === "es" ? "Con Llave 🔑" : "Locked")
-                    : (language === "es" ? "Público" : "Public")}
-                </TacticalBadge>
-              </div>
-              <div className="flex items-center gap-2 text-[10px] text-neutral-400 mt-0.5">
-                <span className="flex items-center gap-1">
-                  <Calendar className="w-3 h-3 text-neutral-500" />
-                  {formatDiaryDateDisplay(album.createdAt, language)}
-                </span>
-                <span>•</span>
-                <span>
-                  {album.photos.length} medios ({photoCount} fotos, {videoCount} videos)
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <button
-            onClick={onClose}
-            className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full bg-white/5 hover:bg-white/15 text-neutral-400 hover:text-white transition-all cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        {/* Cuerpo del Modal con Scroll */}
-        <div className="p-4 space-y-4 overflow-y-auto flex-1 text-xs">
+        <div className="p-4 space-y-4 text-xs">
           {/* Descripción si existe */}
           {album.description && (
             <div className="p-3 bg-white/5 rounded-2xl border border-white/5 text-neutral-300 leading-relaxed">
@@ -276,7 +234,7 @@ export const AlbumDetailModal: React.FC<AlbumDetailModalProps> = ({
                 className="px-3 py-1.5 min-h-[40px] bg-electricViolet text-white rounded-xl text-xs font-bold flex items-center gap-1 hover:bg-electricViolet-glow transition-all cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5 stroke-[3]" />
-                <span>{showAddSection ? "Cerrar" : "Añadir Fotos/Videos"}</span>
+                <span>{showAddSection ? "Cerrar" : "Subir fotos o videos"}</span>
               </button>
             </div>
 
@@ -575,8 +533,7 @@ export const AlbumDetailModal: React.FC<AlbumDetailModalProps> = ({
             )}
           </div>
         </div>
-      </div>
-    </div>
+      </BrutalistModal>
 
       {/* Modal de Vista en Detalle de Fotos/Videos para el Propietario (Desacoplado con z-[100] de pantalla completa) */}
       {activePhoto && (
@@ -586,7 +543,7 @@ export const AlbumDetailModal: React.FC<AlbumDetailModalProps> = ({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg bg-obsidian-surface rounded-3xl border border-white/20 p-4 sm:p-5 flex flex-col shadow-2xl relative overflow-hidden max-h-[92vh]"
+            className="w-full max-w-lg bg-obsidian-surface rounded-3xl border border-white/20 p-4 sm:p-5 flex flex-col shadow-2xl relative overflow-hidden max-h-[85dvh] sm:max-h-[88dvh]"
           >
             {/* Header de Vista en Detalle */}
             <div className="flex items-center justify-between mb-3 pb-2.5 border-b border-white/10 flex-shrink-0">
@@ -695,7 +652,5 @@ export const AlbumDetailModal: React.FC<AlbumDetailModalProps> = ({
     </>
   );
 
-  return typeof document !== "undefined"
-    ? createPortal(modalContent, document.body)
-    : modalContent;
+  return modalContent;
 };

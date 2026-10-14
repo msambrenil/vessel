@@ -7,6 +7,9 @@ import {
   createSpontaneousPlan,
   requestJoinPlan,
   respondToJoinRequest,
+  submitVenueCrowdReport,
+  loadVenueCrowdReports,
+  VENUE_REPORT_OPTIONS,
   K_ANONYMITY_THRESHOLD,
 } from "@/lib/nightlife/nocheVivaService";
 import { NocheVivaProvider, useNocheViva } from "@/context/domains/NocheVivaContext";
@@ -219,6 +222,54 @@ describe("Fase 5 — Noche Viva: Pulso Barrial y Planes Espontáneos", () => {
       expect(screen.getByText(/Blindaje de Privacidad k-Anonimato/i)).toBeInTheDocument();
       expect(screen.getByText("Palermo Soho")).toBeInTheDocument();
       expect(screen.getByText("San Telmo")).toBeInTheDocument();
+    });
+
+    it("debe renderizar la sección de crowdsourcing táctico y permitir registrar un reporte en 1-tap", () => {
+      render(
+        <NocheVivaProvider>
+          <CityPulseHeatMap />
+        </NocheVivaProvider>
+      );
+
+      const crowdsourceSection = screen.getByTestId("venue-crowdsource-section");
+      expect(crowdsourceSection).toBeInTheDocument();
+      expect(screen.getByText(/Reporte Táctico de Concurrencia/i)).toBeInTheDocument();
+
+      // Verificar que los 4 botones de estado están presentes
+      expect(screen.getByText("Explotado")).toBeInTheDocument();
+      expect(screen.getByText("Buena onda")).toBeInTheDocument();
+      expect(screen.getByText("Tranqui")).toBeInTheDocument();
+      expect(screen.getByText("Fila larga")).toBeInTheDocument();
+
+      // Click en "Explotado"
+      fireEvent.click(screen.getByText("Explotado"));
+
+      // Debe guardarse el reporte y reflejarse en los últimos reportes
+      const reports = loadVenueCrowdReports("Palermo Soho");
+      expect(reports.length).toBeGreaterThan(0);
+      expect(reports[0].status).toBe("explotado");
+    });
+  });
+
+  describe("Crowdsourcing Anónimo de Concurrencia (nocheVivaService)", () => {
+    it("debe contener las 4 opciones canónicas de estado", () => {
+      expect(VENUE_REPORT_OPTIONS).toHaveLength(4);
+      const statuses = VENUE_REPORT_OPTIONS.map((o) => o.status);
+      expect(statuses).toEqual(["explotado", "buena_onda", "tranqui", "fila_larga"]);
+    });
+
+    it("debe registrar y recuperar reportes con ventana de 4 horas", () => {
+      const rep = submitVenueCrowdReport("Crobar Club", "buena_onda");
+      expect(rep.id).toBeDefined();
+      expect(rep.venueOrZoneName).toBe("Crobar Club");
+      expect(rep.status).toBe("buena_onda");
+
+      const allReports = loadVenueCrowdReports();
+      expect(allReports.some((r) => r.id === rep.id)).toBe(true);
+
+      const filtered = loadVenueCrowdReports("Crobar Club");
+      expect(filtered).toHaveLength(1);
+      expect(filtered[0].status).toBe("buena_onda");
     });
   });
 

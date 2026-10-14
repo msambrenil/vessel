@@ -82,11 +82,19 @@ export function getBuenosAiresDateParts(date = new Date()): {
 }
 
 export function getDailyEcoPrompt(date = new Date()): DailyEcoPrompt {
-  const { dateKey, day, month, year } = getBuenosAiresDateParts(date);
+  const parts = getBuenosAiresDateParts(date);
+  // El ciclo de 24 horas del ritual arranca cada día a las 20:00 hs de Buenos Aires.
+  // Si son las 00:00 a 19:59 hs, el ritual activo comenzó a las 20:00 hs del día anterior.
+  const cycleDate = new Date(date);
+  if (parts.hour < 20) {
+    cycleDate.setDate(cycleDate.getDate() - 1);
+  }
+
+  const { dateKey, day, month, year } = getBuenosAiresDateParts(cycleDate);
   const hash = Math.abs((year * 365 + month * 31 + day) % ECO_PROMPT_LIBRARY.length);
   const selected = ECO_PROMPT_LIBRARY[hash] || ECO_PROMPT_LIBRARY[0];
 
-  // La pregunta se publica a las 20:00 hs de ese día y expira a las 20:00 hs del siguiente
+  // La pregunta se publica a las 20:00 hs de ese día de ciclo (23:00 UTC) y expira a las 20:00 hs del siguiente
   const publishDate = new Date(Date.UTC(year, month - 1, day, 23, 0, 0)); // 20:00 AR = 23:00 UTC
   const publishedAt = publishDate.getTime();
   const expiresAt = publishedAt + 24 * 60 * 60 * 1000;

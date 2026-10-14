@@ -174,7 +174,7 @@ describe("QuickShareQrModal — UI & Flujo de Fiesta", () => {
       screen.getByText(/Completá tu Alias antes de compartir/i)
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: /Configurar Mi Alias/i })
+      screen.getByRole("button", { name: /Elegí tu alias/i })
     ).toBeInTheDocument();
   });
 

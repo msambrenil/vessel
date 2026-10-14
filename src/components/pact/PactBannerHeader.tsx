@@ -2,9 +2,8 @@
 
 import React, { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
-import { usePact, useSettings } from "@/context/VesselContext";
+import { usePact, useSettings, useCircleOptional } from "@/context/VesselContext";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
-
 
 interface PactBannerHeaderProps {
   chatId: string;
@@ -16,6 +15,7 @@ export const PactBannerHeader: React.FC<PactBannerHeaderProps> = ({
   partnerId,
 }) => {
   const { getPactByChatId, openPactSheet, completePact, cancelPact } = usePact();
+  const circleCtx = useCircleOptional();
   const { language } = useSettings();
   const [showPin, setShowPin] = useState(false);
   const [isFinishing, setIsFinishing] = useState(false);
@@ -40,6 +40,7 @@ export const PactBannerHeader: React.FC<PactBannerHeaderProps> = ({
     audioEngine.triggerTacticalPulse();
     completePact(pact.id, "Encuentro concluido con respeto mutuo.");
     setIsFinishing(false);
+    circleCtx?.openMorningModal(pact);
   };
 
   const handleCancel = () => {
@@ -51,7 +52,7 @@ export const PactBannerHeader: React.FC<PactBannerHeaderProps> = ({
   return (
     <div
       data-testid="pact-banner-header"
-      className="w-full px-3 py-1.5 bg-gradient-to-r from-purple-950/80 via-obsidian-surface to-emerald-950/40 border-b border-emerald-500/40 flex items-center justify-between gap-2 text-xs z-10 shadow-md shrink-0"
+      className="w-full px-3 py-1.5 bg-gradient-to-r from-electricViolet/20 via-obsidian-surface to-mintNeon/10 border-b border-mintNeon/40 flex items-center justify-between gap-2 text-xs z-10 shadow-md shrink-0 backdrop-blur-md"
     >
       {/* Lado Izquierdo: Estado e Información Táctica */}
       <div className="flex items-center gap-2 min-w-0">
@@ -59,16 +60,16 @@ export const PactBannerHeader: React.FC<PactBannerHeaderProps> = ({
           <span className="relative flex h-2 w-2">
             <span
               className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${
-                isAccepted ? "bg-emerald-400" : "bg-purple-400"
+                isAccepted ? "bg-mintNeon" : "bg-electricViolet"
               }`}
             />
             <span
               className={`relative inline-flex rounded-full h-2 w-2 ${
-                isAccepted ? "bg-emerald-500" : "bg-purple-500"
+                isAccepted ? "bg-mintNeon" : "bg-electricViolet-glow"
               }`}
             />
           </span>
-          <span className="font-mono text-[10px] font-black uppercase tracking-wider text-emerald-300">
+          <span className="font-mono text-[10px] font-black uppercase tracking-wider text-mintNeon">
             {isAccepted
               ? language === "es"
                 ? "PACTO ACTIVO"
@@ -82,7 +83,7 @@ export const PactBannerHeader: React.FC<PactBannerHeaderProps> = ({
         <span className="text-neutral-500 text-[10px]">•</span>
 
         {/* Protocolo de Salida Acordado */}
-        <span className="text-[10px] font-mono text-purple-200 truncate">
+        <span className="text-[10px] font-mono text-electricViolet-glow truncate">
           {exitLabels[pact.exitProtocol] || pact.exitProtocol}
         </span>
 
@@ -96,7 +97,7 @@ export const PactBannerHeader: React.FC<PactBannerHeaderProps> = ({
                 audioEngine.playSubBass(70, 0.1);
                 setShowPin(!showPin);
               }}
-              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-950/60 border border-emerald-500/30 text-[9.5px] font-mono font-bold text-emerald-300 hover:border-emerald-400 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-mintNeon/15 border border-mintNeon/40 text-[9.5px] font-mono font-bold text-mintNeon hover:border-mintNeon transition-colors cursor-pointer"
             >
               <span>PIN:</span>
               <span className="tracking-widest">
@@ -118,7 +119,7 @@ export const PactBannerHeader: React.FC<PactBannerHeaderProps> = ({
           <div className="flex items-center gap-1 bg-neutral-900 border border-neutral-700 rounded-lg p-0.5">
             <button
               onClick={handleFinish}
-              className="px-2 py-0.5 bg-emerald-600 hover:bg-emerald-500 text-white font-mono text-[9px] rounded font-bold transition-colors cursor-pointer"
+              className="px-2 py-0.5 bg-mintNeon/20 border border-mintNeon/60 hover:bg-mintNeon/30 text-mintNeon font-mono text-[9px] rounded font-bold transition-colors cursor-pointer"
             >
               Confirmar Fin
             </button>
@@ -146,7 +147,7 @@ export const PactBannerHeader: React.FC<PactBannerHeaderProps> = ({
               <button
                 type="button"
                 onClick={() => setIsFinishing(true)}
-                className="px-1.5 py-0.5 rounded-lg bg-neutral-900/80 border border-neutral-800 text-neutral-400 hover:text-red-300 hover:border-red-500/40 font-mono text-[9.5px] transition-colors cursor-pointer"
+                className="px-1.5 py-0.5 rounded-lg bg-neutral-900/80 border border-neutral-800 text-neutral-400 hover:text-bloodNeon hover:border-bloodNeon/40 font-mono text-[9.5px] transition-colors cursor-pointer"
               >
                 Terminar
               </button>

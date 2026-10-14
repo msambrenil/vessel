@@ -73,7 +73,7 @@ describe("TravelModeModal — Modo Viajero y Destinos Argentinos", () => {
     render(<TravelModeModal />);
 
     expect(
-      screen.getByText(/Al activar el Modo Viajero, el radar de proximidad y la grilla cargan los perfiles locales/i)
+      screen.getByText(/Al activar Modo Viaje, el radar busca perfiles en la ciudad que elijas/i)
     ).toBeInTheDocument();
   });
 });
