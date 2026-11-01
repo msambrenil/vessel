@@ -1,13 +1,15 @@
 import { ChatMessage, UserAlbum } from "@/types/vessel";
 import { setInIdb, getFromIdb, removeFromIdb } from "./indexedDbSync";
 
+/**
+ * @deprecated AppMode está en proceso de erradicación total. La aplicación opera siempre en modo unificado.
+ */
 export type AppMode = "test" | "real";
 
 export const APP_MODE_STORAGE_KEY = "vessel_app_mode";
 
 const isUnitTestEnv = typeof process !== "undefined" && process.env?.NODE_ENV === "test";
 const isDevEnv = typeof process !== "undefined" && process.env?.NODE_ENV === "development";
-let currentActiveAppMode: AppMode = isUnitTestEnv || isDevEnv ? "test" : "real";
 
 export const isLocalEnvironment = (): boolean => {
   if (typeof window === "undefined") {
@@ -18,100 +20,52 @@ export const isLocalEnvironment = (): boolean => {
 };
 
 /**
- * Obtiene el modo de la aplicación activo (test vs real)
- * Permite alternar entre Modo Real y Modo Beta (Test) tanto local como en producción
+ * Obtiene el modo de la aplicación activo.
+ * En la arquitectura unificada de VESSEL, la aplicación es una sola y opera siempre en modo "real"
+ * conectada a Firestore, sin bifurcaciones de código cliente.
  */
 export const getActiveAppMode = (): AppMode => {
-  if (typeof window === "undefined") return currentActiveAppMode;
-
-  // En producción (Vercel, staging, etc.), NUNCA se permite modo de prueba. Solo Modo Real.
-  if (!isLocalEnvironment() && !isUnitTestEnv) {
-    currentActiveAppMode = "real";
-    return "real";
-  }
-
-  try {
-    const urlParams = new URLSearchParams(window.location.search);
-    const vipParam = urlParams.get("vip") || urlParams.get("invite");
-    if (vipParam) {
-      window.localStorage.setItem("vessel_pending_vip_code", vipParam.trim().toUpperCase());
-      window.localStorage.setItem(APP_MODE_STORAGE_KEY, "real");
-      currentActiveAppMode = "real";
-      return "real";
-    }
-
-    const modeParam = urlParams.get("mode");
-    if (modeParam === "real" || modeParam === "test") {
-      window.localStorage.setItem(APP_MODE_STORAGE_KEY, modeParam);
-      currentActiveAppMode = modeParam;
-      return modeParam;
-    }
-    const saved = window.localStorage.getItem(APP_MODE_STORAGE_KEY);
-    if (saved === "real" || saved === "test") {
-      currentActiveAppMode = saved;
-      return saved;
-    }
-  } catch {}
-  return currentActiveAppMode;
+  return "real";
 };
 
 /**
- * Establece y persiste el modo activo (Modo Real o Modo Beta / Test)
+ * @deprecated En la arquitectura unificada, el modo es inmutable ("real").
  */
-export const setActiveAppMode = (mode: AppMode): void => {
-  if (!isLocalEnvironment() && !isUnitTestEnv) {
-    currentActiveAppMode = "real";
-    return;
-  }
-  currentActiveAppMode = mode;
-  if (typeof window !== "undefined") {
-    try {
-      window.localStorage.setItem(APP_MODE_STORAGE_KEY, mode);
-    } catch {}
-  }
+export const setActiveAppMode = (_mode: AppMode): void => {
+  // No-op: La aplicación opera siempre en modo unificado.
 };
 
 /**
- * Resuelve la clave de almacenamiento con el prefijo del modo correspondiente
- * Permite que los datos de prueba y los datos reales no colisionen en el navegador.
+ * Resuelve la clave de almacenamiento unificada sin prefijos de partición.
+ * Garantiza que la persistencia en el navegador sea única y limpia para toda la app.
  */
-export const getScopedStorageKey = (key: string, mode?: AppMode): string => {
-  const m = mode || getActiveAppMode();
-  // Claves globales compartidas entre modos
-  if (
-    key === STORAGE_KEYS.FILTERS ||
-    key === "vessel_matrix_filters_v1" ||
-    key === "vessel_app_settings_v1" ||
-    key === "vessel_deleted_user_ids_v1" ||
-    key === "vessel_system_control_v1" ||
-    key === STORAGE_KEYS.BETA_SIMULATED_LOCATION ||
-    key === APP_MODE_STORAGE_KEY ||
-    key === "test_inexistent_key" ||
-    key === "test_profile_key" ||
-    key === "test_temp_key" ||
-    key === "test_deferred_key" ||
-    key === "test_cancelled_key"
-  ) {
-    return key;
-  }
-  return `${m}_${key}`;
+export const getScopedStorageKey = (key: string, _mode?: unknown): string => {
+  return key;
 };
 
 /**
- * Helper utilitario para persistencia local-first inmediata en el navegador con soporte de modo
+ * Helper utilitario para persistencia local-first inmediata en el navegador con clave unificada.
+ * Incluye migración automática y transparente de claves legadas que tenían prefijo "real_" o "test_".
  */
-export const loadFromStorage = <T>(key: string, fallback: T, mode?: AppMode): T => {
+export const loadFromStorage = <T>(key: string, fallback: T, _mode?: unknown): T => {
   if (typeof window === "undefined") return fallback;
   try {
-    const scopedKey = getScopedStorageKey(key, mode);
-    let item = window.localStorage.getItem(scopedKey);
+    let item = window.localStorage.getItem(key);
 
-    // Compatibilidad retroactiva: Si no existe la clave prefijada, probar con la clave directa
-    // (Excepto para coordenadas en modo test, que siempre deben mantenerse en su sandbox de Río Cuarto)
-    if (!item && scopedKey !== key) {
-      const activeMode = mode || getActiveAppMode();
-      if (key !== STORAGE_KEYS.COORDINATES || activeMode !== "test") {
-        item = window.localStorage.getItem(key);
+    // Migración automática retroactiva de datos legados particionados
+    if (!item) {
+      const realItem = window.localStorage.getItem(`real_${key}`);
+      if (realItem) {
+        item = realItem;
+        window.localStorage.setItem(key, realItem);
+        window.localStorage.removeItem(`real_${key}`);
+      } else {
+        const testItem = window.localStorage.getItem(`test_${key}`);
+        if (testItem) {
+          item = testItem;
+          window.localStorage.setItem(key, testItem);
+          window.localStorage.removeItem(`test_${key}`);
+        }
       }
     }
 
@@ -123,10 +77,8 @@ export const loadFromStorage = <T>(key: string, fallback: T, mode?: AppMode): T 
   }
 };
 
-export const saveToStorage = <T>(key: string, value: T, mode?: AppMode): void => {
+export const saveToStorage = <T>(key: string, value: T, _mode?: unknown): void => {
   if (typeof window === "undefined") return;
-
-  const scopedKey = getScopedStorageKey(key, mode);
 
   // Respaldo asíncrono permanente en IndexedDB (alta capacidad en GBs, sin límite de 5MB)
   if (
@@ -136,13 +88,13 @@ export const saveToStorage = <T>(key: string, value: T, mode?: AppMode): void =>
     key === STORAGE_KEYS.DOSSIERS ||
     key === STORAGE_KEYS.KNOWN_PROFILES
   ) {
-    setInIdb(scopedKey, value).catch((err) =>
-      console.warn(`[VESSEL Storage] Error al respaldar en IndexedDB '${scopedKey}':`, err)
+    setInIdb(key, value).catch((err) =>
+      console.warn(`[VESSEL Storage] Error al respaldar en IndexedDB '${key}':`, err)
     );
   }
 
   try {
-    window.localStorage.setItem(scopedKey, JSON.stringify(value));
+    window.localStorage.setItem(key, JSON.stringify(value));
   } catch (error: unknown) {
     const isQuotaError =
       error instanceof DOMException &&
@@ -152,33 +104,29 @@ export const saveToStorage = <T>(key: string, value: T, mode?: AppMode): void =>
         error.name === "NS_ERROR_DOM_QUOTA_REACHED");
 
     if (isQuotaError) {
-      console.warn(`[VESSEL Storage] Quota de localStorage alcanzada al guardar '${scopedKey}'. Gestionando fallback con IndexedDB...`);
-      // Asegurar que el dato completo esté persistido en IndexedDB
-      setInIdb(scopedKey, value).catch(() => {});
+      console.warn(`[VESSEL Storage] Quota de localStorage alcanzada al guardar '${key}'. Gestionando fallback con IndexedDB...`);
+      setInIdb(key, value).catch(() => {});
 
       try {
         // Poda 1: Intentar podar mensajes efímeros y quemados antiguos
-        const rawChats = window.localStorage.getItem(getScopedStorageKey(STORAGE_KEYS.CHAT_MESSAGES, mode));
+        const rawChats = window.localStorage.getItem(STORAGE_KEYS.CHAT_MESSAGES);
         if (rawChats) {
           const parsedChats = JSON.parse(rawChats) as Record<string, ChatMessage[]>;
           const prunedChats: Record<string, ChatMessage[]> = {};
           for (const [pId, msgs] of Object.entries(parsedChats)) {
             if (Array.isArray(msgs)) {
-              // Conservar solo los últimos 10 mensajes y descartar medios destruidos
               prunedChats[pId] = msgs
                 .filter((m: ChatMessage) => !m.isBurned)
                 .slice(-10);
             }
           }
-          window.localStorage.setItem(getScopedStorageKey(STORAGE_KEYS.CHAT_MESSAGES, mode), JSON.stringify(prunedChats));
+          window.localStorage.setItem(STORAGE_KEYS.CHAT_MESSAGES, JSON.stringify(prunedChats));
         }
 
-        // Reintentar guardar el valor solicitado
-        window.localStorage.setItem(scopedKey, JSON.stringify(value));
-        console.info(`[VESSEL Storage] Guardado exitoso tras poda de caché para '${scopedKey}'.`);
+        window.localStorage.setItem(key, JSON.stringify(value));
+        console.info(`[VESSEL Storage] Guardado exitoso tras poda de caché para '${key}'.`);
       } catch {
-        // Poda 2: Si aún falla (ej. álbumes con fotos data:), aligerar la copia en localStorage
-        // guardando solo metadata, ya que IndexedDB conserva el 100% íntegro.
+        // Poda 2: Aligerar copia en localStorage de álbumes pesados si hay fotos data:
         if (key === STORAGE_KEYS.ALBUMS && Array.isArray(value)) {
           try {
             const lightAlbums = (value as unknown as UserAlbum[]).map((album) => ({
@@ -189,46 +137,44 @@ export const saveToStorage = <T>(key: string, value: T, mode?: AppMode): void =>
                 blurredUrl: photo.blurredUrl?.startsWith("data:") ? "" : photo.blurredUrl,
               })),
             }));
-            window.localStorage.setItem(scopedKey, JSON.stringify(lightAlbums));
+            window.localStorage.setItem(key, JSON.stringify(lightAlbums));
             console.info(`[VESSEL Storage] Guardado ligero de álbumes en localStorage completado (Full en IndexedDB).`);
           } catch {
-            console.warn(`[VESSEL Storage] Cuota saturada. Datos asegurados en IndexedDB de forma íntegra para '${scopedKey}'.`);
+            console.warn(`[VESSEL Storage] Cuota saturada. Datos asegurados en IndexedDB de forma íntegra para '${key}'.`);
           }
         }
       }
     } else {
-      console.warn(`Error guardando clave '${scopedKey}' en localStorage:`, error);
+      console.warn(`Error guardando clave '${key}' en localStorage:`, error);
     }
   }
 };
 
-export const removeFromStorage = (key: string, mode?: AppMode): void => {
+export const removeFromStorage = (key: string, _mode?: unknown): void => {
   if (typeof window === "undefined") return;
-  const scopedKey = getScopedStorageKey(key, mode);
-  removeFromIdb(scopedKey).catch(() => {});
+  removeFromIdb(key).catch(() => {});
   try {
-    window.localStorage.removeItem(scopedKey);
-    // Eliminar también la clave base no prefijada para prevenir resurrección de datos legados
-    if (scopedKey !== key) {
-      window.localStorage.removeItem(key);
-      removeFromIdb(key).catch(() => {});
-    }
+    window.localStorage.removeItem(key);
+    // Eliminar también cualquier remanente legado prefijado
+    window.localStorage.removeItem(`real_${key}`);
+    window.localStorage.removeItem(`test_${key}`);
+    removeFromIdb(`real_${key}`).catch(() => {});
+    removeFromIdb(`test_${key}`).catch(() => {});
   } catch (error) {
-    console.warn(`Error eliminando clave '${scopedKey}' de localStorage:`, error);
+    console.warn(`Error eliminando clave '${key}' de localStorage:`, error);
   }
 };
 
 /**
- * Limpia selectivamente el almacenamiento local de un modo específico
+ * Limpia el almacenamiento local de VESSEL.
  */
-export const clearModeStorage = (mode: AppMode): void => {
+export const clearModeStorage = (_mode?: unknown): void => {
   if (typeof window === "undefined") return;
   try {
-    const prefix = `${mode}_vessel_`;
     const toRemove: string[] = [];
     for (let i = 0; i < window.localStorage.length; i++) {
       const k = window.localStorage.key(i);
-      if (k && (k.startsWith(prefix) || k.startsWith(`${mode}_`))) {
+      if (k && (k.startsWith("vessel_") || k.startsWith("real_") || k.startsWith("test_"))) {
         toRemove.push(k);
       }
     }
@@ -237,7 +183,7 @@ export const clearModeStorage = (mode: AppMode): void => {
       removeFromIdb(k).catch(() => {});
     });
   } catch (err) {
-    console.warn("Error limpiando almacenamiento de modo:", err);
+    console.warn("Error limpiando almacenamiento:", err);
   }
 };
 
@@ -247,10 +193,10 @@ export const clearModeStorage = (mode: AppMode): void => {
  */
 const deferredTimers: Map<string, ReturnType<typeof setTimeout>> = new Map();
 
-export const scheduleDeferredSave = <T>(key: string, value: T, delayMs: number = 250, mode?: AppMode): void => {
+export const scheduleDeferredSave = <T>(key: string, value: T, delayMs: number = 250, _mode?: unknown): void => {
   if (typeof window === "undefined") return;
 
-  const timerKey = getScopedStorageKey(key, mode);
+  const timerKey = key;
 
   // Cancelar temporizador previo para esta clave si existe (debounce)
   if (deferredTimers.has(timerKey)) {
@@ -262,7 +208,7 @@ export const scheduleDeferredSave = <T>(key: string, value: T, delayMs: number =
     deferredTimers.delete(timerKey);
 
     const executeTask = () => {
-      saveToStorage(key, value, mode);
+      saveToStorage(key, value);
     };
 
     // En entorno de tests unitarios, ejecutar directamente para respetar timers simulados de Vitest
@@ -310,26 +256,25 @@ export const flushDeferredSave = (key: string): void => {
 export const loadHeavyCollection = async <T>(
   key: string,
   fallback: T,
-  mode?: AppMode
+  _mode?: unknown
 ): Promise<T> => {
   if (typeof window === "undefined") return fallback;
-  const scopedKey = getScopedStorageKey(key, mode);
 
   try {
-    const idbData = await getFromIdb<T | null>(scopedKey, null);
+    const idbData = await getFromIdb<T | null>(key, null);
     if (idbData !== null && idbData !== undefined) {
       return idbData;
     }
 
     // Fallback de migración desde localStorage
-    const localData = loadFromStorage<T>(key, fallback, mode);
+    const localData = loadFromStorage<T>(key, fallback);
     if (localData !== fallback) {
-      setInIdb(scopedKey, localData).catch(() => {});
+      setInIdb(key, localData).catch(() => {});
     }
     return localData;
   } catch (err) {
-    console.warn(`[VESSEL Storage] Fallo al cargar colección pesada "${scopedKey}":`, err);
-    return loadFromStorage<T>(key, fallback, mode);
+    console.warn(`[VESSEL Storage] Fallo al cargar colección pesada "${key}":`, err);
+    return loadFromStorage<T>(key, fallback);
   }
 };
 
@@ -340,19 +285,18 @@ export const loadHeavyCollection = async <T>(
 export const saveHeavyCollection = async <T>(
   key: string,
   value: T,
-  mode?: AppMode
+  _mode?: unknown
 ): Promise<void> => {
   if (typeof window === "undefined") return;
-  const scopedKey = getScopedStorageKey(key, mode);
 
   // 1. Persistencia primaria asíncrona en IndexedDB
-  await setInIdb(scopedKey, value);
+  await setInIdb(key, value);
 
   // 2. Respaldo en localStorage (inmediato en tests para happy-dom sin IDB, o diferido en navegador)
   if (isUnitTestEnv) {
-    saveToStorage(key, value, mode);
+    saveToStorage(key, value);
   } else {
-    scheduleDeferredSave(key, value, 100, mode);
+    scheduleDeferredSave(key, value, 100);
   }
 };
 
@@ -420,4 +364,3 @@ export const STORAGE_KEYS = {
   SIGNAL_FLASH_BOOST: "vessel_signal_flash_boost_v1",
   VENUE_CROWD_REPORTS: "vessel_venue_crowd_reports_v1",
 };
-

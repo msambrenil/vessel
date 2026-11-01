@@ -96,7 +96,7 @@ describe("ChatProfileDrawer — Ficha Táctica On-Demand (Paso 5)", () => {
     );
 
     expect(screen.getByText("RAMIRO_MDQ")).toBeInTheDocument();
-    expect(screen.getByText("98%")).toBeInTheDocument();
+    expect(screen.getAllByText("98%")[0]).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Coordinar Encuentro/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Estoy yendo/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Guardar Nota Privada/i })).toBeInTheDocument();

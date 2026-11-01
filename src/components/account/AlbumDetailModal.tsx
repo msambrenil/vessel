@@ -35,11 +35,13 @@ import { TacticalBadge, BrutalistButton, BrutalistModal } from "@/components/ui"
 interface AlbumDetailModalProps {
   album: UserAlbum;
   onClose: () => void;
+  embedded?: boolean;
 }
 
 export const AlbumDetailModal: React.FC<AlbumDetailModalProps> = ({
   album: initialAlbum,
   onClose,
+  embedded = false,
 }) => {
   const {
     userAlbums,
@@ -200,6 +202,7 @@ export const AlbumDetailModal: React.FC<AlbumDetailModalProps> = ({
       <BrutalistModal
         isOpen={true}
         onClose={onClose}
+        embedded={embedded}
         title={album.title}
         subtitle={`${formatDiaryDateDisplay(album.createdAt, language)} • ${album.photos.length} medios (${photoCount} fotos, ${videoCount} videos)`}
         icon={
@@ -217,7 +220,7 @@ export const AlbumDetailModal: React.FC<AlbumDetailModalProps> = ({
         <div className="p-4 space-y-4 text-xs">
           {/* Descripción si existe */}
           {album.description && (
-            <div className="p-3 bg-white/5 rounded-2xl border border-white/5 text-neutral-300 leading-relaxed">
+            <div className="p-3 satin-surface-card rounded-2xl border-0 text-glass-secondary leading-relaxed">
               {album.description}
             </div>
           )}
@@ -225,22 +228,23 @@ export const AlbumDetailModal: React.FC<AlbumDetailModalProps> = ({
           {/* Barra de Acciones del Álbum */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-white uppercase tracking-wider">
+              <span className="text-xs font-bold text-glass-primary uppercase tracking-wider">
                 Galería del Álbum ({album.photos.length})
               </span>
-              <button
-                type="button"
+              <BrutalistButton
+                variant="glass-prominent"
+                size="sm"
                 onClick={() => setShowAddSection(!showAddSection)}
-                className="px-3 py-1.5 min-h-[40px] bg-electricViolet text-white rounded-xl text-xs font-bold flex items-center gap-1 hover:bg-electricViolet-glow transition-all cursor-pointer"
+                className="rounded-[14px]"
               >
                 <Plus className="w-3.5 h-3.5 stroke-[3]" />
                 <span>{showAddSection ? "Cerrar" : "Subir fotos o videos"}</span>
-              </button>
+              </BrutalistButton>
             </div>
 
             {/* Sección Desplegable para Añadir Medios */}
             {showAddSection && (
-              <div className="p-4 bg-black/60 border border-electricViolet/30 rounded-2xl space-y-4 animate-in fade-in">
+              <div className="p-4 satin-surface-card border-0 rounded-[20px] space-y-4 animate-in fade-in">
                 {/* Subida Directa de Archivos */}
                 <div>
                   <input
@@ -268,17 +272,17 @@ export const AlbumDetailModal: React.FC<AlbumDetailModalProps> = ({
                       }
                     }}
                     onClick={() => fileInputRef.current?.click()}
-                    className={`p-4 rounded-2xl border-2 border-dashed transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-1.5 ${
+                    className={`p-4 rounded-[14px] border-0 transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-1.5 ${
                       isDragging
-                        ? "border-electricViolet bg-electricViolet/20"
-                        : "border-electricViolet/40 bg-electricViolet/5 hover:border-electricViolet"
+                        ? "bg-electricViolet/20 shadow-violet-soft"
+                        : "bg-electricViolet/10 hover:bg-electricViolet/15"
                     }`}
                   >
                     <UploadCloud className="w-6 h-6 text-electricViolet-glow" />
-                    <span className="text-xs font-bold text-white">
+                    <span className="text-xs font-bold text-glass-primary">
                       Subir Fotos o Videos desde tu Dispositivo
                     </span>
-                    <span className="text-[10px] text-neutral-400">
+                    <span className="text-[10px] text-glass-muted">
                       Tocá para elegir de tu galería o arrastrá archivos aquí
                     </span>
                   </div>
@@ -293,17 +297,19 @@ export const AlbumDetailModal: React.FC<AlbumDetailModalProps> = ({
 
             {/* Listado de Fotos y Videos */}
             {album.photos.length === 0 ? (
-              <div className="p-8 text-center bg-black/40 rounded-2xl border border-white/5 flex flex-col items-center justify-center gap-2">
-                <ImageIcon className="w-8 h-8 text-neutral-600" />
-                <span className="text-xs text-neutral-400 font-medium">
+              <div className="p-8 text-center satin-surface-card rounded-[20px] border-0 flex flex-col items-center justify-center gap-2">
+                <ImageIcon className="w-8 h-8 text-glass-muted" />
+                <span className="text-xs text-glass-muted font-medium">
                   Este álbum no tiene fotos ni videos todavía.
                 </span>
-                <button
+                <BrutalistButton
+                  variant="glass"
+                  size="sm"
                   onClick={() => setShowAddSection(true)}
-                  className="mt-1 px-3 py-1.5 bg-white/10 hover:bg-white/20 text-white text-xs font-bold rounded-xl transition-all"
+                  className="mt-1 rounded-[14px]"
                 >
                   Cargar primer archivo
-                </button>
+                </BrutalistButton>
               </div>
             ) : (
               <div className="grid grid-cols-2 gap-2.5">
@@ -313,7 +319,8 @@ export const AlbumDetailModal: React.FC<AlbumDetailModalProps> = ({
                   return (
                     <div
                       key={photo.id}
-                      className="relative aspect-square rounded-2xl overflow-hidden bg-black border border-white/10 group"
+                      data-cinema-surface="true"
+                      className="relative aspect-square rounded-2xl overflow-hidden bg-[#040406] border-0 group shadow-card-elevation"
                     >
                       {isVideo ? (
                         <div className="w-full h-full relative bg-neutral-950">
@@ -324,7 +331,7 @@ export const AlbumDetailModal: React.FC<AlbumDetailModalProps> = ({
                             playsInline
                             className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                           />
-                          <div className="absolute top-2 left-2 z-10 px-1.5 py-0.5 rounded bg-black/70 border border-white/10 text-[9px] font-mono text-bloodNeon flex items-center gap-1">
+                          <div className="absolute top-2 left-2 z-10 px-1.5 py-0.5 rounded bg-black/70 border-0 text-[9px] font-mono text-bloodNeon flex items-center gap-1 shadow-sm">
                             <Film className="w-2.5 h-2.5" />
                             <span>VIDEO</span>
                           </div>
@@ -380,34 +387,37 @@ export const AlbumDetailModal: React.FC<AlbumDetailModalProps> = ({
                               <span>Foto de Portada</span>
                             </div>
                           ) : (
-                            <button
-                              type="button"
+                            <BrutalistButton
+                              variant="secondary"
+                              size="compact"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 setProfileCoverPhoto(photo.url);
                               }}
-                              className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-black/80 hover:bg-electricViolet text-neutral-300 hover:text-white border border-white/20 hover:border-electricViolet font-mono font-bold text-[9px] flex items-center gap-1 transition-all shadow-md z-20 cursor-pointer active:scale-95"
+                              className="absolute top-2 left-2 !h-6 !px-2 rounded-full !text-[9px] font-mono z-20 border-0"
                               title="Establecer como Foto de Portada Principal"
                             >
                               <Star className="w-3 h-3" />
                               <span>Elegir como Portada</span>
-                            </button>
+                            </BrutalistButton>
                           )}
                         </>
                       )}
 
                       {/* Botón Eliminar Foto/Video */}
-                      <button
-                        type="button"
+                      <BrutalistButton
+                        variant="danger"
+                        size="compact-icon"
                         onClick={(e) => {
                           e.stopPropagation();
                           removePhotoFromAlbum(album.id, photo.id);
                         }}
-                        className="absolute top-2 right-2 p-2 rounded-full bg-black/80 hover:bg-bloodNeon text-neutral-300 hover:text-white border border-white/20 transition-all shadow-lg z-20"
+                        className="absolute top-2 right-2 !w-8 !h-8 rounded-full z-20 border-0 shadow-lg"
                         title="Eliminar archivo"
+                        aria-label="Eliminar archivo"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                      </BrutalistButton>
 
                       {/* Barrita de progreso super fina en la parte inferior durante la carga */}
                       {photo.isUploading && (
@@ -426,21 +436,21 @@ export const AlbumDetailModal: React.FC<AlbumDetailModalProps> = ({
           </div>
 
           {/* Sección de Control de Accesos Compartidos */}
-          <div className="pt-4 border-t border-white/10 space-y-2">
+          <div className="pt-4 border-0 space-y-2">
             <div className="flex items-center justify-between flex-wrap gap-2">
               <div className="flex items-center gap-2.5">
-                <div className={`p-2 rounded-xl border ${
+                <div className={`p-2 rounded-[14px] border-0 ${
                   allSharedIds.length > 0
-                    ? "bg-electricViolet/15 text-electricViolet-glow border-electricViolet/30"
-                    : "bg-white/5 text-neutral-400 border-white/10"
+                    ? "bg-electricViolet/15 text-electricViolet-glow"
+                    : "satin-well-input text-glass-muted"
                 }`}>
                   <Share2 className="w-4 h-4" />
                 </div>
                 <div>
-                  <span className="text-xs font-bold text-white block uppercase tracking-wider font-mono">
+                  <span className="text-xs font-bold text-glass-primary block uppercase tracking-wider font-mono">
                     Control de Accesos Compartidos
                   </span>
-                  <span className="text-[10px] text-neutral-400 font-mono">
+                  <span className="text-[10px] text-glass-muted font-mono">
                     {allSharedIds.length > 0
                       ? `Compartido activamente con ${allSharedIds.length} contacto(s) / chat(s)`
                       : "Este álbum no está compartido con ningún usuario actualmente"}
@@ -451,15 +461,17 @@ export const AlbumDetailModal: React.FC<AlbumDetailModalProps> = ({
               {allSharedIds.length > 0 && (
                 confirmRevokeGlobal ? (
                   <div className="flex items-center gap-2">
-                    <button
-                      type="button"
+                    <BrutalistButton
+                      variant="secondary"
+                      size="sm"
                       onClick={() => setConfirmRevokeGlobal(false)}
-                      className="px-3 py-1.5 bg-white/10 hover:bg-white/20 text-neutral-300 rounded-xl text-xs font-bold transition-all cursor-pointer"
+                      className="rounded-[14px]"
                     >
                       Cancelar
-                    </button>
-                    <button
-                      type="button"
+                    </BrutalistButton>
+                    <BrutalistButton
+                      variant="danger"
+                      size="sm"
                       onClick={() => {
                         revokeAlbumAccessGlobally(album.id);
                         unshareAlbumGlobally(album.id);
@@ -467,86 +479,95 @@ export const AlbumDetailModal: React.FC<AlbumDetailModalProps> = ({
                         setRevokeFeedback("Acceso revocado en todas las conversaciones.");
                         setTimeout(() => setRevokeFeedback(null), 3000);
                       }}
-                      className="px-3.5 py-1.5 bg-bloodNeon hover:bg-bloodNeon-glow text-white font-extrabold rounded-xl text-xs uppercase font-mono tracking-wider transition-all cursor-pointer shadow-blood-glow active:scale-95"
+                      className="rounded-[14px] shadow-blood-glow"
                     >
                       Confirmar Revocación
-                    </button>
+                    </BrutalistButton>
                   </div>
                 ) : (
-                  <button
-                    type="button"
+                  <BrutalistButton
+                    variant="danger"
+                    size="sm"
                     onClick={() => setConfirmRevokeGlobal(true)}
-                    className="px-3.5 py-2 min-h-[40px] bg-bloodNeon/15 hover:bg-bloodNeon/25 border border-bloodNeon/40 text-bloodNeon rounded-xl text-xs font-bold font-mono uppercase tracking-wider flex items-center gap-1.5 transition-all cursor-pointer active:scale-95 shadow-sm"
+                    className="rounded-[14px] !bg-bloodNeon/15 hover:!bg-bloodNeon/25 !text-bloodNeon border-0"
                   >
                     <ShieldOff className="w-3.5 h-3.5" />
                     <span>Dejar de compartir con todos</span>
-                  </button>
+                  </BrutalistButton>
                 )
               )}
             </div>
 
             {revokeFeedback && (
-              <div className="px-3 py-2 rounded-xl bg-bloodNeon/10 border border-bloodNeon/30 text-bloodNeon text-[11px] font-mono font-bold animate-in fade-in">
+              <div className="px-3 py-2 rounded-[14px] bg-bloodNeon/10 border-0 text-bloodNeon text-[11px] font-mono font-bold animate-in fade-in shadow-sm">
                 ✓ {revokeFeedback}
               </div>
             )}
           </div>
 
           {/* Sección de Eliminación de Álbum */}
-          <div className="pt-4 border-t border-white/10 flex items-center justify-between flex-wrap gap-2">
+          <div className="pt-4 border-0 flex items-center justify-between flex-wrap gap-2">
             <div>
-              <span className="text-xs font-bold text-red-400 block">
+              <span className="text-xs font-bold text-bloodNeon block">
                 Zona de Peligro
               </span>
-              <span className="text-[10px] text-neutral-400">
+              <span className="text-[10px] text-glass-muted">
                 Eliminar este álbum liberará tu cuota de la versión gratuita.
               </span>
             </div>
 
             {confirmDelete ? (
               <div className="flex items-center gap-2">
-                <button
-                  type="button"
+                <BrutalistButton
+                  variant="glass"
+                  size="sm"
                   onClick={() => setConfirmDelete(false)}
-                  className="px-3.5 py-2 min-h-[40px] bg-white/10 hover:bg-white/20 text-neutral-300 rounded-xl text-xs font-bold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet"
+                  className="rounded-[14px]"
                 >
                   Cancelar
-                </button>
-                <button
-                  type="button"
+                </BrutalistButton>
+                <BrutalistButton
+                  variant="danger"
+                  size="sm"
                   onClick={handleDeleteAlbum}
-                  className="px-4 py-2 min-h-[40px] bg-red-600 hover:bg-red-700 text-white font-extrabold rounded-xl text-xs transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 active:scale-95"
+                  className="rounded-[14px]"
                 >
                   Confirmar Eliminación
-                </button>
+                </BrutalistButton>
               </div>
             ) : (
-              <button
-                type="button"
+              <BrutalistButton
+                variant="danger"
+                size="sm"
                 onClick={() => setConfirmDelete(true)}
                 aria-label="Eliminar este álbum"
-                className="px-3.5 py-2 min-h-[40px] bg-red-950/40 hover:bg-red-900/60 border border-red-500/30 text-red-300 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 active:scale-95"
+                className="rounded-[14px] !bg-bloodNeon/15 hover:!bg-bloodNeon/25 !text-bloodNeon border-0"
               >
-                <Trash2 className="w-3.5 h-3.5 text-red-400" />
+                <Trash2 className="w-3.5 h-3.5 text-bloodNeon" />
                 <span>Eliminar Álbum</span>
-              </button>
+              </BrutalistButton>
             )}
           </div>
         </div>
       </BrutalistModal>
 
-      {/* Modal de Vista en Detalle de Fotos/Videos para el Propietario (Desacoplado con z-[100] de pantalla completa) */}
+      {/* Lightbox Cinema de Vista en Detalle de Fotos/Videos para el Propietario (z-[100] Cinema Isolated) */}
       {activePhoto && (
         <div
+          data-cinema-surface="true"
+          data-testid="album-lightbox-viewer"
           onClick={() => setActivePhoto(null)}
-          className="fixed inset-0 z-[100] bg-black/95 backdrop-blur-2xl flex flex-col items-center justify-center p-4 select-none animate-in fade-in"
+          className="fixed inset-0 z-[100] bg-[#040406]/95 backdrop-blur-2xl flex flex-col items-center justify-center p-2 sm:p-4 select-none animate-in fade-in overflow-hidden overscroll-none"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg bg-obsidian-surface rounded-3xl border border-white/20 p-4 sm:p-5 flex flex-col shadow-2xl relative overflow-hidden max-h-[85dvh] sm:max-h-[88dvh]"
+            className="w-full max-w-lg liquid-glass-sheet rounded-3xl border-0 p-4 sm:p-5 my-auto flex flex-col relative overflow-hidden max-h-[88dvh] sm:max-h-[92dvh] shrink-0"
+            style={{
+              maxHeight: "min(92dvh, calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 1rem))",
+            }}
           >
             {/* Header de Vista en Detalle */}
-            <div className="flex items-center justify-between mb-3 pb-2.5 border-b border-white/10 flex-shrink-0">
+            <div className="flex items-center justify-between mb-3 pb-2.5 border-0 flex-shrink-0">
               <div className="flex items-center gap-2">
                 {isPrivate ? (
                   <div className="flex items-center gap-1.5 text-bloodNeon font-bold">
@@ -563,23 +584,24 @@ export const AlbumDetailModal: React.FC<AlbumDetailModalProps> = ({
                     </span>
                   </div>
                 )}
-                <span className="px-2 py-0.5 rounded-full bg-white/10 text-[9px] font-mono text-neutral-300 border border-white/10">
+                <span className="px-2 py-0.5 rounded-full bg-white/10 text-[9px] font-mono text-neutral-300 border-0 shadow-sm">
                   ACCESO PROPIETARIO
                 </span>
               </div>
-              <button
-                type="button"
+              <BrutalistButton
+                variant="ghost"
+                size="compact-icon"
                 onClick={() => setActivePhoto(null)}
                 aria-label="Cerrar visor"
-                className="p-1.5 rounded-full hover:bg-white/10 text-neutral-400 hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet"
+                className="!w-9 !h-9 rounded-full text-neutral-400 hover:text-white"
               >
                 <X className="w-4 h-4" />
-              </button>
+              </BrutalistButton>
             </div>
 
             {/* Contenedor Multimedia */}
             <div
-              className="relative aspect-[4/5] rounded-2xl overflow-hidden mb-3 bg-black flex items-center justify-center select-none flex-1 min-h-0 border border-white/5 shadow-inner"
+              className="relative aspect-[4/5] rounded-[20px] overflow-hidden mb-3 bg-black flex items-center justify-center select-none flex-1 min-h-0 border-0 shadow-inner"
               onContextMenu={(e) => e.preventDefault()}
             >
               {activePhoto.mediaType === "video" ? (
@@ -592,14 +614,15 @@ export const AlbumDetailModal: React.FC<AlbumDetailModalProps> = ({
                     muted={isMuted}
                     className="w-full h-full object-contain pointer-events-auto"
                   />
-                  <button
-                    type="button"
+                  <BrutalistButton
+                    variant="secondary"
+                    size="compact-icon"
                     onClick={() => setIsMuted(!isMuted)}
                     aria-label={isMuted ? "Activar audio" : "Silenciar audio"}
-                    className="absolute bottom-3 right-3 p-2 rounded-full bg-black/70 backdrop-blur-md text-white border border-white/20 hover:bg-black/90 transition-all cursor-pointer z-10"
+                    className="absolute bottom-3 right-3 !w-9 !h-9 rounded-full bg-black/70 backdrop-blur-md text-white border-0 z-10 shadow-sm"
                   >
                     {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-                  </button>
+                  </BrutalistButton>
                 </div>
               ) : (
                 <img
@@ -619,7 +642,7 @@ export const AlbumDetailModal: React.FC<AlbumDetailModalProps> = ({
             </div>
 
             {/* Footer con Metadatos y Acciones */}
-            <div className="flex items-center justify-between text-xs flex-shrink-0 pt-2 border-t border-white/10">
+            <div className="flex items-center justify-between text-xs flex-shrink-0 pt-2 border-0">
               <div className="flex items-center gap-2 truncate mr-2">
                 <span className="text-neutral-200 font-medium truncate">
                   {activePhoto.caption || (activePhoto.mediaType === "video" ? "Clip de Video" : "Foto")}
@@ -630,16 +653,17 @@ export const AlbumDetailModal: React.FC<AlbumDetailModalProps> = ({
               </div>
               <div className="flex items-center gap-2 flex-shrink-0">
                 {activePhoto.mediaType !== "video" && myProfile.avatarUrl !== activePhoto.url && (
-                  <button
-                    type="button"
+                  <BrutalistButton
+                    variant="primary"
+                    size="compact"
                     onClick={() => {
                       setProfileCoverPhoto(activePhoto.url);
                     }}
-                    className="px-2.5 py-1 rounded-lg bg-electricViolet/20 hover:bg-electricViolet/30 text-electricViolet-glow border border-electricViolet/40 font-mono text-[10px] font-bold transition-all flex items-center gap-1 cursor-pointer active:scale-95 shadow-violet-soft"
+                    className="!h-7 !px-2.5 rounded-[14px] text-[10px] font-sans font-medium transition-all shadow-violet-soft border-0"
                   >
                     <Star className="w-3 h-3" />
                     <span>Hacer Portada</span>
-                  </button>
+                  </BrutalistButton>
                 )}
                 <span className="text-[10px] text-neutral-400 font-mono">
                   Visualización Permanente

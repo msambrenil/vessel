@@ -18,6 +18,7 @@ import { ChatMediaAttachment, UserAlbum } from "@/types/vessel";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import { DrmBlackoutProtector } from "@/components/security/DrmBlackoutProtector";
 import { SteganographicWatermark } from "@/components/security/SteganographicWatermark";
+import { BrutalistButton } from "@/components/ui";
 
 interface ChatMediaViewerModalProps {
   isOpen: boolean;
@@ -137,17 +138,19 @@ export const ChatMediaViewerModal: React.FC<ChatMediaViewerModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="media-viewer-title"
-      className="fixed inset-0 z-[75] bg-black/95 flex flex-col items-center justify-between p-3 sm:p-5 backdrop-blur-2xl animate-fade-in select-none"
+      data-cinema-surface="true"
+      data-testid="chat-media-viewer-modal"
+      className="fixed inset-0 z-[75] bg-[#040406]/95 flex flex-col items-center justify-between p-3 sm:p-5 backdrop-blur-2xl animate-fade-in select-none"
       onClick={handleManualClose}
     >
-      {/* BARRA TÁCTICA SUPERIOR */}
+      {/* BARRA TÁCTICA SUPERIOR (Smoked Cinema Liquid Glass) */}
       <div
-        className="w-full max-w-4xl flex items-center justify-between py-2 px-3 rounded-2xl bg-obsidian-surface/90 border border-white/10 backdrop-blur-md z-10 shadow-card-elevation"
+        className="w-full max-w-4xl flex items-center justify-between py-2 px-3 rounded-full liquid-glass-chrome border-0 z-10"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-3 min-w-0">
           {isViewOnce ? (
-            <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-bloodNeon/20 border border-bloodNeon/50 text-bloodNeon shadow-blood-glow">
+            <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-bloodNeon/20 border-0 text-bloodNeon shadow-blood-glow">
               <Flame className="w-4 h-4 animate-pulse text-bloodNeon" />
               <span
                 id="media-viewer-title"
@@ -158,7 +161,7 @@ export const ChatMediaViewerModal: React.FC<ChatMediaViewerModalProps> = ({
             </div>
           ) : media.sharedAlbumId ? (
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="p-2 rounded-xl bg-electricViolet/15 text-electricViolet-glow border border-electricViolet/30 flex-shrink-0 shadow-violet-soft">
+              <div className="p-2 rounded-xl bg-electricViolet/15 text-electricViolet-glow border-0 flex-shrink-0 shadow-violet-soft">
                 {media.albumPrivacy === "private" ? (
                   <FolderLock className="w-4 h-4" />
                 ) : (
@@ -179,7 +182,7 @@ export const ChatMediaViewerModal: React.FC<ChatMediaViewerModalProps> = ({
             </div>
           ) : (
             <div className="flex items-center gap-2">
-              <div className="p-2 rounded-xl bg-white/5 text-electricViolet-glow border border-white/10">
+              <div className="p-2 rounded-xl bg-white/[0.04] text-electricViolet-glow border-0">
                 {isVideo ? <Film className="w-4 h-4" /> : <Camera className="w-4 h-4" />}
               </div>
               <span id="media-viewer-title" className="text-xs font-mono text-neutral-300">
@@ -191,21 +194,25 @@ export const ChatMediaViewerModal: React.FC<ChatMediaViewerModalProps> = ({
 
         <div className="flex items-center gap-2 flex-shrink-0">
           {isViewOnce && (
-            <button
+            <BrutalistButton
+              variant="crimson"
+              size="compact"
               onClick={handleBurnAndClose}
-              className="px-3.5 py-1.5 rounded-xl bg-bloodNeon hover:bg-bloodNeon-glow text-white border border-bloodNeon text-xs font-mono font-bold uppercase tracking-wider transition-all shadow-blood-glow flex items-center gap-1.5 cursor-pointer active:scale-95"
+              className="px-3.5 py-1.5 min-h-[44px] rounded-xl bg-bloodNeon hover:bg-bloodNeon-glow text-white border-0 text-xs font-mono font-bold uppercase tracking-wider transition-all shadow-blood-glow flex items-center gap-1.5 cursor-pointer active:scale-95"
             >
               <Flame className="w-3.5 h-3.5" />
               Quemar Ahora
-            </button>
+            </BrutalistButton>
           )}
-          <button
+          <BrutalistButton
+            variant="ghost"
+            size="icon"
             onClick={handleManualClose}
-            className="p-2 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-full hover:bg-white/10 text-neutral-400 hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet"
+            className="w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full hover:bg-white/10 text-neutral-400 hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet"
             aria-label="Cerrar visor"
           >
             <X className="w-5 h-5" />
-          </button>
+          </BrutalistButton>
         </div>
       </div>
 
@@ -228,19 +235,21 @@ export const ChatMediaViewerModal: React.FC<ChatMediaViewerModalProps> = ({
                 El remitente ha dejado de compartir esta galería en esta conversación. Las fotos y videos ya no están disponibles.
               </p>
             </div>
-            <button
+            <BrutalistButton
               type="button"
+              variant="crimson"
+              size="compact"
               onClick={handleManualClose}
               className="px-5 py-2.5 rounded-xl bg-bloodNeon/20 hover:bg-bloodNeon/30 border border-bloodNeon/50 text-white font-mono text-xs font-bold uppercase tracking-wider transition-all cursor-pointer"
             >
               Cerrar Visor
-            </button>
+            </BrutalistButton>
           </div>
         ) : isPrivateMedia ? (
           <DrmBlackoutProtector
             isActive={isOpen && isPrivateMedia}
             requireHoldToReveal={isViewOnce}
-            className="max-h-[72vh] w-auto max-w-full flex items-center justify-center rounded-2xl overflow-hidden border border-white/10"
+            className="max-h-[72dvh] w-auto max-w-full flex items-center justify-center rounded-2xl overflow-hidden border-0"
           >
             {isVideo ? (
               <video
@@ -249,18 +258,18 @@ export const ChatMediaViewerModal: React.FC<ChatMediaViewerModalProps> = ({
                 autoPlay
                 loop
                 playsInline
-                className="max-h-[72vh] w-auto max-w-full rounded-2xl border border-white/10 shadow-card-elevation bg-black pointer-events-none select-none"
+                className="max-h-[72dvh] w-auto max-w-full rounded-2xl border-0 shadow-card-elevation bg-black pointer-events-none select-none"
               />
             ) : (
               <img
                 src={activeUrl}
                 alt="Contenido Privado"
-                className="max-h-[72vh] w-auto max-w-full object-contain pointer-events-none select-none"
+                className="max-h-[72dvh] w-auto max-w-full object-contain pointer-events-none select-none"
               />
             )}
           </DrmBlackoutProtector>
         ) : (
-          <div className="relative group max-h-[72vh] flex items-center justify-center overflow-hidden rounded-2xl border border-white/10 shadow-card-elevation">
+          <div className="relative group max-h-[72dvh] flex items-center justify-center overflow-hidden rounded-2xl border-0 shadow-card-elevation">
             {isVideo ? (
               <video
                 src={activeUrl}
@@ -268,13 +277,13 @@ export const ChatMediaViewerModal: React.FC<ChatMediaViewerModalProps> = ({
                 autoPlay
                 loop
                 playsInline
-                className="max-h-[72vh] w-auto max-w-full rounded-2xl border border-white/10 shadow-card-elevation bg-black pointer-events-none select-none"
+                className="max-h-[72dvh] w-auto max-w-full rounded-2xl border-0 shadow-card-elevation bg-black pointer-events-none select-none"
               />
             ) : (
               <img
                 src={activeUrl}
                 alt="Contenido"
-                className="max-h-[72vh] w-auto max-w-full object-contain pointer-events-none select-none"
+                className="max-h-[72dvh] w-auto max-w-full object-contain pointer-events-none select-none"
               />
             )}
             {/* Escudo Esteganográfico Sutil */}
@@ -289,28 +298,32 @@ export const ChatMediaViewerModal: React.FC<ChatMediaViewerModalProps> = ({
         {/* Flechas de Navegación para Álbum */}
         {sharedAlbum && albumPhotos.length > 1 && (
           <>
-            <button
+            <BrutalistButton
+              variant="ghost"
+              size="icon"
               onClick={(e) => {
                 e.stopPropagation();
                 setCurrentAlbumIndex((prev) => (prev > 0 ? prev - 1 : albumPhotos.length - 1));
                 audioEngine.playPulse();
               }}
-              className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 p-3 rounded-full bg-black/80 hover:bg-electricViolet text-white border border-white/20 hover:border-electricViolet transition-all shadow-2xl cursor-pointer active:scale-95 shadow-violet-soft"
+              className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 p-3 rounded-full bg-black/80 hover:bg-electricViolet text-white border-0 transition-all shadow-2xl cursor-pointer active:scale-95 shadow-violet-soft"
               aria-label="Foto anterior"
             >
               <ChevronLeft className="w-6 h-6" />
-            </button>
-            <button
+            </BrutalistButton>
+            <BrutalistButton
+              variant="ghost"
+              size="icon"
               onClick={(e) => {
                 e.stopPropagation();
                 setCurrentAlbumIndex((prev) => (prev < albumPhotos.length - 1 ? prev + 1 : 0));
                 audioEngine.playPulse();
               }}
-              className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 p-3 rounded-full bg-black/80 hover:bg-electricViolet text-white border border-white/20 hover:border-electricViolet transition-all shadow-2xl cursor-pointer active:scale-95 shadow-violet-soft"
+              className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 p-3 rounded-full bg-black/80 hover:bg-electricViolet text-white border-0 transition-all shadow-2xl cursor-pointer active:scale-95 shadow-violet-soft"
               aria-label="Foto siguiente"
             >
               <ChevronRight className="w-6 h-6" />
-            </button>
+            </BrutalistButton>
           </>
         )}
       </div>
@@ -322,7 +335,7 @@ export const ChatMediaViewerModal: React.FC<ChatMediaViewerModalProps> = ({
       >
         {/* Epígrafe */}
         {media.caption && (
-          <div className="px-4 py-2 rounded-2xl bg-obsidian-surface/90 border border-white/10 text-xs font-mono text-white max-w-md text-center backdrop-blur-md shadow-lg">
+          <div className="px-4 py-2 rounded-full liquid-glass-hud border-0 text-xs font-mono text-white max-w-md text-center">
             "{media.caption}"
           </div>
         )}
@@ -339,22 +352,24 @@ export const ChatMediaViewerModal: React.FC<ChatMediaViewerModalProps> = ({
 
         {/* Tira de Miniaturas para Álbum Compartido */}
         {sharedAlbum && albumPhotos.length > 1 && (
-          <div className="flex gap-2 overflow-x-auto max-w-full p-2 bg-obsidian-surface/80 rounded-2xl border border-white/10 backdrop-blur-md custom-scrollbar">
+          <div className="flex gap-2 overflow-x-auto max-w-full p-2 liquid-glass-hud rounded-2xl border-0 custom-scrollbar">
             {albumPhotos.map((photo, idx) => (
-              <button
+              <BrutalistButton
                 key={photo.id}
+                variant="ghost"
+                size="compact"
                 onClick={() => {
                   setCurrentAlbumIndex(idx);
                   audioEngine.playPulse();
                 }}
-                className={`w-12 h-12 rounded-xl overflow-hidden border flex-shrink-0 transition-all cursor-pointer ${
+                className={`w-12 h-12 p-0 rounded-xl overflow-hidden border-0 flex-shrink-0 transition-all cursor-pointer ${
                   currentAlbumIndex === idx
-                    ? "border-electricViolet ring-2 ring-electricViolet shadow-violet-soft scale-105"
-                    : "border-white/10 opacity-60 hover:opacity-100"
+                    ? "ring-2 ring-electricViolet shadow-violet-soft scale-105"
+                    : "opacity-60 hover:opacity-100"
                 }`}
               >
                 <img src={photo.url} alt="Miniatura" loading="lazy" decoding="async" className="w-full h-full object-cover" />
-              </button>
+              </BrutalistButton>
             ))}
           </div>
         )}

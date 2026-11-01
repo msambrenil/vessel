@@ -9,6 +9,13 @@ const mockToggleFogMode = vi.fn();
 const mockOpenAppSettingsModal = vi.fn();
 const mockOpenVoiceRecorder = vi.fn();
 const mockSetSelectedProfile = vi.fn();
+const mockPush = vi.fn();
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({
+    push: mockPush,
+  }),
+}));
 
 const mockProtocolState = {
   myBodyState: "open",
@@ -74,45 +81,6 @@ vi.mock("@/lib/audio/SubBassAudioEngine", () => ({
   },
 }));
 
-vi.mock("@/components/account/sheets", () => ({
-  PhotosSheet: ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) =>
-    isOpen ? (
-      <div data-testid="photos-sheet">
-        <div data-testid="albums-tab">Albums Content</div>
-        <button onClick={onClose}>Cerrar</button>
-      </div>
-    ) : null,
-  VibePhysicalSheet: ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) =>
-    isOpen ? (
-      <div data-testid="vibe-physical-sheet">
-        <div data-testid="bio-tab">Bio Content</div>
-        <button onClick={onClose}>Cerrar</button>
-      </div>
-    ) : null,
-  LogisticsSheet: ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) =>
-    isOpen ? (
-      <div data-testid="logistics-sheet">
-        <div data-testid="logistics-tab">Logistics Content</div>
-        <button onClick={onClose}>Cerrar</button>
-      </div>
-    ) : null,
-  KinksSheet: ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) =>
-    isOpen ? (
-      <div data-testid="kinks-sheet">
-        <div data-testid="kinks-tab">Kinks Content</div>
-        <button onClick={onClose}>Cerrar</button>
-      </div>
-    ) : null,
-  SafetySheet: ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) =>
-    isOpen ? (
-      <div data-testid="safety-sheet">
-        <div data-testid="boundaries-tab">Boundaries Content</div>
-        <div data-testid="reputation-tab">Reputation Content</div>
-        <button onClick={onClose}>Cerrar</button>
-      </div>
-    ) : null,
-}));
-
 describe("ProtocolView — Alternativa B: WYSIWYG Bento Hub con Drawers Modulares", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -136,55 +104,49 @@ describe("ProtocolView — Alternativa B: WYSIWYG Bento Hub con Drawers Modulare
     expect(screen.getByRole("tab", { name: /Blindaje|Seguridad/i })).toBeInTheDocument();
   });
 
-  it("debe abrir el Sheet de Fotos al hacer clic en el módulo de Fotos & Álbumes", () => {
+  it("debe navegar a /account/photos al hacer clic en el módulo de Fotos & Álbumes", () => {
     render(<ProtocolView />);
 
     const photosCard = screen.getByRole("tab", { name: /Álbumes|Bóvedas/i });
     fireEvent.click(photosCard);
 
-    expect(screen.getByTestId("photos-sheet")).toBeInTheDocument();
-    expect(screen.getByTestId("albums-tab")).toBeInTheDocument();
+    expect(mockPush).toHaveBeenCalledWith("/account/photos");
   });
 
-  it("debe abrir el Sheet de Onda y Físico al hacer clic en el módulo de Ficha", () => {
+  it("debe navegar a /account/vibe al hacer clic en el módulo de Ficha", () => {
     render(<ProtocolView />);
 
     const bioCard = screen.getByRole("tab", { name: /Ficha|Onda/i });
     fireEvent.click(bioCard);
 
-    expect(screen.getByTestId("vibe-physical-sheet")).toBeInTheDocument();
-    expect(screen.getByTestId("bio-tab")).toBeInTheDocument();
+    expect(mockPush).toHaveBeenCalledWith("/account/vibe");
   });
 
-  it("debe abrir el Sheet de Logística al hacer clic en Tu Casa & Logística", () => {
+  it("debe navegar a /account/logistics al hacer clic en Tu Casa & Logística", () => {
     render(<ProtocolView />);
 
     const logisticsCard = screen.getByRole("tab", { name: /Logística|Casa/i });
     fireEvent.click(logisticsCard);
 
-    expect(screen.getByTestId("logistics-sheet")).toBeInTheDocument();
-    expect(screen.getByTestId("logistics-tab")).toBeInTheDocument();
+    expect(mockPush).toHaveBeenCalledWith("/account/logistics");
   });
 
-  it("debe abrir el Sheet de Morbos al hacer clic en Morbos & Kinks", () => {
+  it("debe navegar a /account/kinks al hacer clic en Morbos & Kinks", () => {
     render(<ProtocolView />);
 
     const kinksCard = screen.getByRole("tab", { name: /Morbos/i });
     fireEvent.click(kinksCard);
 
-    expect(screen.getByTestId("kinks-sheet")).toBeInTheDocument();
-    expect(screen.getByTestId("kinks-tab")).toBeInTheDocument();
+    expect(mockPush).toHaveBeenCalledWith("/account/kinks");
   });
 
-  it("debe abrir el Sheet de Seguridad al hacer clic en Blindaje & Cuidado", () => {
+  it("debe navegar a /account/security al hacer clic en Blindaje & Cuidado", () => {
     render(<ProtocolView />);
 
     const safetyCard = screen.getByRole("tab", { name: /Blindaje|Seguridad/i });
     fireEvent.click(safetyCard);
 
-    expect(screen.getByTestId("safety-sheet")).toBeInTheDocument();
-    expect(screen.getByTestId("boundaries-tab")).toBeInTheDocument();
-    expect(screen.getByTestId("reputation-tab")).toBeInTheDocument();
+    expect(mockPush).toHaveBeenCalledWith("/account/security");
   });
 
   it("debe invocar toggleFogMode al hacer clic en el switch de Modo Niebla (BrutalistSwitch)", () => {

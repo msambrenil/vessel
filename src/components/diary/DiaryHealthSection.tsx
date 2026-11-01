@@ -5,6 +5,7 @@ import { DoxyPepTracker, VesselProfile, DiaryEntry } from "@/types/vessel";
 import { MyProfileState } from "@/context/VesselContext";
 import { DoxyPepTrackerCard } from "./DoxyPepTrackerCard";
 import { SectionHeroHeader } from "@/components/ui/SectionHeroHeader";
+import { BrutalistButton } from "@/components/ui";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import { getLocalTodayIso, getDaysUntilDate, formatDiaryDateDisplay } from "@/lib/calendar/dateLocale";
 import { Plus, ShieldCheck, ShieldAlert, Sparkles, CheckCircle2, AlertCircle } from "lucide-react";
@@ -81,9 +82,9 @@ export const DiaryHealthSection: React.FC<DiaryHealthSectionProps> = ({
   }, [nextHealthReminder, language]);
 
   return (
-    <div className="space-y-4 pb-12 animate-fade-in">
+    <div className="space-y-4 pb-12 animate-fade-in text-glass-primary">
       {/* BOTIQUÍN CLÍNICO DOXY-PEP */}
-      <div className="bg-obsidian-surface/90 rounded-3xl p-4 sm:p-5 border border-emerald-500/30 space-y-4 shadow-card-elevation backdrop-blur-md relative overflow-hidden">
+      <div className="satin-surface-card rounded-3xl p-4 sm:p-5 border-0 space-y-4 shadow-card-elevation relative overflow-hidden">
         <div className="absolute top-0 right-0 w-48 h-48 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
 
         <SectionHeroHeader
@@ -93,8 +94,10 @@ export const DiaryHealthSection: React.FC<DiaryHealthSectionProps> = ({
           tag={language === "es" ? "VENTANA 72H" : "72H WINDOW"}
           subtitle={t.diary.doxyPepSub}
           actions={
-            <button
+            <BrutalistButton
               type="button"
+              variant="primary"
+              size="compact"
               onClick={() => {
                 addDoxyPepTracker({
                   partnerCodename: language === "es" ? "Contacto del Encuentro" : "Encounter Contact",
@@ -107,7 +110,7 @@ export const DiaryHealthSection: React.FC<DiaryHealthSectionProps> = ({
             >
               <Plus className="w-3.5 h-3.5 stroke-[3]" />
               <span>{language === "es" ? "Nuevo Recordatorio" : "New Reminder"}</span>
-            </button>
+            </BrutalistButton>
           }
         />
 
@@ -118,18 +121,20 @@ export const DiaryHealthSection: React.FC<DiaryHealthSectionProps> = ({
             ))}
           </div>
         ) : (
-          <div className="p-4 rounded-2xl bg-black/40 border border-white/10 text-center space-y-2">
+          <div className="p-4 rounded-2xl satin-well-input border-0 text-center space-y-2 shadow-sm">
             <span className="text-2xl block">🛡️</span>
-            <p className="text-xs font-mono font-bold text-white">
+            <p className="text-xs font-mono font-bold text-glass-primary">
               {language === "es" ? "Sin seguimientos Doxy-PEP activos" : "No active Doxy-PEP trackers"}
             </p>
-            <p className="text-[11px] text-neutral-400 font-mono max-w-md mx-auto">
+            <p className="text-[11px] text-glass-secondary font-mono max-w-md mx-auto">
               {language === "es"
                 ? "La profilaxis post-exposición con Doxiciclina (200mg) es más efectiva tomada dentro de las 24hs y hasta 72hs después de un encuentro sexual de riesgo."
                 : "Post-exposure prophylaxis with Doxycycline (200mg) is most effective when taken within 24h to 72h after a sexual encounter."}
             </p>
-            <button
+            <BrutalistButton
               type="button"
+              variant="ghost"
+              size="compact"
               onClick={() => {
                 addDoxyPepTracker({
                   partnerCodename: "CONTACTO",
@@ -138,16 +143,16 @@ export const DiaryHealthSection: React.FC<DiaryHealthSectionProps> = ({
                 });
                 audioEngine.playPulse();
               }}
-              className="mt-2 px-4 py-2 min-h-[44px] rounded-xl bg-white/10 hover:bg-emerald-500 hover:text-white text-emerald-400 border border-emerald-500/30 text-xs font-mono font-bold transition-all cursor-pointer"
+              className="mt-2 px-4 py-2 min-h-[44px] rounded-xl bg-white/10 hover:bg-emerald-500 hover:text-white text-emerald-400 border-0 text-xs font-mono font-bold transition-all cursor-pointer shadow-sm"
             >
               + {language === "es" ? "Iniciar Seguimiento Doxy-PEP (72h)" : "Start Doxy-PEP Tracker (72h)"}
-            </button>
+            </BrutalistButton>
           </div>
         )}
       </div>
 
       {/* CALENDARIO & CONTROL PrEP 90 DÍAS */}
-      <div className="bg-obsidian-surface/90 rounded-3xl p-4 sm:p-5 border border-white/10 space-y-4 shadow-card-elevation backdrop-blur-md">
+      <div className="satin-surface-card rounded-3xl p-4 sm:p-5 border-0 space-y-4 shadow-card-elevation">
         <SectionHeroHeader
           variant="violet"
           icon={<ShieldCheck className="w-5 h-5 text-electricViolet-glow" />}
@@ -161,11 +166,11 @@ export const DiaryHealthSection: React.FC<DiaryHealthSectionProps> = ({
         />
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div className="bg-black/50 border border-white/10 rounded-2xl p-3.5 space-y-1">
-            <span className="text-[10px] font-mono text-neutral-400 uppercase font-bold block">
+          <div className="satin-well-input border-0 rounded-2xl p-3.5 space-y-1 shadow-sm">
+            <span className="text-[10px] font-mono text-glass-muted uppercase font-bold block">
               {language === "es" ? "Pauta Terapéutica" : "Regimen"}
             </span>
-            <span className="text-sm font-mono font-black text-white block">
+            <span className="text-sm font-mono font-black text-glass-primary block">
               {myProfile.hivStatus?.includes("PrEP")
                 ? language === "es" ? "PrEP Diaria Activa" : "Daily PrEP Active"
                 : language === "es" ? "PrEP No Registrada" : "No PrEP Registered"}
@@ -175,35 +180,37 @@ export const DiaryHealthSection: React.FC<DiaryHealthSectionProps> = ({
             </span>
           </div>
 
-          <div className="bg-black/50 border border-white/10 rounded-2xl p-3.5 space-y-1 flex flex-col justify-between">
+          <div className="satin-well-input border-0 rounded-2xl p-3.5 space-y-1 flex flex-col justify-between shadow-sm">
             <div>
-              <span className="text-[10px] font-mono text-neutral-400 uppercase font-bold block">
+              <span className="text-[10px] font-mono text-glass-muted uppercase font-bold block">
                 {language === "es" ? "Próximo Chequeo Clínico" : "Next Lab Checkup"}
               </span>
               <span className="text-sm font-mono font-black text-amber-300 block">
                 {nextCheckupLabel}
               </span>
-              <span className="text-[10px] text-neutral-400 font-mono block">
+              <span className="text-[10px] text-glass-muted font-mono block">
                 VIH, Creatinina, Sífilis, VHB/VHC
               </span>
             </div>
             {nextHealthReminder && toggleHealthReminderResolved && (
-              <button
+              <BrutalistButton
                 type="button"
+                variant="ghost"
+                size="xs"
                 onClick={() => {
                   toggleHealthReminderResolved(nextHealthReminder.id);
                   audioEngine.playPulse();
                 }}
-                className="mt-2 px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-400 font-mono text-[10px] font-bold flex items-center gap-1 w-fit cursor-pointer"
+                className="mt-2 px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border-0 text-emerald-400 font-mono text-[10px] font-bold flex items-center gap-1 w-fit cursor-pointer shadow-sm"
               >
                 <CheckCircle2 className="w-3 h-3" />
                 <span>{language === "es" ? "Marcar Chequeo Realizado" : "Mark Lab Completed"}</span>
-              </button>
+              </BrutalistButton>
             )}
           </div>
 
-          <div className="bg-black/50 border border-white/10 rounded-2xl p-3.5 space-y-1">
-            <span className="text-[10px] font-mono text-neutral-400 uppercase font-bold block">
+          <div className="satin-well-input border-0 rounded-2xl p-3.5 space-y-1 shadow-sm">
+            <span className="text-[10px] font-mono text-glass-muted uppercase font-bold block">
               {language === "es" ? "Stock & Cobertura" : "Prescription & Stock"}
             </span>
             <span className="text-sm font-mono font-black text-electricViolet-glow block">
@@ -217,7 +224,7 @@ export const DiaryHealthSection: React.FC<DiaryHealthSectionProps> = ({
       </div>
 
       {/* ALERTA ANÓNIMA DE EXPOSICIÓN A ETS */}
-      <div className="bg-obsidian-surface/90 rounded-3xl p-4 sm:p-5 border border-red-500/30 space-y-3.5 shadow-card-elevation backdrop-blur-md relative overflow-hidden">
+      <div className="satin-surface-card rounded-3xl p-4 sm:p-5 border-0 space-y-3.5 shadow-card-elevation relative overflow-hidden">
         <div className="absolute top-0 right-0 w-36 h-36 bg-red-500/10 rounded-full blur-2xl pointer-events-none" />
 
         <SectionHeroHeader
@@ -232,20 +239,22 @@ export const DiaryHealthSection: React.FC<DiaryHealthSectionProps> = ({
           }
         />
 
-        <div className="bg-black/60 border border-white/10 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+        <div className="satin-well-input border-0 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-sm">
           <div className="space-y-1">
-            <p className="text-xs font-mono text-neutral-200">
+            <p className="text-xs font-mono text-glass-secondary">
               {language === "es"
                 ? "Cero estigma, máxima responsabilidad. VESSEL envía un aviso criptográfico anónimo a los perfiles con los que registraste encuentros en los últimos 30 días."
                 : "Zero stigma, maximum responsibility. VESSEL sends an anonymous cryptographic alert to partners you logged encounters with in the last 30 days."}
             </p>
-            <p className="text-[10px] font-mono text-neutral-400">
+            <p className="text-[10px] font-mono text-glass-secondary/70">
               🔒 {language === "es" ? "Ni tu nombre, ni tu perfil, ni la fecha exacta son revelados." : "Neither your name, profile, nor the exact date are ever revealed."}
             </p>
           </div>
 
-          <button
+          <BrutalistButton
             type="button"
+            variant="crimson"
+            size="compact"
             onClick={() => {
               openItsExposureModal();
               audioEngine.playPulse();
@@ -255,16 +264,16 @@ export const DiaryHealthSection: React.FC<DiaryHealthSectionProps> = ({
             <ShieldAlert className="w-4 h-4" />
             <span>{language === "es" ? "Emitir Alerta Anónima" : "Broadcast Anonymous Alert"}</span>
             {!isAlertFeatureEnabled && (
-              <span className="text-[9px] px-1.5 py-0.5 rounded bg-black/40 text-amber-300 border border-amber-500/40 font-mono">
+              <span className="text-[9px] px-1.5 py-0.5 rounded bg-black/40 text-amber-300 border-0 font-mono">
                 {language === "es" ? "EN PAUSA" : "PAUSED"}
               </span>
             )}
-          </button>
+          </BrutalistButton>
         </div>
       </div>
 
       {/* PROTOCOLO DE REDUCCIÓN DE DAÑOS */}
-      <div className="bg-obsidian-surface/90 rounded-3xl p-4 sm:p-5 border border-white/10 space-y-3 shadow-card-elevation backdrop-blur-md">
+      <div className="satin-surface-card rounded-3xl p-4 sm:p-5 border-0 space-y-3 shadow-card-elevation">
         <SectionHeroHeader
           variant="violet"
           icon={<Sparkles className="w-4 h-4 text-champagneGold" />}
@@ -278,48 +287,48 @@ export const DiaryHealthSection: React.FC<DiaryHealthSectionProps> = ({
         />
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-mono">
-          <div className="p-3.5 bg-black/50 border border-white/10 rounded-2xl space-y-1.5">
-            <span className="font-bold text-white flex items-center gap-1.5">
+          <div className="p-3.5 satin-well-input border-0 rounded-2xl space-y-1.5 shadow-sm">
+            <span className="font-bold text-glass-primary flex items-center gap-1.5">
               <span>💧</span>
               <span>{language === "es" ? "Hidratación & Sales" : "Hydration & Electrolytes"}</span>
             </span>
-            <p className="text-[11px] text-neutral-400 leading-relaxed">
+            <p className="text-[11px] text-glass-muted leading-relaxed">
               {language === "es"
                 ? "Tomá agua en sorbos pequeños. Si la sesión se extiende, sumá bebidas isotónicas para no descompensar."
                 : "Sip water regularly. For longer sessions, add electrolyte drinks to prevent dehydration."}
             </p>
           </div>
 
-          <div className="p-3.5 bg-black/50 border border-white/10 rounded-2xl space-y-1.5">
-            <span className="font-bold text-white flex items-center gap-1.5">
+          <div className="p-3.5 satin-well-input border-0 rounded-2xl space-y-1.5 shadow-sm">
+            <span className="font-bold text-glass-primary flex items-center gap-1.5">
               <span>🤝</span>
               <span>{language === "es" ? "Consentimiento Continuo" : "Ongoing Consent"}</span>
             </span>
-            <p className="text-[11px] text-neutral-400 leading-relaxed">
+            <p className="text-[11px] text-glass-muted leading-relaxed">
               {language === "es"
                 ? "Un 'sí' inicial no es un cheque en blanco. Chequeá periódicamente cómo se siente el otro y comunicá tus límites."
                 : "An initial yes is not permanent. Check in periodically and communicate your boundaries clearly."}
             </p>
           </div>
 
-          <div className="p-3.5 bg-black/50 border border-white/10 rounded-2xl space-y-1.5">
-            <span className="font-bold text-white flex items-center gap-1.5">
+          <div className="p-3.5 satin-well-input border-0 rounded-2xl space-y-1.5 shadow-sm">
+            <span className="font-bold text-glass-primary flex items-center gap-1.5">
               <span>⏱️</span>
               <span>{language === "es" ? "Tiempos & Espaciado" : "Timing & Spacing"}</span>
             </span>
-            <p className="text-[11px] text-neutral-400 leading-relaxed">
+            <p className="text-[11px] text-glass-muted leading-relaxed">
               {language === "es"
                 ? "Evitá redosificaciones apresuradas. Dale tiempo al cuerpo para procesar y descansá entre rondas."
                 : "Avoid rushing redosing. Allow your body time to metabolize and rest between rounds."}
             </p>
           </div>
 
-          <div className="p-3.5 bg-black/50 border border-white/10 rounded-2xl space-y-1.5">
-            <span className="font-bold text-white flex items-center gap-1.5">
+          <div className="p-3.5 satin-well-input border-0 rounded-2xl space-y-1.5 shadow-sm">
+            <span className="font-bold text-glass-primary flex items-center gap-1.5">
               <span>🛡️</span>
               <span>{language === "es" ? "Línea de Auxilio 24h" : "24/7 Helpline"}</span>
             </span>
-            <p className="text-[11px] text-neutral-400 leading-relaxed">
+            <p className="text-[11px] text-glass-muted leading-relaxed">
               {language === "es"
                 ? "Ante dudas de salud o emergencias médicas, llamá al 107 (SAME) o al 144 en Argentina."
                 : "For medical emergencies in Argentina, dial 107 (SAME) or 144."}

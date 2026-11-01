@@ -87,7 +87,7 @@ vi.mock("@/context/VesselContext", () => ({
     currentUserUid: "test-uid",
     language: "es",
     t: TRANSLATIONS.es,
-    appMode: "test",
+    appMode: "real",
     openUnlimitedModal: mockOpenUnlimitedModal,
   }),
 }));

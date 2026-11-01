@@ -60,7 +60,7 @@ describe("BrutalistSelect — Selector Táctico Estandarizado (44px & 5 Estados)
 
     expect(screen.getByText(/campo requerido para continuar/i)).toBeInTheDocument();
     const select = screen.getByRole("combobox");
-    expect(select.className).toContain("border-bloodNeon");
+    expect(select.className).toContain("ring-bloodNeon/60");
   });
 
   it("debe deshabilitar interacción cuando disabled es true", () => {

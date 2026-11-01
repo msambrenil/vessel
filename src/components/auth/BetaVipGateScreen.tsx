@@ -20,8 +20,8 @@ import {
   Sparkles,
   CheckCircle2,
   AlertCircle,
-  FlaskConical,
 } from "lucide-react";
+import { BrutalistButton } from "@/components/ui/BrutalistButton";
 
 interface BetaVipGateScreenProps {
   onVipUnlocked: () => void;
@@ -35,7 +35,7 @@ const QUICK_ROLES: { id: RoleType; labelEs: string; labelEn: string }[] = [
 ];
 
 export const BetaVipGateScreen: React.FC<BetaVipGateScreenProps> = ({ onVipUnlocked }) => {
-  const { language, setAppMode } = useSettings();
+  const { language } = useSettings();
   const {
     isAuthenticated,
     authUser,
@@ -156,58 +156,45 @@ export const BetaVipGateScreen: React.FC<BetaVipGateScreenProps> = ({ onVipUnloc
   };
 
   return (
-    <div className="min-h-screen w-full bg-obsidian text-white flex flex-col justify-between px-5 py-8 relative overflow-hidden">
+    <div className="min-h-[100dvh] w-full bg-glass-canvas text-glass-primary flex flex-col justify-between px-5 py-8 relative overflow-hidden">
       {/* Resplandor Ambiental Subterráneo */}
       <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(138,43,226,0.16),transparent_65%)]" />
 
       {/* Cabecera de Marca */}
-      <header className="w-full max-w-md mx-auto flex items-center justify-between border-b border-white/10 pb-4 relative z-10">
+      <header className="w-full max-w-md mx-auto flex items-center justify-between border-b border-glass-rim pb-4 relative z-10">
         <div className="flex items-center gap-3">
           <VesselLogo className="w-8 h-8 text-electricViolet" />
           <div>
             <div className="flex items-center gap-2">
-              <span className="font-mono text-sm font-black tracking-[0.25em] text-white">VESSEL</span>
-              <span className="px-1.5 py-0.5 text-[9px] font-mono uppercase tracking-widest bg-electricViolet/20 text-electricViolet border border-electricViolet/40">
+              <span className="font-mono text-sm font-black tracking-[0.25em] text-glass-primary">VESSEL</span>
+              <span className="px-1.5 py-0.5 text-[9px] font-mono uppercase tracking-widest bg-electricViolet/20 text-electricViolet rounded-[6px]">
                 CLOSED BETA
               </span>
             </div>
-            <p className="text-[10px] font-mono text-white/45 uppercase tracking-wider">
-              {isEs ? "Red Privada · Solo Invitados VIP" : "Private Network · VIP Invite Only"}
+            <p className="text-[10px] text-glass-muted tracking-wider">
+              {isEs ? "Red privada · Solo invitados VIP" : "Private network · VIP invite only"}
             </p>
           </div>
         </div>
-
-        <button
-          type="button"
-          onClick={() => {
-            audioEngine.playPulse();
-            setAppMode("test");
-          }}
-          className="flex items-center gap-1.5 px-2.5 py-1.5 text-[10px] font-mono uppercase tracking-wider text-white/50 hover:text-white border border-white/15 hover:border-white/35 transition-colors"
-          title={isEs ? "Probar entorno de demostración local" : "Switch to local sandbox demo"}
-        >
-          <FlaskConical className="w-3.5 h-3.5 text-electricViolet" />
-          <span>Sandbox</span>
-        </button>
       </header>
 
       {/* Contenedor Central */}
       <main className="w-full max-w-md mx-auto my-auto py-6 relative z-10 space-y-6">
         <div className="space-y-2">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white/[0.04] border border-white/10 text-[10px] font-mono uppercase tracking-widest text-electricViolet">
-            <ShieldCheck className="w-3.5 h-3.5" />
-            <span>{isEs ? "Protocolo de Admisión Asignada" : "Assigned Admission Protocol"}</span>
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 liquid-glass-pill border-0 rounded-[10px] text-[10px] font-mono uppercase tracking-widest text-electricViolet">
+            <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>{isEs ? "Protocolo de admisión asignada" : "Assigned admission protocol"}</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight leading-none">
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight leading-none text-glass-primary">
             {!isVipValid
               ? isEs
-                ? "Ingresá tu Pase VIP"
-                : "Enter Your VIP Pass"
+                ? "Ingresá tu pase VIP"
+                : "Enter your VIP pass"
               : isEs
-              ? "Pase VIP Confirmado"
-              : "VIP Pass Confirmed"}
+              ? "Pase VIP confirmado"
+              : "VIP pass confirmed"}
           </h1>
-          <p className="text-xs text-white/60 leading-relaxed">
+          <p className="text-xs text-glass-secondary leading-relaxed">
             {!isVipValid
               ? isEs
                 ? "El radar real de VESSEL está restringido a miembros asignados. Ingresá el código VIP que recibiste para desbloquear tu nodo."
@@ -219,27 +206,30 @@ export const BetaVipGateScreen: React.FC<BetaVipGateScreenProps> = ({ onVipUnloc
         </div>
 
         {errorMsg && (
-          <div className="p-3.5 bg-bloodNeon/10 border border-bloodNeon/40 flex items-start gap-2.5 text-xs text-bloodNeon">
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+          <div role="alert" className="p-3.5 bg-bloodNeon/10 border-0 rounded-[14px] flex items-start gap-2.5 text-xs text-bloodNeon shadow-blood-glow">
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
             <span>{errorMsg}</span>
           </div>
         )}
 
         {/* PASO 1: VALIDACIÓN DE CÓDIGO VIP */}
         {!isVipValid ? (
-          <div className="p-5 bg-white/[0.02] border border-white/15 space-y-4">
+          <div className="p-5 liquid-glass-hud border-0 rounded-[20px] space-y-4">
             <div className="space-y-1.5">
-              <label className="block text-[10px] font-mono uppercase tracking-widest text-white/60">
-                {isEs ? "Código de Invitación VIP" : "VIP Invitation Code"}
+              <label htmlFor="vessel-vip-code-input" className="block text-[11px] font-semibold text-glass-secondary">
+                {isEs ? "Código de invitación VIP" : "VIP invitation code"}
               </label>
               <div className="relative">
-                <KeyRound className="w-4 h-4 text-electricViolet absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <KeyRound className="w-4 h-4 text-electricViolet absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
                 <input
+                  id="vessel-vip-code-input"
                   type="text"
                   value={vipCodeInput}
                   onChange={(e) => setVipCodeInput(e.target.value.toUpperCase())}
                   placeholder="VESSEL-VIP"
-                  className="w-full h-12 pl-10 pr-4 bg-black/70 border border-white/20 focus:border-electricViolet text-sm font-mono uppercase tracking-widest text-white placeholder:text-white/25 focus:outline-none"
+                  autoComplete="one-time-code"
+                  autoCapitalize="characters"
+                  className="w-full h-12 pl-10 pr-4 satin-well-input border-0 rounded-[14px] focus:ring-1 focus:ring-electricViolet text-base sm:text-sm font-mono uppercase tracking-widest text-glass-primary placeholder:text-glass-muted/60 focus:outline-none"
                   onKeyDown={(e) => {
                     if (e.key === "Enter") handleValidateCode();
                   }}
@@ -247,120 +237,132 @@ export const BetaVipGateScreen: React.FC<BetaVipGateScreenProps> = ({ onVipUnloc
               </div>
             </div>
 
-            <button
+            <BrutalistButton
               type="button"
+              variant="primary"
               disabled={isValidating || !vipCodeInput.trim()}
               onClick={() => handleValidateCode()}
-              className="w-full h-12 bg-electricViolet hover:bg-electricViolet/90 disabled:opacity-40 text-white font-mono text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 transition-all cursor-pointer"
+              className="w-full h-12 rounded-[14px] text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2"
             >
-              <span>{isValidating ? (isEs ? "Verificando..." : "Verifying...") : isEs ? "Desbloquear Acceso VIP" : "Unlock VIP Access"}</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
+              <span>{isValidating ? (isEs ? "Verificando..." : "Verifying...") : isEs ? "Desbloquear acceso VIP" : "Unlock VIP access"}</span>
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            </BrutalistButton>
           </div>
         ) : (
-          /* PASO 2: AUTENTICACIÓN DEL TESTER EN MODO REAL */
-          <div className="p-5 bg-white/[0.02] border border-electricViolet/40 space-y-4">
-            <div className="flex items-center justify-between px-3 py-2 bg-electricViolet/10 border border-electricViolet/30">
+          /* PASO 2: AUTENTICACIÓN DEL USUARIO VIP */
+          <div className="p-5 liquid-glass-hud border-0 rounded-[20px] space-y-4">
+            <div className="flex items-center justify-between px-3.5 py-2.5 bg-electricViolet/12 border-0 rounded-[14px]">
               <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                <span className="font-mono text-xs font-bold tracking-wider text-white">
+                <CheckCircle2 className="w-4 h-4 text-emerald-400" aria-hidden="true" />
+                <span className="font-mono text-xs font-bold tracking-wider text-glass-primary">
                   VIP: {validatedCode}
                 </span>
               </div>
-              <button
+              <BrutalistButton
                 type="button"
+                variant="ghost"
+                size="xs"
                 onClick={() => {
                   setIsVipValid(false);
                   setErrorMsg(null);
                 }}
-                className="text-[10px] font-mono uppercase tracking-wider text-white/50 hover:text-white underline"
+                className="text-[10px] text-glass-muted hover:text-glass-primary"
               >
                 {isEs ? "Cambiar" : "Change"}
-              </button>
+              </BrutalistButton>
             </div>
 
             {/* Acceso 1-Click con Google */}
-            <button
+            <BrutalistButton
               type="button"
+              variant="secondary"
               disabled={isSubmittingAuth}
               onClick={handleGoogleAccess}
-              className="w-full h-12 bg-white text-black hover:bg-white/90 font-mono text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2.5 transition-all cursor-pointer"
+              className="w-full h-12 rounded-[14px] text-xs font-bold flex items-center justify-center gap-2.5 transition-all"
             >
-              <Sparkles className="w-4 h-4 text-electricViolet" />
-              <span>{isEs ? "Entrar en 1 Toque con Google" : "1-Tap Sign In with Google"}</span>
-            </button>
+              <Sparkles className="w-4 h-4 text-electricViolet" aria-hidden="true" />
+              <span>{isEs ? "Entrar en 1 toque con Google" : "1-Tap sign in with Google"}</span>
+            </BrutalistButton>
 
             <div className="flex items-center gap-3">
-              <div className="h-px flex-1 bg-white/10" />
-              <span className="text-[10px] font-mono uppercase tracking-widest text-white/35">
+              <div className="h-px flex-1 bg-glass-rim" />
+              <span className="text-[10px] text-glass-muted">
                 {isEs ? "o con correo y alias" : "or with email & codename"}
               </span>
-              <div className="h-px flex-1 bg-white/10" />
+              <div className="h-px flex-1 bg-glass-rim" />
             </div>
 
             {/* Selector Registro / Login */}
-            <div className="grid grid-cols-2 gap-1 p-1 bg-black/60 border border-white/10">
-              <button
+            <div className="grid grid-cols-2 gap-1 p-1 satin-well-input border-0 rounded-[14px]">
+              <BrutalistButton
                 type="button"
+                variant="surface"
+                size="xs"
                 onClick={() => setAuthTab("register")}
-                className={`py-2 text-[11px] font-mono uppercase tracking-wider transition-colors ${
+                className={`py-2 text-[11px] rounded-[10px] transition-colors ${
                   authTab === "register"
-                    ? "bg-electricViolet text-white font-bold"
-                    : "text-white/50 hover:text-white"
+                    ? "bg-electricViolet text-white font-bold shadow-violet-soft"
+                    : "text-glass-muted hover:text-glass-primary"
                 }`}
               >
-                {isEs ? "Crear Perfil Beta" : "Create Beta Profile"}
-              </button>
-              <button
+                {isEs ? "Crear perfil beta" : "Create beta profile"}
+              </BrutalistButton>
+              <BrutalistButton
                 type="button"
+                variant="surface"
+                size="xs"
                 onClick={() => setAuthTab("login")}
-                className={`py-2 text-[11px] font-mono uppercase tracking-wider transition-colors ${
+                className={`py-2 text-[11px] rounded-[10px] transition-colors ${
                   authTab === "login"
-                    ? "bg-electricViolet text-white font-bold"
-                    : "text-white/50 hover:text-white"
+                    ? "bg-electricViolet text-white font-bold shadow-violet-soft"
+                    : "text-glass-muted hover:text-glass-primary"
                 }`}
               >
-                {isEs ? "Ya tengo cuenta" : "Sign In"}
-              </button>
+                {isEs ? "Ya tengo cuenta" : "Sign in"}
+              </BrutalistButton>
             </div>
 
             <form onSubmit={handleEmailSubmit} className="space-y-3">
               {authTab === "register" && (
                 <>
                   <div>
-                    <label className="block text-[10px] font-mono uppercase tracking-wider text-white/50 mb-1">
-                      {isEs ? "Alias en el Radar (Codename)" : "Radar Codename"}
+                    <label htmlFor="vessel-vip-codename-input" className="block text-[11px] font-semibold text-glass-secondary mb-1">
+                      {isEs ? "Alias en el radar (Codename)" : "Radar codename"}
                     </label>
                     <div className="relative">
-                      <User className="w-4 h-4 text-white/40 absolute left-3 top-1/2 -translate-y-1/2" />
+                      <User className="w-4 h-4 text-glass-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
                       <input
+                        id="vessel-vip-codename-input"
                         type="text"
                         value={codename}
                         onChange={(e) => setCodename(e.target.value.toUpperCase())}
                         placeholder="EJ: KRAKEN_BA"
-                        className="w-full h-11 pl-9 pr-3 bg-black/70 border border-white/15 focus:border-electricViolet text-xs font-mono uppercase tracking-wider text-white"
+                        autoComplete="nickname"
+                        className="w-full h-11 pl-10 pr-3 satin-well-input border-0 rounded-[14px] focus:ring-1 focus:ring-electricViolet text-base sm:text-sm font-mono uppercase tracking-wider text-glass-primary placeholder:text-glass-muted/60 focus:outline-none"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-[10px] font-mono uppercase tracking-wider text-white/50 mb-1">
-                      {isEs ? "Rol Principal" : "Primary Role"}
+                    <label className="block text-[11px] font-semibold text-glass-secondary mb-1">
+                      {isEs ? "Rol principal" : "Primary role"}
                     </label>
                     <div className="grid grid-cols-4 gap-1.5">
                       {QUICK_ROLES.map((r) => (
-                        <button
+                        <BrutalistButton
                           key={r.id}
                           type="button"
+                          variant="surface"
+                          size="xs"
                           onClick={() => setSelectedRole(r.id)}
-                          className={`py-2 text-[10px] font-mono uppercase border transition-colors ${
+                          className={`py-2 text-[11px] rounded-[10px] border-0 transition-colors ${
                             selectedRole === r.id
-                              ? "bg-electricViolet/25 border-electricViolet text-white font-bold"
-                              : "bg-black/40 border-white/10 text-white/55 hover:text-white"
+                              ? "bg-electricViolet text-white font-bold shadow-violet-soft"
+                              : "satin-well-input text-glass-secondary hover:text-glass-primary"
                           }`}
                         >
                           {isEs ? r.labelEs : r.labelEn}
-                        </button>
+                        </BrutalistButton>
                       ))}
                     </div>
                   </div>
@@ -368,65 +370,71 @@ export const BetaVipGateScreen: React.FC<BetaVipGateScreenProps> = ({ onVipUnloc
               )}
 
               <div>
-                <label className="block text-[10px] font-mono uppercase tracking-wider text-white/50 mb-1">
+                <label htmlFor="vessel-vip-email-input" className="block text-[11px] font-semibold text-glass-secondary mb-1">
                   Email
                 </label>
                 <div className="relative">
-                  <Mail className="w-4 h-4 text-white/40 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <Mail className="w-4 h-4 text-glass-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
                   <input
+                    id="vessel-vip-email-input"
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="tester@vessel.app"
-                    className="w-full h-11 pl-9 pr-3 bg-black/70 border border-white/15 focus:border-electricViolet text-xs font-mono text-white"
+                    autoComplete="email"
+                    inputMode="email"
+                    className="w-full h-11 pl-10 pr-3 satin-well-input border-0 rounded-[14px] focus:ring-1 focus:ring-electricViolet text-base sm:text-sm font-mono text-glass-primary placeholder:text-glass-muted/60 focus:outline-none"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[10px] font-mono uppercase tracking-wider text-white/50 mb-1">
+                <label htmlFor="vessel-vip-password-input" className="block text-[11px] font-semibold text-glass-secondary mb-1">
                   {isEs ? "Contraseña (mín. 6 caracteres)" : "Password (min. 6 chars)"}
                 </label>
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-white/40 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <Lock className="w-4 h-4 text-glass-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
                   <input
+                    id="vessel-vip-password-input"
                     type="password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full h-11 pl-9 pr-3 bg-black/70 border border-white/15 focus:border-electricViolet text-xs font-mono text-white"
+                    autoComplete={authTab === "register" ? "new-password" : "current-password"}
+                    className="w-full h-11 pl-10 pr-3 satin-well-input border-0 rounded-[14px] focus:ring-1 focus:ring-electricViolet text-base sm:text-sm font-mono text-glass-primary placeholder:text-glass-muted/60 focus:outline-none"
                   />
                 </div>
               </div>
 
-              <button
+              <BrutalistButton
                 type="submit"
+                variant="primary"
                 disabled={isSubmittingAuth}
-                className="w-full h-12 bg-electricViolet hover:bg-electricViolet/90 disabled:opacity-40 text-white font-mono text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 transition-all cursor-pointer"
+                className="w-full h-12 rounded-[14px] text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2"
               >
                 <span>
                   {isSubmittingAuth
                     ? isEs
-                      ? "Conectando al Radar..."
+                      ? "Conectando al radar..."
                       : "Connecting..."
                     : authTab === "register"
                     ? isEs
-                      ? "Activar Nodo y Entrar al Radar"
-                      : "Activate Node & Enter Radar"
+                      ? "Activar nodo y entrar al radar"
+                      : "Activate node & enter radar"
                     : isEs
-                    ? "Iniciar Sesión en Radar Real"
-                    : "Sign In to Live Radar"}
+                    ? "Iniciar sesión en radar real"
+                    : "Sign in to live radar"}
                 </span>
                 <ArrowRight className="w-4 h-4" />
-              </button>
+              </BrutalistButton>
             </form>
           </div>
         )}
       </main>
 
       {/* Pie de Seguridad Criptográfica */}
-      <footer className="w-full max-w-md mx-auto pt-4 border-t border-white/10 flex items-center justify-between text-[10px] font-mono text-white/40 uppercase tracking-wider relative z-10">
-        <span>S2 GEOSHASH PRIVACY</span>
+      <footer className="w-full max-w-md mx-auto pt-4 border-t border-glass-rim flex items-center justify-between text-[10px] font-mono text-glass-muted uppercase tracking-wider relative z-10">
+        <span>S2 GEOHASH PRIVACY</span>
         <span>ANTI-GHOST PROTOCOL v1.0</span>
       </footer>
     </div>

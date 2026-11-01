@@ -3,18 +3,19 @@
 import React, { useState } from "react";
 import { useLogistics, useSettings, useAuth } from "@/context/VesselContext";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
-import { BrutalistModal } from "@/components/ui";
+import {
+  StealthModal,
+  StealthCard,
+  StealthButton,
+  StealthChoiceChip,
+  StealthBadge,
+} from "@/components/ui";
 import {
   Terminal,
-  Activity,
   Volume2,
   Navigation,
   Battery,
-  Trash2,
-  X,
   Play,
-  RotateCcw,
-  Sparkles,
 } from "lucide-react";
 
 interface BetaDiagnosticsModalProps {
@@ -28,7 +29,7 @@ export const BetaDiagnosticsModal: React.FC<BetaDiagnosticsModalProps> = ({ isOp
     setMyCoordinates,
     batteryEngineState,
   } = useLogistics();
-  const { language, appMode } = useSettings();
+  const { language } = useSettings();
   const { currentUserUid, myProfile } = useAuth();
 
   const [simulatedFreq, setSimulatedFreq] = useState(55);
@@ -49,7 +50,7 @@ export const BetaDiagnosticsModal: React.FC<BetaDiagnosticsModalProps> = ({ isOp
     audioEngine.playSubBass(70);
     setToastMessage(
       language === "es"
-        ? `GPS Simulado: Teletransportado a ${name}`
+        ? `GPS simulado: Teletransportado a ${name}`
         : `Simulated GPS: Teleported to ${name}`
     );
     setTimeout(() => setToastMessage(null), 3000);
@@ -61,10 +62,10 @@ export const BetaDiagnosticsModal: React.FC<BetaDiagnosticsModalProps> = ({ isOp
   };
 
   return (
-    <BrutalistModal
+    <StealthModal
       isOpen={isOpen}
       onClose={onClose}
-      title={language === "es" ? "DIAGNÓSTICO TÁCTICO // BETA LAB" : "TACTICAL DIAGNOSTICS // BETA LAB"}
+      title={language === "es" ? "Diagnóstico táctico · Beta Lab" : "Tactical diagnostics · Beta Lab"}
       subtitle={
         language === "es"
           ? "Herramientas de simulación de sensores y telemetría de hardware."
@@ -75,121 +76,133 @@ export const BetaDiagnosticsModal: React.FC<BetaDiagnosticsModalProps> = ({ isOp
       testId="beta-diagnostics-modal"
       closeButtonAriaLabel="Cerrar modal"
     >
-      <div className="space-y-4 text-xs font-mono">
-          {/* 1. Generador de Audio Sub-Bass */}
-          <div className="p-3.5 bg-black/50 border border-white/10 rounded-2xl space-y-2.5">
-            <div className="flex items-center justify-between">
-              <span className="text-neutral-300 font-bold uppercase flex items-center gap-1.5 text-[11px]">
-                <Volume2 className="w-4 h-4 text-electricViolet-glow" />
-                <span>Oscilador Sub-Bass (45-80Hz)</span>
-              </span>
-              <span className="text-electricViolet-glow text-[10px] font-bold">{simulatedFreq} Hz</span>
-            </div>
-            <div className="grid grid-cols-4 gap-2">
-              {[45, 55, 70, 80].map((f) => (
-                <button
-                  key={f}
-                  type="button"
-                  onClick={() => handlePlaySubBass(f)}
-                  className={`py-2 rounded-xl border text-[10px] font-bold transition-all flex items-center justify-center gap-1 cursor-pointer ${
-                    simulatedFreq === f
-                      ? "bg-electricViolet/30 border-electricViolet text-white shadow-violet-soft"
-                      : "bg-white/5 border-white/10 text-neutral-300 hover:bg-white/10"
-                  }`}
-                >
-                  <Play className="w-2.5 h-2.5 fill-current" />
-                  <span>{f}Hz</span>
-                </button>
-              ))}
-            </div>
-            <div className="flex gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => audioEngine.playPulse()}
-                className="flex-1 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[10px] text-neutral-300 transition-colors"
+      <div className="space-y-4 text-xs font-sans">
+        {/* 1. Generador de Audio Sub-Bass */}
+        <StealthCard tone="card" padding="md" radius="lg" elevated={false} className="space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="text-neutral-200 font-semibold flex items-center gap-1.5 text-xs">
+              <Volume2 className="w-4 h-4 text-electricViolet-glow" />
+              <span>Oscilador Sub-Bass (45–80Hz)</span>
+            </span>
+            <StealthBadge variant="violet" size="xs" mono>
+              {simulatedFreq} Hz
+            </StealthBadge>
+          </div>
+          <div className="grid grid-cols-4 gap-2">
+            {[45, 55, 70, 80].map((f) => (
+              <StealthChoiceChip
+                key={f}
+                selected={simulatedFreq === f}
+                variant="violet"
+                size="sm"
+                soundEffect="none"
+                onClick={() => handlePlaySubBass(f)}
+                icon={<Play className="w-2.5 h-2.5 fill-current" />}
+                className="w-full"
               >
-                Pulso Háptico
-              </button>
-              <button
-                type="button"
-                onClick={() => audioEngine.playVesselCrescendoAlert()}
-                className="flex-1 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[10px] text-neutral-300 transition-colors"
+                <span className="font-mono">{f}Hz</span>
+              </StealthChoiceChip>
+            ))}
+          </div>
+          <div className="flex gap-2 pt-1">
+            <StealthButton
+              variant="secondary"
+              size="sm"
+              soundEffect="none"
+              onClick={() => audioEngine.playPulse()}
+              className="flex-1 bg-obsidian-surface hover:bg-obsidian-hover"
+            >
+              Pulso háptico
+            </StealthButton>
+            <StealthButton
+              variant="secondary"
+              size="sm"
+              soundEffect="none"
+              onClick={() => audioEngine.playVesselCrescendoAlert()}
+              className="flex-1 bg-obsidian-surface hover:bg-obsidian-hover"
+            >
+              Crescendo alert
+            </StealthButton>
+          </div>
+        </StealthCard>
+
+        {/* 2. Simulador GPS / Teletransportación */}
+        <StealthCard tone="card" padding="md" radius="lg" elevated={false} className="space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-neutral-200 font-semibold flex items-center gap-1.5 text-xs">
+              <Navigation className="w-4 h-4 text-mintNeon" />
+              <span>Simulador GPS (Distancias radar)</span>
+            </span>
+            <span className="text-mintNeon text-[10px] font-mono">
+              {myCoordinates.lat.toFixed(4)}, {myCoordinates.lng.toFixed(4)}
+            </span>
+          </div>
+          <p className="text-xs text-neutral-400 font-sans leading-relaxed">
+            {language === "es"
+              ? "Teletransportá tus coordenadas para auditar cómo se ordenan los perfiles en el Radar."
+              : "Teleport coordinates to test Radar profile ordering."}
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            {GPS_PRESETS.map((p) => (
+              <StealthCard
+                key={p.name}
+                tone="surface"
+                padding="sm"
+                radius="md"
+                elevated={false}
+                soundEffect="none"
+                onClick={() => handleTeleportGps(p.lat, p.lng, p.name)}
+                className="flex flex-col justify-center"
               >
-                Crescendo Alert
-              </button>
+                <div className="font-sans font-semibold text-xs text-neutral-200">{p.name}</div>
+                <div className="text-[10px] font-mono text-neutral-400 mt-0.5">
+                  {p.lat.toFixed(3)}, {p.lng.toFixed(3)}
+                </div>
+              </StealthCard>
+            ))}
+          </div>
+        </StealthCard>
+
+        {/* 3. Telemetría de Dispositivo */}
+        <StealthCard tone="card" padding="md" radius="lg" elevated={false} className="space-y-2.5 text-xs">
+          <div className="flex items-center justify-between text-neutral-200 font-semibold">
+            <span className="flex items-center gap-1.5">
+              <Battery className="w-4 h-4 text-amber-400" />
+              <span>Telemetría activa</span>
+            </span>
+            <StealthBadge variant="emerald" size="xs">
+              live firestore
+            </StealthBadge>
+          </div>
+          <div className="grid grid-cols-2 gap-2 text-neutral-400 pt-1 text-[11px]">
+            <div>
+              Tester UID:{" "}
+              <span className="text-glass-primary font-mono">{currentUserUid?.slice(0, 10)}...</span>
+            </div>
+            <div>
+              Codename: <span className="text-glass-primary font-semibold">{myProfile.codename}</span>
+            </div>
+            <div>
+              Verificado:{" "}
+              <span className={myProfile.verification?.isVerified ? "text-mintNeon font-semibold" : "text-neutral-500"}>
+                {myProfile.verification?.isVerified ? "Sí" : "No"}
+              </span>
+            </div>
+            <div>
+              Batería:{" "}
+              <span className="text-glass-primary font-mono">
+                {batteryEngineState ? `${batteryEngineState.level}% (${batteryEngineState.mode})` : "OK"}
+              </span>
             </div>
           </div>
 
-          {/* 2. Simulador GPS / Teletransportación */}
-          <div className="p-3.5 bg-black/50 border border-white/10 rounded-2xl space-y-2.5">
-            <div className="flex items-center justify-between">
-              <span className="text-neutral-300 font-bold uppercase flex items-center gap-1.5 text-[11px]">
-                <Navigation className="w-4 h-4 text-mintNeon" />
-                <span>Simulador GPS (Distancias Radar)</span>
-              </span>
-              <span className="text-mintNeon text-[9px]">
-                {myCoordinates.lat.toFixed(4)}, {myCoordinates.lng.toFixed(4)}
-              </span>
+          {toastMessage && (
+            <div className="p-2.5 rounded-[14px] bg-mintNeon/15 border-0 text-mintNeon text-xs text-center font-semibold animate-in fade-in">
+              {toastMessage}
             </div>
-            <p className="text-[10px] text-neutral-400 font-sans leading-relaxed">
-              {language === "es"
-                ? "Teletransportá tus coordenadas para auditar cómo se ordenan los perfiles en el Radar."
-                : "Teleport coordinates to test Radar profile ordering."}
-            </p>
-            <div className="grid grid-cols-2 gap-2">
-              {GPS_PRESETS.map((p) => (
-                <button
-                  key={p.name}
-                  type="button"
-                  onClick={() => handleTeleportGps(p.lat, p.lng, p.name)}
-                  className="p-2 rounded-xl bg-white/5 hover:bg-mintNeon/15 border border-white/10 hover:border-mintNeon/40 text-[10px] text-neutral-300 hover:text-white transition-all text-left cursor-pointer"
-                >
-                  <div className="font-bold">{p.name}</div>
-                  <div className="text-[8px] text-neutral-500">
-                    {p.lat.toFixed(3)}, {p.lng.toFixed(3)}
-                  </div>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* 3. Telemetría de Dispositivo */}
-          <div className="p-3.5 bg-black/50 border border-white/10 rounded-2xl space-y-2 text-[10px]">
-            <div className="flex items-center justify-between text-neutral-300 font-bold uppercase">
-              <span className="flex items-center gap-1.5">
-                <Battery className="w-4 h-4 text-amber-400" />
-                <span>Telemetría Activa</span>
-              </span>
-              <span className="text-emerald-400 font-bold uppercase">{appMode} MODE</span>
-            </div>
-            <div className="grid grid-cols-2 gap-2 text-neutral-400 pt-1">
-              <div>
-                Tester UID: <span className="text-white">{currentUserUid?.slice(0, 10)}...</span>
-              </div>
-              <div>
-                Codename: <span className="text-white">{myProfile.codename}</span>
-              </div>
-              <div>
-                Verificado:{" "}
-                <span className={myProfile.verification?.isVerified ? "text-mintNeon" : "text-neutral-500"}>
-                  {myProfile.verification?.isVerified ? "SÍ" : "NO"}
-                </span>
-              </div>
-              <div>
-                Batería:{" "}
-                <span className="text-white">
-                  {batteryEngineState ? `${batteryEngineState.level}% (${batteryEngineState.mode})` : "OK"}
-                </span>
-              </div>
-            </div>
-
-            {toastMessage && (
-              <div className="p-2.5 rounded-xl bg-mintNeon/15 border border-mintNeon/30 text-mintNeon text-[10px] text-center font-bold animate-in fade-in">
-                {toastMessage}
-              </div>
-            )}
-          </div>
-        </div>
-      </BrutalistModal>
-    );
-  };
+          )}
+        </StealthCard>
+      </div>
+    </StealthModal>
+  );
+};

@@ -1,7 +1,12 @@
 "use client";
 
 import React from "react";
+import { motion } from "framer-motion";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
+import {
+  VESSEL_TOKENS,
+  updateInteractiveSpecularPointer,
+} from "./design-system/tokens";
 
 export interface SortOption<T extends string> {
   id: T;
@@ -27,9 +32,30 @@ export function SortSegmentedControl<T extends string>({
   testId = "sort-segmented-control",
   size = "default",
 }: SortSegmentedControlProps<T>) {
+  const reactId = React.useId();
+  const radioGroupId = `sort-control-${reactId}`;
+
   const handleSelect = (id: T) => {
     audioEngine.playPulse();
     onChange(id);
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent, currentIndex: number) => {
+    if (e.key === "ArrowRight") {
+      e.preventDefault();
+      handleSelect(options[(currentIndex + 1) % options.length].id);
+    } else if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      handleSelect(
+        options[(currentIndex - 1 + options.length) % options.length].id
+      );
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      handleSelect(options[0].id);
+    } else if (e.key === "End") {
+      e.preventDefault();
+      handleSelect(options[options.length - 1].id);
+    }
   };
 
   const isSmall = size === "sm";
@@ -39,9 +65,9 @@ export function SortSegmentedControl<T extends string>({
       data-testid={testId}
       role="radiogroup"
       aria-label="Criterio de ordenamiento"
-      className={`flex items-center gap-1 w-full bg-neutral-950/80 border border-white/15 rounded-xl p-1 font-mono select-none ${className}`}
+      className={`flex items-center gap-1 w-full ${VESSEL_TOKENS.materials.satinWell} border-0 ${VESSEL_TOKENS.concentric.segmented.outer} ${VESSEL_TOKENS.concentric.segmented.padding} font-sans select-none touch-manipulation ${className}`.trim()}
     >
-      {options.map((opt) => {
+      {options.map((opt, index) => {
         const isSelected = value === opt.id;
         return (
           <button
@@ -51,17 +77,36 @@ export function SortSegmentedControl<T extends string>({
             aria-checked={isSelected}
             data-testid={`sort-option-${opt.id}`}
             onClick={() => handleSelect(opt.id)}
+            onPointerMove={updateInteractiveSpecularPointer}
+            onKeyDown={(e) => handleKeyDown(e, index)}
             title={opt.title}
-            className={`flex-1 ${
-              isSmall ? "min-h-[34px] text-[10px] py-1 px-2" : "min-h-[44px] text-xs sm:text-sm py-2 px-3"
-            } rounded-lg transition-all duration-150 cursor-pointer flex items-center justify-center gap-1.5 font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet active:scale-[0.98] ${
+            className={`relative flex-1 ${
+              isSmall
+                ? `min-h-9 text-xs py-1.5 px-2.5 ${VESSEL_TOKENS.touch.hitSlopY}`
+                : "min-h-[44px] text-xs sm:text-sm py-2 px-3"
+            } ${
+              VESSEL_TOKENS.concentric.segmented.inner
+            } ${VESSEL_TOKENS.materials.interactive} transition-colors duration-150 cursor-pointer flex items-center justify-center gap-1.5 font-sans tracking-[-0.01em] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary active:scale-[0.97] border-0 ${
               isSelected
-                ? "bg-electricViolet text-white font-black shadow-[0_0_15px_rgba(139,92,246,0.35)] border border-electricViolet-glow"
-                : "text-neutral-300 hover:text-white hover:bg-white/5 border border-transparent"
+                ? "text-glass-primary font-semibold"
+                : "text-glass-muted font-medium hover:text-glass-primary hover:bg-obsidian-hover/45"
             }`}
           >
-            {opt.icon && <span className="text-sm shrink-0">{opt.icon}</span>}
-            <span className="truncate">{opt.label}</span>
+            {isSelected && (
+              <motion.div
+                layoutId={radioGroupId}
+                className={`absolute inset-0 ${VESSEL_TOKENS.concentric.segmented.inner} ${VESSEL_TOKENS.materials.lens} pointer-events-none`}
+                transition={VESSEL_TOKENS.motion.lensLiquidSpring}
+              />
+            )}
+            <span className="relative z-10 flex items-center justify-center gap-1.5">
+              {opt.icon && (
+                <span className="text-sm shrink-0" aria-hidden="true">
+                  {opt.icon}
+                </span>
+              )}
+              <span className="truncate">{opt.label}</span>
+            </span>
           </button>
         );
       })}

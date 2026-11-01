@@ -2,8 +2,15 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { motion } from "framer-motion";
 import { StaffMember, StaffRole } from "@/types/admin";
 import { VesselLogo } from "@/components/brand/VesselLogo";
+import {
+  BrutalistButton,
+  GlassEffectContainer,
+  StealthDrawer,
+  VESSEL_TOKENS,
+} from "@/components/ui";
 import {
   LayoutDashboard,
   Users,
@@ -18,9 +25,7 @@ import {
   Search,
   X,
   ChevronRight,
-  Sparkles,
   AlertTriangle,
-  UserCheck,
   Rocket,
 } from "lucide-react";
 import { CURRENT_SYSTEM_VERSION } from "@/lib/version/systemVersion";
@@ -201,30 +206,30 @@ export const AdminNav: React.FC<AdminNavProps> = ({
 
   const displayMrr = estimatedMrrUsd ?? unlimitedCount * 14.99;
 
-  const renderNavContent = () => (
+  const renderNavContent = (scopeKey: "desktop" | "mobile") => (
     <div className="flex flex-col h-full justify-between p-4 space-y-4">
       {/* SECCIÓN SUPERIOR: MARCA, ACCESO APP RADAR & PULSO EN VIVO */}
       <div className="space-y-4">
         {/* Cabecera de Marca VESSEL OPS */}
-        <div className="flex items-center justify-between pb-3 border-b border-white/10">
+        <div className="flex items-center justify-between pb-3 border-b border-glass-rim">
           <Link
             href="/"
             className="flex items-center gap-2.5 group cursor-pointer focus:outline-none"
             title="Ir al Radar de la App"
           >
-            <div className="p-2 rounded-xl bg-white/5 border border-white/10 group-hover:border-electricViolet/50 transition-colors">
+            <div className="p-2 rounded-xl liquid-glass-pill group-hover:ring-1 group-hover:ring-electricViolet/50 transition-all">
               <VesselLogo size={22} showWordmark={false} />
             </div>
             <div>
               <div className="flex items-center gap-1.5">
-                <span className="text-sm font-black tracking-widest text-white uppercase font-mono">
+                <span className="text-sm font-black tracking-widest text-glass-primary uppercase font-mono">
                   VESSEL<span className="text-electricViolet-glow font-normal"> // OPS</span>
                 </span>
-                <span className="text-[8px] font-mono px-1 py-0.2 rounded bg-white/5 text-neutral-400 border border-white/10 font-bold">
+                <span className="text-[8px] font-mono px-1.5 py-0.5 rounded-full liquid-glass-pill text-glass-muted font-bold">
                   PRO
                 </span>
               </div>
-              <p className="text-[10px] text-neutral-400 font-mono tracking-wider">
+              <p className="text-[10px] text-glass-muted font-mono tracking-wider">
                 CENTRO DE COMANDO
               </p>
             </div>
@@ -232,20 +237,22 @@ export const AdminNav: React.FC<AdminNavProps> = ({
 
           {/* Botón de cierre en vista móvil */}
           {onCloseMobile && (
-            <button
-              type="button"
+            <BrutalistButton
+              variant="ghost"
+              size="icon"
               onClick={onCloseMobile}
-              className="lg:hidden p-2 min-h-[44px] min-w-[44px] rounded-xl hover:bg-white/10 text-neutral-400 hover:text-white flex items-center justify-center cursor-pointer"
+              aria-label="Cerrar menú lateral"
+              className="lg:hidden p-2 min-h-[44px] min-w-[44px] !rounded-xl text-glass-muted hover:text-glass-primary flex items-center justify-center cursor-pointer"
             >
               <X className="w-5 h-5" />
-            </button>
+            </BrutalistButton>
           )}
         </div>
 
         {/* Acceso Rápido a la App Radar */}
         <Link
           href="/"
-          className="flex items-center justify-between px-3.5 py-2.5 min-h-[44px] rounded-xl bg-gradient-to-r from-electricViolet/25 to-electricViolet/10 hover:from-electricViolet/35 hover:to-electricViolet/20 border border-electricViolet/40 text-white font-mono text-xs font-bold transition-all shadow-violet-soft cursor-pointer group"
+          className="flex items-center justify-between px-3.5 py-2.5 min-h-[44px] rounded-xl bg-gradient-to-r from-electricViolet/22 to-electricViolet/10 hover:from-electricViolet/32 hover:to-electricViolet/18 ring-1 ring-inset ring-electricViolet/40 text-glass-primary font-mono text-xs font-bold transition-all shadow-violet-soft cursor-pointer group"
         >
           <span className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-electricViolet-glow animate-pulse" />
@@ -255,9 +262,9 @@ export const AdminNav: React.FC<AdminNavProps> = ({
         </Link>
 
         {/* TARJETA DE PULSO EJECUTIVO (MINI-KPIS EN VIVO PARA EL DUEÑO) */}
-        <div className="p-3.5 rounded-xl bg-obsidian-surface border border-white/10 space-y-2.5 shadow-card-elevation">
+        <div className="p-3.5 rounded-xl satin-surface-card space-y-2.5">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-neutral-400 flex items-center gap-1.5">
+            <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-glass-muted flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
               PULSO EJECUTIVO
             </span>
@@ -266,109 +273,122 @@ export const AdminNav: React.FC<AdminNavProps> = ({
             </span>
           </div>
 
-          <div className="flex items-baseline justify-between border-t border-white/5 pt-2">
-            <span className="text-[11px] font-mono text-neutral-400">MRR Unlimited:</span>
+          <div className="flex items-baseline justify-between border-t border-glass-rim pt-2">
+            <span className="text-[11px] font-mono text-glass-muted">MRR Unlimited:</span>
             <span className="text-sm font-black font-mono text-emerald-400">
               ${displayMrr.toFixed(2)}{" "}
-              <span className="text-[9px] text-neutral-500 font-normal">USD</span>
+              <span className="text-[9px] text-glass-muted font-normal">USD</span>
             </span>
           </div>
 
           {/* Alerta Duress si está activa */}
           {activeDuressCount > 0 && (
-            <button
-              type="button"
+            <BrutalistButton
+              variant="ghost"
               onClick={() => {
                 onSelectTab("dashboard");
                 if (onCloseMobile) onCloseMobile();
               }}
-              className="w-full mt-1 p-2 rounded-lg bg-bloodNeon/25 border border-bloodNeon text-bloodNeon text-[10px] font-mono font-bold animate-pulse flex items-center justify-between cursor-pointer"
+              className="w-full mt-1 p-2 !rounded-lg bg-bloodNeon/20 ring-1 ring-inset ring-bloodNeon text-bloodNeon text-[10px] font-mono font-bold animate-pulse flex items-center justify-between cursor-pointer"
             >
               <span className="flex items-center gap-1.5">
                 <AlertTriangle className="w-3.5 h-3.5" />
                 <span>{activeDuressCount} DURESS ACTIVO</span>
               </span>
               <ChevronRight className="w-3 h-3" />
-            </button>
+            </BrutalistButton>
           )}
         </div>
 
-        {/* Buscador Rápido de Pestañas para Desktop */}
+        {/* Buscador Rápido de Pestañas */}
         <div className="relative">
-          <Search className="w-3.5 h-3.5 text-neutral-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-3.5 h-3.5 text-glass-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             value={tabFilterQuery}
             onChange={(e) => setTabFilterQuery(e.target.value)}
             placeholder="Filtrar módulos..."
-            className="w-full bg-obsidian-surface border border-white/10 rounded-xl pl-8 pr-3 py-1.5 text-xs text-white placeholder-neutral-500 font-mono focus:outline-none focus:border-electricViolet"
+            className="w-full satin-well-input rounded-xl pl-8 pr-3 py-1.5 text-xs text-glass-primary placeholder:text-glass-muted font-mono focus:outline-none focus:ring-2 focus:ring-electricViolet/60"
           />
         </div>
       </div>
 
-      {/* SECCIÓN MEDIA: LISTADO DE MÓDULOS ESTRATÉGICOS CON NAVEGACIÓN VERTICAL */}
+      {/* SECCIÓN MEDIA: LISTADO DE MÓDULOS ESTRATÉGICOS CON LENTE LÍQUIDA */}
       <nav aria-label="Navegación del Sistema" className="flex-1 space-y-4 overflow-y-auto scrollbar-none pr-1">
-        {visibleModules.map((mod) => (
-          <div key={mod.id} className="space-y-1">
-            {/* Header del Módulo */}
-            <div className="px-3 pt-1 pb-1 text-[10px] font-mono font-bold tracking-widest text-neutral-400 uppercase flex items-center justify-between">
-              <span>{mod.name}</span>
+        <GlassEffectContainer
+          namespace={`admin-nav-${scopeKey}`}
+          spacing={6}
+          className="w-full flex flex-col gap-4"
+        >
+          {visibleModules.map((mod) => (
+            <div key={mod.id} className="space-y-1">
+              {/* Header del Módulo */}
+              <div className="px-3 pt-1 pb-1 text-[10px] font-mono font-bold tracking-widest text-glass-muted uppercase flex items-center justify-between">
+                <span>{mod.name}</span>
+              </div>
+
+              {/* Lista vertical de pestañas del módulo con targets de 44px */}
+              <div className="space-y-1">
+                {mod.tabs.map((tab) => {
+                  const Icon = tab.icon;
+                  const isActive = activeTab === tab.id;
+
+                  return (
+                    <BrutalistButton
+                      key={tab.id}
+                      variant="ghost"
+                      onClick={() => {
+                        onSelectTab(tab.id);
+                        if (onCloseMobile) onCloseMobile();
+                      }}
+                      className={`relative w-full min-h-[44px] flex items-center justify-between px-3.5 py-2.5 !rounded-xl text-xs font-mono font-bold tracking-wide transition-all cursor-pointer touch-manipulation ${
+                        isActive
+                          ? "text-white font-bold"
+                          : "text-glass-muted hover:text-glass-primary hover:bg-white/10 dark:hover:bg-neutral-800/60"
+                      }`}
+                    >
+                      {isActive && (
+                        <motion.span
+                          layoutId={`admin-active-tab-lens-${scopeKey}`}
+                          transition={VESSEL_TOKENS.motion.lensLiquidSpring}
+                          className="absolute inset-0 rounded-xl liquid-glass-prominent pointer-events-none"
+                        />
+                      )}
+                      <div className="relative z-10 flex items-center gap-2.5 min-w-0">
+                        <Icon
+                          className={`w-4 h-4 flex-shrink-0 transition-colors ${
+                            isActive ? "text-white" : "text-glass-muted"
+                          }`}
+                        />
+                        <span className="truncate">{tab.label}</span>
+                      </div>
+
+                      {tab.badge !== undefined && (
+                        <span
+                          className={`relative z-10 text-[10px] px-2 py-0.5 rounded-full font-bold font-mono tracking-tight ml-2 flex-shrink-0 ${
+                            tab.badgeColor ||
+                            (isActive
+                              ? "bg-black/25 text-white ring-1 ring-white/15"
+                              : "liquid-glass-pill text-glass-secondary")
+                          }`}
+                        >
+                          {tab.badge}
+                        </span>
+                      )}
+                    </BrutalistButton>
+                  );
+                })}
+              </div>
             </div>
-
-            {/* Lista vertical de pestañas del módulo con targets de 44px */}
-            <div className="space-y-1">
-              {mod.tabs.map((tab) => {
-                const Icon = tab.icon;
-                const isActive = activeTab === tab.id;
-
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => {
-                      onSelectTab(tab.id);
-                      if (onCloseMobile) onCloseMobile();
-                    }}
-                    className={`w-full min-h-[44px] flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-mono font-bold tracking-wide transition-all cursor-pointer touch-manipulation focus:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet ${
-                      isActive
-                        ? "bg-electricViolet text-white border border-electricViolet/60 shadow-violet-soft font-bold"
-                        : "text-neutral-400 hover:text-white hover:bg-white/5 border border-transparent"
-                    }`}
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <Icon
-                        className={`w-4 h-4 flex-shrink-0 transition-colors ${
-                          isActive ? "text-white" : "text-neutral-400"
-                        }`}
-                      />
-                      <span className="truncate">{tab.label}</span>
-                    </div>
-
-                    {tab.badge !== undefined && (
-                      <span
-                        className={`text-[10px] px-2 py-0.5 rounded-full font-bold font-mono tracking-tight ml-2 flex-shrink-0 ${
-                          tab.badgeColor ||
-                          (isActive
-                            ? "bg-black/30 text-white border border-white/20"
-                            : "bg-white/10 text-neutral-300 border border-white/10")
-                        }`}
-                      >
-                        {tab.badge}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        ))}
+          ))}
+        </GlassEffectContainer>
       </nav>
 
       {/* SECCIÓN INFERIOR: OPERADOR CONECTADO & RBAC */}
       {currentStaff && (
-        <div className="pt-3 border-t border-white/10">
-          <div className="p-3 rounded-xl bg-obsidian-surface border border-white/10 flex items-center gap-3 shadow-card-elevation">
-            <div className="w-8 h-8 rounded-full overflow-hidden bg-zinc-800 border border-white/20 flex-shrink-0">
+        <div className="pt-3 border-t border-glass-rim">
+          <div className="p-3 rounded-xl satin-surface-card flex items-center gap-3">
+            <div className="w-8 h-8 rounded-full overflow-hidden satin-well-input ring-1 ring-glass-rim flex-shrink-0">
               {currentStaff.avatarUrl ? (
                 <img
                   src={currentStaff.avatarUrl}
@@ -384,10 +404,10 @@ export const AdminNav: React.FC<AdminNavProps> = ({
               )}
             </div>
             <div className="flex-1 min-w-0">
-              <div className="text-[10px] text-neutral-400 font-mono uppercase tracking-wider leading-none truncate">
+              <div className="text-[10px] text-glass-muted font-mono uppercase tracking-wider leading-none truncate">
                 Operador conectado
               </div>
-              <div className="text-xs font-bold text-white font-mono mt-1 truncate">
+              <div className="text-xs font-bold text-glass-primary font-mono mt-1 truncate">
                 {currentStaff.name}
               </div>
             </div>
@@ -399,28 +419,25 @@ export const AdminNav: React.FC<AdminNavProps> = ({
 
   return (
     <>
-      {/* 1. BARRA LATERAL FIJA EN ESCRITORIO (Desktop Executive Sidebar) */}
-      <aside className="hidden lg:flex flex-col w-72 shrink-0 h-screen sticky top-0 bg-obsidian-deep/95 backdrop-blur-xl border-r border-white/10 z-30 select-none overflow-y-auto scrollbar-none shadow-2xl">
-        {renderNavContent()}
+      {/* 1. BARRA LATERAL FIJA EN ESCRITORIO (Desktop Liquid Glass Sidebar) */}
+      <aside className="hidden lg:flex flex-col w-72 shrink-0 h-screen sticky top-0 liquid-glass-sheet border-r border-glass-rim z-30 select-none overflow-y-auto scrollbar-none">
+        {renderNavContent("desktop")}
       </aside>
 
-      {/* 2. DRAWER DESPLEGABLE EN PANTALLAS MÓVILES / TABLETS */}
-      {isOpenMobile && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Menú de Navegación"
-          className="fixed inset-0 bg-black/80 backdrop-blur-md z-50 lg:hidden flex animate-in fade-in"
-          onClick={onCloseMobile}
-        >
-          <div
-            className="w-72 max-w-[85vw] h-full bg-obsidian-deep border-r border-white/10 flex flex-col shadow-2xl animate-in slide-in-from-left duration-200"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {renderNavContent()}
-          </div>
-        </div>
-      )}
+      {/* 2. MENÚ HAMBURGUESA MÓVIL EN STEALTH DRAWER LIQUID GLASS (Swipe-Left & Focus Trap) */}
+      <StealthDrawer
+        isOpen={isOpenMobile}
+        onClose={onCloseMobile || (() => {})}
+        side="left"
+        hideCloseButton
+        noBodyPadding
+        ariaLabel="Menú de Navegación"
+        widthClassName="w-72 max-w-[85vw]"
+        className="lg:hidden"
+        testId="admin-mobile-hamburger-drawer"
+      >
+        {renderNavContent("mobile")}
+      </StealthDrawer>
     </>
   );
 };

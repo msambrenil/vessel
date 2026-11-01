@@ -2,6 +2,11 @@
 
 import React, { useState, useMemo } from "react";
 import { AdminAuditLogEntry, AuditActionType } from "@/types/admin";
+import { BrutalistButton } from "@/components/ui/BrutalistButton";
+import {
+  LiquidGlassDropdown,
+  LiquidGlassDropdownOption,
+} from "@/components/ui/LiquidGlassDropdown";
 import {
   FileText,
   Search,
@@ -12,6 +17,18 @@ import {
   User,
   CheckCircle2,
 } from "lucide-react";
+
+const ACTION_FILTER_OPTIONS: LiquidGlassDropdownOption[] = [
+  { value: "all", label: "Todas las acciones" },
+  { value: "USER_VERIFIED", label: "Verificaciones de ID" },
+  { value: "USER_BANNED", label: "Baneos definitivos" },
+  { value: "USER_SUSPENDED", label: "Suspensiones" },
+  { value: "USER_WARNED", label: "Apercibimientos" },
+  { value: "MEMBERSHIP_GRANTED", label: "Membresías Concedidas" },
+  { value: "REPORT_RESOLVED", label: "Reportes Resueltos" },
+  { value: "QUOTA_SETTINGS_UPDATED", label: "Cuotas Modificadas" },
+  { value: "DURESS_ALERT_CLEARED", label: "Alertas Duress Limpiadas" },
+];
 
 interface AuditLogsTabProps {
   logs: AdminAuditLogEntry[];
@@ -99,7 +116,7 @@ export const AuditLogsTab: React.FC<AuditLogsTabProps> = ({ logs }) => {
         );
       case "MEMBERSHIP_REVOKED":
         return (
-          <span className="px-2 py-0.5 rounded bg-neutral-700 text-neutral-300 border border-white/10 font-bold text-[10px]">
+          <span className="px-2 py-0.5 rounded bg-neutral-700 text-neutral-300 font-bold text-[10px]">
             MEMBRESÍA BAJA
           </span>
         );
@@ -117,7 +134,7 @@ export const AuditLogsTab: React.FC<AuditLogsTabProps> = ({ logs }) => {
         );
       default:
         return (
-          <span className="px-2 py-0.5 rounded bg-white/5 text-neutral-300 border border-white/10 font-bold text-[10px]">
+          <span className="px-2 py-0.5 rounded satin-well-input text-glass-secondary font-bold text-[10px]">
             {action}
           </span>
         );
@@ -129,60 +146,55 @@ export const AuditLogsTab: React.FC<AuditLogsTabProps> = ({ logs }) => {
       {/* CABECERA & ACCIONES */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-base font-bold text-white uppercase tracking-wider flex items-center gap-2">
+          <h2 className="text-base font-bold text-glass-primary uppercase tracking-wider flex items-center gap-2">
             <FileText className="w-5 h-5 text-electricViolet-glow" />
             Registro de Auditoría (Audit Trail)
           </h2>
-          <p className="text-neutral-400 mt-0.5">
+          <p className="text-glass-muted mt-0.5">
             Trazabilidad completa de operaciones, moderaciones y cambios de cuotas del sistema.
           </p>
         </div>
 
-        <button
-          type="button"
+        <BrutalistButton
+          variant="secondary"
           onClick={handleExportLogs}
-          className="flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl bg-white/5 hover:bg-white/10 text-neutral-200 border border-white/10 font-bold transition-colors cursor-pointer touch-manipulation shadow-card-elevation flex-shrink-0"
+          className="flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl satin-surface-card hover:bg-white/10 dark:hover:bg-neutral-800/60 text-glass-primary font-bold transition-colors cursor-pointer touch-manipulation shadow-card-elevation flex-shrink-0 border-0"
         >
           <Download className="w-4 h-4" />
           <span>Descargar Registro (JSON)</span>
-        </button>
+        </BrutalistButton>
       </div>
 
       {/* BARRA DE BÚSQUEDA & FILTRO DE ACCIÓN */}
       <div className="flex flex-col sm:flex-row items-center gap-3">
         <div className="relative flex-1 w-full">
-          <Search className="w-4 h-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-4 h-4 text-glass-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Buscá por operador, usuario afectado o detalle..."
-            className="w-full min-h-[44px] bg-obsidian-surface border border-white/10 rounded-xl pl-10 pr-4 py-2 text-white placeholder-neutral-500 focus:outline-none focus:ring-1 focus:ring-electricViolet"
+            className="w-full min-h-[44px] satin-well-input rounded-xl pl-10 pr-4 py-2 text-glass-primary placeholder-glass-muted focus:outline-none focus:ring-1 focus:ring-electricViolet text-base sm:text-xs"
           />
         </div>
 
-        <select
-          value={selectedActionFilter}
-          onChange={(e) => setSelectedActionFilter(e.target.value)}
-          className="w-full sm:w-auto min-h-[44px] bg-obsidian-surface border border-white/10 rounded-xl px-3.5 py-2 text-white font-mono focus:outline-none focus:ring-1 focus:ring-electricViolet cursor-pointer"
-        >
-          <option value="all">Todas las acciones</option>
-          <option value="USER_VERIFIED">Verificaciones de ID</option>
-          <option value="USER_BANNED">Baneos definitivos</option>
-          <option value="USER_SUSPENDED">Suspensiones</option>
-          <option value="USER_WARNED">Apercibimientos</option>
-          <option value="MEMBERSHIP_GRANTED">Membresías Concedidas</option>
-          <option value="REPORT_RESOLVED">Reportes Resueltos</option>
-          <option value="QUOTA_SETTINGS_UPDATED">Cuotas Modificadas</option>
-          <option value="DURESS_ALERT_CLEARED">Alertas Duress Limpiadas</option>
-        </select>
+        <div className="w-full sm:w-64">
+          <LiquidGlassDropdown
+            value={selectedActionFilter}
+            onChange={(val) => setSelectedActionFilter(val)}
+            options={ACTION_FILTER_OPTIONS}
+            size="md"
+            variant="well"
+            aria-label="Filtro de acciones de auditoría"
+          />
+        </div>
       </div>
 
       {/* TABLA DE AUDITORÍA */}
-      <div className="bg-obsidian-surface border border-white/10 rounded-2xl overflow-hidden shadow-card-elevation">
+      <div className="satin-surface-card border-0 rounded-2xl overflow-hidden shadow-card-elevation">
         <div className="overflow-x-auto">
           <table className="w-full text-left">
-            <thead className="bg-obsidian-deep/90 border-b border-white/10 text-neutral-400 uppercase tracking-wider text-[10px]">
+            <thead className="satin-well-input border-b border-glass-rim text-glass-muted uppercase tracking-wider text-[10px]">
               <tr>
                 <th className="py-3 px-4">Fecha / Hora</th>
                 <th className="py-3 px-4">Operador</th>
@@ -191,28 +203,28 @@ export const AuditLogsTab: React.FC<AuditLogsTabProps> = ({ logs }) => {
                 <th className="py-3 px-4">Detalles de Operación</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5">
+            <tbody className="divide-y divide-glass-rim">
               {filteredLogs.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="text-center py-10 text-neutral-500">
+                  <td colSpan={5} className="text-center py-10 text-glass-muted">
                     No se encontraron registros de auditoría que coincidan con la búsqueda.
                   </td>
                 </tr>
               ) : (
                 filteredLogs.map((entry) => (
-                  <tr key={entry.id} className="hover:bg-white/[0.02] transition-colors">
+                  <tr key={entry.id} className="hover:bg-white/5 dark:hover:bg-white/[0.02] transition-colors">
                     {/* Timestamp */}
-                    <td className="py-3 px-4 whitespace-nowrap text-neutral-400">
+                    <td className="py-3 px-4 whitespace-nowrap text-glass-muted">
                       <div className="flex items-center gap-1.5">
-                        <Clock className="w-3.5 h-3.5 text-neutral-500" />
+                        <Clock className="w-3.5 h-3.5 text-glass-muted" />
                         <span>{entry.timestamp}</span>
                       </div>
                     </td>
 
                     {/* Operador */}
                     <td className="py-3 px-4 whitespace-nowrap">
-                      <div className="font-bold text-white">{entry.operatorName}</div>
-                      <div className="text-[10px] text-neutral-500 uppercase">
+                      <div className="font-bold text-glass-primary">{entry.operatorName}</div>
+                      <div className="text-[10px] text-glass-muted uppercase">
                         {entry.operatorRole}
                       </div>
                     </td>
@@ -224,18 +236,18 @@ export const AuditLogsTab: React.FC<AuditLogsTabProps> = ({ logs }) => {
                     <td className="py-3 px-4 whitespace-nowrap">
                       {entry.targetUserCodename ? (
                         <div>
-                          <div className="font-bold text-neutral-200">
+                          <div className="font-bold text-glass-primary">
                             {entry.targetUserCodename}
                           </div>
-                          <div className="text-[10px] text-neutral-500">ID: {entry.targetUserId}</div>
+                          <div className="text-[10px] text-glass-muted">ID: {entry.targetUserId}</div>
                         </div>
                       ) : (
-                        <span className="text-neutral-600">—</span>
+                        <span className="text-glass-muted">—</span>
                       )}
                     </td>
 
                     {/* Detalles */}
-                    <td className="py-3 px-4 text-neutral-300 leading-relaxed max-w-md">
+                    <td className="py-3 px-4 text-glass-secondary leading-relaxed max-w-md">
                       {entry.details}
                     </td>
                   </tr>

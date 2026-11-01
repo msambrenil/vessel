@@ -26,13 +26,10 @@ import { MOCK_HOTSPOTS } from "@/data/mockHotspots";
 const HOTSPOTS_COLLECTION = "vessel_hotspots";
 
 /**
- * Escucha en tiempo real la afluencia de todos los hotspots urbanos
- * En modo real: Solo retorna datos reales y no siembra lugares mock.
- * En modo prueba: Si está vacía o hay error, usa MOCK_HOTSPOTS.
+ * Escucha en tiempo real la afluencia de todos los hotspots urbanos en Firestore.
  */
 export const subscribeToHotspots = (
-  onUpdate: (hotspots: TacticalHotspot[]) => void,
-  mode: "test" | "real" = "test"
+  onUpdate: (hotspots: TacticalHotspot[]) => void
 ): Unsubscribe => {
   const hotspotsRef = collection(db, HOTSPOTS_COLLECTION);
   const q = query(hotspotsRef, limit(50));
@@ -41,54 +38,42 @@ export const subscribeToHotspots = (
     q,
     (snapshot) => {
       if (!snapshot.empty) {
-        const mockIds = new Set(MOCK_HOTSPOTS.map((m) => m.id));
-        const loaded: TacticalHotspot[] = snapshot.docs
-          .filter((docSnap) => (mode === "real" ? !mockIds.has(docSnap.id) : true))
-          .map((docSnap) => {
-            const data = docSnap.data();
-            return {
-              id: docSnap.id,
-              name: data.name || "Hotspot Táctico",
-              category: data.category || "cruising_area",
-              address: data.address || "",
-              activeVesselsCount: Math.max(0, Number(data.activeVesselsCount) || 0),
-              coordinates: data.coordinates || { lat: -33.1325, lng: -64.3470 },
-              geohash: data.geohash || "6d45x8r",
-              description: data.description || "",
-              isCheckedIn: false,
-              status: (data.status as HotspotStatus) || "active",
-              confirmationsCount: Number(data.confirmationsCount) || 0,
-              confirmedByUserIds: Array.isArray(data.confirmedByUserIds) ? data.confirmedByUserIds : [],
-              rating: Number(data.rating) || 0,
-              ratingsCount: Number(data.ratingsCount) || 0,
-              ratings: Array.isArray(data.ratings) ? data.ratings : [],
-              reportsCount: Number(data.reportsCount) || 0,
-              reports: Array.isArray(data.reports) ? data.reports : [],
-              creatorUserId: data.creatorUserId || undefined,
-              creatorAlias: data.creatorAlias || undefined,
-              discretionLevel: data.discretionLevel || "high",
-              bestHours: data.bestHours || undefined,
-              createdAt: data.createdAt || new Date().toISOString(),
-            };
-          });
+        const loaded: TacticalHotspot[] = snapshot.docs.map((docSnap) => {
+          const data = docSnap.data();
+          return {
+            id: docSnap.id,
+            name: data.name || "Hotspot Táctico",
+            category: data.category || "cruising_area",
+            address: data.address || "",
+            activeVesselsCount: Math.max(0, Number(data.activeVesselsCount) || 0),
+            coordinates: data.coordinates || { lat: -33.1325, lng: -64.3470 },
+            geohash: data.geohash || "6d45x8r",
+            description: data.description || "",
+            isCheckedIn: false,
+            status: (data.status as HotspotStatus) || "active",
+            confirmationsCount: Number(data.confirmationsCount) || 0,
+            confirmedByUserIds: Array.isArray(data.confirmedByUserIds) ? data.confirmedByUserIds : [],
+            rating: Number(data.rating) || 0,
+            ratingsCount: Number(data.ratingsCount) || 0,
+            ratings: Array.isArray(data.ratings) ? data.ratings : [],
+            reportsCount: Number(data.reportsCount) || 0,
+            reports: Array.isArray(data.reports) ? data.reports : [],
+            creatorUserId: data.creatorUserId || undefined,
+            creatorAlias: data.creatorAlias || undefined,
+            discretionLevel: data.discretionLevel || "high",
+            bestHours: data.bestHours || undefined,
+            createdAt: data.createdAt || new Date().toISOString(),
+          };
+        });
         onUpdate(loaded);
       } else {
-        if (mode === "real") {
-          onUpdate([]);
-        } else {
-          // Sembrar datos iniciales solo en modo de prueba
-          seedInitialHotspots();
-          onUpdate(MOCK_HOTSPOTS);
-        }
+        seedInitialHotspots();
+        onUpdate(MOCK_HOTSPOTS);
       }
     },
     (error) => {
       console.warn("Error escuchando hotspots en Firestore:", error);
-      if (mode === "real") {
-        onUpdate([]);
-      } else {
-        onUpdate(MOCK_HOTSPOTS);
-      }
+      onUpdate(MOCK_HOTSPOTS);
     }
   );
 };

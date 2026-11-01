@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from "react";
 import { BetaFeedbackReport, BetaReportStatus } from "@/types/vessel";
+import { BrutalistButton } from "@/components/ui/BrutalistButton";
 import {
   subscribeToBetaReports,
   updateBetaReportStatus,
@@ -107,9 +108,9 @@ export const BetaManagementTab: React.FC = () => {
     <div className="space-y-6">
       {/* Cabecera & Métricas de Testers */}
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-        <div className="p-3.5 rounded-2xl bg-black/40 border border-white/10 space-y-1">
-          <span className="text-[10px] font-mono text-neutral-400 uppercase">Total Reportes</span>
-          <div className="text-xl font-mono font-black text-white">{kpis.total}</div>
+        <div className="p-3.5 rounded-2xl satin-well-input border-0 space-y-1 text-glass-primary">
+          <span className="text-[10px] font-mono text-glass-muted uppercase">Total Reportes</span>
+          <div className="text-xl font-mono font-black text-glass-primary">{kpis.total}</div>
         </div>
 
         <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 space-y-1">
@@ -119,7 +120,7 @@ export const BetaManagementTab: React.FC = () => {
 
         <div className="p-3.5 rounded-2xl bg-electricViolet/10 border border-electricViolet/30 space-y-1">
           <span className="text-[10px] font-mono text-electricViolet-glow uppercase">En Análisis</span>
-          <div className="text-xl font-mono font-black text-white">{kpis.investigating}</div>
+          <div className="text-xl font-mono font-black text-glass-primary">{kpis.investigating}</div>
         </div>
 
         <div className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 space-y-1">
@@ -134,23 +135,23 @@ export const BetaManagementTab: React.FC = () => {
       </div>
 
       {/* Barra de Acciones: Generador de Invitación VIP Beta */}
-      <div className="p-4 rounded-2xl bg-gradient-to-r from-electricViolet/15 via-black/40 to-black/60 border border-electricViolet/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-card-elevation">
+      <div className="p-4 rounded-2xl satin-surface-card border-glass-rim flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-card-elevation text-glass-primary">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-xs font-mono font-black text-white uppercase tracking-wider">
+            <span className="text-xs font-mono font-black text-glass-primary uppercase tracking-wider">
               GESTIÓN DE PASES VIP BETA
             </span>
             <span className="text-[9px] font-mono px-2 py-0.5 rounded-full bg-electricViolet text-white font-bold">
               1-CLICK VIP LINK
             </span>
           </div>
-          <p className="text-[11px] text-neutral-400 mt-0.5">
+          <p className="text-[11px] text-glass-muted mt-0.5">
             Generá un link de acceso directo que asigna automáticamente el rol de Beta Tester al nuevo usuario.
           </p>
         </div>
 
-        <button
-          type="button"
+        <BrutalistButton
+          variant="primary"
           onClick={handleCreateBetaVip}
           disabled={isGeneratingVip}
           className="px-4 py-2.5 min-h-[44px] rounded-xl bg-electricViolet hover:bg-electricViolet-glow text-white font-mono font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-violet-soft cursor-pointer disabled:opacity-50 touch-manipulation flex-shrink-0"
@@ -166,50 +167,51 @@ export const BetaManagementTab: React.FC = () => {
               <span>Generar Pase VIP Beta</span>
             </>
           )}
-        </button>
+        </BrutalistButton>
       </div>
 
       {/* Filtros & Búsqueda de Reportes */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-        <div className="flex items-center gap-1.5 p-1 rounded-xl bg-black/60 border border-white/10 w-full sm:w-auto">
+        <div className="flex items-center gap-1.5 p-1 rounded-xl satin-well-input border-0 w-full sm:w-auto">
           {[
             { id: "all", label: "Todos" },
             { id: "new", label: "Nuevos" },
             { id: "investigating", label: "En Análisis" },
             { id: "resolved", label: "Resueltos" },
           ].map((tab) => (
-            <button
+            <BrutalistButton
               key={tab.id}
-              type="button"
+              variant="ghost"
               onClick={() => setActiveFilter(tab.id)}
               className={`px-3 py-2 min-h-[40px] rounded-lg text-xs font-mono font-bold uppercase tracking-wider transition-all cursor-pointer touch-manipulation ${
                 activeFilter === tab.id
                   ? "bg-electricViolet text-white shadow-violet-soft"
-                  : "text-neutral-400 hover:text-white"
+                  : "text-glass-muted hover:text-glass-primary"
               }`}
             >
               {tab.label}
-            </button>
+            </BrutalistButton>
           ))}
         </div>
 
         <div className="relative w-full sm:w-72">
-          <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-neutral-500 pointer-events-none" />
+          <Search aria-hidden="true" className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-glass-muted pointer-events-none" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
+            aria-label="Buscar reportes beta"
             placeholder="Buscá por usuario, ruta o palabra..."
-            className="w-full min-h-[44px] bg-black/60 border border-white/15 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder:text-neutral-500 font-mono focus:outline-none focus:border-electricViolet"
+            className="w-full min-h-[44px] satin-well-input border-0 rounded-xl pl-9 pr-3 py-2 text-base sm:text-xs text-glass-primary placeholder:text-glass-muted font-mono focus:outline-none focus:ring-1 focus:ring-electricViolet"
           />
         </div>
       </div>
 
       {/* Lista de Reportes Tácticos */}
       {filteredReports.length === 0 ? (
-        <div className="p-12 text-center rounded-2xl bg-black/30 border border-white/10 space-y-2">
+        <div className="p-12 text-center rounded-2xl satin-surface-card border-0 space-y-2">
           <Bug className="w-8 h-8 text-neutral-600 mx-auto" />
-          <p className="font-mono text-xs text-neutral-400 uppercase">No hay reportes de testers en este estado</p>
+          <p className="font-mono text-xs text-glass-muted uppercase">No hay reportes de testers en este estado</p>
         </div>
       ) : (
         <div className="space-y-3">
@@ -221,10 +223,10 @@ export const BetaManagementTab: React.FC = () => {
                   ? "bg-amber-950/15 border-amber-500/40"
                   : report.status === "investigating"
                   ? "bg-electricViolet/10 border-electricViolet/30"
-                  : "bg-black/40 border-white/10 opacity-75"
+                  : "satin-surface-card border-glass-rim opacity-85"
               }`}
             >
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/10 pb-2.5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-glass-rim pb-2.5">
                 <div className="flex items-center gap-2">
                   <span
                     className={`px-2 py-0.5 rounded text-[9px] font-mono font-bold uppercase tracking-wider border ${
@@ -239,40 +241,40 @@ export const BetaManagementTab: React.FC = () => {
                   >
                     {report.type.toUpperCase()}
                   </span>
-                  <h3 className="font-mono font-bold text-xs text-white uppercase">{report.title}</h3>
+                  <h3 className="font-mono font-bold text-xs text-glass-primary uppercase">{report.title}</h3>
                 </div>
 
-                <div className="flex items-center gap-2 text-[10px] font-mono text-neutral-400">
+                <div className="flex items-center gap-2 text-[10px] font-mono text-glass-muted">
                   <span>{new Date(report.createdAt).toLocaleString()}</span>
                   <span>•</span>
-                  <span className="text-white font-bold">{report.userCodename}</span>
-                  <span className="text-neutral-500">({report.currentPath})</span>
+                  <span className="text-glass-primary font-bold">{report.userCodename}</span>
+                  <span className="text-glass-muted">({report.currentPath})</span>
                 </div>
               </div>
 
               {/* Descripción */}
-              <p className="text-xs text-neutral-300 leading-relaxed font-sans">{report.description}</p>
+              <p className="text-xs text-glass-secondary leading-relaxed font-sans">{report.description}</p>
 
               {/* Telemetría capturada */}
-              <div className="p-2.5 rounded-xl bg-black/60 border border-white/5 grid grid-cols-2 sm:grid-cols-4 gap-2 text-[9px] font-mono text-neutral-400">
+              <div className="p-2.5 rounded-xl satin-well-input border-0 grid grid-cols-2 sm:grid-cols-4 gap-2 text-[9px] font-mono text-glass-muted">
                 <div>
-                  <span className="text-neutral-500">Resolución: </span>
-                  <span className="text-white">{report.deviceInfo.screenResolution}</span>
+                  <span className="text-glass-muted">Resolución: </span>
+                  <span className="text-glass-primary">{report.deviceInfo.screenResolution}</span>
                 </div>
                 <div>
-                  <span className="text-neutral-500">Batería: </span>
-                  <span className="text-white">
+                  <span className="text-glass-muted">Batería: </span>
+                  <span className="text-glass-primary">
                     {report.deviceInfo.batteryLevel ? `${Math.round(report.deviceInfo.batteryLevel * 100)}%` : "N/A"}
                   </span>
                 </div>
                 <div className="truncate col-span-2">
-                  <span className="text-neutral-500">Dispositivo: </span>
-                  <span className="text-white">{report.deviceInfo.userAgent}</span>
+                  <span className="text-glass-muted">Dispositivo: </span>
+                  <span className="text-glass-primary">{report.deviceInfo.userAgent}</span>
                 </div>
               </div>
 
               {/* Controles de Estado y Notas de Admin */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1 border-t border-white/5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1 border-t border-glass-rim">
                 <div className="flex items-center gap-2">
                   <input
                     type="text"
@@ -281,17 +283,17 @@ export const BetaManagementTab: React.FC = () => {
                     onChange={(e) =>
                       setAdminNoteInput((prev) => ({ ...prev, [report.id]: e.target.value }))
                     }
-                    className="bg-black/60 border border-white/10 rounded-lg px-2.5 py-1 text-[11px] text-white font-mono placeholder:text-neutral-600 focus:outline-none focus:border-electricViolet w-64"
+                    className="satin-well-input border-0 rounded-lg px-2.5 py-1 text-[11px] text-glass-primary font-mono placeholder:text-glass-muted focus:outline-none focus:ring-1 focus:ring-electricViolet w-64"
                   />
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-mono text-neutral-400 uppercase">Estado:</span>
+                  <span className="text-[10px] font-mono text-glass-muted uppercase">Estado:</span>
                   <div className="flex items-center gap-1">
                     {(["new", "investigating", "resolved"] as BetaReportStatus[]).map((st) => (
-                      <button
+                      <BrutalistButton
                         key={st}
-                        type="button"
+                        variant="ghost"
                         onClick={() => handleStatusChange(report.id, st)}
                         className={`px-2.5 py-1 rounded-lg text-[9px] font-mono font-bold uppercase transition-all cursor-pointer ${
                           report.status === st
@@ -300,11 +302,11 @@ export const BetaManagementTab: React.FC = () => {
                               : st === "investigating"
                               ? "bg-electricViolet text-white shadow-violet-soft"
                               : "bg-amber-500 text-obsidian-deep"
-                            : "bg-white/5 text-neutral-400 hover:text-white border border-white/10"
+                            : "satin-well-input text-glass-muted hover:text-glass-primary border-0"
                         }`}
                       >
                         {st === "new" ? "Nuevo" : st === "investigating" ? "Analizando" : "Resuelto"}
-                      </button>
+                      </BrutalistButton>
                     ))}
                   </div>
                 </div>

@@ -92,4 +92,21 @@ describe("VESSEL // UI SystemVersionTab", () => {
     expect(screen.getByText(/¿Forzar Cierre de Sesiones de Usuarios\?/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Confirmar & Cerrar Sesiones/i })).toBeInTheDocument();
   });
+
+  it("debe renderizar los botones de sembrar y purgar perfiles demo", () => {
+    render(<SystemVersionTab currentStaff={mockSuperadmin} />);
+
+    expect(screen.getByRole("button", { name: /Sembrar Demos/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Purgar Demos/i })).toBeInTheDocument();
+  });
+
+  it("debe abrir modal de confirmación al presionar Sembrar Demos", () => {
+    render(<SystemVersionTab currentStaff={mockSuperadmin} />);
+
+    const seedBtn = screen.getByRole("button", { name: /Sembrar Demos/i });
+    fireEvent.click(seedBtn);
+
+    expect(screen.getByText(/¿Sembrar 110 Perfiles Demo en BD\?/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Confirmar & Sembrar en BD/i })).toBeInTheDocument();
+  });
 });

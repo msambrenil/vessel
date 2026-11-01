@@ -3,18 +3,25 @@
 import React from "react";
 import { Ghost, Zap } from "lucide-react";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
+import { GlassEffectContainer, StealthButton } from "@/components/ui";
 
 interface ChatQuickActionBarProps {
   quickBarMode: "quick" | "antiGhost";
   onChangeQuickBarMode: (mode: "quick" | "antiGhost") => void;
   quickReplies: string[];
-  kindClosureMessages: Array<{ id: string; emoji: string; title: string; text: string }>;
+  kindClosureMessages: Array<{
+    id: string;
+    emoji: string;
+    title: string;
+    text: string;
+  }>;
   isInputFocused: boolean;
   language: string;
   onQuickReply: (text: string) => void;
   onSendKindClosure: (text: string) => void;
   onOpenKindClosureInfo: () => void;
   onOpenSparkIcebreaker?: () => void;
+  embeddedInFooter?: boolean;
 }
 
 export const ChatQuickActionBar: React.FC<ChatQuickActionBarProps> = ({
@@ -28,105 +35,120 @@ export const ChatQuickActionBar: React.FC<ChatQuickActionBarProps> = ({
   onSendKindClosure,
   onOpenKindClosureInfo,
   onOpenSparkIcebreaker,
+  embeddedInFooter = false,
 }) => {
   return (
-    <div
-      className={`px-2.5 py-1.5 bg-obsidian-surface/90 border-t border-white/10 ${
+    <GlassEffectContainer
+      namespace="chat-quick-bar"
+      spacing={6}
+      className={`w-full shrink-0 px-2.5 py-1.5 border-0 ${
+        embeddedInFooter ? "bg-transparent" : "liquid-glass-sticky-bar"
+      } ${
         isInputFocused ? "hidden sm:flex" : "flex"
       } items-center gap-1.5 overflow-x-auto no-scrollbar select-none`}
     >
       {quickBarMode === "quick" ? (
         <>
-          {/* Botón Chispa Rompehielos (5 preguntas rápidas) */}
+          {/* Spark Icebreaker (5 rapid questions) */}
           {onOpenSparkIcebreaker && (
-            <button
-              type="button"
+            <StealthButton
+              variant="glass"
+              size="compact"
+              soundEffect="none"
               onClick={() => {
                 audioEngine.playSubBass(70, 0.15);
                 onOpenSparkIcebreaker();
               }}
-              className="px-2.5 py-1 rounded-full bg-amber-950/60 hover:bg-amber-900/60 border border-amber-500/40 hover:border-amber-400 text-amber-300 text-[10px] font-mono font-bold whitespace-nowrap transition-all flex items-center gap-1.5 flex-shrink-0 cursor-pointer active:scale-95 shadow-sm"
-              title={language === "es" ? "Lanzar Chispa ⚡ Rompehielos (Juego de 5 preguntas)" : "Launch Spark ⚡ Icebreaker (5 rapid questions)"}
+              className="!rounded-full !bg-amber-500/16 hover:!bg-amber-500/26 !text-amber-300 ring-1 ring-amber-500/25 whitespace-nowrap flex-shrink-0"
+              title={
+                language === "es"
+                  ? "Lanzar Chispa Rompehielos (Juego de 5 preguntas)"
+                  : "Launch Spark Icebreaker (5 rapid questions)"
+              }
             >
-              <Zap className="w-3 h-3 text-amber-400 flex-shrink-0 fill-current" />
-              <span>{language === "es" ? "CHISPA ⚡" : "SPARK ⚡"}</span>
-            </button>
+              <Zap className="w-3.5 h-3.5 text-amber-400 flex-shrink-0 fill-current" />
+              <span className="font-sans font-medium text-xs">{language === "es" ? "Chispa" : "Spark"}</span>
+            </StealthButton>
           )}
 
-          {/* Switcher a modo Anti-Ghost (+5 Karma) */}
-          <button
-            type="button"
-            onClick={() => {
-              audioEngine.playPulse();
-              onChangeQuickBarMode("antiGhost");
-            }}
-            className="px-2.5 py-1 rounded-full bg-emerald-950/60 hover:bg-emerald-900/60 border border-emerald-500/40 hover:border-emerald-400 text-emerald-300 text-[10px] font-mono font-bold whitespace-nowrap transition-all flex items-center gap-1.5 flex-shrink-0 cursor-pointer active:scale-95 shadow-sm"
-            title={language === "es" ? "Cambiar a Salidas Respetuosas Cero Ghosting (+5 Karma)" : "Switch to Anti-Ghost Exits (+5 Karma)"}
+          {/* Switcher to Anti-Ghost (+5 Karma) */}
+          <StealthButton
+            variant="glass"
+            size="compact"
+            onClick={() => onChangeQuickBarMode("antiGhost")}
+            className="!rounded-full !bg-emerald-500/16 hover:!bg-emerald-500/26 !text-emerald-300 ring-1 ring-emerald-500/25 whitespace-nowrap flex-shrink-0"
+            title={
+              language === "es"
+                ? "Cambiar a Salidas Respetuosas Cero Ghosting (+5 Karma)"
+                : "Switch to Anti-Ghost Exits (+5 Karma)"
+            }
           >
-            <Ghost className="w-3 h-3 text-emerald-400 flex-shrink-0" />
-            <span>{language === "es" ? "SALIDA CON ONDA (+5)" : "NO-GHOST (+5)"}</span>
-          </button>
+            <Ghost className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
+            <span className="font-sans font-medium text-xs">
+              {language === "es" ? "Salida con onda (+5)" : "No-ghost (+5)"}
+            </span>
+          </StealthButton>
 
-          <span className="w-[1px] h-3.5 bg-white/15 flex-shrink-0" />
+          <span className="w-1.5 h-1.5 rounded-full bg-glass-rim flex-shrink-0" />
 
-          {/* Chips de Respuesta Relámpago */}
+          {/* Quick Reply Chips */}
           {quickReplies.map((chip, idx) => (
-            <button
+            <StealthButton
               key={idx}
-              type="button"
+              variant="glass"
+              size="compact"
+              soundEffect="none"
               onClick={() => onQuickReply(chip)}
-              className="px-2.5 py-1 rounded-full bg-white/5 hover:bg-electricViolet/15 border border-white/10 hover:border-electricViolet/50 text-[10px] font-mono text-neutral-300 hover:text-electricViolet-glow whitespace-nowrap transition-all active:scale-95 cursor-pointer flex-shrink-0"
+              className="!rounded-full font-medium whitespace-nowrap flex-shrink-0"
             >
               {chip}
-            </button>
+            </StealthButton>
           ))}
         </>
       ) : (
         <>
-          {/* Switcher para volver a Respuestas Rápidas */}
-          <button
-            type="button"
-            onClick={() => {
-              audioEngine.playPulse();
-              onChangeQuickBarMode("quick");
-            }}
-            className="px-2.5 py-1 rounded-full bg-electricViolet/20 hover:bg-electricViolet/30 border border-electricViolet/40 hover:border-electricViolet text-electricViolet-glow text-[10px] font-mono font-bold whitespace-nowrap transition-all flex items-center gap-1.5 flex-shrink-0 cursor-pointer active:scale-95 shadow-sm"
+          {/* Switcher back to Quick Replies */}
+          <StealthButton
+            variant="glass"
+            size="compact"
+            onClick={() => onChangeQuickBarMode("quick")}
+            className="!rounded-full !bg-electricViolet/18 hover:!bg-electricViolet/28 !text-electricViolet-glow ring-1 ring-electricViolet/30 whitespace-nowrap flex-shrink-0 shadow-violet-soft"
             title="Volver a Respuestas Rápidas Relámpago"
           >
-            <Zap className="w-3 h-3 text-electricViolet-glow fill-current flex-shrink-0" />
-            <span>RÁPIDAS</span>
-          </button>
+            <Zap className="w-3.5 h-3.5 text-electricViolet-glow fill-current flex-shrink-0" />
+            <span className="font-sans font-medium text-xs">{language === "es" ? "Rápidas" : "Quick"}</span>
+          </StealthButton>
 
-          <span className="w-[1px] h-3.5 bg-white/15 flex-shrink-0" />
+          <span className="w-1.5 h-1.5 rounded-full bg-glass-rim flex-shrink-0" />
 
-          {/* Chips de Salida Elegante Anti-Ghost (+5 Respect Karma) */}
+          {/* Kind Closure Anti-Ghost Chips (+5 Respect Karma) */}
           {kindClosureMessages.map((km) => (
-            <button
+            <StealthButton
               key={km.id}
-              type="button"
+              variant="glass"
+              size="compact"
+              soundEffect="none"
               onClick={() => onSendKindClosure(km.text)}
-              className="px-2.5 py-1 rounded-full bg-emerald-950/40 hover:bg-emerald-900/60 border border-emerald-500/30 hover:border-emerald-500/60 text-[10px] text-neutral-200 hover:text-emerald-300 font-medium whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 flex-shrink-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-emerald-400"
+              className="!rounded-full !bg-emerald-500/14 hover:!bg-emerald-500/24 !text-emerald-300 ring-1 ring-emerald-500/25 font-medium whitespace-nowrap flex-shrink-0"
               title={`Enviar: "${km.text}" (+5 Respect Karma)`}
             >
               <span className="text-xs">{km.emoji}</span>
               <span>{km.title}</span>
-            </button>
+            </StealthButton>
           ))}
 
-          {/* Botón para abrir el panel explicativo completo */}
-          <button
-            type="button"
-            onClick={() => {
-              audioEngine.playPulse();
-              onOpenKindClosureInfo();
-            }}
-            className="px-2.5 py-1 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-[10px] font-mono text-neutral-400 hover:text-white whitespace-nowrap transition-all cursor-pointer flex-shrink-0"
+          {/* Full Anti-Ghost Guide Info Button */}
+          <StealthButton
+            variant="subtle"
+            size="compact"
+            onClick={onOpenKindClosureInfo}
+            className="!rounded-full whitespace-nowrap flex-shrink-0"
             title="Ver detalles y guía de salida respetuosa"
           >
             + Info
-          </button>
+          </StealthButton>
         </>
       )}
-    </div>
+    </GlassEffectContainer>
   );
 };

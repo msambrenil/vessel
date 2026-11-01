@@ -1,9 +1,16 @@
 "use client";
 
 import React, { useState } from "react";
-import { Eye, EyeOff } from "lucide-react";
-import { usePact, useSettings, useCircleOptional } from "@/context/VesselContext";
+import { Eye, EyeOff, Navigation } from "lucide-react";
+import {
+  usePact,
+  useSettings,
+  useCircleOptional,
+} from "@/context/VesselContext";
+import { useLogisticsOptional } from "@/context/domains/LogisticsContext";
+import { useRadarMatrixOptional } from "@/context/domains/RadarMatrixContext";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
+import { StealthButton, StealthBadge } from "@/components/ui";
 
 interface PactBannerHeaderProps {
   chatId: string;
@@ -14,8 +21,10 @@ export const PactBannerHeader: React.FC<PactBannerHeaderProps> = ({
   chatId,
   partnerId,
 }) => {
-  const { getPactByChatId, openPactSheet, completePact, cancelPact } = usePact();
+  const { getPactByChatId, openPactSheet, completePact } = usePact();
   const circleCtx = useCircleOptional();
+  const logistics = useLogisticsOptional();
+  const radar = useRadarMatrixOptional();
   const { language } = useSettings();
   const [showPin, setShowPin] = useState(false);
   const [isFinishing, setIsFinishing] = useState(false);
@@ -26,8 +35,17 @@ export const PactBannerHeader: React.FC<PactBannerHeaderProps> = ({
     return null;
   }
 
-  const isDraft = pact.status === "draft";
-  const isAccepted = pact.status === "accepted" || pact.status === "in_progress";
+  const isAccepted =
+    pact.status === "accepted" || pact.status === "in_progress";
+
+  const partnerProfile =
+    radar?.profiles?.find((p) => p.id === partnerId) ||
+    radar?.getProfileById?.(partnerId);
+
+  const handleOpenEnRoute = () => {
+    audioEngine.playSubBass(65, 0.2);
+    logistics?.openEnRouteModal?.(partnerProfile);
+  };
 
   const exitLabels: Record<string, string> = {
     fast_encounter: language === "es" ? "⏱️ Sin sobremesa" : "⏱️ Fast Exit",
@@ -40,117 +58,140 @@ export const PactBannerHeader: React.FC<PactBannerHeaderProps> = ({
     audioEngine.triggerTacticalPulse();
     completePact(pact.id, "Encuentro concluido con respeto mutuo.");
     setIsFinishing(false);
-    circleCtx?.openMorningModal(pact);
-  };
-
-  const handleCancel = () => {
-    audioEngine.playSubBass(40, 0.2);
-    cancelPact(pact.id);
-    setIsFinishing(false);
   };
 
   return (
     <div
       data-testid="pact-banner-header"
-      className="w-full px-3 py-1.5 bg-gradient-to-r from-electricViolet/20 via-obsidian-surface to-mintNeon/10 border-b border-mintNeon/40 flex items-center justify-between gap-2 text-xs z-10 shadow-md shrink-0 backdrop-blur-md"
+      className="w-full px-3 py-2 liquid-glass-sheet border-y border-glass-edge flex items-center justify-between gap-2 text-xs z-10 shadow-card shrink-0 text-glass-primary"
     >
-      {/* Lado Izquierdo: Estado e Información Táctica */}
+      {/* Left: Status, Exit Protocol & Rendezvous PIN */}
       <div className="flex items-center gap-2 min-w-0">
-        <div className="flex items-center gap-1.5">
-          <span className="relative flex h-2 w-2">
-            <span
-              className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${
-                isAccepted ? "bg-mintNeon" : "bg-electricViolet"
-              }`}
-            />
-            <span
-              className={`relative inline-flex rounded-full h-2 w-2 ${
-                isAccepted ? "bg-mintNeon" : "bg-electricViolet-glow"
-              }`}
-            />
-          </span>
-          <span className="font-mono text-[10px] font-black uppercase tracking-wider text-mintNeon">
-            {isAccepted
-              ? language === "es"
-                ? "PACTO ACTIVO"
-                : "PACT ACTIVE"
-              : language === "es"
-              ? "PACTO PROPUESTO"
-              : "PACT PROPOSED"}
-          </span>
-        </div>
+        <StealthBadge
+          variant={isAccepted ? "emerald" : "violet"}
+          size="xs"
+          pulse
+        >
+          {isAccepted
+            ? language === "es"
+              ? "PACTO ACTIVO"
+              : "PACT ACTIVE"
+            : language === "es"
+            ? "PACTO PROPUESTO"
+            : "PACT PROPOSED"}
+        </StealthBadge>
 
-        <span className="text-neutral-500 text-[10px]">•</span>
+        <span className="text-neutral-500 text-[10px]" aria-hidden="true">
+          •
+        </span>
 
-        {/* Protocolo de Salida Acordado */}
-        <span className="text-[10px] font-mono text-electricViolet-glow truncate">
+        {/* Agreed Exit Protocol */}
+        <span className="text-xs font-sans font-medium text-electricViolet-glow truncate">
           {exitLabels[pact.exitProtocol] || pact.exitProtocol}
         </span>
 
-        {/* PIN de Rendezvous */}
+        {/* Rendezvous 4-digit PIN */}
         {isAccepted && pact.rendezvousPin && (
           <>
-            <span className="text-neutral-500 text-[10px]">•</span>
-            <button
+            <span className="text-neutral-500 text-[10px]" aria-hidden="true">
+              •
+            </span>
+            <StealthButton
               type="button"
+              variant="subtle"
+              size="compact"
+              soundEffect="none"
               onClick={() => {
                 audioEngine.playSubBass(70, 0.1);
                 setShowPin(!showPin);
               }}
-              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-mintNeon/15 border border-mintNeon/40 text-[9.5px] font-mono font-bold text-mintNeon hover:border-mintNeon transition-colors cursor-pointer"
+              className="px-2 py-0.5 min-h-[32px] rounded-full bg-mintNeon/15 hover:bg-mintNeon/25 text-emerald-300 text-[11px]"
             >
-              <span>PIN:</span>
-              <span className="tracking-widest">
+              <span className="font-sans font-semibold">PIN:</span>
+              <span className="font-mono font-bold tracking-widest">
                 {showPin ? pact.rendezvousPin : "••••"}
               </span>
               {showPin ? (
-                <EyeOff className="w-2.5 h-2.5 opacity-60" />
+                <EyeOff className="w-3 h-3 opacity-70" aria-hidden="true" />
               ) : (
-                <Eye className="w-2.5 h-2.5 opacity-60" />
+                <Eye className="w-3 h-3 opacity-70" aria-hidden="true" />
               )}
-            </button>
+            </StealthButton>
           </>
         )}
       </div>
 
-      {/* Lado Derecho: Acciones Tácticas */}
+      {/* Right: Tactical Actions */}
       <div className="flex items-center gap-1.5 shrink-0">
         {isFinishing ? (
-          <div className="flex items-center gap-1 bg-neutral-900 border border-neutral-700 rounded-lg p-0.5">
-            <button
+          <div className="flex items-center gap-1 bg-obsidian-card border-0 rounded-[14px] p-1">
+            <StealthButton
+              type="button"
+              variant="mint"
+              size="compact"
+              soundEffect="none"
               onClick={handleFinish}
-              className="px-2 py-0.5 bg-mintNeon/20 border border-mintNeon/60 hover:bg-mintNeon/30 text-mintNeon font-mono text-[9px] rounded font-bold transition-colors cursor-pointer"
+              className="px-2.5 py-1 text-[11px]"
             >
-              Confirmar Fin
-            </button>
-            <button
+              Confirmar fin
+            </StealthButton>
+            <StealthButton
+              type="button"
+              variant="ghost"
+              size="compact"
+              soundEffect="none"
               onClick={() => setIsFinishing(false)}
-              className="px-1.5 py-0.5 text-neutral-400 hover:text-white font-mono text-[9px] cursor-pointer"
+              className="px-2 py-1 text-[11px]"
             >
               Volver
-            </button>
+            </StealthButton>
           </div>
         ) : (
           <>
-            <button
+            <StealthButton
               type="button"
+              variant="subtle"
+              size="compact"
+              soundEffect="none"
               onClick={() => {
                 audioEngine.playSubBass(60, 0.2);
                 openPactSheet(chatId, partnerId);
               }}
-              className="px-2 py-0.5 rounded-lg bg-electricViolet/20 border border-electricViolet/50 text-electricViolet-glow hover:bg-electricViolet/30 font-mono text-[9.5px] font-bold transition-all cursor-pointer"
+              className="bg-electricViolet/20 hover:bg-electricViolet/30 text-electricViolet-glow"
             >
-              {isAccepted ? "Ver Pacto" : "Revisar"}
-            </button>
+              {isAccepted ? "Ver pacto" : "Revisar"}
+            </StealthButton>
 
             {isAccepted && (
-              <button
-                type="button"
-                onClick={() => setIsFinishing(true)}
-                className="px-1.5 py-0.5 rounded-lg bg-neutral-900/80 border border-neutral-800 text-neutral-400 hover:text-bloodNeon hover:border-bloodNeon/40 font-mono text-[9.5px] transition-colors cursor-pointer"
-              >
-                Terminar
-              </button>
+              <>
+                <StealthButton
+                  type="button"
+                  variant="subtle"
+                  size="compact"
+                  soundEffect="none"
+                  onClick={handleOpenEnRoute}
+                  className="bg-mintNeon/20 hover:bg-mintNeon/30 text-emerald-300"
+                  title={
+                    language === "es"
+                      ? "Compartir ruta segura o estimar llegada"
+                      : "Share safe route or estimate arrival"
+                  }
+                >
+                  <Navigation className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>{language === "es" ? "En camino" : "En route"}</span>
+                </StealthButton>
+
+                <StealthButton
+                  type="button"
+                  variant="ghost"
+                  size="compact"
+                  soundEffect="none"
+                  onClick={() => setIsFinishing(true)}
+                  className="text-neutral-400 hover:text-bloodNeon"
+                >
+                  Terminar
+                </StealthButton>
+              </>
             )}
           </>
         )}

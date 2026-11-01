@@ -7,6 +7,7 @@ import {
   useDiary,
   useSettings,
   useChat,
+  createFallbackProfile,
 } from "@/context/VesselContext";
 import {
   DiaryLocationCategory,
@@ -54,6 +55,7 @@ import {
 
 interface CreateDiaryEntryModalProps {
   onClose: () => void;
+  embedded?: boolean;
 }
 
 const LOCATION_CATEGORIES: { id: DiaryLocationCategory; label: string; icon: string }[] = [
@@ -123,10 +125,14 @@ const getNextRoundedHalfHourTime = (offsetMinutes = 30): string => {
   return `${hh}:${mm}`;
 };
 
-export const CreateDiaryEntryModal: React.FC<CreateDiaryEntryModalProps> = ({ onClose }) => {
+export const CreateDiaryEntryModal: React.FC<CreateDiaryEntryModalProps> = ({
+  onClose,
+  embedded = false,
+}) => {
   const {
     profiles,
     knownProfiles,
+    getProfileById,
     favoriteProfileIds: favIdsProp,
     isFavoriteProfile: isFavProp,
   } = useRadarMatrix();
@@ -301,13 +307,20 @@ export const CreateDiaryEntryModal: React.FC<CreateDiaryEntryModalProps> = ({ on
     }
   }, [diaryModalPreselectedProfileId, editingDiaryEntry]);
 
-  // Lista de perfiles disponibles combinando radar activo y contactos conocidos
+  // Lista de perfiles disponibles combinando radar activo, contactos conocidos y preseleccionado
   const availableProfiles = useMemo(() => {
     const map = new Map<string, VesselProfile>();
+    if (diaryModalPreselectedProfileId) {
+      const pre =
+        (getProfileById ? getProfileById(diaryModalPreselectedProfileId) : undefined) ||
+        profiles.find((p) => p.id === diaryModalPreselectedProfileId) ||
+        createFallbackProfile(diaryModalPreselectedProfileId);
+      if (pre) map.set(pre.id, pre);
+    }
     Object.values(knownProfiles || {}).forEach((p) => map.set(p.id, p));
     profiles.forEach((p) => map.set(p.id, p));
     return Array.from(map.values());
-  }, [profiles, knownProfiles]);
+  }, [profiles, knownProfiles, diaryModalPreselectedProfileId, getProfileById]);
 
   // Lista de perfiles filtrados
   const filteredProfiles = useMemo(() => {
@@ -323,12 +336,16 @@ export const CreateDiaryEntryModal: React.FC<CreateDiaryEntryModalProps> = ({ on
         );
       })
       .sort((a, b) => {
+        if (diaryModalPreselectedProfileId) {
+          if (a.id === diaryModalPreselectedProfileId) return -1;
+          if (b.id === diaryModalPreselectedProfileId) return 1;
+        }
         const aFav = isFavoriteProfile(a.id) ? 1 : 0;
         const bFav = isFavoriteProfile(b.id) ? 1 : 0;
         if (aFav !== bFav) return bFav - aFav;
         return a.codename.localeCompare(b.codename);
       });
-  }, [availableProfiles, showOnlyFavorites, searchProfileQuery, isFavoriteProfile]);
+  }, [availableProfiles, showOnlyFavorites, searchProfileQuery, isFavoriteProfile, diaryModalPreselectedProfileId]);
 
   // Subida de imagen cifrada AES-256
   const handlePhotoUpload = async (file: File) => {
@@ -608,6 +625,7 @@ export const CreateDiaryEntryModal: React.FC<CreateDiaryEntryModalProps> = ({ on
     <BrutalistModal
       isOpen={true}
       onClose={onClose}
+      embedded={embedded}
       title={modalTitle}
       subtitle={modalSubtitle}
       icon={
@@ -615,7 +633,7 @@ export const CreateDiaryEntryModal: React.FC<CreateDiaryEntryModalProps> = ({ on
           {isUpcoming ? <Calendar className="w-5 h-5" /> : <Flame className="w-5 h-5 text-bloodNeon" />}
         </div>
       }
-      maxWidth="lg"
+      maxWidth="4xl"
       testId="create-diary-modal"
       footer={modalFooter}
       noBodyPadding={true}
@@ -623,8 +641,8 @@ export const CreateDiaryEntryModal: React.FC<CreateDiaryEntryModalProps> = ({ on
       <div className="p-4 sm:p-5 space-y-4">
         {/* Switch de Intención Superior (Agendar vs Pasar en Limpio) */}
         {!editingDiaryEntry && (
-          <div className="grid grid-cols-2 gap-1.5 p-1 bg-black/50 rounded-2xl border border-white/5">
-            <button
+          <div className="grid grid-cols-2 gap-1.5 p-1 satin-well-input rounded-2xl border-0">
+            <BrutalistButton
               type="button"
               data-testid="diary-modal-tab-schedule"
               onClick={() => {
@@ -634,16 +652,18 @@ export const CreateDiaryEntryModal: React.FC<CreateDiaryEntryModalProps> = ({ on
                 }
               }}
               aria-pressed={isUpcoming}
-              className={`py-2 px-3 min-h-[40px] rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet ${
+              variant={isUpcoming ? "primary" : "ghost"}
+              size="compact"
+              className={`py-2 px-3 min-h-[40px] rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet border-0 ${
                 isUpcoming
-                  ? "bg-electricViolet text-white shadow-violet-soft font-extrabold border border-electricViolet/50"
-                  : "text-neutral-400 hover:text-white hover:bg-white/5"
+                  ? "bg-electricViolet text-white shadow-violet-soft font-extrabold"
+                  : "text-glass-muted hover:text-glass-primary"
               }`}
             >
               <span>{t.diary?.modalModeScheduleTab || "📅 Agendar Salida"}</span>
-            </button>
+            </BrutalistButton>
 
-            <button
+            <BrutalistButton
               type="button"
               data-testid="diary-modal-tab-log"
               onClick={() => {
@@ -653,35 +673,78 @@ export const CreateDiaryEntryModal: React.FC<CreateDiaryEntryModalProps> = ({ on
                 }
               }}
               aria-pressed={!isUpcoming}
-              className={`py-2 px-3 min-h-[40px] rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet ${
+              variant={!isUpcoming ? "primary" : "ghost"}
+              size="compact"
+              className={`py-2 px-3 min-h-[40px] rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet border-0 ${
                 !isUpcoming
-                  ? "bg-electricViolet text-white shadow-violet-soft font-extrabold border border-electricViolet/50"
-                  : "text-neutral-400 hover:text-white hover:bg-white/5"
+                  ? "bg-electricViolet text-white shadow-violet-soft font-extrabold"
+                  : "text-glass-muted hover:text-glass-primary"
               }`}
             >
               <span>{t.diary?.modalModeLogTab || "⚡ Pasar en Limpio"}</span>
-            </button>
+            </BrutalistButton>
           </div>
         )}
 
-        {/* Barra de progreso de 2 pasos */}
-        <div className="grid grid-cols-2 gap-2 pt-0.5">
+        {/* Indicador de 2 Pasos con Etiquetas Claras */}
+        <div className="grid grid-cols-2 gap-2 pt-1" role="tablist" aria-label={language === "es" ? "Pasos del asistente" : "Wizard steps"}>
           <button
             type="button"
-            onClick={() => setCurrentStep(1)}
-            aria-label="Ir al paso 1"
-            className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
-              currentStep >= 1 ? "bg-electricViolet shadow-violet-soft" : "bg-white/10"
+            onClick={() => {
+              setCurrentStep(1);
+              audioEngine.playPulse();
+            }}
+            aria-selected={currentStep === 1}
+            role="tab"
+            aria-label={language === "es" ? "Paso 1: ¿Con quién?" : "Step 1: Who?"}
+            className={`py-2 px-3 rounded-xl border text-xs font-mono font-bold flex items-center justify-center gap-2 transition-all cursor-pointer min-h-[40px] select-none ${
+              currentStep === 1
+                ? "bg-electricViolet/20 border-electricViolet text-glass-primary shadow-violet-soft"
+                : "satin-well-input border-transparent text-glass-muted hover:text-glass-primary"
             }`}
-          />
+          >
+            <span
+              className={`w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-black shrink-0 ${
+                currentStep === 1 ? "bg-electricViolet text-white" : "satin-surface-card text-glass-secondary"
+              }`}
+            >
+              1
+            </span>
+            <span className="truncate">{language === "es" ? "¿Con quién?" : "Who?"}</span>
+          </button>
+
           <button
             type="button"
-            onClick={() => setCurrentStep(2)}
-            aria-label="Ir al paso 2"
-            className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
-              currentStep === 2 ? "bg-electricViolet shadow-violet-soft" : "bg-white/10"
+            onClick={() => {
+              setCurrentStep(2);
+              audioEngine.playPulse();
+            }}
+            aria-selected={currentStep === 2}
+            role="tab"
+            aria-label={language === "es" ? "Paso 2: Detalles y lugar" : "Step 2: Details & place"}
+            className={`py-2 px-3 rounded-xl border text-xs font-mono font-bold flex items-center justify-center gap-2 transition-all cursor-pointer min-h-[40px] select-none ${
+              currentStep === 2
+                ? "bg-electricViolet/20 border-electricViolet text-glass-primary shadow-violet-soft"
+                : "satin-well-input border-transparent text-glass-muted hover:text-glass-primary"
             }`}
-          />
+          >
+            <span
+              className={`w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-black shrink-0 ${
+                currentStep === 2 ? "bg-electricViolet text-white" : "satin-surface-card text-glass-secondary"
+              }`}
+            >
+              2
+            </span>
+            <span className="truncate">
+              {isUpcoming
+                ? language === "es"
+                  ? "Cuándo y Dónde"
+                  : "When & Where"
+                : language === "es"
+                ? "La Ficha & Química"
+                : "Details & Chemistry"}
+            </span>
+          </button>
         </div>
 
         {/* ========================================================
@@ -696,38 +759,42 @@ export const CreateDiaryEntryModal: React.FC<CreateDiaryEntryModalProps> = ({ on
               /* PASO 1 CITA FUTURA: ¿CON QUIÉN SALÍS? */
               <div className="space-y-4 animate-in fade-in">
                 {/* Selector Chongo de la App vs Alguien de afuera */}
-                <div className="grid grid-cols-2 gap-2 p-1 bg-obsidian-card rounded-2xl border border-white/5">
-                  <button
+                <div className="grid grid-cols-2 gap-2 p-1 satin-well-input rounded-2xl border-0">
+                  <BrutalistButton
                     type="button"
                     onClick={() => {
                       setProfileMode("vessel_profile");
                       audioEngine.playPulse();
                     }}
                     aria-pressed={profileMode === "vessel_profile"}
-                    className={`py-2 px-3 min-h-[42px] rounded-xl text-xs font-bold transition-all border cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet ${
+                    variant={profileMode === "vessel_profile" ? "primary" : "ghost"}
+                    size="compact"
+                    className={`py-2 px-3 min-h-[42px] rounded-xl text-xs font-bold transition-all border-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet ${
                       profileMode === "vessel_profile"
-                        ? "bg-electricViolet/20 border-electricViolet text-white font-extrabold shadow-violet-soft"
-                        : "border-transparent text-neutral-400 hover:text-white"
+                        ? "bg-electricViolet text-white font-extrabold shadow-violet-soft"
+                        : "text-glass-muted hover:text-glass-primary"
                     }`}
                   >
                     {t.diary?.modalWhoTabVessel || "Chongo de la App"}
-                  </button>
+                  </BrutalistButton>
 
-                  <button
+                  <BrutalistButton
                     type="button"
                     onClick={() => {
                       setProfileMode("custom");
                       audioEngine.playPulse();
                     }}
                     aria-pressed={profileMode === "custom"}
-                    className={`py-2 px-3 min-h-[42px] rounded-xl text-xs font-bold transition-all border cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet ${
+                    variant={profileMode === "custom" ? "primary" : "ghost"}
+                    size="compact"
+                    className={`py-2 px-3 min-h-[42px] rounded-xl text-xs font-bold transition-all border-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet ${
                       profileMode === "custom"
-                        ? "bg-electricViolet/20 border-electricViolet text-white font-extrabold shadow-violet-soft"
-                        : "border-transparent text-neutral-400 hover:text-white"
+                        ? "bg-electricViolet text-white font-extrabold shadow-violet-soft"
+                        : "text-glass-muted hover:text-glass-primary"
                     }`}
                   >
                     {t.diary?.modalWhoTabExternal || "Alguien de afuera"}
-                  </button>
+                  </BrutalistButton>
                 </div>
 
                 {/* Contenido: Si es Chongo de VESSEL */}
@@ -735,13 +802,13 @@ export const CreateDiaryEntryModal: React.FC<CreateDiaryEntryModalProps> = ({ on
                   <div className="space-y-3">
                     <div className="flex items-center gap-2">
                       <div className="relative flex-1">
-                        <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-neutral-500" />
+                        <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-glass-muted" />
                         <input
                           type="text"
                           value={searchProfileQuery}
                           onChange={(e) => setSearchProfileQuery(e.target.value)}
                           placeholder={t.diary?.modalSearchPlaceholder || "Buscar por nombre, apodo..."}
-                          className="w-full pl-8 pr-3 py-2 rounded-xl bg-obsidian-card border border-white/10 text-white text-xs placeholder:text-neutral-500 focus:outline-none focus:border-electricViolet focus-visible:ring-2 focus-visible:ring-electricViolet"
+                          className="w-full min-h-[44px] pl-8 pr-3 py-2 rounded-xl satin-well-input border-0 text-glass-primary text-base lg:text-xs placeholder:text-glass-muted focus:outline-none focus:ring-1 focus:ring-electricViolet"
                         />
                       </div>
 
@@ -752,12 +819,12 @@ export const CreateDiaryEntryModal: React.FC<CreateDiaryEntryModalProps> = ({ on
                         data-testid="diary-modal-toggle-only-favorites"
                         onClick={() => setShowOnlyFavorites((prev) => !prev)}
                         aria-pressed={showOnlyFavorites}
-                        className={showOnlyFavorites ? "!bg-amber-500/25 !border-amber-400 !text-amber-300 font-black shadow-[0_0_10px_rgba(251,191,36,0.3)]" : ""}
+                        className={showOnlyFavorites ? "!bg-amber-500/25 !text-amber-500 font-black shadow-[0_0_10px_rgba(251,191,36,0.3)] !border-0" : ""}
                       >
-                        <Star className={`w-3.5 h-3.5 ${showOnlyFavorites ? "fill-amber-400 text-amber-400" : "text-amber-400/70"}`} />
+                        <Star className={`w-3.5 h-3.5 ${showOnlyFavorites ? "fill-amber-400 text-amber-500" : "text-amber-500/70"}`} />
                         <span>{t.diary?.filterFavoritesOnly || "Favoritos"}</span>
                         {favoriteProfileIds.length > 0 && (
-                          <span className="text-[10px] px-1 rounded-full bg-white/10 text-neutral-300">
+                          <span className="text-[10px] px-1 rounded-full bg-white/10 text-glass-primary">
                             {favoriteProfileIds.length}
                           </span>
                         )}
@@ -767,7 +834,7 @@ export const CreateDiaryEntryModal: React.FC<CreateDiaryEntryModalProps> = ({ on
                     {/* Lista táctil de perfiles */}
                     <div className="grid grid-cols-1 gap-2 max-h-60 overflow-y-auto pr-1">
                       {filteredProfiles.length === 0 ? (
-                        <div className="text-center py-8 text-neutral-500 text-xs font-mono">
+                        <div className="text-center py-8 text-glass-muted text-xs font-mono">
                           No encontramos contactos con ese nombre.
                         </div>
                       ) : (
@@ -790,31 +857,37 @@ export const CreateDiaryEntryModal: React.FC<CreateDiaryEntryModalProps> = ({ on
                                 }
                               }}
                               aria-label={`Seleccionar a ${p.codename}`}
-                              className={`p-3 min-h-[52px] rounded-2xl border flex items-center justify-between cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet ${
+                              className={`p-3 min-h-[52px] rounded-2xl border-0 flex items-center justify-between cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet ${
                                 isSelected
-                                  ? "bg-electricViolet/20 border-electricViolet text-white shadow-violet-soft font-bold"
+                                  ? "bg-electricViolet/20 text-glass-primary shadow-violet-soft font-bold"
                                   : isFav
-                                  ? "bg-amber-950/20 border-amber-500/30 text-neutral-200 hover:border-amber-400/50"
-                                  : "bg-obsidian-card border-white/5 text-neutral-300 hover:border-white/20"
+                                  ? "bg-amber-500/12 text-glass-primary hover:bg-amber-500/20"
+                                  : "satin-surface-card text-glass-secondary hover:text-glass-primary"
                               }`}
                             >
                               <div className="flex items-center gap-3">
                                 <div className="relative flex-shrink-0">
-                                  <img
-                                    src={p.avatarUrl}
-                                    alt={p.codename}
-                                    className="w-10 h-10 rounded-xl object-cover border border-white/10"
-                                  />
+                                  {p.avatarUrl ? (
+                                    <img
+                                      src={p.avatarUrl}
+                                      alt={p.codename}
+                                      className="w-10 h-10 rounded-xl object-cover border-0 shadow-sm"
+                                    />
+                                  ) : (
+                                    <div className="w-10 h-10 rounded-xl bg-electricViolet/15 flex items-center justify-center font-mono text-xs font-bold text-electricViolet border-0 shadow-sm">
+                                      {p.codename ? p.codename.slice(0, 2).toUpperCase() : "??"}
+                                    </div>
+                                  )}
                                   {isFav && (
-                                    <Star className="w-3.5 h-3.5 absolute -top-1 -right-1 fill-amber-400 text-amber-400 drop-shadow" />
+                                    <Star className="w-3.5 h-3.5 absolute -top-1 -right-1 fill-amber-400 text-amber-500 drop-shadow" />
                                   )}
                                 </div>
                                 <div>
-                                  <div className="text-xs font-bold text-white flex items-center gap-1.5">
+                                  <div className="text-xs font-bold text-glass-primary flex items-center gap-1.5">
                                     <span>{p.codename}</span>
-                                    {p.age && <span className="text-[10px] font-mono text-neutral-400 font-normal">({p.age})</span>}
+                                    {p.age && <span className="text-[10px] font-mono text-glass-muted font-normal">({p.age})</span>}
                                   </div>
-                                  <div className="text-[11px] text-neutral-400 font-mono">
+                                  <div className="text-[11px] text-glass-muted font-mono">
                                     {p.role ? getRoleDisplayLabel(p.role as RoleType, language, t) : "Versátil"}
                                     {p.mobility && ` • ${p.mobility}`}
                                   </div>
@@ -822,7 +895,7 @@ export const CreateDiaryEntryModal: React.FC<CreateDiaryEntryModalProps> = ({ on
                               </div>
 
                               {isSelected && (
-                                <CheckCircle2 className="w-5 h-5 text-mintNeon flex-shrink-0 stroke-[2.5]" />
+                                <CheckCircle2 className="w-5 h-5 text-emerald-500 flex-shrink-0 stroke-[2.5]" />
                               )}
                             </div>
                           );
@@ -832,7 +905,7 @@ export const CreateDiaryEntryModal: React.FC<CreateDiaryEntryModalProps> = ({ on
                   </div>
                 ) : (
                   /* Formulario de Contacto Externo */
-                  <div className="space-y-3 bg-obsidian-card p-3.5 rounded-2xl border border-white/5">
+                  <div className="space-y-3 satin-surface-card p-3.5 rounded-2xl border-0">
                       <BrutalistInput
                         label={t.diary?.modalExternalNameLabel || "Nombre o apodo del contacto"}
                         type="text"
@@ -865,22 +938,24 @@ export const CreateDiaryEntryModal: React.FC<CreateDiaryEntryModalProps> = ({ on
 
                     {/* Presets rápidos de avatar para contacto de afuera */}
                     <div>
-                      <span className="text-[10px] font-mono uppercase text-neutral-500 block mb-1.5 font-bold">
+                      <span className="text-[10px] font-mono uppercase text-glass-muted block mb-1.5 font-bold">
                         Avatar de referencia:
                       </span>
                       <div className="grid grid-cols-4 gap-2">
                         {EXTERNAL_AVATAR_PRESETS.map((preset) => (
-                          <button
+                          <BrutalistButton
                             key={preset.id}
                             type="button"
+                            variant="ghost"
+                            size="compact"
                             onClick={() => {
                               setCustomAvatarUrl(preset.url);
                               audioEngine.playPulse();
                             }}
-                            className={`p-1.5 rounded-xl border flex flex-col items-center gap-1 cursor-pointer transition-all ${
+                            className={`p-1.5 rounded-xl border-0 flex flex-col items-center gap-1 cursor-pointer transition-all shadow-sm ${
                               customAvatarUrl === preset.url
-                                ? "border-electricViolet bg-electricViolet/20"
-                                : "border-white/5 bg-black/40 hover:border-white/20"
+                                ? "liquid-glass-lens-violet text-glass-primary"
+                                : "satin-well-input hover:bg-glass-hover"
                             }`}
                           >
                             <img
@@ -888,10 +963,10 @@ export const CreateDiaryEntryModal: React.FC<CreateDiaryEntryModalProps> = ({ on
                               alt={preset.label}
                               className="w-9 h-9 rounded-lg object-cover"
                             />
-                            <span className="text-[9px] font-mono text-neutral-400 truncate max-w-full">
+                            <span className="text-[9px] font-mono text-glass-muted truncate max-w-full">
                               {preset.label}
                             </span>
-                          </button>
+                          </BrutalistButton>
                         ))}
                       </div>
                     </div>
@@ -899,7 +974,7 @@ export const CreateDiaryEntryModal: React.FC<CreateDiaryEntryModalProps> = ({ on
                 )}
 
                 {/* Notas privadas de la persona (solo para tus ojos) */}
-                <div className="bg-obsidian-card p-3 rounded-2xl border border-white/5">
+                <div className="satin-surface-card p-3 rounded-2xl border-0">
                   <BrutalistTextarea
                     label={t.diary?.modalCustomNotesLabel || "Notas privadas sobre la persona (solo para vos)"}
                     value={personPrivateNotes}
@@ -914,81 +989,89 @@ export const CreateDiaryEntryModal: React.FC<CreateDiaryEntryModalProps> = ({ on
               <div className="space-y-4 animate-in fade-in">
                 {/* Badge Resumen de Quién */}
                 {selectedPersonSummary && (
-                  <div className="flex items-center justify-between p-3 rounded-2xl bg-electricViolet/10 border border-electricViolet/30">
+                  <div className="flex items-center justify-between p-3 rounded-2xl liquid-glass-lens-violet border-0">
                     <div className="flex items-center gap-2.5">
                       {selectedPersonSummary.avatar ? (
                         <img
                           src={selectedPersonSummary.avatar}
                           alt={selectedPersonSummary.name}
-                          className="w-8 h-8 rounded-xl object-cover border border-electricViolet/40"
+                          className="w-8 h-8 rounded-xl object-cover border-0 shadow-sm"
                         />
                       ) : (
-                        <div className="w-8 h-8 rounded-xl bg-electricViolet/20 flex items-center justify-center text-electricViolet-glow">
+                        <div className="w-8 h-8 rounded-xl bg-electricViolet/20 flex items-center justify-center text-electricViolet">
                           <User className="w-4 h-4" />
                         </div>
                       )}
                       <div>
-                        <span className="text-[10px] font-mono text-neutral-400 block uppercase">Cita con</span>
-                        <span className="text-xs font-bold text-white">{selectedPersonSummary.name}</span>
+                        <span className="text-[10px] font-mono text-glass-muted block uppercase">Cita con</span>
+                        <span className="text-xs font-bold text-glass-primary">{selectedPersonSummary.name}</span>
                       </div>
                     </div>
-                    <button
+                    <BrutalistButton
                       type="button"
+                      variant="ghost"
+                      size="xs"
                       onClick={() => setCurrentStep(1)}
-                      className="text-[11px] text-electricViolet-glow font-mono font-bold hover:underline cursor-pointer"
+                      className="text-[11px] text-electricViolet font-mono font-bold hover:underline cursor-pointer"
                     >
                       Cambiar
-                    </button>
+                    </BrutalistButton>
                   </div>
                 )}
 
                 {/* Selector Cuándo: Fecha y Hora */}
-                <div className="bg-obsidian-card p-3.5 rounded-2xl border border-white/5 space-y-3">
+                <div className="satin-surface-card p-3.5 rounded-2xl border-0 space-y-3">
                   <div className="flex items-center justify-between">
-                    <label className="text-xs font-bold text-white flex items-center gap-1.5">
-                      <Clock className="w-4 h-4 text-electricViolet-glow" />
+                    <label className="text-xs font-bold text-glass-primary flex items-center gap-1.5">
+                      <Clock className="w-4 h-4 text-electricViolet" />
                       <span>{t.diary?.modalWhenLabel || "¿Cuándo es la salida?"}</span>
                     </label>
-                    <span className="text-[11px] font-mono font-bold text-electricViolet-glow">
+                    <span className="text-[11px] font-mono font-bold text-electricViolet">
                       {date === todayStr ? "Hoy" : date} • {time}hs
                     </span>
                   </div>
 
                   {/* Chips rápidos de fecha */}
                   <div className="grid grid-cols-3 gap-2">
-                    <button
+                    <BrutalistButton
                       type="button"
+                      variant={date === todayStr ? "primary" : "ghost"}
+                      size="compact"
                       onClick={() => setDate(todayStr)}
-                      className={`py-2 px-2.5 min-h-[38px] rounded-xl text-xs font-bold transition-all border cursor-pointer ${
+                      className={`py-2 px-2.5 min-h-[38px] rounded-xl text-xs font-bold transition-all border-0 cursor-pointer shadow-sm ${
                         date === todayStr
-                          ? "bg-electricViolet text-white border-electricViolet font-black shadow-violet-soft"
-                          : "bg-obsidian border-white/5 text-neutral-400 hover:text-white"
+                          ? "bg-electricViolet text-white font-black shadow-violet-soft"
+                          : "satin-well-input text-glass-muted hover:text-glass-primary"
                       }`}
                     >
                       {t.diary?.modalDateToday || "Hoy"}
-                    </button>
-                    <button
+                    </BrutalistButton>
+                    <BrutalistButton
                       type="button"
+                      variant={date === getLocalDaysOffsetIso(1) ? "primary" : "ghost"}
+                      size="compact"
                       onClick={() => setDate(getLocalDaysOffsetIso(1))}
-                      className={`py-2 px-2.5 min-h-[38px] rounded-xl text-xs font-bold transition-all border cursor-pointer ${
+                      className={`py-2 px-2.5 min-h-[38px] rounded-xl text-xs font-bold transition-all border-0 cursor-pointer shadow-sm ${
                         date === getLocalDaysOffsetIso(1)
-                          ? "bg-electricViolet text-white border-electricViolet font-black shadow-violet-soft"
-                          : "bg-obsidian border-white/5 text-neutral-400 hover:text-white"
+                          ? "bg-electricViolet text-white font-black shadow-violet-soft"
+                          : "satin-well-input text-glass-muted hover:text-glass-primary"
                       }`}
                     >
                       {t.diary?.modalDateTomorrow || "Mañana"}
-                    </button>
-                    <button
+                    </BrutalistButton>
+                    <BrutalistButton
                       type="button"
+                      variant={date === getLocalDaysOffsetIso(2) ? "primary" : "ghost"}
+                      size="compact"
                       onClick={() => setDate(getLocalDaysOffsetIso(2))}
-                      className={`py-2 px-2.5 min-h-[38px] rounded-xl text-xs font-bold transition-all border cursor-pointer ${
+                      className={`py-2 px-2.5 min-h-[38px] rounded-xl text-xs font-bold transition-all border-0 cursor-pointer shadow-sm ${
                         date === getLocalDaysOffsetIso(2)
-                          ? "bg-electricViolet text-white border-electricViolet font-black shadow-violet-soft"
-                          : "bg-obsidian border-white/5 text-neutral-400 hover:text-white"
+                          ? "bg-electricViolet text-white font-black shadow-violet-soft"
+                          : "satin-well-input text-glass-muted hover:text-glass-primary"
                       }`}
                     >
                       {t.diary?.modalDateIn2Days || "En 2 días"}
-                    </button>
+                    </BrutalistButton>
                   </div>
 
                   {/* Inputs manuales compactos */}
@@ -997,13 +1080,13 @@ export const CreateDiaryEntryModal: React.FC<CreateDiaryEntryModalProps> = ({ on
                       type="date"
                       value={date}
                       onChange={(e) => setDate(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl bg-obsidian border border-white/10 text-white text-xs font-mono focus:outline-none focus:border-electricViolet focus-visible:ring-2 focus-visible:ring-electricViolet"
+                      className="w-full min-h-[44px] px-3 py-2 rounded-xl satin-well-input border-0 text-glass-primary text-base lg:text-xs font-mono focus:outline-none focus:ring-1 focus:ring-electricViolet"
                     />
                     <input
                       type="time"
                       value={time}
                       onChange={(e) => setTime(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl bg-obsidian border border-white/10 text-white text-xs font-mono focus:outline-none focus:border-electricViolet focus-visible:ring-2 focus-visible:ring-electricViolet"
+                      className="w-full min-h-[44px] px-3 py-2 rounded-xl satin-well-input border-0 text-glass-primary text-base lg:text-xs font-mono focus:outline-none focus:ring-1 focus:ring-electricViolet"
                     />
                   </div>
 
@@ -1015,29 +1098,31 @@ export const CreateDiaryEntryModal: React.FC<CreateDiaryEntryModalProps> = ({ on
                       { label: "22:00", val: "22:00" },
                       { label: "01:00", val: "01:00" },
                     ].map((item) => (
-                      <button
+                      <BrutalistButton
                         key={item.label}
                         type="button"
+                        variant={time === item.val ? "primary" : "ghost"}
+                        size="xs"
                         onClick={() => {
                           setTime(item.val);
                           audioEngine.playPulse();
                         }}
-                        className={`flex-1 py-1 rounded-lg text-[11px] font-mono font-bold transition-colors cursor-pointer border ${
+                        className={`flex-1 py-1 rounded-lg text-[11px] font-mono font-bold transition-colors cursor-pointer border-0 shadow-sm ${
                           time === item.val
-                            ? "bg-electricViolet/30 text-white border-electricViolet"
-                            : "bg-white/5 text-neutral-400 border-white/5 hover:text-white"
+                            ? "bg-electricViolet text-white font-extrabold shadow-violet-soft"
+                            : "satin-well-input text-glass-muted hover:text-glass-primary"
                         }`}
                       >
                         {item.label}
-                      </button>
+                      </BrutalistButton>
                     ))}
                   </div>
                 </div>
 
                 {/* Selector Dónde: Lugar */}
-                <div className="bg-obsidian-card p-3.5 rounded-2xl border border-white/5 space-y-3">
-                  <label className="text-xs font-bold text-white flex items-center gap-1.5">
-                    <MapPin className="w-4 h-4 text-electricViolet-glow" />
+                <div className="satin-surface-card p-3.5 rounded-2xl border-0 space-y-3">
+                  <label className="text-xs font-bold text-glass-primary flex items-center gap-1.5">
+                    <MapPin className="w-4 h-4 text-electricViolet" />
                     <span>{t.diary?.modalWhereLabel || "¿Dónde se ven?"}</span>
                   </label>
 
@@ -1045,9 +1130,11 @@ export const CreateDiaryEntryModal: React.FC<CreateDiaryEntryModalProps> = ({ on
                     {LOCATION_CATEGORIES.map((loc) => {
                       const isSelected = locationCategory === loc.id;
                       return (
-                        <button
+                        <BrutalistButton
                           key={loc.id}
                           type="button"
+                          variant={isSelected ? "primary" : "ghost"}
+                          size="compact"
                           onClick={() => {
                             setLocationCategory(loc.id);
                             if (!locationName || locationName === LOCATION_CATEGORIES.find((c) => c.id === locationCategory)?.label) {
@@ -1055,15 +1142,15 @@ export const CreateDiaryEntryModal: React.FC<CreateDiaryEntryModalProps> = ({ on
                             }
                             audioEngine.playPulse();
                           }}
-                          className={`p-2 min-h-[44px] rounded-xl border text-xs font-bold flex items-center gap-2 transition-all cursor-pointer ${
+                          className={`p-2 min-h-[44px] rounded-xl border-0 text-xs font-bold flex items-center gap-2 transition-all cursor-pointer shadow-sm ${
                             isSelected
-                              ? "bg-electricViolet text-white border-electricViolet shadow-violet-soft font-extrabold"
-                              : "bg-obsidian border-white/5 text-neutral-400 hover:text-white"
+                              ? "bg-electricViolet text-white shadow-violet-soft font-extrabold"
+                              : "satin-well-input text-glass-muted hover:text-glass-primary"
                           }`}
                         >
                           <span className="text-base">{loc.icon}</span>
                           <span className="truncate">{loc.label}</span>
-                        </button>
+                        </BrutalistButton>
                       );
                     })}
                   </div>
@@ -1073,14 +1160,14 @@ export const CreateDiaryEntryModal: React.FC<CreateDiaryEntryModalProps> = ({ on
                     value={locationName}
                     onChange={(e) => setLocationName(e.target.value)}
                     placeholder={t.diary?.modalWhereLocationNamePlaceholder || "Nombre del lugar, dirección o referencia..."}
-                    className="w-full px-3 py-2.5 rounded-xl bg-obsidian border border-white/10 text-white text-xs focus:outline-none focus:border-electricViolet focus-visible:ring-2 focus-visible:ring-electricViolet"
+                    className="w-full min-h-[44px] px-3 py-2.5 rounded-xl satin-well-input border-0 text-glass-primary text-base lg:text-xs focus:outline-none focus:ring-1 focus:ring-electricViolet"
                   />
                 </div>
 
                 {/* Tipo de Salida & Notas de Preparación */}
-                <div className="bg-obsidian-card p-3.5 rounded-2xl border border-white/5 space-y-3">
-                  <label className="text-xs font-bold text-white flex items-center gap-1.5">
-                    <Flame className="w-4 h-4 text-electricViolet-glow" />
+                <div className="satin-surface-card p-3.5 rounded-2xl border-0 space-y-3">
+                  <label className="text-xs font-bold text-glass-primary flex items-center gap-1.5">
+                    <Flame className="w-4 h-4 text-electricViolet" />
                     <span>{t.diary?.modalEncounterTypeLabel || "Tipo de salida"}</span>
                   </label>
 
@@ -1088,22 +1175,24 @@ export const CreateDiaryEntryModal: React.FC<CreateDiaryEntryModalProps> = ({ on
                     {ENCOUNTER_TYPES.slice(0, 4).map((type) => {
                       const isSelected = encounterType === type.id;
                       return (
-                        <button
+                        <BrutalistButton
                           key={type.id}
                           type="button"
+                          variant={isSelected ? "primary" : "ghost"}
+                          size="compact"
                           onClick={() => {
                             setEncounterType(type.id);
                             audioEngine.playPulse();
                           }}
-                          className={`p-2 min-h-[42px] rounded-xl border text-xs font-bold flex items-center gap-2 transition-all cursor-pointer ${
+                          className={`p-2 min-h-[42px] rounded-xl border-0 text-xs font-bold flex items-center gap-2 transition-all cursor-pointer shadow-sm ${
                             isSelected
-                              ? "bg-electricViolet/20 text-white border-electricViolet shadow-violet-soft font-extrabold"
-                              : "bg-obsidian border-white/5 text-neutral-400 hover:text-white"
+                              ? "bg-electricViolet/20 text-glass-primary shadow-violet-soft font-extrabold"
+                              : "satin-well-input text-glass-muted hover:text-glass-primary"
                           }`}
                         >
                           <span>{type.icon}</span>
                           <span className="truncate">{type.label}</span>
-                        </button>
+                        </BrutalistButton>
                       );
                     })}
                   </div>
@@ -1126,38 +1215,42 @@ export const CreateDiaryEntryModal: React.FC<CreateDiaryEntryModalProps> = ({ on
               /* PASO 1 ENCUENTRO PASADO: ¿QUIÉN Y DÓNDE FUE? */
               <div className="space-y-4 animate-in fade-in">
                 {/* Selector Chongo de la App vs Alguien de afuera */}
-                <div className="grid grid-cols-2 gap-2 p-1 bg-obsidian-card rounded-2xl border border-white/5">
-                  <button
+                <div className="grid grid-cols-2 gap-2 p-1 satin-well-input rounded-2xl border-0">
+                  <BrutalistButton
                     type="button"
                     onClick={() => {
                       setProfileMode("vessel_profile");
                       audioEngine.playPulse();
                     }}
                     aria-pressed={profileMode === "vessel_profile"}
-                    className={`py-2 px-3 min-h-[42px] rounded-xl text-xs font-bold transition-all border cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet ${
+                    variant={profileMode === "vessel_profile" ? "primary" : "ghost"}
+                    size="compact"
+                    className={`py-2 px-3 min-h-[42px] rounded-xl text-xs font-bold transition-all border-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet shadow-sm ${
                       profileMode === "vessel_profile"
-                        ? "bg-electricViolet/20 border-electricViolet text-white font-extrabold shadow-violet-soft"
-                        : "border-transparent text-neutral-400 hover:text-white"
+                        ? "bg-electricViolet text-white font-extrabold shadow-violet-soft"
+                        : "text-glass-muted hover:text-glass-primary"
                     }`}
                   >
                     {t.diary?.modalWhoTabVessel || "Chongo de la App"}
-                  </button>
+                  </BrutalistButton>
 
-                  <button
+                  <BrutalistButton
                     type="button"
                     onClick={() => {
                       setProfileMode("custom");
                       audioEngine.playPulse();
                     }}
                     aria-pressed={profileMode === "custom"}
-                    className={`py-2 px-3 min-h-[42px] rounded-xl text-xs font-bold transition-all border cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet ${
+                    variant={profileMode === "custom" ? "primary" : "ghost"}
+                    size="compact"
+                    className={`py-2 px-3 min-h-[42px] rounded-xl text-xs font-bold transition-all border-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet shadow-sm ${
                       profileMode === "custom"
-                        ? "bg-electricViolet/20 border-electricViolet text-white font-extrabold shadow-violet-soft"
-                        : "border-transparent text-neutral-400 hover:text-white"
+                        ? "bg-electricViolet text-white font-extrabold shadow-violet-soft"
+                        : "text-glass-muted hover:text-glass-primary"
                     }`}
                   >
                     {t.diary?.modalWhoTabExternal || "Alguien de afuera"}
-                  </button>
+                  </BrutalistButton>
                 </div>
 
                 {/* Si es Perfil VESSEL */}
@@ -1165,30 +1258,32 @@ export const CreateDiaryEntryModal: React.FC<CreateDiaryEntryModalProps> = ({ on
                   <div className="space-y-3">
                     <div className="flex items-center gap-2">
                       <div className="relative flex-1">
-                        <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-neutral-500" />
+                        <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-glass-muted" />
                         <input
                           type="text"
                           value={searchProfileQuery}
                           onChange={(e) => setSearchProfileQuery(e.target.value)}
                           placeholder={t.diary?.modalSearchPlaceholder || "Buscar por nombre, apodo..."}
-                          className="w-full pl-8 pr-3 py-2 rounded-xl bg-obsidian-card border border-white/10 text-white text-xs placeholder:text-neutral-500 focus:outline-none focus:border-electricViolet focus-visible:ring-2 focus-visible:ring-electricViolet"
+                          className="w-full min-h-[44px] pl-8 pr-3 py-2 rounded-xl satin-well-input border-0 text-glass-primary text-base lg:text-xs placeholder:text-glass-muted focus:outline-none focus:ring-1 focus:ring-electricViolet"
                         />
                       </div>
 
-                      <button
+                      <BrutalistButton
                         type="button"
                         data-testid="diary-modal-toggle-only-favorites"
                         onClick={() => setShowOnlyFavorites((prev) => !prev)}
                         aria-pressed={showOnlyFavorites}
-                        className={`px-3 py-2 rounded-xl text-xs font-mono font-bold flex items-center gap-1.5 transition-all border cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
+                        variant="ghost"
+                        size="compact"
+                        className={`px-3 py-2 rounded-xl text-xs font-mono font-bold flex items-center gap-1.5 transition-all border-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 shadow-sm ${
                           showOnlyFavorites
-                            ? "bg-amber-500/25 border-amber-400 text-amber-300 font-black shadow-[0_0_10px_rgba(251,191,36,0.3)]"
-                            : "bg-white/5 border-white/10 text-neutral-400 hover:text-amber-300"
+                            ? "bg-amber-500/25 text-amber-500 font-black shadow-[0_0_10px_rgba(251,191,36,0.3)]"
+                            : "satin-well-input text-glass-muted hover:text-amber-500"
                         }`}
                       >
-                        <Star className={`w-3.5 h-3.5 ${showOnlyFavorites ? "fill-amber-400 text-amber-400" : "text-amber-400/70"}`} />
+                        <Star className={`w-3.5 h-3.5 ${showOnlyFavorites ? "fill-amber-400 text-amber-500" : "text-amber-500/70"}`} />
                         <span>{t.diary?.filterFavoritesOnly || "Favoritos"}</span>
-                      </button>
+                      </BrutalistButton>
                     </div>
 
                     <div className="grid grid-cols-1 gap-2 max-h-48 overflow-y-auto pr-1">
@@ -1210,17 +1305,23 @@ export const CreateDiaryEntryModal: React.FC<CreateDiaryEntryModalProps> = ({ on
                               }
                             }}
                             aria-label={`Seleccionar a ${p.codename}`}
-                            className={`p-2.5 min-h-[48px] rounded-2xl border flex items-center justify-between cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet ${
+                            className={`p-2.5 min-h-[48px] rounded-2xl border-0 flex items-center justify-between cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet shadow-sm ${
                               isSelected
-                                ? "bg-electricViolet/20 border-electricViolet text-white shadow-violet-soft font-bold"
-                                : "bg-obsidian-card border-white/5 text-neutral-300 hover:border-white/20"
+                                ? "bg-electricViolet/20 text-glass-primary shadow-violet-soft font-bold"
+                                : "satin-surface-card text-glass-secondary hover:text-glass-primary"
                             }`}
                           >
                             <div className="flex items-center gap-2.5">
-                              <img src={p.avatarUrl} alt={p.codename} className="w-9 h-9 rounded-xl object-cover" />
-                              <div className="text-xs font-bold text-white">{p.codename}</div>
+                              {p.avatarUrl ? (
+                                <img src={p.avatarUrl} alt={p.codename} className="w-9 h-9 rounded-xl object-cover" />
+                              ) : (
+                                <div className="w-9 h-9 rounded-xl bg-electricViolet/15 flex items-center justify-center font-mono text-xs font-bold text-electricViolet">
+                                  {p.codename ? p.codename.slice(0, 2).toUpperCase() : "??"}
+                                </div>
+                              )}
+                              <div className="text-xs font-bold text-glass-primary">{p.codename}</div>
                             </div>
-                            {isSelected && <CheckCircle2 className="w-5 h-5 text-mintNeon stroke-[2.5]" />}
+                            {isSelected && <CheckCircle2 className="w-5 h-5 text-emerald-500 stroke-[2.5]" />}
                           </div>
                         );
                       })}
@@ -1228,8 +1329,8 @@ export const CreateDiaryEntryModal: React.FC<CreateDiaryEntryModalProps> = ({ on
                   </div>
                 ) : (
                   /* Formulario Externo */
-                  <div className="bg-obsidian-card p-3 rounded-2xl border border-white/5 space-y-2">
-                    <label className="text-xs font-semibold text-neutral-300 block mb-1">
+                  <div className="satin-surface-card p-3 rounded-2xl border-0 space-y-2">
+                    <label className="text-xs font-semibold text-glass-secondary block mb-1">
                       {t.diary?.modalExternalNameLabel || "Nombre o apodo del contacto"}
                     </label>
                     <input
@@ -1237,23 +1338,23 @@ export const CreateDiaryEntryModal: React.FC<CreateDiaryEntryModalProps> = ({ on
                       value={customCodename}
                       onChange={(e) => setCustomCodename(e.target.value)}
                       placeholder={t.diary?.modalExternalNamePlaceholder || "Ej: Lucas del gym, Facu after..."}
-                      className="w-full px-3 py-2.5 rounded-xl bg-obsidian border border-white/10 text-white text-xs focus:outline-none focus:border-electricViolet focus-visible:ring-2 focus-visible:ring-electricViolet"
+                      className="w-full min-h-[44px] px-3 py-2.5 rounded-xl satin-well-input border-0 text-glass-primary text-base lg:text-xs focus:outline-none focus:ring-1 focus:ring-electricViolet"
                     />
                   </div>
                 )}
 
                 {/* Fecha y Lugar del Encuentro Pasado */}
-                <div className="bg-obsidian-card p-3.5 rounded-2xl border border-white/5 space-y-3">
+                <div className="satin-surface-card p-3.5 rounded-2xl border-0 space-y-3">
                   <div className="flex items-center justify-between">
-                    <label className="text-xs font-bold text-white flex items-center gap-1.5">
-                      <Calendar className="w-4 h-4 text-electricViolet-glow" />
+                    <label className="text-xs font-bold text-glass-primary flex items-center gap-1.5">
+                      <Calendar className="w-4 h-4 text-electricViolet" />
                       <span>¿Cuándo fue el encuentro?</span>
                     </label>
                     <input
                       type="date"
                       value={date}
                       onChange={(e) => setDate(e.target.value)}
-                      className="px-2.5 py-1.5 rounded-lg bg-obsidian border border-white/10 text-white text-xs font-mono"
+                      className="min-h-[44px] px-2.5 py-1.5 rounded-lg satin-well-input border-0 text-glass-primary text-base lg:text-xs font-mono"
                     />
                   </div>
 
@@ -1261,23 +1362,25 @@ export const CreateDiaryEntryModal: React.FC<CreateDiaryEntryModalProps> = ({ on
                     {LOCATION_CATEGORIES.slice(0, 6).map((loc) => {
                       const isSelected = locationCategory === loc.id;
                       return (
-                        <button
+                        <BrutalistButton
                           key={loc.id}
                           type="button"
+                          variant={isSelected ? "primary" : "ghost"}
+                          size="compact"
                           onClick={() => {
                             setLocationCategory(loc.id);
                             setLocationName(loc.label);
                             audioEngine.playPulse();
                           }}
-                          className={`p-2 min-h-[40px] rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                          className={`p-2 min-h-[40px] rounded-xl border-0 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-sm ${
                             isSelected
-                              ? "bg-electricViolet text-white border-electricViolet shadow-violet-soft font-extrabold"
-                              : "bg-obsidian border-white/5 text-neutral-400 hover:text-white"
+                              ? "bg-electricViolet text-white shadow-violet-soft font-extrabold"
+                              : "satin-well-input text-glass-muted hover:text-glass-primary"
                           }`}
                         >
                           <span>{loc.icon}</span>
                           <span className="truncate">{loc.label}</span>
-                        </button>
+                        </BrutalistButton>
                       );
                     })}
                   </div>
@@ -1287,38 +1390,40 @@ export const CreateDiaryEntryModal: React.FC<CreateDiaryEntryModalProps> = ({ on
               /* PASO 2 ENCUENTRO PASADO: LA FICHA ÍNTIMA & QUÍMICA */
               <div className="space-y-4 animate-in fade-in">
                 {/* 1. ¿CÓMO ESTUVO LA CITA? (ESTRELLAS GRANDES) */}
-                <div className="bg-obsidian-card p-4 rounded-2xl border border-white/5 space-y-2">
+                <div className="satin-surface-card p-4 rounded-2xl border-0 space-y-2">
                   <div className="flex items-center justify-between">
-                    <label className="text-xs font-bold text-white flex items-center gap-1.5">
-                      <Star className="w-4 h-4 text-amber-400 fill-amber-400" />
+                    <label className="text-xs font-bold text-glass-primary flex items-center gap-1.5">
+                      <Star className="w-4 h-4 text-amber-500 fill-amber-500" />
                       <span>{t.diary?.modalRatingLabel || "¿Cómo estuvo la cita?"}</span>
                     </label>
-                    <span className="text-xs font-mono font-bold text-white">{expectationsRating} / 5</span>
+                    <span className="text-xs font-mono font-bold text-amber-500">{expectationsRating} / 5</span>
                   </div>
 
                   <div className="flex justify-between gap-1.5 pt-1">
                     {[1, 2, 3, 4, 5].map((val) => (
-                      <button
+                      <BrutalistButton
                         key={val}
                         type="button"
+                        variant="ghost"
+                        size="compact"
                         onClick={() => {
                           setExpectationsRating(val);
                           audioEngine.playPulse();
                         }}
                         aria-label={`Calificar con ${val} estrellas`}
-                        className={`flex-1 py-3 min-h-[46px] rounded-xl border flex flex-col items-center justify-center transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 active:scale-95 ${
+                        className={`flex-1 py-3 min-h-[46px] rounded-xl border-0 flex flex-col items-center justify-center transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 active:scale-95 shadow-sm ${
                           expectationsRating >= val
-                            ? "bg-amber-400/20 border-amber-400 text-amber-300 font-bold shadow-sm"
-                            : "bg-obsidian border-white/10 text-neutral-500 hover:text-neutral-300"
+                            ? "bg-amber-500/20 text-amber-500 font-bold"
+                            : "satin-well-input text-glass-muted hover:text-glass-primary"
                         }`}
                       >
-                        <Star className={`w-4 h-4 ${expectationsRating >= val ? "fill-amber-400 text-amber-400" : ""}`} />
+                        <Star className={`w-4 h-4 ${expectationsRating >= val ? "fill-amber-400 text-amber-500" : ""}`} />
                         <span className="text-[10px] mt-0.5 font-mono font-bold">{val}</span>
-                      </button>
+                      </BrutalistButton>
                     ))}
                   </div>
 
-                  <div className="text-[11px] font-medium text-center text-neutral-300 pt-0.5">
+                  <div className="text-[11px] font-medium text-center text-glass-secondary pt-0.5">
                     {getExpectationLabel(expectationsRating)}
                   </div>
                 </div>
@@ -1326,126 +1431,134 @@ export const CreateDiaryEntryModal: React.FC<CreateDiaryEntryModalProps> = ({ on
                 {/* 2. QUÍMICA Y RESPETO EN GRILLA */}
                 <div className="grid grid-cols-2 gap-3">
                   {/* Nivel de Química */}
-                  <div className="bg-obsidian-card p-3 rounded-2xl border border-white/5 space-y-2">
+                  <div className="satin-surface-card p-3 rounded-2xl border-0 space-y-2">
                     <div className="flex items-center justify-between">
-                      <label className="text-xs font-semibold text-neutral-300 flex items-center gap-1">
-                        <Flame className="w-3.5 h-3.5 text-amber-400" />
+                      <label className="text-xs font-semibold text-glass-secondary flex items-center gap-1">
+                        <Flame className="w-3.5 h-3.5 text-amber-500" />
                         <span>Química</span>
                       </label>
-                      <span className="text-xs font-mono font-bold text-amber-400">{chemistryLevel} / 5</span>
+                      <span className="text-xs font-mono font-bold text-amber-500">{chemistryLevel} / 5</span>
                     </div>
                     <div className="flex justify-between gap-1">
                       {[1, 2, 3, 4, 5].map((v) => (
-                        <button
+                        <BrutalistButton
                           key={v}
                           type="button"
+                          variant="ghost"
+                          size="xs"
                           onClick={() => {
                             setChemistryLevel(v);
                             audioEngine.playPulse();
                           }}
-                          className={`flex-1 py-1.5 rounded-lg border text-xs font-mono font-bold transition-all cursor-pointer ${
+                          className={`flex-1 py-1.5 rounded-lg border-0 text-xs font-mono font-bold transition-all cursor-pointer shadow-sm ${
                             chemistryLevel >= v
-                              ? "bg-amber-500/20 border-amber-400 text-amber-300"
-                              : "bg-obsidian border-white/5 text-neutral-500"
+                              ? "bg-amber-500/20 text-amber-500"
+                              : "satin-well-input text-glass-muted"
                           }`}
                         >
                           🔥
-                        </button>
+                        </BrutalistButton>
                       ))}
                     </div>
                   </div>
 
                   {/* Respeto a Códigos */}
-                  <div className="bg-obsidian-card p-3 rounded-2xl border border-white/5 space-y-2">
+                  <div className="satin-surface-card p-3 rounded-2xl border-0 space-y-2">
                     <div className="flex items-center justify-between">
-                      <label className="text-xs font-semibold text-neutral-300 flex items-center gap-1">
-                        <ShieldCheck className="w-3.5 h-3.5 text-mintNeon" />
+                      <label className="text-xs font-semibold text-glass-secondary flex items-center gap-1">
+                        <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
                         <span>Códigos</span>
                       </label>
-                      <span className="text-xs font-mono font-bold text-mintNeon">{boundariesRespect} / 5</span>
+                      <span className="text-xs font-mono font-bold text-emerald-500">{boundariesRespect} / 5</span>
                     </div>
                     <div className="flex justify-between gap-1">
                       {[1, 2, 3, 4, 5].map((v) => (
-                        <button
+                        <BrutalistButton
                           key={v}
                           type="button"
+                          variant="ghost"
+                          size="xs"
                           onClick={() => {
                             setBoundariesRespect(v);
                             audioEngine.playPulse();
                           }}
-                          className={`flex-1 py-1.5 rounded-lg border text-xs font-mono font-bold transition-all cursor-pointer ${
+                          className={`flex-1 py-1.5 rounded-lg border-0 text-xs font-mono font-bold transition-all cursor-pointer shadow-sm ${
                             boundariesRespect >= v
-                              ? "bg-mintNeon/20 border-mintNeon text-mintNeon"
-                              : "bg-obsidian border-white/5 text-neutral-500"
+                              ? "bg-mintNeon/20 text-emerald-500"
+                              : "satin-well-input text-glass-muted"
                           }`}
                         >
                           🛡️
-                        </button>
+                        </BrutalistButton>
                       ))}
                     </div>
                   </div>
                 </div>
 
                 {/* 3. ¿DA PARA REVANCHA? */}
-                <div className="bg-obsidian-card p-3.5 rounded-2xl border border-white/5 space-y-2">
-                  <label className="text-xs font-semibold text-neutral-300 flex items-center gap-1.5">
-                    <RotateCcw className="w-3.5 h-3.5 text-electricViolet-glow" />
+                <div className="satin-surface-card p-3.5 rounded-2xl border-0 space-y-2">
+                  <label className="text-xs font-semibold text-glass-secondary flex items-center gap-1.5">
+                    <RotateCcw className="w-3.5 h-3.5 text-electricViolet" />
                     <span>{t.diary?.modalRepeatLabel || "¿Da para revancha?"}</span>
                   </label>
                   <div className="grid grid-cols-2 gap-2">
                     {[
-                      { id: "yes", label: t.diary?.modalRepeatYes || "🔥 Sí, de una", activeClass: "bg-electricViolet text-white border-electricViolet font-extrabold shadow-violet-soft" },
-                      { id: "maybe", label: t.diary?.modalRepeatMaybe || "🤔 Veremos", activeClass: "bg-white/20 text-white border-white/30 font-bold" },
-                      { id: "only_darkroom", label: t.diary?.modalRepeatDarkroom || "⚡ Solo en fiesta", activeClass: "bg-amber-500/30 text-amber-300 border-amber-400 font-bold" },
-                      { id: "never", label: t.diary?.modalRepeatNever || "⛔ Paso / Ni ahí", activeClass: "bg-neutral-800 text-neutral-300 border-neutral-700 font-bold" },
+                      { id: "yes", label: t.diary?.modalRepeatYes || "🔥 Sí, de una", activeClass: "bg-electricViolet text-white font-extrabold shadow-violet-soft" },
+                      { id: "maybe", label: t.diary?.modalRepeatMaybe || "🤔 Veremos", activeClass: "liquid-glass-prominent text-white font-bold" },
+                      { id: "only_darkroom", label: t.diary?.modalRepeatDarkroom || "⚡ Solo en fiesta", activeClass: "bg-amber-500/30 text-amber-500 font-bold" },
+                      { id: "never", label: t.diary?.modalRepeatNever || "⛔ Paso / Ni ahí", activeClass: "satin-well-input text-glass-muted font-bold" },
                     ].map((item) => (
-                      <button
+                      <BrutalistButton
                         key={item.id}
                         type="button"
+                        variant="ghost"
+                        size="compact"
                         onClick={() => {
                           setWouldRepeat(item.id as DiaryWouldRepeat);
                           audioEngine.playPulse();
                         }}
                         aria-pressed={wouldRepeat === item.id}
-                        className={`p-2.5 min-h-[44px] rounded-xl border text-xs transition-all text-left truncate cursor-pointer ${
+                        className={`p-2.5 min-h-[44px] rounded-xl border-0 text-xs transition-all text-left truncate cursor-pointer shadow-sm ${
                           wouldRepeat === item.id
                             ? item.activeClass
-                            : "bg-obsidian border-white/5 text-neutral-400 hover:text-white"
+                            : "satin-well-input text-glass-muted hover:text-glass-primary"
                         }`}
                       >
                         {item.label}
-                      </button>
+                      </BrutalistButton>
                     ))}
                   </div>
                 </div>
 
                 {/* 4. BLOQUE DESPLEGABLE OPCIONAL: BÓVEDA PRIVADA & CUIDADOS */}
-                <div className="bg-obsidian-card rounded-2xl border border-white/5 overflow-hidden">
-                  <button
+                <div className="satin-surface-card rounded-2xl border-0 overflow-hidden">
+                  <BrutalistButton
                     type="button"
+                    variant="ghost"
+                    size="default"
                     onClick={() => setIsVaultAccordionOpen((prev) => !prev)}
-                    className="w-full p-3.5 flex items-center justify-between text-left hover:bg-white/5 transition-colors cursor-pointer"
+                    className="w-full p-3.5 flex items-center justify-between text-left hover:bg-glass-hover transition-colors cursor-pointer"
                   >
                     <div className="flex items-center gap-2">
-                      <Lock className="w-4 h-4 text-mintNeon" />
+                      <Lock className="w-4 h-4 text-emerald-500" />
                       <div>
-                        <div className="text-xs font-bold text-white">
+                        <div className="text-xs font-bold text-glass-primary">
                           {t.diary?.modalCollapsibleVault || "Bóveda Privada, Recuerdos & Cuidados"}
                         </div>
-                        <div className="text-[10px] text-neutral-400">
+                        <div className="text-[10px] text-glass-muted">
                           {t.diary?.modalCollapsibleVaultSub || "Notas íntimas cifradas, fotos del chat y recordatorio PrEP"}
                         </div>
                       </div>
                     </div>
                     {isVaultAccordionOpen ? (
-                      <ChevronUp className="w-4 h-4 text-neutral-400" />
+                      <ChevronUp className="w-4 h-4 text-glass-muted" />
                     ) : (
-                      <ChevronDown className="w-4 h-4 text-neutral-400" />
+                      <ChevronDown className="w-4 h-4 text-glass-muted" />
                     )}
-                  </button>
+                  </BrutalistButton>
 
                   {isVaultAccordionOpen && (
-                    <div className="p-3.5 pt-0 space-y-3.5 border-t border-white/5">
+                    <div className="p-3.5 pt-0 space-y-3.5 border-0">
                       {/* Notas Íntimas Cifradas */}
                       <div className="pt-2">
                         <BrutalistTextarea
@@ -1459,26 +1572,28 @@ export const CreateDiaryEntryModal: React.FC<CreateDiaryEntryModalProps> = ({ on
 
                       {/* Etiquetas de Contexto */}
                       <div>
-                        <label className="text-[11px] font-semibold text-neutral-300 flex items-center gap-1.5 mb-1.5">
-                          <Tag className="w-3.5 h-3.5 text-electricViolet-glow" />
+                        <label className="text-[11px] font-semibold text-glass-secondary flex items-center gap-1.5 mb-1.5">
+                          <Tag className="w-3.5 h-3.5 text-electricViolet" />
                           <span>{t.diary?.modalTagsLabel || "Etiquetas & Morbos"}</span>
                         </label>
                         <div className="flex flex-wrap gap-1.5">
                           {QUICK_TAGS.map((tag) => {
                             const isSelected = selectedTags.includes(tag);
                             return (
-                              <button
+                              <BrutalistButton
                                 key={tag}
                                 type="button"
+                                variant="ghost"
+                                size="xs"
                                 onClick={() => toggleTag(tag)}
-                                className={`px-2.5 py-1 min-h-[32px] rounded-full text-[11px] font-medium border transition-all cursor-pointer ${
+                                className={`px-2.5 py-1 min-h-[32px] rounded-full text-[11px] font-medium border-0 transition-all cursor-pointer shadow-sm ${
                                   isSelected
-                                    ? "bg-electricViolet/20 border-electricViolet text-electricViolet-glow font-bold"
-                                    : "bg-obsidian border-white/10 text-neutral-400 hover:text-neutral-200"
+                                    ? "bg-electricViolet/25 text-electricViolet font-bold"
+                                    : "satin-well-input text-glass-muted hover:text-glass-primary"
                                 }`}
                               >
                                 #{tag}
-                              </button>
+                              </BrutalistButton>
                             );
                           })}
                         </div>
@@ -1488,15 +1603,15 @@ export const CreateDiaryEntryModal: React.FC<CreateDiaryEntryModalProps> = ({ on
                       {chatPhotos.length > 0 && (
                         <div>
                           <div className="flex items-center justify-between mb-1.5">
-                            <label className="text-[11px] font-semibold text-neutral-300 flex items-center gap-1.5">
-                              <Camera className="w-3.5 h-3.5 text-electricViolet-glow" />
+                            <label className="text-[11px] font-semibold text-glass-secondary flex items-center gap-1.5">
+                              <Camera className="w-3.5 h-3.5 text-electricViolet" />
                               <span>{t.diary?.modalChatPhotosLabel || "Fotos del Chat (Tocá para archivar)"}</span>
                             </label>
-                            <span className="text-[10px] font-mono text-electricViolet-glow">
+                            <span className="text-[10px] font-mono text-electricViolet">
                               {selectedArchivedPhotos.length} guardadas
                             </span>
                           </div>
-                          <div className="grid grid-cols-4 gap-2">
+                          <div data-cinema-surface="true" className="grid grid-cols-4 gap-2">
                             {chatPhotos.map((url, idx) => {
                               const isChecked = selectedArchivedPhotos.includes(url);
                               return (
@@ -1508,10 +1623,10 @@ export const CreateDiaryEntryModal: React.FC<CreateDiaryEntryModalProps> = ({ on
                                       isChecked ? prev.filter((u) => u !== url) : [...prev, url]
                                     );
                                   }}
-                                  className={`relative aspect-square rounded-xl overflow-hidden border-2 cursor-pointer transition-all ${
+                                  className={`relative aspect-square rounded-xl overflow-hidden border-0 cursor-pointer transition-all shadow-sm ${
                                     isChecked
-                                      ? "border-electricViolet ring-2 ring-electricViolet/50 scale-[1.02]"
-                                      : "border-white/10 opacity-60 hover:opacity-100"
+                                      ? "ring-2 ring-electricViolet scale-[1.02]"
+                                      : "opacity-60 hover:opacity-100"
                                   }`}
                                 >
                                   <img src={url} alt={`Foto chat ${idx}`} className="w-full h-full object-cover" />
@@ -1528,14 +1643,14 @@ export const CreateDiaryEntryModal: React.FC<CreateDiaryEntryModalProps> = ({ on
                       )}
 
                       {/* Alarma Preventiva PrEP */}
-                      <div className="p-2.5 rounded-xl bg-black/40 border border-white/5 flex items-center justify-between">
+                      <div className="p-2.5 rounded-xl satin-well-input border-0 flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                          <Bell className="w-4 h-4 text-mintNeon" />
+                          <Bell className="w-4 h-4 text-emerald-500" />
                           <div>
-                            <div className="text-xs font-bold text-white">
+                            <div className="text-xs font-bold text-glass-primary">
                               {t.diary?.modalHealthReminderTitle || "Alarma Preventiva de Salud (PrEP)"}
                             </div>
-                            <div className="text-[10px] text-neutral-400">
+                            <div className="text-[10px] text-glass-muted">
                               {t.diary?.modalHealthReminderSub || "Recordatorio a los 90 días para control de rutina"}
                             </div>
                           </div>

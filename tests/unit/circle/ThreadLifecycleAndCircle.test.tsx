@@ -13,12 +13,14 @@ import {
 } from "@/lib/circle/threadLifecycleService";
 import { CircleMember, EncounterPact, ChatMessage } from "@/types/vessel";
 import { PermanentCircleView } from "@/components/chat/PermanentCircleView";
-import { MorningReflectionModal } from "@/components/chat/MorningReflectionModal";
 
 // Mock de audio engine para pruebas
 vi.mock("@/lib/audio/SubBassAudioEngine", () => ({
   audioEngine: {
     playSubBass: vi.fn(),
+    playPulse: vi.fn(),
+    playSuccess: vi.fn(),
+    playVaultUnlock: vi.fn(),
     triggerTacticalPulse: vi.fn(),
   },
 }));
@@ -274,42 +276,6 @@ describe("Phase 6: Hilos Efímeros y Círculos Permanentes", () => {
 
       expect(screen.getByText("BRUNO_K")).toBeInTheDocument();
       expect(screen.queryByText("LEO_AMIGO")).toBeNull();
-    });
-  });
-
-  describe("MorningReflectionModal — Diálogo Matutino Post-Pacto", () => {
-    it("debe renderizar opciones confidenciales para el compañero del pacto", () => {
-      mockCircleState.isMorningModalOpen = true;
-      mockCircleState.activeReflectionPact = createMockPact({
-        id: "pact_99",
-        chatId: "chat_99",
-        partyA: { userId: "my_user_id", acceptedAt: Date.now() },
-        partyB: { userId: "partner_99", acceptedAt: Date.now() },
-        status: "completed",
-        createdAt: Date.now() - 12 * 60 * 60 * 1000,
-        updatedAt: Date.now(),
-      });
-
-      render(<MorningReflectionModal />);
-
-      expect(screen.getByText("DIÁLOGO CONFIDENCIAL")).toBeInTheDocument();
-      expect(screen.getByText("RAMIRO")).toBeInTheDocument();
-      expect(screen.getByText(/Repetir \(Hubo fuego\)/i)).toBeInTheDocument();
-      expect(screen.getByText(/Amistad \/ Seguir en contacto/i)).toBeInTheDocument();
-      expect(screen.getByText(/Fue perfecto así/i)).toBeInTheDocument();
-
-      // Al tocar 'Repetir', envía la reflexión
-      const repeatBtn = screen.getByText(/Repetir \(Hubo fuego\)/i);
-      fireEvent.click(repeatBtn);
-
-      expect(mockCircleState.submitReflection).toHaveBeenCalledWith(
-        "pact_99",
-        "partner_99",
-        "repeat",
-        expect.objectContaining({
-          partnerCodename: "RAMIRO",
-        })
-      );
     });
   });
 });

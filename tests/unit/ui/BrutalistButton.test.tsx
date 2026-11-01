@@ -128,7 +128,7 @@ describe("BrutalistButton — Primitiva Táctica de UI (Convención 44px & 5 Est
 
     const button = screen.getByRole("button", { name: /¡Clave Guardada!/i });
     expect(button.className).toContain("bg-mintNeon");
-    expect(button.className).toContain("text-obsidian-deep");
+    expect(button.className).toContain("text-white");
     expect(screen.getByText("¡Clave Guardada!")).toBeInTheDocument();
     expect(playSuccessSpy).toHaveBeenCalledTimes(1);
   });

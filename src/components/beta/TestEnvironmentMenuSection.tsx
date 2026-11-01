@@ -1,13 +1,12 @@
 "use client";
 
 import React, { useState } from "react";
-import { useSettings, useAuth, useLogistics, useRadarMatrix } from "@/context/VesselContext";
+import { useSettings, useAuth, useLogistics } from "@/context/VesselContext";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import { isLocalEnvironment } from "@/lib/storage/localStorageSync";
 import { checkIsAdminAuthorized } from "@/lib/admin/adminService";
 import { createVipInviteCode } from "@/lib/firebase/inviteService";
 import {
-  Sparkles,
   Zap,
   Volume2,
   LayoutDashboard,
@@ -16,7 +15,13 @@ import {
   Terminal,
 } from "lucide-react";
 import Link from "next/link";
-import { TacticalBadge, BrutalistButton } from "@/components/ui";
+import {
+  StealthBadge,
+  StealthButton,
+  StealthCard,
+  StealthChoiceChip,
+  StealthInput,
+} from "@/components/ui";
 
 export interface TestEnvironmentMenuSectionProps {
   onCloseMenu?: () => void;
@@ -25,7 +30,7 @@ export interface TestEnvironmentMenuSectionProps {
 export const TestEnvironmentMenuSection: React.FC<TestEnvironmentMenuSectionProps> = ({
   onCloseMenu,
 }) => {
-  const { appMode, setAppMode, language } = useSettings();
+  const { language } = useSettings();
   const { authUser, currentUserUid } = useAuth();
   const {
     isGpsHibernating,
@@ -33,7 +38,6 @@ export const TestEnvironmentMenuSection: React.FC<TestEnvironmentMenuSectionProp
     confirmPartyArrivalLock,
     checkOutOfEvent,
   } = useLogistics();
-  const { profiles } = useRadarMatrix();
 
   const [customVipCode, setCustomVipCode] = useState("VESSEL-VIP-01");
   const [isCreatingVip, setIsCreatingVip] = useState(false);
@@ -83,73 +87,39 @@ export const TestEnvironmentMenuSection: React.FC<TestEnvironmentMenuSectionProp
   );
 
   return (
-    <div
-      data-testid="test-environment-section"
-      className="p-2.5 bg-black/60 rounded-xl border border-electricViolet/30 space-y-2 mb-1"
+    <StealthCard
+      testId="test-environment-section"
+      tone="card"
+      padding="sm"
+      radius="md"
+      elevated={false}
+      className="space-y-2.5 mb-1"
     >
       {/* Toast Feedback */}
       {toastMessage && (
-        <div className="fixed top-16 left-1/2 -translate-x-1/2 z-[80] bg-electricViolet text-white font-mono font-bold text-[10px] px-3 py-1.5 rounded-full shadow-violet-soft animate-in fade-in zoom-in-95 pointer-events-none">
+        <div className="fixed top-16 left-1/2 -translate-x-1/2 z-[80] bg-electricViolet text-white font-sans font-semibold text-xs px-3.5 py-1.5 rounded-full shadow-violet-soft animate-in fade-in zoom-in-95 pointer-events-none">
           {toastMessage}
         </div>
       )}
 
-      {/* Cabecera del Bloque */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider text-neutral-200">
+      {/* Header */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5 text-xs font-sans font-semibold tracking-[-0.01em] text-neutral-200">
           <Terminal className="w-3.5 h-3.5 text-electricViolet-glow flex-shrink-0" />
-          <span>{language === "es" ? "VERSIÓN DE PRUEBA" : "TEST ENVIRONMENT"}</span>
+          <span>{language === "es" ? "Versión de prueba" : "Test environment"}</span>
         </div>
-        <TacticalBadge
-          variant={appMode === "real" ? "emerald" : "violet"}
-          size="xs"
-          className="!px-1.5 !py-0.2 font-mono font-bold"
-        >
-          {appMode === "real" ? "MODO REAL" : "SANDBOX"}
-        </TacticalBadge>
+        <StealthBadge variant="emerald" size="xs">
+          {language === "es" ? "En línea" : "Online"}
+        </StealthBadge>
       </div>
 
-      {/* 1-Tap Switch: Modo Real vs Modo Prueba (Entorno local o sandbox) */}
+      {/* Party GPS hibernation & Crescendo Haptic test */}
       <div className="grid grid-cols-2 gap-1.5">
-        <button
-          type="button"
+        <StealthButton
+          variant={isGpsHibernating || activeCheckin ? "primary" : "secondary"}
+          size="sm"
+          soundEffect="pulse"
           onClick={() => {
-            setAppMode("real");
-            audioEngine.playPulse();
-          }}
-          className={`py-1.5 px-2 rounded-lg text-[9.5px] font-mono font-bold uppercase flex items-center justify-center gap-1 transition-all cursor-pointer border ${
-            appMode === "real"
-              ? "bg-emerald-500/25 border-emerald-400 text-emerald-300 shadow-[0_0_8px_rgba(16,185,129,0.25)]"
-              : "bg-white/5 border-white/10 text-neutral-400 hover:text-white"
-          }`}
-        >
-          <span className={`w-1.5 h-1.5 rounded-full ${appMode === "real" ? "bg-emerald-400 animate-pulse" : "bg-neutral-500"}`} />
-          <span>{language === "es" ? "Modo Real" : "Real Mode"}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            setAppMode("test");
-            audioEngine.playPulse();
-          }}
-          className={`py-1.5 px-2 rounded-lg text-[9.5px] font-mono font-bold uppercase flex items-center justify-center gap-1 transition-all cursor-pointer border ${
-            appMode === "test"
-              ? "bg-electricViolet/30 border-electricViolet text-electricViolet-glow shadow-violet-soft"
-              : "bg-white/5 border-white/10 text-neutral-400 hover:text-white"
-          }`}
-        >
-          <span className={`w-1.5 h-1.5 rounded-full ${appMode === "test" ? "bg-electricViolet animate-pulse" : "bg-neutral-500"}`} />
-          <span>{language === "es" ? "Modo Prueba" : "Test Mode"}</span>
-        </button>
-      </div>
-
-      {/* Control de GPS en Fiesta & Vibración Crescendo */}
-      <div className="grid grid-cols-2 gap-1.5 pt-0.5">
-        <button
-          type="button"
-          onClick={() => {
-            audioEngine.playPulse();
             if (isGpsHibernating || activeCheckin) {
               checkOutOfEvent();
               showToast(
@@ -166,11 +136,7 @@ export const TestEnvironmentMenuSection: React.FC<TestEnvironmentMenuSectionProp
               );
             }
           }}
-          className={`min-h-[44px] py-2 px-2.5 rounded-lg border text-[9px] font-mono font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-            isGpsHibernating || activeCheckin
-              ? "bg-electricViolet text-white border-electricViolet shadow-violet-soft"
-              : "bg-white/5 border-white/10 text-neutral-300 hover:text-white"
-          }`}
+          className="min-h-[44px] text-xs"
         >
           <Zap className="w-3.5 h-3.5 text-amber-400 flex-shrink-0" />
           <span className="truncate">
@@ -182,36 +148,43 @@ export const TestEnvironmentMenuSection: React.FC<TestEnvironmentMenuSectionProp
               ? "Llegué Fiesta"
               : "Arrived"}
           </span>
-        </button>
+        </StealthButton>
 
-        <button
-          type="button"
+        <StealthButton
+          variant="secondary"
+          size="sm"
+          soundEffect="none"
           onClick={handleTestSound}
-          className="min-h-[44px] py-2 px-2.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[9px] font-mono font-bold uppercase tracking-wider text-electricViolet-glow flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+          className="min-h-[44px] text-xs text-electricViolet-glow"
         >
           <Volume2 className="w-3.5 h-3.5 flex-shrink-0" />
           <span className="truncate">{language === "es" ? "Crescendo" : "Haptic Test"}</span>
-        </button>
+        </StealthButton>
       </div>
 
-      {/* Generador de Links VIP para Testers */}
-      <div className="pt-2 border-t border-white/10 space-y-1.5">
-        <div className="flex items-center justify-between text-[9px] font-mono text-neutral-400">
+      {/* VIP Link Generator for Testers */}
+      <div className="p-2.5 rounded-[12px] bg-obsidian-surface space-y-1.5">
+        <div className="flex items-center justify-between text-[11px] font-sans font-medium text-neutral-400">
           <span>{language === "es" ? "Link VIP Testers (?vip=...):" : "VIP Tester Link (?vip=...):"}</span>
         </div>
-        <div className="flex gap-1.5">
-          <input
+        <div className="flex gap-1.5 items-center">
+          <StealthInput
             type="text"
+            mono
             value={customVipCode}
             onChange={(e) => setCustomVipCode(e.target.value.toUpperCase())}
             placeholder="VESSEL-VIP-01"
-            className="flex-1 min-h-[44px] px-3 rounded-lg bg-black/70 border border-white/15 text-[10px] font-mono uppercase text-white focus:border-electricViolet focus:outline-none"
+            aria-label={language === "es" ? "Código VIP" : "VIP Code"}
+            containerClassName="flex-1"
+            className="uppercase"
           />
-          <button
-            type="button"
+          <StealthButton
+            variant="primary"
+            size="sm"
+            soundEffect="none"
             disabled={isCreatingVip}
             onClick={handleCreateAndCopyVipLink}
-            className="px-3 min-h-[44px] rounded-lg bg-electricViolet hover:bg-electricViolet-glow text-white text-[10px] font-mono font-bold uppercase transition-all cursor-pointer shrink-0 flex items-center gap-1.5 shadow-sm disabled:opacity-50"
+            className="min-h-[44px] shrink-0"
           >
             {copiedLink ? (
               <>
@@ -224,23 +197,21 @@ export const TestEnvironmentMenuSection: React.FC<TestEnvironmentMenuSectionProp
                 <span>{language === "es" ? "Copiar" : "Copy"}</span>
               </>
             )}
-          </button>
+          </StealthButton>
         </div>
       </div>
 
-      {/* Acceso a Consola Admin si corresponde */}
+      {/* Admin Console link if authorized */}
       {isAdminUser && (
-        <div className="pt-1 border-t border-white/10">
-          <Link
-            href="/admin"
-            onClick={() => onCloseMenu?.()}
-            className="w-full py-1.5 px-2 rounded-lg bg-white/5 hover:bg-electricViolet/20 border border-white/10 text-neutral-300 hover:text-white text-[9.5px] font-mono font-bold uppercase flex items-center justify-center gap-1.5 transition-all"
-          >
-            <LayoutDashboard className="w-3 h-3 text-electricViolet-glow" />
-            <span>{language === "es" ? "Consola Admin (/admin)" : "Admin Console (/admin)"}</span>
-          </Link>
-        </div>
+        <Link
+          href="/admin"
+          onClick={() => onCloseMenu?.()}
+          className="w-full min-h-[44px] py-2 px-3 rounded-[14px] bg-obsidian-surface hover:bg-obsidian-hover border-0 text-neutral-300 hover:text-white text-xs font-sans font-semibold flex items-center justify-center gap-1.5 transition-all active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          <LayoutDashboard className="w-3.5 h-3.5 text-electricViolet-glow" />
+          <span>{language === "es" ? "Consola Admin (/admin)" : "Admin Console (/admin)"}</span>
+        </Link>
       )}
-    </div>
+    </StealthCard>
   );
 };

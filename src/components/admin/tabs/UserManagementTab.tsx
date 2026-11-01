@@ -22,6 +22,8 @@ import {
   Trash2,
   CameraOff,
 } from "lucide-react";
+import { BrutalistButton } from "@/components/ui/BrutalistButton";
+import { BrutalistModal } from "@/components/ui/BrutalistModal";
 
 interface UserManagementTabProps {
   users: ManagedUserProfile[];
@@ -42,7 +44,7 @@ interface UserManagementTabProps {
   onDeleteUser?: (userId: string) => Promise<void> | void;
 }
 
-type FilterOption = "all" | "verified" | "unverified" | "fog" | "unlimited" | "sanctioned";
+type FilterOption = "all" | "verified" | "unverified" | "fog" | "unlimited" | "sanctioned" | "demo";
 type DrawerSubTab = "identity" | "behavior" | "security";
 
 export const UserManagementTab: React.FC<UserManagementTabProps> = ({
@@ -109,6 +111,8 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
           return Boolean(u.isUnlimited || u.userPlan === "unlimited");
         case "sanctioned":
           return u.moderationStatus && u.moderationStatus !== "active";
+        case "demo":
+          return Boolean(u.isDemo);
         default:
           return true;
       }
@@ -172,18 +176,18 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
       {/* HEADER & FILTROS DE BÚSQUEDA */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-4 h-4 text-glass-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             placeholder="Buscá por codename, ID, rol, orientación..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-obsidian-surface border border-white/10 rounded-xl pl-9 pr-4 py-2.5 text-xs text-white placeholder-neutral-500 font-mono focus:outline-none focus:ring-1 focus:ring-electricViolet"
+            className="w-full satin-well-input rounded-xl pl-9 pr-4 py-2.5 text-base sm:text-xs text-glass-primary placeholder-glass-muted font-sans focus:outline-none focus:ring-1 focus:ring-electricViolet border-0"
           />
         </div>
 
         {/* Pestañas de Filtro Rápido */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0 text-xs font-mono">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0 text-xs font-sans">
           {(
             [
               { id: "all", label: "Todos" },
@@ -192,29 +196,31 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
               { id: "fog", label: "Modo Niebla" },
               { id: "unlimited", label: "Unlimited" },
               { id: "sanctioned", label: "Sancionados" },
+              { id: "demo", label: "Demos" },
             ] as const
           ).map((filter) => (
-            <button
+            <BrutalistButton
               key={filter.id}
-              type="button"
+              variant={activeFilter === filter.id ? "primary" : "ghost"}
+              size="sm"
               onClick={() => setActiveFilter(filter.id)}
-              className={`px-3 py-2 min-h-[40px] rounded-xl font-bold transition-all whitespace-nowrap cursor-pointer touch-manipulation ${
+              className={`min-h-[44px] rounded-xl font-semibold transition-all whitespace-nowrap cursor-pointer touch-manipulation border-0 active:scale-95 ${
                 activeFilter === filter.id
-                  ? "bg-electricViolet text-white shadow-violet-soft border border-electricViolet/50"
-                  : "bg-white/5 hover:bg-white/10 text-neutral-300 border border-white/10"
+                  ? "bg-electricViolet text-white shadow-violet-soft"
+                  : "satin-well-input hover:bg-white/10 dark:hover:bg-neutral-800/60 text-glass-secondary"
               }`}
             >
               {filter.label}
-            </button>
+            </BrutalistButton>
           ))}
         </div>
       </div>
 
       {/* TABLA DE USUARIOS DE ALTA DENSIDAD Y ESCANEABILIDAD */}
-      <div className="bg-obsidian-surface border border-white/10 rounded-2xl overflow-hidden shadow-card-elevation">
+      <div className="satin-surface-card border-0 rounded-2xl overflow-hidden shadow-card-elevation">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs font-mono">
-            <thead className="bg-obsidian-deep/90 border-b border-white/10 text-neutral-400 uppercase tracking-wider text-[10px]">
+          <table className="w-full text-left text-xs font-sans">
+            <thead className="satin-well-input border-b border-glass-rim text-glass-muted uppercase tracking-wider text-[10px]">
               <tr>
                 <th className="py-3.5 px-4">Usuario / Codename</th>
                 <th className="py-3.5 px-4">Rol & Estado</th>
@@ -225,7 +231,7 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
                 <th className="py-3.5 px-4 text-right">Acción</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5">
+            <tbody className="divide-y divide-glass-rim">
               {filteredUsers.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="text-center py-12 text-neutral-500">
@@ -246,7 +252,7 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
                       {/* Avatar & Codename */}
                       <td className="py-3 px-4">
                         <div className="flex items-center gap-3">
-                          <div className="relative w-9 h-9 rounded-full overflow-hidden bg-zinc-800 border border-white/20 flex-shrink-0">
+                          <div className="relative w-9 h-9 rounded-full overflow-hidden bg-zinc-800 border-0 ring-1 ring-white/10 flex-shrink-0">
                             {user.avatarUrl ? (
                               <img
                                 src={user.avatarUrl}
@@ -278,6 +284,11 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
                           <div>
                             <div className="text-xs font-bold text-white font-mono flex items-center gap-1.5">
                               <span>{user.codename}</span>
+                              {user.isDemo && (
+                                <span className="px-1.5 py-0.5 rounded bg-electricViolet/20 text-electricViolet-glow text-[9px] font-mono font-bold">
+                                  DEMO
+                                </span>
+                              )}
                               {user.hasSafetyAlert && (
                                 <span className="p-0.5 rounded bg-bloodNeon text-white animate-pulse" title="¡Duress PIN / Alerta activa!">
                                   <AlertTriangle className="w-3 h-3" />
@@ -340,11 +351,11 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
                       {/* Membresía */}
                       <td className="py-3 px-4">
                         {user.isUnlimited || user.userPlan === "unlimited" ? (
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/40">
+                          <span className="text-[10px] font-sans font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border-0">
                             UNLIMITED
                           </span>
                         ) : (
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-white/5 text-neutral-400 border border-white/10">
+                          <span className="text-[10px] font-sans font-bold px-2 py-0.5 rounded-full satin-well-input text-glass-muted border-0">
                             FREE
                           </span>
                         )}
@@ -356,29 +367,31 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
                       {/* Acciones */}
                       <td className="py-3 px-4 text-right">
                         <div className="flex items-center justify-end gap-1.5">
-                          <button
-                            type="button"
+                          <BrutalistButton
+                            variant="secondary"
+                            size="sm"
                             onClick={(e) => {
                               e.stopPropagation();
                               onSelectUser(user);
                             }}
-                            className="px-3 py-2 min-h-[44px] rounded-xl bg-white/5 hover:bg-electricViolet/20 text-electricViolet-glow hover:text-white border border-electricViolet/30 font-bold text-xs transition-colors cursor-pointer touch-manipulation"
+                            className="min-h-[44px]"
                           >
                             Inspeccionar
-                          </button>
+                          </BrutalistButton>
                           {onDeleteUser && (
-                            <button
-                              type="button"
+                            <BrutalistButton
+                              variant="ghost"
+                              size="sm"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 setUserToDelete(user);
                               }}
-                              className="p-2.5 min-h-[44px] min-w-[44px] rounded-xl bg-bloodNeon/10 hover:bg-bloodNeon/25 text-neutral-400 hover:text-bloodNeon border border-white/5 hover:border-bloodNeon/40 transition-colors cursor-pointer touch-manipulation flex items-center justify-center"
+                              className="p-2.5 min-h-[44px] min-w-[44px] rounded-xl bg-bloodNeon/10 hover:bg-bloodNeon/25 text-neutral-400 hover:text-bloodNeon border-0 transition-colors cursor-pointer touch-manipulation flex items-center justify-center"
                               title={`Eliminar a @${user.codename}`}
                               aria-label={`Eliminar a ${user.codename}`}
                             >
                               <Trash2 className="w-4 h-4" />
-                            </button>
+                            </BrutalistButton>
                           )}
                         </div>
                       </td>
@@ -393,26 +406,27 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
 
       {/* MODAL DE CONFIRMACIÓN DE ELIMINACIÓN PERMANENTE */}
       {userToDelete && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in">
-          <div className="bg-obsidian-surface border border-bloodNeon/50 rounded-2xl p-6 max-w-md w-full space-y-4 shadow-[0_0_30px_rgba(255,0,55,0.25)]">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in">
+          <div className="liquid-glass-sheet border border-glass-rim rounded-2xl p-6 max-w-md w-full space-y-4 shadow-2xl">
             <div className="flex items-center gap-2.5 text-bloodNeon font-mono font-bold text-sm">
               <AlertTriangle className="w-5 h-5 flex-shrink-0" />
               <span>ELIMINACIÓN PERMANENTE DE USUARIO</span>
             </div>
-            <p className="text-xs text-neutral-200 font-mono leading-relaxed">
-              ¿Estás seguro de que querés eliminar definitivamente la cuenta de <strong className="text-white">@{userToDelete.codename}</strong>?
+            <p className="text-xs text-glass-secondary font-sans leading-relaxed">
+              ¿Estás seguro de que querés eliminar definitivamente la cuenta de <strong className="text-glass-primary">@{userToDelete.codename}</strong>?
             </p>
-            <div className="bg-black/40 rounded-xl p-3 border border-white/5 font-mono text-[11px] space-y-1 text-neutral-400">
-              <div><strong className="text-neutral-300">ID:</strong> {userToDelete.id}</div>
-              <div><strong className="text-neutral-300">Rol:</strong> {userToDelete.role} · {userToDelete.age} años</div>
-              <div><strong className="text-neutral-300">Karma:</strong> {userToDelete.respectScore || 85}%</div>
+            <div className="satin-well-input rounded-xl p-3 border-0 font-mono text-[11px] space-y-1 text-glass-muted">
+              <div><strong className="text-glass-primary">ID:</strong> {userToDelete.id}</div>
+              <div><strong className="text-glass-primary">Rol:</strong> {userToDelete.role} · {userToDelete.age} años</div>
+              <div><strong className="text-glass-primary">Karma:</strong> {userToDelete.respectScore || 85}%</div>
             </div>
-            <p className="text-[11px] text-bloodNeon font-mono">
+            <p className="text-[11px] text-bloodNeon font-sans">
               ⚠️ Esta acción eliminará el perfil de Firestore y de la memoria del sistema de forma irrevocable.
             </p>
             <div className="grid grid-cols-2 gap-3 pt-2">
-              <button
-                type="button"
+              <BrutalistButton
+                variant="danger"
+                size="md"
                 disabled={isDeleting}
                 onClick={async () => {
                   if (!onDeleteUser) return;
@@ -424,19 +438,20 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
                     setIsDeleting(false);
                   }
                 }}
-                className="py-2.5 min-h-[44px] rounded-xl bg-bloodNeon hover:bg-red-700 text-white font-bold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer touch-manipulation disabled:opacity-50"
+                className="w-full min-h-[44px] flex items-center justify-center gap-2"
               >
                 {isDeleting ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
                 <span>{isDeleting ? "Eliminando..." : "Sí, Eliminar"}</span>
-              </button>
-              <button
-                type="button"
+              </BrutalistButton>
+              <BrutalistButton
+                variant="ghost"
+                size="md"
                 disabled={isDeleting}
                 onClick={() => setUserToDelete(null)}
-                className="py-2.5 min-h-[44px] rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs transition-colors cursor-pointer touch-manipulation"
+                className="w-full min-h-[44px]"
               >
                 Cancelar
-              </button>
+              </BrutalistButton>
             </div>
           </div>
         </div>
@@ -448,13 +463,13 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
           role="dialog"
           aria-modal="true"
           aria-label={`Ficha 360° de ${selectedUser.codename}`}
-          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex justify-end animate-in fade-in select-none"
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-md flex justify-end animate-in fade-in select-none"
         >
-          <div className="w-full max-w-xl bg-obsidian-surface border-l border-white/10 h-full flex flex-col shadow-2xl overflow-hidden">
+          <div className="w-full max-w-xl liquid-glass-sheet border-l border-glass-rim h-full flex flex-col shadow-2xl overflow-hidden">
             {/* Cabecera del Drawer */}
-            <div className="p-4 border-b border-white/10 flex items-center justify-between bg-obsidian-deep">
+            <div className="p-4 border-b border-glass-rim flex items-center justify-between satin-well-input">
               <div className="flex items-center gap-3">
-                <div className="relative w-12 h-12 rounded-full overflow-hidden bg-zinc-800 border border-white/20 flex-shrink-0">
+                <div className="relative w-12 h-12 rounded-full overflow-hidden satin-well-input border-0 ring-1 ring-glass-rim flex-shrink-0">
                   {selectedUser.avatarUrl && !avatarError ? (
                     <img
                       src={selectedUser.avatarUrl}
@@ -474,74 +489,76 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <h3 className="text-base font-black text-white font-mono">
+                    <h3 className="text-base font-black text-glass-primary font-mono">
                       {selectedUser.codename}
                     </h3>
                     {getStatusBadge(selectedUser.moderationStatus)}
                   </div>
-                  <p className="text-xs text-neutral-400 font-mono">
+                  <p className="text-xs text-glass-muted font-mono">
                     ID: {selectedUser.id} · {selectedUser.age} años · {selectedUser.role}
                   </p>
                 </div>
               </div>
 
-              <button
-                type="button"
+              <BrutalistButton
+                variant="ghost"
+                size="sm"
                 onClick={() => onSelectUser(null)}
-                className="p-2.5 min-h-[44px] min-w-[44px] rounded-xl hover:bg-white/10 text-neutral-400 hover:text-white transition-colors cursor-pointer touch-manipulation flex items-center justify-center"
+                className="p-2.5 min-h-[44px] min-w-[44px] rounded-xl hover:bg-white/10 dark:hover:bg-neutral-800/60 text-glass-muted hover:text-glass-primary transition-colors cursor-pointer touch-manipulation flex items-center justify-center"
                 title="Cerrar ficha"
+                aria-label="Cerrar ficha"
               >
                 <X className="w-5 h-5" />
-              </button>
+              </BrutalistButton>
             </div>
 
             {/* BARRA DE SOLAPAS (3 TABS CLARAS) */}
-            <div className="grid grid-cols-3 border-b border-white/10 bg-obsidian-deep/80 text-xs font-mono font-bold">
-              <button
-                type="button"
+            <div className="grid grid-cols-3 border-b border-glass-rim satin-well-input text-xs font-mono font-bold">
+              <BrutalistButton
+                variant="ghost"
                 onClick={() => setDrawerTab("identity")}
-                className={`py-3 px-2 min-h-[44px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer border-b-2 ${
+                className={`py-3 px-2 min-h-[44px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer border-b-2 rounded-none ${
                   drawerTab === "identity"
-                    ? "border-electricViolet text-white bg-white/5"
-                    : "border-transparent text-neutral-400 hover:text-white"
+                    ? "border-electricViolet text-glass-primary bg-white/5"
+                    : "border-transparent text-glass-muted hover:text-glass-primary"
                 }`}
               >
                 <Shield className="w-4 h-4 text-electricViolet-glow" />
                 <span className="truncate">1. Identidad</span>
-              </button>
+              </BrutalistButton>
 
-              <button
-                type="button"
+              <BrutalistButton
+                variant="ghost"
                 onClick={() => setDrawerTab("behavior")}
-                className={`py-3 px-2 min-h-[44px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer border-b-2 ${
+                className={`py-3 px-2 min-h-[44px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer border-b-2 rounded-none ${
                   drawerTab === "behavior"
-                    ? "border-bloodNeon text-white bg-white/5"
-                    : "border-transparent text-neutral-400 hover:text-white"
+                    ? "border-bloodNeon text-glass-primary bg-white/5"
+                    : "border-transparent text-glass-muted hover:text-glass-primary"
                 }`}
               >
                 <Flame className="w-4 h-4 text-bloodNeon" />
                 <span className="truncate">2. Conducta</span>
-              </button>
+              </BrutalistButton>
 
-              <button
-                type="button"
+              <BrutalistButton
+                variant="ghost"
                 onClick={() => setDrawerTab("security")}
-                className={`py-3 px-2 min-h-[44px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer border-b-2 ${
+                className={`py-3 px-2 min-h-[44px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer border-b-2 rounded-none ${
                   drawerTab === "security"
-                    ? "border-emerald-400 text-white bg-white/5"
-                    : "border-transparent text-neutral-400 hover:text-white"
+                    ? "border-emerald-400 text-glass-primary bg-white/5"
+                    : "border-transparent text-glass-muted hover:text-glass-primary"
                 }`}
               >
                 <CreditCard className="w-4 h-4 text-emerald-400" />
                 <span className="truncate">3. Plan & Seguridad</span>
-              </button>
+              </BrutalistButton>
             </div>
 
             {/* CONTENIDO DE CADA SOLAPA */}
             <div className="flex-1 overflow-y-auto p-5 space-y-5 font-mono text-xs pb-[calc(2rem+env(safe-area-inset-bottom,0px))]">
               {/* Feedback Toast dentro del Drawer */}
               {sanctionFeedback && (
-                <div className="p-3 rounded-xl bg-electricViolet/20 border border-electricViolet text-white font-bold animate-in fade-in">
+                <div className="p-3 rounded-xl bg-electricViolet/20 border-0 text-white font-bold animate-in fade-in shadow-violet-soft">
                   {sanctionFeedback}
                 </div>
               )}
@@ -551,7 +568,7 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
                   ========================================================= */}
               {drawerTab === "identity" && (
                 <div className="space-y-4">
-                  <div className="p-4 rounded-xl bg-white/5 border border-white/10 space-y-4">
+                  <div className="p-4 rounded-xl satin-surface-card border-0 space-y-4 shadow-card-elevation">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-electricViolet-glow uppercase tracking-wider flex items-center gap-1.5">
                         <Shield className="w-4 h-4" />
@@ -574,10 +591,10 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
                     {/* Comparación Avatar vs Selfie 3D */}
                     <div className="grid grid-cols-2 gap-3">
                       <div>
-                        <div className="text-[10px] text-neutral-400 mb-1.5 uppercase tracking-wider">
+                        <div className="text-[10px] text-glass-muted mb-1.5 uppercase tracking-wider">
                           Foto de Perfil Pública
                         </div>
-                        <div className="aspect-square rounded-xl overflow-hidden bg-black border border-white/10 relative flex items-center justify-center">
+                        <div className="aspect-square rounded-xl overflow-hidden satin-well-input border-0 relative flex items-center justify-center">
                           {selectedUser.avatarUrl && !avatarError ? (
                             <img
                               src={selectedUser.avatarUrl}
@@ -588,12 +605,12 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
                               className="w-full h-full object-cover"
                             />
                           ) : (
-                            <div className="w-full h-full flex flex-col items-center justify-center p-3 text-center bg-zinc-950 text-neutral-500">
-                              <CameraOff className="w-7 h-7 mb-1.5 text-neutral-600" />
-                              <span className="text-[10px] font-mono font-bold text-neutral-400 uppercase">
+                            <div className="w-full h-full flex flex-col items-center justify-center p-3 text-center satin-well-input text-glass-muted">
+                              <CameraOff className="w-7 h-7 mb-1.5 text-glass-muted" />
+                              <span className="text-[10px] font-mono font-bold text-glass-muted uppercase">
                                 Sin Foto Pública
                               </span>
-                              <span className="text-[8px] font-mono text-neutral-600 mt-0.5">
+                              <span className="text-[8px] font-mono text-glass-muted mt-0.5">
                                 {avatarError
                                   ? "Error al cargar imagen externa"
                                   : "Usuario registrado sin avatar"}
@@ -603,10 +620,10 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
                         </div>
                       </div>
                       <div>
-                        <div className="text-[10px] text-neutral-400 mb-1.5 uppercase tracking-wider">
+                        <div className="text-[10px] text-glass-muted mb-1.5 uppercase tracking-wider">
                           Selfie 3D de Validación
                         </div>
-                        <div className="aspect-square rounded-xl overflow-hidden bg-black border border-white/10 relative flex items-center justify-center">
+                        <div className="aspect-square rounded-xl overflow-hidden satin-well-input border-0 relative flex items-center justify-center">
                           {selectedUser.isLivenessVerified && selectedUser.avatarUrl && !selfieError ? (
                             <>
                               <img
@@ -617,19 +634,19 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
                                 onError={() => setSelfieError(true)}
                                 className="w-full h-full object-cover filter contrast-125"
                               />
-                              <div className="absolute top-1.5 right-1.5 px-2 py-0.5 rounded bg-black/70 text-[9px] text-emerald-400 font-bold border border-emerald-500/40">
+                              <div className="absolute top-1.5 right-1.5 px-2 py-0.5 rounded bg-black/70 text-[9px] text-emerald-400 font-bold border-0">
                                 SCAN 3D OK
                               </div>
                             </>
                           ) : (
-                            <div className="w-full h-full flex flex-col items-center justify-center p-3 text-center bg-zinc-950 text-neutral-500">
+                            <div className="w-full h-full flex flex-col items-center justify-center p-3 text-center satin-well-input text-glass-muted">
                               <ShieldAlert className="w-7 h-7 mb-1.5 text-amber-500/70" />
                               <span className="text-[10px] font-mono font-bold text-amber-400 uppercase">
                                 {selectedUser.verification?.isVerified
                                   ? "Validación Documental"
                                   : "Pendiente de Escaneo"}
                               </span>
-                              <span className="text-[8px] font-mono text-neutral-500 mt-0.5">
+                              <span className="text-[8px] font-mono text-glass-muted mt-0.5">
                                 {selectedUser.verification?.isVerified
                                   ? "Aprobado sin biometría 3D"
                                   : "Sin selfie biométrica registrada aún"}
@@ -640,15 +657,16 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
                       </div>
                     </div>
 
-                    <div className="text-[11px] text-neutral-400 space-y-1 bg-black/40 p-3 rounded-xl border border-white/5">
-                      <div>Estado actual: <strong className="text-white">{selectedUser.verification?.isVerified ? "Verificado Oficial" : "Pendiente de verificación"}</strong></div>
-                      <div>Orientación / Yo Soy: <strong className="text-white">{selectedUser.yoSoy || "Sin especificar"}</strong></div>
+                    <div className="text-[11px] text-glass-muted space-y-1 satin-well-input p-3 rounded-xl border-0">
+                      <div>Estado actual: <strong className="text-glass-primary">{selectedUser.verification?.isVerified ? "Verificado Oficial" : "Pendiente de verificación"}</strong></div>
+                      <div>Orientación / Yo Soy: <strong className="text-glass-primary">{selectedUser.yoSoy || "Sin especificar"}</strong></div>
                     </div>
 
                     {/* Botones de Validación de Identidad */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-white/5">
-                      <button
-                        type="button"
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-0">
+                      <BrutalistButton
+                        variant="primary"
+                        size="md"
                         onClick={() =>
                           onVerifyUser(
                             selectedUser.id,
@@ -656,14 +674,15 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
                             actionReason || "Identidad biométrica aprobada en consola"
                           )
                         }
-                        className="px-3.5 py-3 min-h-[44px] rounded-xl bg-mintNeon hover:bg-emerald-400 text-obsidian-deep font-black shadow-mint-glow text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer touch-manipulation"
+                        className="bg-mintNeon hover:bg-emerald-400 text-obsidian-deep font-black shadow-mint-glow"
                       >
                         <CheckCircle2 className="w-4 h-4" />
                         Aprobar ID OK
-                      </button>
+                      </BrutalistButton>
 
-                      <button
-                        type="button"
+                      <BrutalistButton
+                        variant="ghost"
+                        size="md"
                         onClick={() =>
                           onVerifyUser(
                             selectedUser.id,
@@ -671,11 +690,10 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
                             actionReason || "Requiere nueva selfie por falta de nitidez o sospecha de bot"
                           )
                         }
-                        className="px-3.5 py-3 min-h-[44px] rounded-xl bg-white/5 hover:bg-white/10 text-neutral-200 border border-white/10 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer touch-manipulation"
                       >
                         <RefreshCw className="w-4 h-4" />
                         Pedir nueva selfie
-                      </button>
+                      </BrutalistButton>
                     </div>
                   </div>
                 </div>
@@ -687,7 +705,7 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
               {drawerTab === "behavior" && (
                 <div className="space-y-4">
                   {/* Respect Karma */}
-                  <div className="p-4 rounded-xl bg-white/5 border border-white/10 space-y-3">
+                  <div className="p-4 rounded-xl satin-surface-card border-0 space-y-3 shadow-card-elevation">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-electricViolet-glow uppercase tracking-wider flex items-center gap-1.5">
                         <Flame className="w-4 h-4" />
@@ -698,43 +716,43 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
                       </span>
                     </div>
 
-                    <p className="text-[11px] text-neutral-400">
+                    <p className="text-[11px] text-glass-muted">
                       Ajustá el puntaje de respeto según la conducta en chats y citas confirmadas:
                     </p>
 
                     <div className="grid grid-cols-3 gap-2">
-                      <button
-                        type="button"
+                      <BrutalistButton
+                        variant="ghost"
                         onClick={() =>
                           onAdjustKarma(selectedUser.id, 15, actionReason || "Premio por buena conducta")
                         }
-                        className="py-2.5 min-h-[44px] rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30 transition-colors font-bold cursor-pointer touch-manipulation"
+                        className="py-2.5 min-h-[44px] rounded-xl bg-emerald-500/20 text-emerald-300 border-0 hover:bg-emerald-500/30 transition-colors font-bold cursor-pointer touch-manipulation shadow-sm"
                       >
                         +15 Karma
-                      </button>
-                      <button
-                        type="button"
+                      </BrutalistButton>
+                      <BrutalistButton
+                        variant="ghost"
                         onClick={() =>
                           onAdjustKarma(selectedUser.id, -10, actionReason || "Llamado de atención leve")
                         }
-                        className="py-2.5 min-h-[44px] rounded-xl bg-purple-950/40 text-purple-300 border border-purple-500/40 hover:bg-purple-900/40 transition-colors font-bold cursor-pointer touch-manipulation"
+                        className="py-2.5 min-h-[44px] rounded-xl bg-purple-950/40 text-purple-300 border-0 hover:bg-purple-900/40 transition-colors font-bold cursor-pointer touch-manipulation shadow-sm"
                       >
                         -10 Karma
-                      </button>
-                      <button
-                        type="button"
+                      </BrutalistButton>
+                      <BrutalistButton
+                        variant="ghost"
                         onClick={() =>
                           onAdjustKarma(selectedUser.id, -25, actionReason || "Penalización por ghosteo grave")
                         }
-                        className="py-2.5 min-h-[44px] rounded-xl bg-bloodNeon/20 text-bloodNeon border border-bloodNeon/40 hover:bg-bloodNeon/30 transition-colors font-bold cursor-pointer touch-manipulation"
+                        className="py-2.5 min-h-[44px] rounded-xl bg-bloodNeon/20 text-bloodNeon border-0 hover:bg-bloodNeon/30 transition-colors font-bold cursor-pointer touch-manipulation shadow-sm"
                       >
                         -25 Karma
-                      </button>
+                      </BrutalistButton>
                     </div>
                   </div>
 
                   {/* Centro de Sanciones Disciplinarias */}
-                  <div className="p-4 rounded-xl bg-bloodNeon/10 border border-bloodNeon/30 space-y-3">
+                  <div className="p-4 rounded-xl bg-bloodNeon/10 border-0 space-y-3 shadow-card-elevation">
                     <span className="text-xs font-bold text-bloodNeon uppercase tracking-wider flex items-center gap-1.5">
                       <ShieldAlert className="w-4 h-4" />
                       Régimen Sancionatorio
@@ -742,23 +760,24 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
 
                     {/* Presets de Motivo de Sanción */}
                     <div className="space-y-1.5">
-                      <label className="text-[10px] text-neutral-400 uppercase tracking-wider">
+                      <label className="text-[10px] text-glass-muted uppercase tracking-wider">
                         Elegí un motivo o escribilo abajo:
                       </label>
                       <div className="flex flex-wrap gap-1.5">
                         {reasonPresets.map((preset) => (
-                          <button
+                          <BrutalistButton
                             key={preset}
-                            type="button"
+                            variant="ghost"
+                            size="sm"
                             onClick={() => setActionReason(preset)}
-                            className={`px-2 py-1 rounded-lg text-[10px] font-mono border transition-colors cursor-pointer ${
+                            className={`px-2.5 py-1.5 min-h-[36px] rounded-lg text-[10px] font-sans border-0 transition-colors cursor-pointer ${
                               actionReason === preset
-                                ? "bg-bloodNeon text-white border-bloodNeon"
-                                : "bg-black/40 text-neutral-300 border-white/10 hover:border-white/20"
+                                ? "bg-bloodNeon text-white font-bold"
+                                : "satin-well-input text-glass-secondary hover:bg-white/10 dark:hover:bg-neutral-800/60"
                             }`}
                           >
                             {preset}
-                          </button>
+                          </BrutalistButton>
                         ))}
                       </div>
                     </div>
@@ -769,48 +788,48 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
                       value={actionReason}
                       onChange={(e) => setActionReason(e.target.value)}
                       placeholder="Motivo de la sanción (obligatorio)..."
-                      className="w-full bg-obsidian-surface border border-white/10 rounded-xl px-3 py-2.5 text-xs text-white placeholder-neutral-500 font-mono focus:outline-none focus:ring-1 focus:ring-bloodNeon"
+                      className="w-full satin-well-input rounded-xl px-3 py-2.5 text-base sm:text-xs text-glass-primary placeholder-glass-muted font-sans focus:outline-none focus:ring-1 focus:ring-bloodNeon border-0"
                     />
 
                     {/* Botones de acción disciplinaria */}
                     <div className="grid grid-cols-2 gap-2 pt-1">
-                      <button
-                        type="button"
+                      <BrutalistButton
+                        variant="ghost"
                         onClick={() => handleApplySanctionWithValidation("warned")}
                         className="p-2.5 min-h-[44px] rounded-xl bg-amber-500/20 text-amber-300 border border-amber-500/40 hover:bg-amber-500/30 font-bold transition-colors cursor-pointer touch-manipulation text-center"
                       >
                         Apercibir
-                      </button>
+                      </BrutalistButton>
 
-                      <button
-                        type="button"
+                      <BrutalistButton
+                        variant="ghost"
                         onClick={() => handleApplySanctionWithValidation("suspended", 24)}
                         className="p-2.5 min-h-[44px] rounded-xl bg-purple-500/20 text-purple-300 border border-purple-500/40 hover:bg-purple-500/30 font-bold transition-colors cursor-pointer touch-manipulation text-center"
                       >
                         Suspender 24h
-                      </button>
+                      </BrutalistButton>
 
-                      <button
-                        type="button"
+                      <BrutalistButton
+                        variant="ghost"
                         onClick={() => handleApplySanctionWithValidation("suspended", 168)}
                         className="p-2.5 min-h-[44px] rounded-xl bg-purple-700/30 text-purple-200 border border-purple-600/50 hover:bg-purple-700/40 font-bold transition-colors cursor-pointer touch-manipulation text-center"
                       >
                         Suspender 7d
-                      </button>
+                      </BrutalistButton>
 
-                      <button
-                        type="button"
+                      <BrutalistButton
+                        variant="danger"
                         onClick={() => handleApplySanctionWithValidation("banned")}
                         className="p-2.5 min-h-[44px] rounded-xl bg-bloodNeon/25 text-bloodNeon border border-bloodNeon/50 hover:bg-bloodNeon/35 font-bold transition-colors cursor-pointer touch-manipulation text-center"
                       >
                         Baneo definitivo
-                      </button>
+                      </BrutalistButton>
                     </div>
 
                     {/* Opción de levantar sanción si el usuario está penalizado */}
                     {selectedUser.moderationStatus && selectedUser.moderationStatus !== "active" && (
-                      <button
-                        type="button"
+                      <BrutalistButton
+                        variant="ghost"
                         onClick={() => {
                           onApplyModeration(
                             selectedUser.id,
@@ -824,7 +843,7 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
                         className="w-full mt-2 py-2.5 min-h-[44px] rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30 font-bold transition-colors cursor-pointer touch-manipulation text-center"
                       >
                         Levantar sanción / Reactivar cuenta
-                      </button>
+                      </BrutalistButton>
                     )}
 
                     {/* ZONA DE PELIGRO // ELIMINACIÓN PERMANENTE */}
@@ -844,8 +863,8 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
                               ¿Confirmás eliminar definitivamente a <span className="text-bloodNeon">@{selectedUser.codename}</span>?
                             </div>
                             <div className="grid grid-cols-2 gap-2 pt-1">
-                              <button
-                                type="button"
+                              <BrutalistButton
+                                variant="danger"
                                 disabled={isDeleting}
                                 onClick={async () => {
                                   setIsDeleting(true);
@@ -861,26 +880,26 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
                               >
                                 {isDeleting ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
                                 <span>{isDeleting ? "Eliminando..." : "Sí, Eliminar"}</span>
-                              </button>
-                              <button
-                                type="button"
+                              </BrutalistButton>
+                              <BrutalistButton
+                                variant="secondary"
                                 disabled={isDeleting}
                                 onClick={() => setIsConfirmingDelete(false)}
                                 className="py-2.5 min-h-[44px] rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs transition-colors cursor-pointer touch-manipulation"
                               >
                                 Cancelar
-                              </button>
+                              </BrutalistButton>
                             </div>
                           </div>
                         ) : (
-                          <button
-                            type="button"
+                          <BrutalistButton
+                            variant="danger"
                             onClick={() => setIsConfirmingDelete(true)}
                             className="w-full py-2.5 min-h-[44px] rounded-xl bg-bloodNeon/15 hover:bg-bloodNeon/25 text-bloodNeon border border-bloodNeon/40 hover:border-bloodNeon/60 font-bold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer touch-manipulation"
                           >
                             <Trash2 className="w-4 h-4" />
                             <span>Eliminar Usuario Definitivamente</span>
-                          </button>
+                          </BrutalistButton>
                         )}
                       </div>
                     )}
@@ -903,17 +922,17 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
                       <p className="text-[11px] text-neutral-200">
                         El usuario introdujo su clave de coacción táctica o emitió una baliza silenciosa.
                       </p>
-                      <button
-                        type="button"
+                      <BrutalistButton
+                        variant="danger"
                         onClick={() => onClearDuress(selectedUser.id)}
                         className="w-full py-2.5 min-h-[44px] rounded-xl bg-bloodNeon text-white font-bold hover:bg-red-700 transition-colors cursor-pointer touch-manipulation"
                       >
                         Blanquear Duress PIN / Desactivar Alerta
-                      </button>
+                      </BrutalistButton>
                     </div>
                   ) : (
-                    <div className="p-3.5 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between">
-                      <span className="text-neutral-400 text-xs">Estado de Seguridad:</span>
+                    <div className="p-3.5 rounded-xl satin-surface-card border-0 flex items-center justify-between shadow-card-elevation">
+                      <span className="text-glass-muted text-xs">Estado de Seguridad:</span>
                       <span className="text-emerald-400 font-bold text-xs flex items-center gap-1">
                         <CheckCircle2 className="w-4 h-4" />
                         Sin alertas de coacción
@@ -922,13 +941,13 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
                   )}
 
                   {/* GESTIÓN DE PLAN / MEMBRESÍA */}
-                  <div className="p-4 rounded-xl bg-white/5 border border-white/10 space-y-3">
+                  <div className="p-4 rounded-xl satin-surface-card border-0 space-y-3 shadow-card-elevation">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-electricViolet-glow uppercase tracking-wider flex items-center gap-1.5">
                         <CreditCard className="w-4 h-4" />
                         Plan de Membresía
                       </span>
-                      <span className="text-white font-bold text-xs">
+                      <span className="text-glass-primary font-bold text-xs">
                         {selectedUser.isUnlimited || selectedUser.userPlan === "unlimited"
                           ? "VESSEL UNLIMITED"
                           : "PLAN FREE"}
@@ -936,8 +955,8 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
                     </div>
 
                     <div className="grid grid-cols-2 gap-2">
-                      <button
-                        type="button"
+                      <BrutalistButton
+                        variant="ghost"
                         onClick={() =>
                           onChangePlan(
                             selectedUser.id,
@@ -945,12 +964,12 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
                             actionReason || "Asignación Unlimited de cortesía VIP"
                           )
                         }
-                        className="py-2.5 min-h-[44px] rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30 font-bold transition-colors cursor-pointer touch-manipulation text-center"
+                        className="py-2.5 min-h-[44px] rounded-xl bg-emerald-500/20 text-emerald-300 border-0 hover:bg-emerald-500/30 font-bold transition-colors cursor-pointer touch-manipulation text-center shadow-sm"
                       >
                         Asignar Unlimited
-                      </button>
-                      <button
-                        type="button"
+                      </BrutalistButton>
+                      <BrutalistButton
+                        variant="ghost"
                         onClick={() =>
                           onChangePlan(
                             selectedUser.id,
@@ -958,50 +977,50 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
                             actionReason || "Revocación a plan gratuito"
                           )
                         }
-                        className="py-2.5 min-h-[44px] rounded-xl bg-white/5 text-neutral-400 border border-white/10 hover:bg-white/10 font-bold transition-colors cursor-pointer touch-manipulation text-center"
+                        className="py-2.5 min-h-[44px] rounded-xl satin-well-input text-glass-muted border-0 hover:bg-white/10 dark:hover:bg-neutral-800/60 font-bold transition-colors cursor-pointer touch-manipulation text-center shadow-sm"
                       >
                         Pasar a Free
-                      </button>
+                      </BrutalistButton>
                     </div>
                   </div>
 
                   {/* CONTROL DE PRIVACIDAD / MODO NIEBLA */}
-                  <div className="p-4 rounded-xl bg-white/5 border border-white/10 space-y-3">
+                  <div className="p-4 rounded-xl satin-surface-card border-0 space-y-3 shadow-card-elevation">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-neutral-300 uppercase tracking-wider flex items-center gap-1.5">
+                      <span className="text-xs font-bold text-glass-secondary uppercase tracking-wider flex items-center gap-1.5">
                         <CloudFog className="w-4 h-4 text-electricViolet-glow" />
                         Control de Modo Niebla
                       </span>
-                      <span className="text-xs text-neutral-400">
+                      <span className="text-xs text-glass-muted">
                         {selectedUser.isFogMode || selectedUser.forcedFogMode
                           ? "Activo"
                           : "Desactivado"}
                       </span>
                     </div>
 
-                    <p className="text-[11px] text-neutral-400">
+                    <p className="text-[11px] text-glass-muted">
                       Forzar Modo Niebla desenfoca la foto pública del usuario y oculta la distancia métrica precisa en el radar.
                     </p>
 
-                    <button
-                      type="button"
+                    <BrutalistButton
+                      variant="secondary"
                       onClick={() =>
                         onToggleFogMode(
                           selectedUser.id,
                           !selectedUser.isFogMode && !selectedUser.forcedFogMode
                         )
                       }
-                      className={`w-full py-2.5 min-h-[44px] rounded-xl border font-bold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer touch-manipulation ${
+                      className={`w-full py-2.5 min-h-[44px] rounded-xl border-0 font-bold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer touch-manipulation shadow-card-elevation active:scale-95 ${
                         selectedUser.isFogMode || selectedUser.forcedFogMode
-                          ? "bg-neutral-800 text-white border-white/20"
-                          : "bg-white/5 hover:bg-white/10 text-neutral-200 border-white/10"
+                          ? "bg-neutral-800 text-white shadow-sm"
+                          : "satin-well-input hover:bg-white/10 dark:hover:bg-neutral-800/60 text-glass-secondary"
                       }`}
                     >
                       <CloudFog className="w-4 h-4" />
                       {selectedUser.isFogMode || selectedUser.forcedFogMode
                         ? "Quitar Modo Niebla"
                         : "Forzar Modo Niebla"}
-                    </button>
+                    </BrutalistButton>
                   </div>
                 </div>
               )}

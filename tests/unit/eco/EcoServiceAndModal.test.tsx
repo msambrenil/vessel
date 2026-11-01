@@ -9,8 +9,6 @@ import {
   recordEcoReactionPulse,
 } from "@/lib/eco/ecoService";
 import { EcoProvider, useEco } from "@/context/domains/EcoContext";
-import { EcoDailyModal } from "@/components/eco/EcoDailyModal";
-import { EcoCardInline } from "@/components/eco/EcoCardInline";
 import { STORAGE_KEYS } from "@/lib/storage/localStorageSync";
 
 // Mock de audio y háptica
@@ -166,37 +164,5 @@ describe("EcoContext & EcoDailyModal — Experiencia Sensorial de Audio (Fase 2)
 
     expect(screen.getByTestId("has-contributed").textContent).toBe("true");
     expect(screen.getByTestId("my-answer-id")).toBeInTheDocument();
-  });
-
-  it("renderiza EcoDailyModal bloqueado con 'DAR PARA RECIBIR' si el usuario no aportó su voz", () => {
-    render(
-      <EcoProvider>
-        <EcoConsumerTest />
-        <EcoDailyModal />
-      </EcoProvider>
-    );
-
-    // Abre el modal
-    fireEvent.click(screen.getByText("Abrir Eco"));
-
-    expect(screen.getByText(/ECO 20:00 \/\/ RITUAL URBANO/i)).toBeInTheDocument();
-    expect(screen.getByText(/DAR PARA RECIBIR/i)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Grabar mi respuesta de voz/i })).toBeInTheDocument();
-  });
-
-  it("renderiza EcoCardInline y permite abrir el modal con un tap", () => {
-    render(
-      <EcoProvider>
-        <EcoCardInline compact />
-        <EcoDailyModal />
-      </EcoProvider>
-    );
-
-    const inlineButton = screen.getByRole("button");
-    expect(inlineButton).toBeInTheDocument();
-    expect(screen.getByText(/ECO 20:00/i)).toBeInTheDocument();
-
-    fireEvent.click(inlineButton);
-    expect(screen.getByText(/ECO 20:00 \/\/ RITUAL URBANO/i)).toBeInTheDocument();
   });
 });

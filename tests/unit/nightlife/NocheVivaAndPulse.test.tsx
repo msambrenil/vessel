@@ -14,8 +14,16 @@ import {
 } from "@/lib/nightlife/nocheVivaService";
 import { NocheVivaProvider, useNocheViva } from "@/context/domains/NocheVivaContext";
 import { CityPulseHeatMap } from "@/components/nightlife/CityPulseHeatMap";
-import { NocheVivaModal } from "@/components/nightlife/NocheVivaModal";
+import { NightlifeView } from "@/components/nightlife/NightlifeView";
 import { UserSignal } from "@/types/vessel";
+
+// Mock de router
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({
+    push: vi.fn(),
+    back: vi.fn(),
+  }),
+}));
 
 // Mock de audio y háptica
 vi.mock("@/lib/audio/SubBassAudioEngine", () => ({
@@ -273,32 +281,16 @@ describe("Fase 5 — Noche Viva: Pulso Barrial y Planes Espontáneos", () => {
     });
   });
 
-  describe("NocheVivaModal & Control de Organizadores (Admin Flag)", () => {
-    const TestModalConsumer: React.FC<{ organizerEnabled?: boolean }> = ({
-      organizerEnabled = false,
-    }) => {
-      const { openNocheVivaModal } = useNocheViva();
-
-      React.useEffect(() => {
-        openNocheVivaModal();
-      }, [openNocheVivaModal]);
-
-      return <NocheVivaModal />;
-    };
-
-    it("no debe mostrar la pestaña de 'BOLICHES & EVENTOS' cuando organizerEventsEnabled es false (Directiva de Negocio)", () => {
+  describe("NightlifeView & Control de Organizadores (Admin Flag)", () => {
+    it("debe mostrar las pestañas canónicas de Noche Viva", () => {
       render(
         <NocheVivaProvider>
-          <TestModalConsumer organizerEnabled={false} />
+          <NightlifeView />
         </NocheVivaProvider>
       );
 
-      expect(screen.getByTestId("noche-viva-modal")).toBeInTheDocument();
-      expect(screen.getByText("PULSO BARRIAL")).toBeInTheDocument();
-      expect(screen.getByText("PLANES ESPONTÁNEOS")).toBeInTheDocument();
-
-      // La pestaña comercial de boliches/marcas NO debe existir en el inicio
-      expect(screen.queryByText(/BOLICHES & EVENTOS/i)).not.toBeInTheDocument();
+      expect(screen.getByRole("tab", { name: /boliches & joda/i })).toBeInTheDocument();
+      expect(screen.getByRole("tab", { name: /planes espontáneos/i })).toBeInTheDocument();
     });
   });
 });

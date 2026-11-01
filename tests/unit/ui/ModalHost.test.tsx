@@ -3,22 +3,6 @@ import React from "react";
 import { render, screen } from "@testing-library/react";
 
 // Mock de subcomponentes para acelerar y aislar la prueba unitaria de ModalHost
-vi.mock("@/components/settings/AppSettingsModal", () => ({
-  AppSettingsModal: () => <div data-testid="app-settings-modal">AppSettingsModal Content</div>,
-}));
-
-vi.mock("@/components/profile/ProfileDetailModal", () => ({
-  ProfileDetailModal: ({ profile }: { profile: any }) => (
-    <div data-testid="profile-detail-modal">ProfileDetailModal: {profile.name}</div>
-  ),
-}));
-
-vi.mock("@/components/chat/DarkroomChatModal", () => ({
-  DarkroomChatModal: ({ profileId }: { profileId: string }) => (
-    <div data-testid="darkroom-chat-modal">DarkroomChatModal: {profileId}</div>
-  ),
-}));
-
 vi.mock("@/components/auth/AuthModal", () => ({
   AuthModal: () => <div data-testid="auth-modal">AuthModal Content</div>,
 }));
@@ -33,16 +17,20 @@ vi.mock("@/components/radar/GeoBatteryModal", () => ({
   GeoBatteryModal: () => <div data-testid="geo-battery-modal">GeoBatteryModal Content</div>,
 }));
 
+vi.mock("@/components/radar/TravelModeModal", () => ({
+  TravelModeModal: () => <div data-testid="travel-mode-modal">TravelModeModal Content</div>,
+}));
+
+vi.mock("@/components/profile/DuoLinkModal", () => ({
+  DuoLinkModal: () => <div data-testid="duo-link-modal">DuoLinkModal Content</div>,
+}));
+
 vi.mock("@/components/pact/TacticalPactSheet", () => ({
   TacticalPactSheet: () => <div data-testid="tactical-pact-sheet">TacticalPactSheet Content</div>,
 }));
 
-vi.mock("@/components/nightlife/NocheVivaModal", () => ({
-  NocheVivaModal: () => <div data-testid="noche-viva-modal">NocheVivaModal Content</div>,
-}));
-
-vi.mock("@/components/chat/MorningReflectionModal", () => ({
-  MorningReflectionModal: () => <div data-testid="morning-reflection-modal">MorningReflectionModal Content</div>,
+vi.mock("@/components/signal/SignalCreatorSheet", () => ({
+  default: () => <div data-testid="signal-creator-sheet">SignalCreatorSheet Content</div>,
 }));
 
 let mockVesselState: Record<string, any> = {};
@@ -64,85 +52,33 @@ vi.mock("@/context/VesselContext", () => ({
   useCircle: () => mockVesselState,
 }));
 
-
-
 // Import dinámico de ModalHost después de registrar los mocks
 import { ModalHost } from "@/components/modals/ModalHost";
 
-describe("ModalHost — Orquestador Desacoplado de Modales (Fase 4)", () => {
+describe("ModalHost — Orquestador Residual Zero-Modal", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockVesselState = {
-      selectedProfile: null,
-      setSelectedProfile: vi.fn(),
-      activeChatProfileId: null,
-      setActiveChatProfileId: vi.fn(),
       isAuthModalOpen: false,
       authModalMode: "login",
       closeAuthModal: vi.fn(),
-      isDiaryModalOpen: false,
-      closeCreateDiaryModal: vi.fn(),
+      isLivenessModalOpen: false,
+      isGenderOnboardingOpen: false,
       isGeoBatteryModalOpen: false,
       closeGeoBatteryModal: vi.fn(),
-      isFilterDrawerOpen: false,
-      isAppSettingsModalOpen: false,
-      isHostCardModalOpen: false,
-      isPreFlightModalOpen: false,
-      isVoiceRecorderOpen: false,
-      isEnRouteModalOpen: false,
-      isLivenessModalOpen: false,
-      isDuoModalOpen: false,
-      isUnlimitedModalOpen: false,
       isTravelModalOpen: false,
-      isHarmReductionModalOpen: false,
-      isItsExposureModalOpen: false,
-      isNightlifeModalOpen: false,
-      stealthMode: false,
-      isGenderOnboardingOpen: false,
+      isEnRouteModalOpen: false,
+      isDuoModalOpen: false,
       isSignalCreatorOpen: false,
-      isRadialMenuOpen: false,
-      isEcoModalOpen: false,
       isDesireMapOpen: false,
       isSparkModalOpen: false,
       isPactSheetOpen: false,
-      isNocheVivaModalOpen: false,
-      isMorningModalOpen: false,
     };
   });
-
 
   it("no debe renderizar ningún modal cuando todos los flags son falsos o nulos", () => {
     const { container } = render(<ModalHost />);
     expect(container.firstChild).toBeNull();
-  });
-
-  it("debe renderizar AppSettingsModal cuando isAppSettingsModalOpen es true", async () => {
-    mockVesselState.isAppSettingsModalOpen = true;
-
-    render(<ModalHost />);
-
-    const modal = await screen.findByTestId("app-settings-modal");
-    expect(modal).toBeInTheDocument();
-  });
-
-  it("debe renderizar ProfileDetailModal cuando selectedProfile está presente", async () => {
-    mockVesselState.selectedProfile = { id: "p1", name: "ALEX_CYBER" };
-
-    render(<ModalHost />);
-
-    const modal = await screen.findByTestId("profile-detail-modal");
-    expect(modal).toBeInTheDocument();
-    expect(modal).toHaveTextContent("ALEX_CYBER");
-  });
-
-  it("debe renderizar DarkroomChatModal cuando activeChatProfileId está presente", async () => {
-    mockVesselState.activeChatProfileId = "user-99";
-
-    render(<ModalHost />);
-
-    const modal = await screen.findByTestId("darkroom-chat-modal");
-    expect(modal).toBeInTheDocument();
-    expect(modal).toHaveTextContent("user-99");
   });
 
   it("debe renderizar IdentityVerificationModal cuando isAuthModalOpen es true y authModalMode es verify", async () => {
@@ -155,32 +91,23 @@ describe("ModalHost — Orquestador Desacoplado de Modales (Fase 4)", () => {
     expect(modal).toBeInTheDocument();
   });
 
-  it("no debe renderizar CalculatorCoverScreen ya que fue removido de ModalHost", () => {
-    mockVesselState.isCoverScreenActive = true;
+  it("debe renderizar AuthModal cuando isAuthModalOpen es true y authModalMode es login", async () => {
+    mockVesselState.isAuthModalOpen = true;
+    mockVesselState.authModalMode = "login";
 
-    const { queryByTestId } = render(<ModalHost />);
+    render(<ModalHost />);
 
-    expect(queryByTestId("calculator-cover-screen")).toBeNull();
+    const modal = await screen.findByTestId("auth-modal");
+    expect(modal).toBeInTheDocument();
   });
 
-  it("debe renderizar ProfileDetailModal encima (después en DOM) de DarkroomChatModal cuando ambos están activos para permitir ver el perfil desde el chat", async () => {
-    mockVesselState.activeChatProfileId = "user-99";
-    mockVesselState.selectedProfile = { id: "user-99", name: "RULOS" };
+  it("debe renderizar GeoBatteryModal cuando isGeoBatteryModalOpen es true", async () => {
+    mockVesselState.isGeoBatteryModalOpen = true;
 
-    const { container } = render(<ModalHost />);
+    render(<ModalHost />);
 
-    const chatModal = await screen.findByTestId("darkroom-chat-modal");
-    const profileModal = await screen.findByTestId("profile-detail-modal");
-
-    expect(chatModal).toBeInTheDocument();
-    expect(profileModal).toBeInTheDocument();
-
-    // Validar orden en el DOM: ProfileDetailModal debe aparecer después de DarkroomChatModal
-    const elements = Array.from(container.querySelectorAll("[data-testid]"));
-    const chatIndex = elements.indexOf(chatModal);
-    const profileIndex = elements.indexOf(profileModal);
-
-    expect(profileIndex).toBeGreaterThan(chatIndex);
+    const modal = await screen.findByTestId("geo-battery-modal");
+    expect(modal).toBeInTheDocument();
   });
 
   it("debe renderizar TacticalPactSheet cuando isPactSheetOpen es true", async () => {
@@ -192,23 +119,31 @@ describe("ModalHost — Orquestador Desacoplado de Modales (Fase 4)", () => {
     expect(pactSheet).toBeInTheDocument();
   });
 
-  it("debe renderizar NocheVivaModal cuando isNocheVivaModalOpen es true", async () => {
-    mockVesselState.isNocheVivaModalOpen = true;
+  it("debe renderizar SignalCreatorSheet cuando isSignalCreatorOpen es true", async () => {
+    mockVesselState.isSignalCreatorOpen = true;
 
     render(<ModalHost />);
 
-    const nocheVivaModal = await screen.findByTestId("noche-viva-modal");
-    expect(nocheVivaModal).toBeInTheDocument();
+    const signalSheet = await screen.findByTestId("signal-creator-sheet");
+    expect(signalSheet).toBeInTheDocument();
   });
 
-  it("debe renderizar MorningReflectionModal cuando isMorningModalOpen es true", async () => {
-    mockVesselState.isMorningModalOpen = true;
+  it("debe renderizar DuoLinkModal cuando isDuoModalOpen es true", async () => {
+    mockVesselState.isDuoModalOpen = true;
 
     render(<ModalHost />);
 
-    const reflectionModal = await screen.findByTestId("morning-reflection-modal");
-    expect(reflectionModal).toBeInTheDocument();
+    const duoModal = await screen.findByTestId("duo-link-modal");
+    expect(duoModal).toBeInTheDocument();
+  });
+
+  it("garantiza arquitectura Zero-Modal: no debe renderizar ProfileDetailModal ni DarkroomChatModal en ModalHost", () => {
+    mockVesselState.selectedProfile = { id: "p1", name: "ALEX" };
+    mockVesselState.activeChatProfileId = "user-99";
+
+    const { queryByTestId } = render(<ModalHost />);
+
+    expect(queryByTestId("profile-detail-modal")).toBeNull();
+    expect(queryByTestId("darkroom-chat-modal")).toBeNull();
   });
 });
-
-

@@ -2,6 +2,11 @@
 
 import React, { useState } from "react";
 import { StaffMember, StaffRole, AuditActionType } from "@/types/admin";
+import { BrutalistButton } from "@/components/ui/BrutalistButton";
+import {
+  LiquidGlassDropdown,
+  LiquidGlassDropdownOption,
+} from "@/components/ui/LiquidGlassDropdown";
 import {
   UserCog,
   UserPlus,
@@ -19,6 +24,18 @@ interface StaffManagementTabProps {
   onSaveStaffList: (list: StaffMember[]) => void;
   onLogAction: (action: AuditActionType, details: string) => void;
 }
+
+const STAFF_ROLE_OPTIONS: LiquidGlassDropdownOption[] = [
+  { value: "superadmin", label: "Superadmin" },
+  { value: "moderator", label: "Moderator" },
+  { value: "support", label: "Support" },
+];
+
+const NEW_ROLE_OPTIONS: LiquidGlassDropdownOption[] = [
+  { value: "moderator", label: "Moderator", description: "Trust & Safety" },
+  { value: "support", label: "Support", description: "Care & Ops" },
+  { value: "superadmin", label: "Superadmin", description: "Root" },
+];
 
 export const StaffManagementTab: React.FC<StaffManagementTabProps> = ({
   staffList,
@@ -99,14 +116,14 @@ export const StaffManagementTab: React.FC<StaffManagementTabProps> = ({
           </p>
         </div>
 
-        <button
-          type="button"
+        <BrutalistButton
+          variant="primary"
           onClick={() => setIsAddModalOpen(true)}
           className="flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl bg-electricViolet text-white font-bold hover:bg-electricViolet-glow transition-colors cursor-pointer shadow-violet-soft touch-manipulation"
         >
           <UserPlus className="w-4 h-4" />
           <span>Alta de Operador</span>
-        </button>
+        </BrutalistButton>
       </div>
 
       {/* GUÍA DE ROLES & PERMISOS */}
@@ -143,10 +160,10 @@ export const StaffManagementTab: React.FC<StaffManagementTabProps> = ({
       </div>
 
       {/* TABLA DE PERSONAL */}
-      <div className="bg-obsidian-surface border border-white/10 rounded-2xl overflow-hidden shadow-card-elevation">
+      <div className="satin-surface-card rounded-2xl overflow-hidden shadow-card-elevation text-glass-primary border-0">
         <div className="overflow-x-auto">
           <table className="w-full text-left">
-            <thead className="bg-obsidian-deep/90 border-b border-white/10 text-neutral-400 uppercase tracking-wider text-[10px]">
+            <thead className="satin-well-input border-b border-glass-rim text-glass-muted uppercase tracking-wider text-[10px]">
               <tr>
                 <th className="py-3 px-4">Operador</th>
                 <th className="py-3 px-4">Email</th>
@@ -156,13 +173,13 @@ export const StaffManagementTab: React.FC<StaffManagementTabProps> = ({
                 <th className="py-3 px-4 text-right">Acciones</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5">
+            <tbody className="divide-y divide-glass-rim">
               {staffList.map((member) => (
-                <tr key={member.id} className="hover:bg-white/[0.02] transition-colors">
+                <tr key={member.id} className="hover:bg-white/[0.04] transition-colors">
                   {/* Operador */}
                   <td className="py-3 px-4">
                     <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-full overflow-hidden bg-zinc-800 border border-white/20">
+                      <div className="w-8 h-8 rounded-full overflow-hidden satin-well-input border-0">
                         {member.avatarUrl ? (
                           <img
                             src={member.avatarUrl}
@@ -178,8 +195,8 @@ export const StaffManagementTab: React.FC<StaffManagementTabProps> = ({
                         )}
                       </div>
                       <div>
-                        <div className="font-bold text-white">{member.name}</div>
-                        <div className="text-[10px] text-neutral-500">ID: {member.id}</div>
+                        <div className="font-bold text-glass-primary">{member.name}</div>
+                        <div className="text-[10px] text-glass-muted">ID: {member.id}</div>
                       </div>
                     </div>
                   </td>
@@ -189,16 +206,15 @@ export const StaffManagementTab: React.FC<StaffManagementTabProps> = ({
 
                   {/* Selector de Rol */}
                   <td className="py-3 px-4">
-                    <select
+                    <LiquidGlassDropdown
                       value={member.role}
-                      onChange={(e) => handleChangeRole(member.id, e.target.value as StaffRole)}
+                      onChange={(val) => handleChangeRole(member.id, val as StaffRole)}
                       disabled={member.id === currentStaff.id}
-                      className="bg-obsidian-deep border border-white/10 rounded-lg px-2 py-1 text-white font-mono text-[11px] focus:outline-none focus:ring-1 focus:ring-electricViolet disabled:opacity-50"
-                    >
-                      <option value="superadmin">Superadmin</option>
-                      <option value="moderator">Moderator</option>
-                      <option value="support">Support</option>
-                    </select>
+                      options={STAFF_ROLE_OPTIONS}
+                      size="sm"
+                      variant="well"
+                      aria-label="Rol de personal"
+                    />
                   </td>
 
                   {/* Estado */}
@@ -222,8 +238,8 @@ export const StaffManagementTab: React.FC<StaffManagementTabProps> = ({
                   {/* Acciones */}
                   <td className="py-3 px-4 text-right">
                     {member.id !== currentStaff.id && (
-                      <button
-                        type="button"
+                      <BrutalistButton
+                        variant="ghost"
                         onClick={() => handleToggleStatus(member.id)}
                         className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border transition-colors cursor-pointer ${
                           member.isActive
@@ -232,7 +248,7 @@ export const StaffManagementTab: React.FC<StaffManagementTabProps> = ({
                         }`}
                       >
                         {member.isActive ? "Desactivar" : "Activar"}
-                      </button>
+                      </BrutalistButton>
                     )}
                   </td>
                 </tr>
@@ -245,76 +261,74 @@ export const StaffManagementTab: React.FC<StaffManagementTabProps> = ({
       {/* MODAL DE ALTA DE EMPLEADO */}
       {isAddModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md bg-obsidian-surface border border-white/10 rounded-2xl p-5 space-y-4 shadow-2xl">
-            <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
+          <div className="w-full max-w-md liquid-glass-sheet border-0 rounded-2xl p-5 space-y-4 shadow-2xl text-glass-primary">
+            <h3 className="text-sm font-bold text-glass-primary uppercase tracking-wider flex items-center gap-2">
               <UserPlus className="w-4 h-4 text-electricViolet-glow" />
               Nuevo Miembro del Equipo Operativo
             </h3>
 
             <div className="space-y-3">
               <div>
-                <label className="text-[10px] text-neutral-400 uppercase">Nombre & Codename</label>
+                <label className="text-[10px] text-glass-muted uppercase font-mono font-bold">Nombre & Codename</label>
                 <input
                   type="text"
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
                   placeholder="Ej: FRAN - OPERACIONES_SEGURIDAD"
-                  className="w-full bg-obsidian-deep border border-white/10 rounded-xl px-3 py-2 text-white placeholder-neutral-500 focus:outline-none focus:ring-1 focus:ring-electricViolet"
+                  className="w-full satin-well-input border-0 rounded-xl px-3 py-2 text-glass-primary placeholder:text-glass-muted focus:outline-none focus:ring-1 focus:ring-electricViolet"
                 />
               </div>
 
               <div>
-                <label className="text-[10px] text-neutral-400 uppercase">Email Corporativo</label>
+                <label className="text-[10px] text-glass-muted uppercase font-mono font-bold">Email Corporativo</label>
                 <input
                   type="email"
                   value={newEmail}
                   onChange={(e) => setNewEmail(e.target.value)}
                   placeholder="ejemplo@vessel.network"
-                  className="w-full bg-obsidian-deep border border-white/10 rounded-xl px-3 py-2 text-white placeholder-neutral-500 focus:outline-none focus:ring-1 focus:ring-electricViolet"
+                  className="w-full satin-well-input border-0 rounded-xl px-3 py-2 text-glass-primary placeholder:text-glass-muted focus:outline-none focus:ring-1 focus:ring-electricViolet"
                 />
               </div>
 
               <div>
-                <label className="text-[10px] text-neutral-400 uppercase">Rol Asignado</label>
-                <select
+                <LiquidGlassDropdown
                   value={newRole}
-                  onChange={(e) => setNewRole(e.target.value as StaffRole)}
-                  className="w-full bg-obsidian-deep border border-white/10 rounded-xl px-3 py-2 text-white focus:outline-none focus:ring-1 focus:ring-electricViolet"
-                >
-                  <option value="moderator">Moderator (Trust & Safety)</option>
-                  <option value="support">Support (Care & Ops)</option>
-                  <option value="superadmin">Superadmin (Root)</option>
-                </select>
+                  onChange={(val) => setNewRole(val as StaffRole)}
+                  options={NEW_ROLE_OPTIONS}
+                  size="md"
+                  variant="well"
+                  label="Rol Asignado"
+                />
               </div>
 
               <div>
-                <label className="text-[10px] text-neutral-400 uppercase">Notas & Responsabilidades</label>
+                <label className="text-[10px] text-glass-muted uppercase font-mono font-bold">Notas & Responsabilidades</label>
                 <input
                   type="text"
                   value={newNotes}
                   onChange={(e) => setNewNotes(e.target.value)}
                   placeholder="Ej: Encargado de verificación nocturna..."
-                  className="w-full bg-obsidian-deep border border-white/10 rounded-xl px-3 py-2 text-white placeholder-neutral-500 focus:outline-none focus:ring-1 focus:ring-electricViolet"
+                  className="w-full satin-well-input border-0 rounded-xl px-3 py-2 text-glass-primary placeholder:text-glass-muted focus:outline-none focus:ring-1 focus:ring-electricViolet"
                 />
               </div>
             </div>
 
             <div className="flex items-center gap-2 pt-2">
-              <button
-                type="button"
+              <BrutalistButton
+                variant="ghost"
                 onClick={() => setIsAddModalOpen(false)}
-                className="flex-1 py-2 rounded-xl bg-white/5 text-neutral-400 hover:bg-white/10 font-bold transition-colors cursor-pointer"
+                className="flex-1 py-2 rounded-xl satin-well-input text-glass-muted hover:text-glass-primary font-bold transition-colors cursor-pointer border-0"
               >
                 Cancelar
-              </button>
-              <button
-                type="button"
+              </BrutalistButton>
+              <BrutalistButton
+                variant="primary"
                 onClick={handleAddStaff}
                 disabled={!newName.trim() || !newEmail.trim()}
                 className="flex-1 py-2 rounded-xl bg-electricViolet disabled:opacity-40 text-white font-bold hover:bg-electricViolet-glow transition-colors cursor-pointer shadow-violet-soft"
               >
                 Crear Cuenta
-              </button>
+              </BrutalistButton>
             </div>
           </div>
         </div>

@@ -102,11 +102,28 @@ Este documento establece las reglas de negocio, políticas de producto y restric
   * La interacción rápida de 1-tap (equivalente a los *Taps* de Grindr o *Flash* de The Blowers) se denomina oficialmente **"Pulso"** (en plural **"Pulsos"** / en inglés **"Pulse"** / **"Pulses"**).
   * La acción se unifica bajo el término **"Mandar Pulso"** (*"Send Pulse"*), con estado **"Pulso enviado"** (*"Pulse sent"*), independientemente del rol del usuario (activo, pasivo, versátil, etc.).
   * Los botones conservan su iconografía táctica o de rol (ej. 🍑, 🍆, ⚡), pero con semántica y feedback unificado.
-* **Bandeja de Pulsos Recibidos en Navegación Inferior**:
-  * La barra de navegación cuenta con la pestaña dedicada **"Pulsos"** (6ta pestaña).
-  * Informa en tiempo real con un badge dinámico en color ámbar/neón los pulsos entrantes sin abrir.
+* **Bandeja de Pulsos Integrada en HILOS**:
+  * La gestión de pulsos (toques) entrantes, mutuos y enviados está integrada directamente en la bandeja de **"HILOS"** (`/chat`), como sub-pestaña de primer nivel (`"Pulsos"`), optimizando la ergonomía mobile y eliminando pantallas huérfanas.
+  * Informa en tiempo real con un badge dinámico en la barra inferior (nodo `HILOS`) la suma combinada de toques entrantes y mensajes no leídos.
   * Permite consultar la lista de perfiles que te enviaron un pulso (con distancia aproximada y tiempo transcurrido), devolver el pulso con 1-tap y abrir el chat efímero inmediatamente.
   * Incluye la sub-pestaña **"Enviados"** para auditar a qué perfiles se emitieron pulsos desde la grilla o el radar.
+
+---
+
+## 14. Arquitectura de Navegación Canónica y Ergonomía Thumb-First (4 Nodos)
+
+* **Barra de Navegación Inferior Ergonómica de 4 Nodos (`BrutalistNav`)**:
+  * Siguiendo el Sistema Modern Stealth Luxury y la ergonomía Thumb-First (alcance natural del pulgar sin forzar la mano hacia el borde superior en pantallas móviles grandes), la barra de navegación inferior se estructura en 4 nodos táctiles (mínimo 44×44px):
+    1. **`CIUDAD`** (`/radar`): Exploración de perfiles (La Marea y Grilla Densa) y Puntos de Encuentro Comunitarios (Noche Viva y Lugares).
+    2. **`EL ORBE`** (`SignalOrb`): Centro neurálgico emisor de Señal viva, Intención inmediata y Disponibilidad inmediata ("Listo Ya" de 60m).
+    3. **`HILOS`** (`/chat`): Centro de interacción social, que consolida:
+       - **Chats activos y efímeros**.
+       - **Pulsos** (Bandeja de toques entrantes, mutuos y enviados).
+       - **Agenda Privada & Salud** (Pactos coordinados, control PrEP a 90 días y botiquín clínico Doxy-PEP).
+    4. **`MI PERFIL`** (`/account`): Acceso directo a la gestión integral de identidad, estado corporal, fotos públicas y bóvedas privadas, logística de hospedaje, salud preventiva y verificación de identidad.
+* **Depuración Ergonómica de la Cabecera (`BrutalistHeader`)**:
+  * La cabecera superior se mantiene minimalista y liviana, reservada exclusivamente para la identidad de marca, el selector táctico de discreción (Modo Niebla / Sigilo) y el indicador de disponibilidad inmediata ("Listo Ya").
+  * Para erradicar la sobrecarga cognitiva y la duplicidad de menús superpuestos, la gestión completa del perfil se centraliza de manera canónica en `/account` (cuarto nodo inferior), evitando que el usuario deba estirar la mano hacia la esquina superior para configurar su cuenta.
 
 ---
 

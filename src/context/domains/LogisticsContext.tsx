@@ -28,7 +28,7 @@ import { getGeohashCell, calculateHaversineDistance } from "@/lib/geo/Geospatial
 import { batteryStateEngine, INITIAL_BATTERY_STATE } from "@/lib/geo/BatteryStateEngine";
 import { registerPeriodicGeoSync } from "@/lib/pwa/periodicSyncService";
 import { initOfflineQueueListeners, flushOfflineMutations } from "@/lib/sync/offlineMutationQueue";
-import { loadFromStorage, saveToStorage, removeFromStorage, STORAGE_KEYS, getActiveAppMode } from "@/lib/storage/localStorageSync";
+import { loadFromStorage, saveToStorage, removeFromStorage, STORAGE_KEYS } from "@/lib/storage/localStorageSync";
 import { saveFullUserDataToCloud, FullUserDataPayload } from "@/lib/firebase/userDataService";
 import { FREE_TIER_LIMITS } from "@/lib/business/freeTierLimits";
 import { MOCK_HOTSPOTS } from "@/data/mockHotspots";
@@ -217,13 +217,6 @@ export const LogisticsProvider: React.FC<LogisticsProviderProps> = ({
   onSendChatMessage,
 }) => {
   const { currentUserUid, myProfile, myBodyState } = useAuth();
-  let appMode: "test" | "real" = "test";
-  try {
-    const settings = useSettings();
-    if (settings && settings.appMode) appMode = settings.appMode;
-  } catch {
-    appMode = getActiveAppMode();
-  }
 
   // Host Card
   const [myHostCard, setMyHostCard] = useState<HostCardInfo>(INITIAL_MY_HOST_CARD);
@@ -249,17 +242,17 @@ export const LogisticsProvider: React.FC<LogisticsProviderProps> = ({
 
   const [myCoordinates, setMyCoordinates] = useState<{ lat: number; lng: number }>(() => {
     const isSimulated = loadFromStorage<boolean>(STORAGE_KEYS.BETA_SIMULATED_LOCATION, true);
-    if (isSimulated || appMode === "test") {
+    if (isSimulated) {
       return SAAVEDRA_620_COORDS;
     }
-    const stored = loadFromStorage<{ lat: number; lng: number }>(STORAGE_KEYS.COORDINATES, SAAVEDRA_620_COORDS, appMode);
+    const stored = loadFromStorage<{ lat: number; lng: number }>(STORAGE_KEYS.COORDINATES, SAAVEDRA_620_COORDS);
     if (
       !stored ||
       (Math.abs(stored.lat - 52.52) < 0.05 && Math.abs(stored.lng - 13.405) < 0.05) ||
       (Math.abs(stored.lat + 34.588) < 0.1 && Math.abs(stored.lng + 58.43) < 0.1) ||
       (Math.abs(stored.lat) < 0.01 && Math.abs(stored.lng) < 0.01)
     ) {
-      saveToStorage(STORAGE_KEYS.COORDINATES, SAAVEDRA_620_COORDS, appMode);
+      saveToStorage(STORAGE_KEYS.COORDINATES, SAAVEDRA_620_COORDS);
       return SAAVEDRA_620_COORDS;
     }
     return stored;
@@ -267,11 +260,11 @@ export const LogisticsProvider: React.FC<LogisticsProviderProps> = ({
 
   // En Modo Beta o cuando la ubicación simulada está activa, garantizar siempre Saavedra 620 (Río Cuarto)
   useEffect(() => {
-    if (isSimulatedLocationActive || appMode === "test") {
+    if (isSimulatedLocationActive) {
       setMyCoordinates(SAAVEDRA_620_COORDS);
-      saveToStorage(STORAGE_KEYS.COORDINATES, SAAVEDRA_620_COORDS, appMode);
+      saveToStorage(STORAGE_KEYS.COORDINATES, SAAVEDRA_620_COORDS);
     }
-  }, [isSimulatedLocationActive, appMode]);
+  }, [isSimulatedLocationActive]);
 
   const [myGeohashCell, setMyGeohashCell] = useState<GeohashCell>(() =>
     getGeohashCell(myCoordinates.lat, myCoordinates.lng, 7)
@@ -293,54 +286,49 @@ export const LogisticsProvider: React.FC<LogisticsProviderProps> = ({
   const [isDuoModalOpen, setIsDuoModalOpen] = useState(false);
 
   // Hotspots
-  const [tacticalHotspots, setTacticalHotspots] = useState<TacticalHotspot[]>(() =>
-    getActiveAppMode() === "real" ? [] : MOCK_HOTSPOTS
-  );
+  const [tacticalHotspots, setTacticalHotspots] = useState<TacticalHotspot[]>(MOCK_HOTSPOTS);
   const tacticalHotspotsRef = useRef(tacticalHotspots);
   tacticalHotspotsRef.current = tacticalHotspots;
   const [selectedHotspot, setSelectedHotspot] = useState<TacticalHotspot | null>(null);
   const [isHotspotsModalOpen, setIsHotspotsModalOpen] = useState(false);
 
   // Nightlife
-  const [nightlifeEvents, setNightlifeEvents] = useState<NightlifeEvent[]>(() =>
-    getActiveAppMode() === "real" ? [] : MOCK_NIGHTLIFE_EVENTS
-  );
+  const [nightlifeEvents, setNightlifeEvents] = useState<NightlifeEvent[]>(MOCK_NIGHTLIFE_EVENTS);
   const [activeCheckin, setActiveCheckin] = useState<EventCheckin | null>(null);
   const [partyPass, setPartyPass] = useState<PartyPassState>({ isActive: false, expiresAt: null });
 
   const [isNightlifeModalOpen, setIsNightlifeModalOpen] = useState(false);
 
-  // Hidratación local-first según el modo
+  // Hidratación local-first
   useEffect(() => {
-    const localHostCard = loadFromStorage<HostCardInfo>(STORAGE_KEYS.HOST_CARD, INITIAL_MY_HOST_CARD, appMode);
+    const localHostCard = loadFromStorage<HostCardInfo>(STORAGE_KEYS.HOST_CARD, INITIAL_MY_HOST_CARD);
     if (localHostCard) setMyHostCard(localHostCard);
 
-    const localVoiceVibe = loadFromStorage<VoiceSnippet | null>(STORAGE_KEYS.VOICE_VIBE, null, appMode);
+    const localVoiceVibe = loadFromStorage<VoiceSnippet | null>(STORAGE_KEYS.VOICE_VIBE, null);
     if (localVoiceVibe) setMyVoiceVibe(localVoiceVibe);
 
-    const localExitProtocol = loadFromStorage<ExitProtocol>(STORAGE_KEYS.EXIT_PROTOCOL, "fast_encounter", appMode);
+    const localExitProtocol = loadFromStorage<ExitProtocol>(STORAGE_KEYS.EXIT_PROTOCOL, "fast_encounter");
     if (localExitProtocol) setMyExitProtocolState(localExitProtocol);
 
-    const localDuoLink = loadFromStorage<DuoLink>(STORAGE_KEYS.DUO_LINK, INITIAL_DUO_LINK, appMode);
+    const localDuoLink = loadFromStorage<DuoLink>(STORAGE_KEYS.DUO_LINK, INITIAL_DUO_LINK);
     if (localDuoLink) setMyDuoLink(localDuoLink);
 
-    const localTravelMode = loadFromStorage<TravelModeConfig>(STORAGE_KEYS.TRAVEL_MODE, INITIAL_TRAVEL_MODE, appMode);
+    const localTravelMode = loadFromStorage<TravelModeConfig>(STORAGE_KEYS.TRAVEL_MODE, INITIAL_TRAVEL_MODE);
     if (localTravelMode) setTravelMode(localTravelMode);
 
-    const fallbackNightlife = appMode === "real" ? [] : MOCK_NIGHTLIFE_EVENTS;
-    const localNightlifeEvents = loadFromStorage<NightlifeEvent[]>(STORAGE_KEYS.NIGHTLIFE_EVENTS, fallbackNightlife, appMode);
+    const localNightlifeEvents = loadFromStorage<NightlifeEvent[]>(STORAGE_KEYS.NIGHTLIFE_EVENTS, MOCK_NIGHTLIFE_EVENTS);
     if (localNightlifeEvents) setNightlifeEvents(localNightlifeEvents);
 
-    const localCheckin = loadFromStorage<EventCheckin | null>(STORAGE_KEYS.NIGHTLIFE_CHECKIN, null, appMode);
+    const localCheckin = loadFromStorage<EventCheckin | null>(STORAGE_KEYS.NIGHTLIFE_CHECKIN, null);
     if (localCheckin && new Date(localCheckin.expiresAt).getTime() > Date.now()) {
       setActiveCheckin(localCheckin);
     }
 
-    const localPartyPass = loadFromStorage<PartyPassState>(STORAGE_KEYS.PARTY_PASS, { isActive: false, expiresAt: null }, appMode);
+    const localPartyPass = loadFromStorage<PartyPassState>(STORAGE_KEYS.PARTY_PASS, { isActive: false, expiresAt: null });
     if (localPartyPass.isActive && localPartyPass.expiresAt && new Date(localPartyPass.expiresAt).getTime() > Date.now()) {
       setPartyPass(localPartyPass);
     }
-  }, [appMode]);
+  }, []);
 
   // Sincronización en tiempo real de Hotspots urbanos desde Firestore
   useEffect(() => {
@@ -356,10 +344,10 @@ export const LogisticsProvider: React.FC<LogisticsProviderProps> = ({
           isCheckedIn: checkedInMap.has(spot.id),
         }));
       });
-    }, appMode);
+    });
 
     return () => unsubscribe();
-  }, [appMode]);
+  }, []);
 
   // Sincronización con Page Visibility API
   useEffect(() => {
@@ -401,14 +389,14 @@ export const LogisticsProvider: React.FC<LogisticsProviderProps> = ({
 
       if (cloudData.hostCard) {
         setMyHostCard(cloudData.hostCard);
-        saveToStorage(STORAGE_KEYS.HOST_CARD, cloudData.hostCard, appMode);
-      } else if (appMode === "real") {
+        saveToStorage(STORAGE_KEYS.HOST_CARD, cloudData.hostCard);
+      } else {
         setMyHostCard(INITIAL_MY_HOST_CARD);
       }
 
       if (cloudData.exitProtocol) {
         setMyExitProtocolState(cloudData.exitProtocol);
-        saveToStorage(STORAGE_KEYS.EXIT_PROTOCOL, cloudData.exitProtocol, appMode);
+        saveToStorage(STORAGE_KEYS.EXIT_PROTOCOL, cloudData.exitProtocol);
       }
     };
 
@@ -423,13 +411,13 @@ export const LogisticsProvider: React.FC<LogisticsProviderProps> = ({
       window.removeEventListener("vessel:cloud-user-hydrated", handleCloudHydrated);
       window.removeEventListener("vessel:user-switched", handleUserSwitched);
     };
-  }, [appMode]);
+  }, []);
 
   const updateMyHostCard = useCallback(
     (updates: Partial<HostCardInfo>) => {
       setMyHostCard((prev) => {
         const next = { ...prev, ...updates, updatedAt: new Date().toISOString() };
-        saveToStorage(STORAGE_KEYS.HOST_CARD, next, appMode);
+        saveToStorage(STORAGE_KEYS.HOST_CARD, next);
         if (currentUserUid && currentUserUid !== "local-user" && currentUserUid !== "unauthenticated") {
           saveFullUserDataToCloud(currentUserUid, { hostCard: next });
         }
@@ -437,7 +425,7 @@ export const LogisticsProvider: React.FC<LogisticsProviderProps> = ({
       });
       audioEngine.playPulse();
     },
-    [currentUserUid, appMode]
+    [currentUserUid]
   );
 
   const openHostCardModal = useCallback((profile?: VesselProfile) => {
@@ -651,7 +639,7 @@ export const LogisticsProvider: React.FC<LogisticsProviderProps> = ({
         (pos) => {
           const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
           setMyCoordinates(coords);
-          saveToStorage(STORAGE_KEYS.COORDINATES, coords, appMode);
+          saveToStorage(STORAGE_KEYS.COORDINATES, coords);
           setLastGpsPingAt(Date.now());
           setIsLocating(false);
           audioEngine.playSignalSent();
@@ -681,7 +669,7 @@ export const LogisticsProvider: React.FC<LogisticsProviderProps> = ({
     saveToStorage(STORAGE_KEYS.BETA_SIMULATED_LOCATION, active);
     if (active) {
       setMyCoordinates(SAAVEDRA_620_COORDS);
-      saveToStorage(STORAGE_KEYS.COORDINATES, SAAVEDRA_620_COORDS, appMode);
+      saveToStorage(STORAGE_KEYS.COORDINATES, SAAVEDRA_620_COORDS);
       setLastGpsPingAt(Date.now());
       audioEngine.playSubBass(70);
       return true;
@@ -689,7 +677,7 @@ export const LogisticsProvider: React.FC<LogisticsProviderProps> = ({
       audioEngine.playPulse();
       return await refreshRealGeolocation();
     }
-  }, [appMode, refreshRealGeolocation]);
+  }, [refreshRealGeolocation]);
 
   // Protocolo Wake-on-Open (Estilo Grindr / The Blowers):
   // Cada vez que el usuario abre la app o vuelve a ponerla en primer plano, renueva el TTL de 30m y refresca el GPS (salvo hibernación en fiesta o ubicación simulada)
@@ -699,12 +687,12 @@ export const LogisticsProvider: React.FC<LogisticsProviderProps> = ({
     const handleAppWake = () => {
       if (document.visibilityState && document.visibilityState !== "visible") return;
       setLastGpsPingAt(Date.now());
-      if (!isGpsHibernating && appMode === "real" && !isSimulatedLocationActive) {
+      if (!isGpsHibernating && !isSimulatedLocationActive) {
         refreshRealGeolocation();
       }
     };
 
-    if (appMode === "real" && !isGpsHibernating && !isSimulatedLocationActive) {
+    if (!isGpsHibernating && !isSimulatedLocationActive) {
       refreshRealGeolocation();
     }
 
@@ -714,7 +702,7 @@ export const LogisticsProvider: React.FC<LogisticsProviderProps> = ({
       document.removeEventListener("visibilitychange", handleAppWake);
       window.removeEventListener("focus", handleAppWake);
     };
-  }, [appMode, isGpsHibernating, isSimulatedLocationActive, refreshRealGeolocation]);
+  }, [isGpsHibernating, isSimulatedLocationActive, refreshRealGeolocation]);
 
   // Sincronización periódica en segundo plano vía Periodic Background Sync API modulada por batería
   useEffect(() => {
@@ -737,7 +725,7 @@ export const LogisticsProvider: React.FC<LogisticsProviderProps> = ({
         data &&
         (data.type === "VESSEL_PERIODIC_SYNC_TRIGGER" || data.type === "VESSEL_SYNC_PING")
       ) {
-        if (appMode === "real" && !isGpsHibernating && !isSimulatedLocationActive) {
+        if (!isGpsHibernating && !isSimulatedLocationActive) {
           refreshRealGeolocation();
         }
         flushOfflineMutations().catch(() => {});
@@ -748,7 +736,7 @@ export const LogisticsProvider: React.FC<LogisticsProviderProps> = ({
     return () => {
       navigator.serviceWorker.removeEventListener("message", handleServiceWorkerMessage);
     };
-  }, [appMode, isGpsHibernating, isSimulatedLocationActive, refreshRealGeolocation]);
+  }, [isGpsHibernating, isSimulatedLocationActive, refreshRealGeolocation]);
 
   // Inicialización de la cola resiliente de mutaciones offline (disparo ante reconexión 'online')
   useEffect(() => {
@@ -1454,4 +1442,8 @@ export const useLogistics = (): LogisticsContextType => {
     throw new Error("useLogistics must be used within a LogisticsProvider");
   }
   return context;
+};
+
+export const useLogisticsOptional = (): LogisticsContextType | null => {
+  return useContext(LogisticsContext) ?? null;
 };

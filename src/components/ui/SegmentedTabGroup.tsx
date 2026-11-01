@@ -1,7 +1,12 @@
 "use client";
 
 import React from "react";
+import { motion } from "framer-motion";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
+import {
+  VESSEL_TOKENS,
+  updateInteractiveSpecularPointer,
+} from "./design-system/tokens";
 
 export interface SegmentedTabItem<T extends string = string> {
   id: T;
@@ -35,20 +40,41 @@ export function SegmentedTabGroup<T extends string = string>({
   testId = "segmented-tab-group",
   ariaLabel = "Selector de pestañas segmentado",
 }: SegmentedTabGroupProps<T>) {
+  const reactId = React.useId();
+  const groupId = `segmented-tab-${reactId}`;
+
   const handleSelect = (id: T) => {
     audioEngine.playSubBass(60, 0.08);
     onChange(id);
   };
 
+  const handleKeyDown = (e: React.KeyboardEvent, currentIndex: number) => {
+    if (e.key === "ArrowRight") {
+      e.preventDefault();
+      const nextIndex = (currentIndex + 1) % tabs.length;
+      handleSelect(tabs[nextIndex].id);
+    } else if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      const prevIndex = (currentIndex - 1 + tabs.length) % tabs.length;
+      handleSelect(tabs[prevIndex].id);
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      handleSelect(tabs[0].id);
+    } else if (e.key === "End") {
+      e.preventDefault();
+      handleSelect(tabs[tabs.length - 1].id);
+    }
+  };
+
   const containerVariantClasses = {
-    obsidian: "bg-black/60 border-white/10",
-    violet: "bg-electricViolet/10 border-electricViolet/25",
-    glass: "bg-obsidian-surface/80 backdrop-blur-md border-white/15",
+    obsidian: `${VESSEL_TOKENS.materials.satinWell} border-0`,
+    violet: `${VESSEL_TOKENS.materials.satinWell} ring-1 ring-inset ring-electricViolet/25 border-0`,
+    glass: `${VESSEL_TOKENS.materials.pill} border-0`,
   };
 
   const sizeClasses = {
-    sm: "min-h-[30px] text-[10px] py-1 px-1.5",
-    default: "min-h-[34px] sm:min-h-[36px] text-[10px] sm:text-[11.5px] py-1 px-2",
+    sm: `min-h-9 text-xs py-1.5 px-2.5 ${VESSEL_TOKENS.touch.hitSlopY}`,
+    default: `min-h-[44px] sm:min-h-10 text-xs sm:text-sm py-2 px-3`,
   };
 
   return (
@@ -56,33 +82,63 @@ export function SegmentedTabGroup<T extends string = string>({
       data-testid={testId}
       role="tablist"
       aria-label={ariaLabel}
-      className={`flex items-center gap-1 p-0.5 border rounded-xl select-none ${containerVariantClasses[variant]} ${className}`}
+      suppressHydrationWarning
+      className={`flex items-center gap-1 p-1 border-0 ${VESSEL_TOKENS.concentric.segmented.outer} select-none touch-manipulation ${containerVariantClasses[variant]} ${className}`.trim()}
     >
-      {tabs.map((tab) => {
+      {tabs.map((tab, index) => {
         const isActive = activeTab === tab.id;
+
         return (
           <button
             key={tab.id}
+            type="button"
             role="tab"
             aria-selected={isActive}
+            suppressHydrationWarning
             data-testid={tab.testId || `segmented-tab-${tab.id}`}
             onClick={() => handleSelect(tab.id)}
+            onPointerMove={updateInteractiveSpecularPointer}
+            onKeyDown={(e) => handleKeyDown(e, index)}
             title={tab.title}
-            className={`flex-1 flex items-center justify-center gap-1 sm:gap-1.5 rounded-lg font-mono font-bold tracking-tight transition-all duration-150 cursor-pointer select-none active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet ${
+            className={`relative flex-1 flex items-center justify-center gap-1.5 ${
+              VESSEL_TOKENS.concentric.segmented.inner
+            } ${VESSEL_TOKENS.materials.interactive} font-sans font-medium tracking-[-0.01em] transition-colors duration-150 cursor-pointer select-none active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary border-0 ${
               sizeClasses[size]
             } ${
               isActive
-                ? tab.accentClass ||
-                  "bg-electricViolet/20 border border-electricViolet text-white font-black shadow-[0_0_12px_rgba(138,43,226,0.3)]"
-                : "bg-transparent border border-transparent text-neutral-400 hover:text-white hover:bg-white/5"
-            }`}
+                ? `text-glass-primary font-semibold ${tab.accentClass || ""}`
+                : "text-glass-muted hover:text-glass-primary hover:bg-obsidian-hover/45"
+            }`.trim()}
             style={{
-              boxShadow: isActive && tab.glowColor ? `0 0 10px ${tab.glowColor}` : undefined,
+              boxShadow:
+                isActive && tab.glowColor
+                  ? `0 0 12px ${tab.glowColor}`
+                  : undefined,
             }}
           >
-            {tab.icon && <span className="inline-flex shrink-0">{tab.icon}</span>}
-            <span className="truncate max-w-full">{tab.label}</span>
-            {tab.badge}
+            {isActive && (
+              <motion.div
+                layoutId={groupId}
+                className={`absolute inset-0 ${
+                  VESSEL_TOKENS.concentric.segmented.inner
+                } ${
+                  variant === "violet"
+                    ? VESSEL_TOKENS.materials.lensViolet
+                    : VESSEL_TOKENS.materials.lens
+                } pointer-events-none`}
+                transition={VESSEL_TOKENS.motion.lensLiquidSpring}
+              />
+            )}
+
+            <span className="relative z-10 flex items-center justify-center gap-1.5 min-w-0 max-w-full">
+              {tab.icon && (
+                <span className="inline-flex shrink-0" aria-hidden="true">
+                  {tab.icon}
+                </span>
+              )}
+              <span className="truncate max-w-full">{tab.label}</span>
+              {tab.badge}
+            </span>
           </button>
         );
       })}

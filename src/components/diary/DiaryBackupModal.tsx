@@ -28,6 +28,7 @@ export interface DiaryBackupModalProps {
   initialFileContent?: string | null;
   language: "es" | "en";
   t: TranslationType;
+  embedded?: boolean;
 }
 
 export const DiaryBackupModal: React.FC<DiaryBackupModalProps> = ({
@@ -39,6 +40,7 @@ export const DiaryBackupModal: React.FC<DiaryBackupModalProps> = ({
   initialFileContent = null,
   language,
   t,
+  embedded = false,
 }) => {
   const [mode, setMode] = useState<"export" | "import">(initialMode);
   const [password, setPassword] = useState("");
@@ -202,8 +204,9 @@ export const DiaryBackupModal: React.FC<DiaryBackupModalProps> = ({
 
   return (
     <BrutalistModal
-      isOpen={isOpen}
+      isOpen={embedded || isOpen}
       onClose={onClose}
+      embedded={embedded}
       title={modalTitle}
       subtitle={
         language === "es"
@@ -215,35 +218,39 @@ export const DiaryBackupModal: React.FC<DiaryBackupModalProps> = ({
     >
       <div className="p-4 sm:p-5 space-y-4">
         {/* Selector de modo */}
-        <div className="grid grid-cols-2 gap-1 bg-black/60 p-1 rounded-xl border border-white/5">
-          <button
+        <div className="grid grid-cols-2 gap-1 satin-well-input p-1 rounded-[14px] border-0">
+          <BrutalistButton
             type="button"
+            variant="ghost"
+            size="compact"
             onClick={() => handleModeChange("export")}
-            className={`py-2 px-3 rounded-lg text-xs font-mono font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+            className={`py-2 px-3 rounded-[10px] text-xs font-mono font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
               mode === "export"
                 ? "bg-mintNeon text-black font-black shadow-mint-soft"
-                : "text-neutral-400 hover:text-white"
+                : "text-glass-muted hover:text-glass-primary"
             }`}
           >
             <Download className="w-3.5 h-3.5" />
             <span>{language === "es" ? "Exportar" : "Export"}</span>
-          </button>
-          <button
+          </BrutalistButton>
+          <BrutalistButton
             type="button"
+            variant="ghost"
+            size="compact"
             onClick={() => handleModeChange("import")}
-            className={`py-2 px-3 rounded-lg text-xs font-mono font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+            className={`py-2 px-3 rounded-[10px] text-xs font-mono font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
               mode === "import"
                 ? "bg-electricViolet text-white font-black shadow-violet-soft"
-                : "text-neutral-400 hover:text-white"
+                : "text-glass-muted hover:text-glass-primary"
             }`}
           >
             <Upload className="w-3.5 h-3.5" />
             <span>{language === "es" ? "Restaurar" : "Restore"}</span>
-          </button>
+          </BrutalistButton>
         </div>
 
         {/* Descripción informativa */}
-        <p className="text-xs text-neutral-400 font-mono leading-relaxed">
+        <p className="text-xs text-glass-muted font-mono leading-relaxed">
           {mode === "export"
             ? language === "es"
               ? "Tus datos (citas, notas íntimas de amantes y fotos) se cifrarán con AES-GCM 256 bits antes de descargarse. Solo quien conozca la contraseña podrá descifrarlos."
@@ -264,15 +271,15 @@ export const DiaryBackupModal: React.FC<DiaryBackupModalProps> = ({
               onChange={handleFileSelect}
             />
             {importContent ? (
-              <div className="flex items-center justify-between p-2.5 rounded-xl bg-white/5 border border-white/10">
-                <div className="flex items-center gap-2 text-xs font-mono text-neutral-200">
+              <div className="flex items-center justify-between p-2.5 rounded-xl satin-surface-card border-0">
+                <div className="flex items-center gap-2 text-xs font-mono text-glass-primary">
                   <FileText className="w-4 h-4 text-electricViolet-glow" />
                   <span className="truncate max-w-[200px]">
                     {selectedFileName || "backup.json"}
                   </span>
                 </div>
                 <BrutalistButton
-                  variant="ghost"
+                  variant="glass"
                   size="compact"
                   onClick={() => fileInputRef.current?.click()}
                 >
@@ -280,10 +287,12 @@ export const DiaryBackupModal: React.FC<DiaryBackupModalProps> = ({
                 </BrutalistButton>
               </div>
             ) : (
-              <button
+              <BrutalistButton
                 type="button"
+                variant="glass"
+                size="compact"
                 onClick={() => fileInputRef.current?.click()}
-                className="w-full py-4 border-2 border-dashed border-white/20 hover:border-electricViolet rounded-2xl flex flex-col items-center justify-center gap-2 text-neutral-400 hover:text-white transition-all cursor-pointer bg-black/40"
+                className="w-full py-4 border-0 rounded-2xl flex flex-col items-center justify-center gap-2 text-glass-muted hover:text-glass-primary transition-all cursor-pointer satin-well-input"
               >
                 <Upload className="w-5 h-5 text-electricViolet-glow" />
                 <span className="text-xs font-mono font-bold">
@@ -291,7 +300,7 @@ export const DiaryBackupModal: React.FC<DiaryBackupModalProps> = ({
                     ? "Seleccionar archivo de respaldo (.json)"
                     : "Select backup file (.json)"}
                 </span>
-              </button>
+              </BrutalistButton>
             )}
           </div>
         )}
@@ -317,7 +326,7 @@ export const DiaryBackupModal: React.FC<DiaryBackupModalProps> = ({
           {errorMessage && (
             <div
               data-testid="diary-backup-error-msg"
-              className="flex items-center gap-2 p-2.5 rounded-xl bg-red-950/40 border border-red-500/30 text-red-400 text-xs font-mono"
+              className="flex items-center gap-2 p-2.5 rounded-xl bg-bloodNeon/12 ring-1 ring-bloodNeon/25 border-0 text-bloodNeon text-xs font-mono shadow-sm"
             >
               <AlertCircle className="w-4 h-4 flex-shrink-0" />
               <span>{errorMessage}</span>
@@ -327,7 +336,7 @@ export const DiaryBackupModal: React.FC<DiaryBackupModalProps> = ({
           {statusMessage && (
             <div
               data-testid="diary-backup-success-msg"
-              className="flex items-center gap-2 p-2.5 rounded-xl bg-emerald-950/40 border border-emerald-500/30 text-emerald-400 text-xs font-mono"
+              className="flex items-center gap-2 p-2.5 rounded-xl bg-emerald-500/12 ring-1 ring-emerald-500/25 border-0 text-emerald-500 text-xs font-mono shadow-sm"
             >
               <Check className="w-4 h-4 flex-shrink-0" />
               <span>{statusMessage}</span>

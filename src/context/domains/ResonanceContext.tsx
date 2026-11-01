@@ -15,7 +15,25 @@ import {
   createDefaultDesireMap,
 } from "@/lib/resonance/resonanceService";
 import { useAuth } from "./AuthContext";
+import { useRadarMatrixOptional } from "./RadarMatrixContext";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
+
+const KINK_TO_DESIRE_MAP: Record<string, string> = {
+  leather: "kink_leather_gear",
+  "physical-wrestling": "kink_body_wrestling",
+  darkroom: "kink_darkroom",
+  "oral-worship": "kink_oral_worship",
+  "sensory-deprivation": "kink_blindfold",
+  endurance: "kink_endurance",
+  dominant: "power_dominant",
+  submissive: "power_submissive",
+  switch: "role_versatile",
+  "raw-carnal": "role_top",
+};
+
+const DESIRE_TO_KINK_MAP: Record<string, string> = Object.fromEntries(
+  Object.entries(KINK_TO_DESIRE_MAP).map(([k, d]) => [d, k])
+);
 
 export interface ResonanceContextType {
   myDesireMap: UserDesireMap;
@@ -36,6 +54,7 @@ const ResonanceContext = createContext<ResonanceContextType | null>(null);
 
 export const ResonanceProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { currentUserUid } = useAuth();
+  const radar = useRadarMatrixOptional();
   const userId = currentUserUid || "my_profile_user";
 
   const [myDesireMap, setMyDesireMap] = useState<UserDesireMap>(() =>
@@ -52,6 +71,12 @@ export const ResonanceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       audioEngine.playSubBass(50, 0.2);
       audioEngine.triggerTacticalPulse();
 
+      const mappedKink = DESIRE_TO_KINK_MAP[itemId];
+      if (mappedKink && radar?.setKinkPreference) {
+        const kinkLevel = preference === "yes" ? "love" : preference === "maybe" ? "curious" : "pass";
+        radar.setKinkPreference(mappedKink, kinkLevel);
+      }
+
       setMyDesireMap((prev) => {
         const updatedItems = { ...prev.items, [itemId]: preference };
         const updated: UserDesireMap = {
@@ -63,7 +88,7 @@ export const ResonanceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         return updated;
       });
     },
-    []
+    [radar]
   );
 
   const resetDesireMap = useCallback(() => {
@@ -100,18 +125,49 @@ export const ResonanceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         return cachedResonances[peerId];
       }
 
-      // Si se provee mapa del peer, cálculo simétrico local inmediato
-      const targetMap: UserDesireMap = peerMap || {
-        userId: peerId,
-        updatedAt: Date.now(),
-        editCountThisWeek: 1,
-        items: {
+      let targetMap: UserDesireMap;
+      if (peerMap) {
+        targetMap = peerMap;
+      } else {
+        const peer = radar?.getProfileById
+          ? radar.getProfileById(peerId)
+          : radar?.profiles?.find((p) => p.id === peerId);
+
+        const dynamicItems: Record<string, DesirePreference> = {
           role_versatile: "yes",
           sensual_slow: "yes",
           health_prep: "yes",
           kink_leather_gear: "yes",
-        },
-      };
+        };
+
+        if (peer?.role) {
+          if (peer.role === "Top") dynamicItems.role_top = "yes";
+          if (peer.role === "Bottom") dynamicItems.role_bottom = "yes";
+          if (
+            peer.role === "Versatile" ||
+            peer.role === "Vers Top" ||
+            peer.role === "Vers Bottom"
+          ) {
+            dynamicItems.role_versatile = "yes";
+          }
+        }
+
+        if (peer?.kinkMatrix) {
+          for (const [kinkId, level] of Object.entries(peer.kinkMatrix)) {
+            const desireId = KINK_TO_DESIRE_MAP[kinkId] || `kink_${kinkId}`;
+            if (level === "love") dynamicItems[desireId] = "yes";
+            else if (level === "curious") dynamicItems[desireId] = "maybe";
+            else if (level === "pass") dynamicItems[desireId] = "no";
+          }
+        }
+
+        targetMap = {
+          userId: peerId,
+          updatedAt: Date.now(),
+          editCountThisWeek: 1,
+          items: dynamicItems,
+        };
+      }
 
       try {
         const res = await fetch("/api/resonance/calculate", {
@@ -138,7 +194,7 @@ export const ResonanceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       setCachedResonances((prev) => ({ ...prev, [peerId]: fallback }));
       return fallback;
     },
-    [cachedResonances, myDesireMap]
+    [cachedResonances, myDesireMap, radar]
   );
 
   const value = useMemo(

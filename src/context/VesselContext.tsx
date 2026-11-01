@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useMemo, useCallback } from "react";
+import React, { createContext, useContext, useMemo, useCallback, useRef, useEffect } from "react";
 import {
   SettingsProvider,
   useSettings,
@@ -24,11 +24,13 @@ import {
 import {
   LogisticsProvider,
   useLogistics,
+  useLogisticsOptional,
   LogisticsContextType,
 } from "./domains/LogisticsContext";
 import {
   RadarMatrixProvider,
   useRadarMatrix,
+  useRadarMatrixOptional,
   RadarMatrixContextType,
   createFallbackProfile,
 } from "./domains/RadarMatrixContext";
@@ -93,7 +95,9 @@ export {
   useAuth,
   useSafety,
   useLogistics,
+  useLogisticsOptional,
   useRadarMatrix,
+  useRadarMatrixOptional,
   useChat,
   useDiary,
   useSignal,
@@ -124,6 +128,35 @@ export type VesselContextType = SettingsContextType &
 const VesselContext = createContext<VesselContextType | undefined>(undefined);
 
 /**
+ * VesselContextBridge: Enlaza reactivamente las mutaciones transversales entre dominios
+ * (Karma de respeto en Auth, revocación de bóvedas en Diario, y avisos En Camino en Chat).
+ */
+const VesselContextBridge: React.FC<{
+  sendChatMessageRef: React.MutableRefObject<((profileId: string, text: string) => void) | null>;
+  revokeVaultRef: React.MutableRefObject<((targetProfileId: string) => void) | null>;
+  respectBoostRef: React.MutableRefObject<(() => void) | null>;
+}> = ({ sendChatMessageRef, revokeVaultRef, respectBoostRef }) => {
+  const { myProfile, updateMyProfile } = useAuth();
+  const { revokeVaultAccess } = useDiary();
+  const { sendChatMessage } = useChat();
+
+  useEffect(() => {
+    sendChatMessageRef.current = (profileId: string, text: string) => {
+      sendChatMessage(profileId, text);
+    };
+    revokeVaultRef.current = (targetProfileId: string) => {
+      revokeVaultAccess(targetProfileId);
+    };
+    respectBoostRef.current = () => {
+      const currentScore = myProfile.respectScore || 70;
+      updateMyProfile({ respectScore: Math.min(100, currentScore + 5) });
+    };
+  }, [myProfile.respectScore, updateMyProfile, revokeVaultAccess, sendChatMessage, sendChatMessageRef, revokeVaultRef, respectBoostRef]);
+
+  return null;
+};
+
+/**
  * VesselProvider
  * Hierarchical composition of all specialized domain providers in dependency order:
  * SettingsProvider -> AuthProvider -> SafetyProvider -> LogisticsProvider -> DiaryProvider -> ChatProvider -> RadarMatrixProvider -> SignalProvider -> EcoProvider -> ResonanceProvider -> PactProvider -> NocheVivaProvider -> CircleProvider
@@ -131,20 +164,54 @@ const VesselContext = createContext<VesselContextType | undefined>(undefined);
  * 2026 Architecture: Atomic domain providers prevent monolithic re-render cascades.
  */
 export const VesselProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const sendChatMessageRef = useRef<((profileId: string, text: string) => void) | null>(null);
+  const revokeVaultRef = useRef<((targetProfileId: string) => void) | null>(null);
+  const respectBoostRef = useRef<(() => void) | null>(null);
+
+  const handleSendChatMessage = useCallback((profileId: string, text: string) => {
+    sendChatMessageRef.current?.(profileId, text);
+  }, []);
+
+  const handleRevokeVault = useCallback((targetProfileId: string) => {
+    revokeVaultRef.current?.(targetProfileId);
+  }, []);
+
+  const handleRespectBoost = useCallback(() => {
+    respectBoostRef.current?.();
+  }, []);
+
+  const handleSendItsAlertMessages = useCallback((alertData: any, label: string) => {
+    if (alertData.notifiedProfileIds && Array.isArray(alertData.notifiedProfileIds)) {
+      alertData.notifiedProfileIds.forEach((pid: string) => {
+        sendChatMessageRef.current?.(
+          pid,
+          `⚠️ ALERTA DE SALUD COMUNITARIA: Un contacto reciente informó exposición preventiva a ${label}. Te recomendamos realizarte un chequeo médico de rutina.`
+        );
+      });
+    }
+  }, []);
+
   return (
     <SettingsProvider>
       <AuthProvider>
         <SafetyProvider>
-          <LogisticsProvider>
-            <DiaryProvider>
-              <ChatProvider>
+          <LogisticsProvider onSendChatMessage={handleSendChatMessage}>
+            <DiaryProvider onSendItsAlertMessages={handleSendItsAlertMessages}>
+              <ChatProvider onRevokeVault={handleRevokeVault} onRespectBoost={handleRespectBoost}>
                 <RadarMatrixProvider>
-                  <SignalProvider>
+                  <SignalProvider initialViewMode="grid">
                     <EcoProvider>
                       <ResonanceProvider>
                         <PactProvider>
                           <NocheVivaProvider>
-                            <CircleProvider>{children}</CircleProvider>
+                            <CircleProvider>
+                              <VesselContextBridge
+                                sendChatMessageRef={sendChatMessageRef}
+                                revokeVaultRef={revokeVaultRef}
+                                respectBoostRef={respectBoostRef}
+                              />
+                              {children}
+                            </CircleProvider>
                           </NocheVivaProvider>
                         </PactProvider>
                       </ResonanceProvider>

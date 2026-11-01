@@ -19,9 +19,7 @@ import {
   YoSoyType,
 } from "@/types/vessel";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
-import { loadFromStorage, saveToStorage, STORAGE_KEYS, getActiveAppMode } from "@/lib/storage/localStorageSync";
-import { MOCK_DIARY_ENTRIES } from "@/data/mockDiaryEntries";
-import { MOCK_MY_RECEIVED_TESTIMONIALS } from "@/data/mockMyTestimonials";
+import { loadFromStorage, saveToStorage, STORAGE_KEYS } from "@/lib/storage/localStorageSync";
 import {
   submitTestimonialToCloud,
   subscribeToReceivedTestimonials,
@@ -33,7 +31,7 @@ import { useAuth } from "./AuthContext";
 import { useSettings } from "./SettingsContext";
 
 const INITIAL_VALIDATED_ENCOUNTERS: Record<string, EncounterRecord> = {};
-const INITIAL_MY_TESTIMONIALS: EncounterTestimonial[] = MOCK_MY_RECEIVED_TESTIMONIALS;
+const INITIAL_MY_TESTIMONIALS: EncounterTestimonial[] = [];
 const INITIAL_DOSSIERS: Record<string, ProfileDossier> = {};
 const INITIAL_DOXYPEP_TRACKERS: DoxyPepTracker[] = [];
 
@@ -138,26 +136,20 @@ export const DiaryProvider: React.FC<DiaryProviderProps> = ({
   onSendItsAlertMessages,
 }) => {
   const { myProfile, currentUserUid, authUser } = useAuth();
-  const { language, appMode } = useSettings();
+  const { language } = useSettings();
 
-  const [diaryEntries, setDiaryEntries] = useState<DiaryEntry[]>(() =>
-    getActiveAppMode() === "real" ? [] : MOCK_DIARY_ENTRIES
-  );
+  const [diaryEntries, setDiaryEntries] = useState<DiaryEntry[]>([]);
   const [isDiaryModalOpen, setIsDiaryModalOpen] = useState(false);
   const [diaryModalPreselectedProfileId, setDiaryModalPreselectedProfileId] = useState<string | null>(null);
   const [editingDiaryEntryId, setEditingDiaryEntryId] = useState<string | null>(null);
 
   const [validatedEncounters, setValidatedEncounters] = useState<Record<string, EncounterRecord>>(INITIAL_VALIDATED_ENCOUNTERS);
-  const [myReceivedTestimonials, setMyReceivedTestimonials] = useState<EncounterTestimonial[]>(() =>
-    getActiveAppMode() === "real" ? [] : INITIAL_MY_TESTIMONIALS
-  );
+  const [myReceivedTestimonials, setMyReceivedTestimonials] = useState<EncounterTestimonial[]>([]);
 
   const [doxyPepTrackers, setDoxyPepTrackers] = useState<DoxyPepTracker[]>(INITIAL_DOXYPEP_TRACKERS);
   const [isItsExposureModalOpen, setIsItsExposureModalOpen] = useState(false);
 
-  const [profileDossiers, setProfileDossiers] = useState<Record<string, ProfileDossier>>(() =>
-    getActiveAppMode() === "real" ? {} : INITIAL_DOSSIERS
-  );
+  const [profileDossiers, setProfileDossiers] = useState<Record<string, ProfileDossier>>({});
   const [selectedDossierProfileId, setSelectedDossierProfileId] = useState<string | null>(null);
   const [isDossierModalOpen, setIsDossierModalOpen] = useState<boolean>(false);
   const [isWrappedModalOpen, setIsWrappedModalOpen] = useState<boolean>(false);
@@ -195,21 +187,18 @@ export const DiaryProvider: React.FC<DiaryProviderProps> = ({
 
   // Hidratación local-first
   useEffect(() => {
-    const fallbackDiary = appMode === "real" ? [] : MOCK_DIARY_ENTRIES;
-    const localDiary = loadFromStorage<DiaryEntry[]>(STORAGE_KEYS.DIARY, fallbackDiary, appMode);
+    const localDiary = loadFromStorage<DiaryEntry[]>(STORAGE_KEYS.DIARY, []);
     if (localDiary) setDiaryEntries(localDiary);
 
     const localEncounters = loadFromStorage<Record<string, EncounterRecord>>(
       STORAGE_KEYS.VALIDATED_ENCOUNTERS,
-      appMode === "real" ? {} : INITIAL_VALIDATED_ENCOUNTERS,
-      appMode
+      {}
     );
     setValidatedEncounters(localEncounters || {});
 
     const localDossiers = loadFromStorage<Record<string, ProfileDossier>>(
       STORAGE_KEYS.DOSSIERS,
-      appMode === "real" ? {} : INITIAL_DOSSIERS,
-      appMode
+      {}
     );
     if (localDossiers && Object.keys(localDossiers).length > 0) {
       const normalized: Record<string, ProfileDossier> = {};
@@ -227,15 +216,27 @@ export const DiaryProvider: React.FC<DiaryProviderProps> = ({
 
     const localDoxyPep = loadFromStorage<DoxyPepTracker[]>(
       STORAGE_KEYS.DOXYPEP_TRACKERS,
-      appMode === "real" ? [] : INITIAL_DOXYPEP_TRACKERS,
-      appMode
+      []
     );
     setDoxyPepTrackers(localDoxyPep || []);
 
-    const fallbackTestimonials = appMode === "real" ? [] : MOCK_MY_RECEIVED_TESTIMONIALS;
-    const localTestimonials = loadFromStorage<EncounterTestimonial[]>(STORAGE_KEYS.MY_TESTIMONIALS, fallbackTestimonials, appMode);
+    const localTestimonials = loadFromStorage<EncounterTestimonial[]>(STORAGE_KEYS.MY_TESTIMONIALS, []);
     if (localTestimonials) setMyReceivedTestimonials(localTestimonials);
-  }, [appMode]);
+
+    // Sincronización reactiva con sembrado o purga de demos
+    const handleDemoSync = () => {
+      const refreshedDiary = loadFromStorage<DiaryEntry[]>(STORAGE_KEYS.DIARY, []);
+      if (refreshedDiary) setDiaryEntries(refreshedDiary);
+      const refreshedDossiers = loadFromStorage<Record<string, ProfileDossier>>(STORAGE_KEYS.DOSSIERS, {});
+      if (refreshedDossiers) setProfileDossiers(refreshedDossiers);
+      const refreshedDoxy = loadFromStorage<DoxyPepTracker[]>(STORAGE_KEYS.DOXYPEP_TRACKERS, []);
+      if (refreshedDoxy) setDoxyPepTrackers(refreshedDoxy);
+    };
+    window.addEventListener("vessel:demo-sync", handleDemoSync);
+    return () => {
+      window.removeEventListener("vessel:demo-sync", handleDemoSync);
+    };
+  }, []);
 
   // Suscripción en tiempo real a testimonios recibidos desde Firestore
   useEffect(() => {
@@ -528,7 +529,7 @@ export const DiaryProvider: React.FC<DiaryProviderProps> = ({
       if (profileId === "me" || profileId === "my-profile") {
         setMyReceivedTestimonials((prev) => {
           const next = prev.map((t) => (t.id === testimonialId ? { ...t, status: targetStatus } : t));
-          saveToStorage(STORAGE_KEYS.MY_TESTIMONIALS, next, appMode);
+          saveToStorage(STORAGE_KEYS.MY_TESTIMONIALS, next);
           return next;
         });
       }
@@ -537,7 +538,7 @@ export const DiaryProvider: React.FC<DiaryProviderProps> = ({
       );
       audioEngine.playPulse();
     },
-    [appMode]
+    []
   );
 
   const hideTestimonial = useCallback((profileId: string, testimonialId: string) => {
@@ -555,7 +556,7 @@ export const DiaryProvider: React.FC<DiaryProviderProps> = ({
           }
           return t;
         });
-        saveToStorage(STORAGE_KEYS.MY_TESTIMONIALS, next, appMode);
+        saveToStorage(STORAGE_KEYS.MY_TESTIMONIALS, next);
         return next;
       });
     }
@@ -563,7 +564,7 @@ export const DiaryProvider: React.FC<DiaryProviderProps> = ({
       console.warn("Fallo al actualizar visibilidad de testimonio en Firestore:", err)
     );
     audioEngine.playPulse();
-  }, [appMode]);
+  }, []);
 
   const rejectTestimonial = useCallback((profileId: string, testimonialId: string) => {
     if (profileId === "me" || profileId === "my-profile") {
@@ -571,7 +572,7 @@ export const DiaryProvider: React.FC<DiaryProviderProps> = ({
         const next: EncounterTestimonial[] = prev.map((t) =>
           t.id === testimonialId ? { ...t, status: "rejected" as TestimonialStatus } : t
         );
-        saveToStorage(STORAGE_KEYS.MY_TESTIMONIALS, next, appMode);
+        saveToStorage(STORAGE_KEYS.MY_TESTIMONIALS, next);
         return next;
       });
     }
@@ -579,7 +580,7 @@ export const DiaryProvider: React.FC<DiaryProviderProps> = ({
       console.warn("Fallo al rechazar testimonio en Firestore:", err)
     );
     audioEngine.playStateSwitch("dormant");
-  }, [appMode]);
+  }, []);
 
   const addDoxyPepTracker = useCallback(
     (encounter: { partnerCodename: string; encounterDate: string; encounterTime: string }) => {

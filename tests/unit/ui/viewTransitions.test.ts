@@ -96,4 +96,28 @@ describe("safeStartViewTransition", () => {
     expect(() => safeStartViewTransition(cb)).not.toThrow();
     expect(cb).toHaveBeenCalledTimes(1);
   });
+
+  it("omite startViewTransition y ejecuta directamente si el usuario configuró prefers-reduced-motion", () => {
+    (document as any).startViewTransition = vi.fn();
+    Object.defineProperty(document, "visibilityState", {
+      value: "visible",
+      configurable: true,
+    });
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: query === "(prefers-reduced-motion: reduce)",
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }));
+
+    const cb = vi.fn();
+    safeStartViewTransition(cb);
+
+    expect(cb).toHaveBeenCalledTimes(1);
+    expect((document as any).startViewTransition).not.toHaveBeenCalled();
+  });
 });

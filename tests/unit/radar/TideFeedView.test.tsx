@@ -109,9 +109,16 @@ vi.mock("@/context/VesselContext", () => ({
     setFilters: vi.fn(),
     isOnTheClockFilterActive: false,
     setIsOnTheClockFilterActive: vi.fn(),
+    transmitSignal: vi.fn(),
+    transmissions: {},
   }),
   useChat: () => ({
     setActiveChatProfileId: mockSetActiveChatProfileId,
+  }),
+  useLogistics: () => ({
+    activePlayingVoiceId: null,
+    playVoiceVibe: vi.fn(),
+    stopVoiceVibe: vi.fn(),
   }),
   useEco: () => ({
     todayPrompt: { id: "eco-1", question: "¿Qué te trae hoy?" },

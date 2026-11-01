@@ -105,9 +105,8 @@ describe("DarkroomListView — Bandeja de Conversaciones (Refactor & Estandariza
     // SegmentedTabGroup renders role="tablist"
     const tablist = screen.getByRole("tablist");
     expect(tablist).toBeInTheDocument();
-    expect(screen.getByText("Todos")).toBeInTheDocument();
-    expect(screen.getByText("Tienen lugar")).toBeInTheDocument();
-    expect(screen.getByText("No leídos")).toBeInTheDocument();
+    expect(screen.getByText("Hilos")).toBeInTheDocument();
+    expect(screen.getByText("Toques")).toBeInTheDocument();
   });
 
   it("renderiza la lista de conversaciones sin anidar botones interactivos", () => {
@@ -117,7 +116,7 @@ describe("DarkroomListView — Bandeja de Conversaciones (Refactor & Estandariza
     expect(screen.getByText("MATEO_PALERMO")).toBeInTheDocument();
 
     // Clicking avatar triggers setSelectedProfile without triggering onOpenChat
-    const avatar = screen.getByLabelText("Ver ficha de MATEO_PALERMO");
+    const avatar = screen.getByLabelText(/Ver perfil de MATEO_PALERMO/i);
     fireEvent.click(avatar);
     expect(mockVesselState.setSelectedProfile).toHaveBeenCalledWith(
       expect.objectContaining({ id: "profile-1" })

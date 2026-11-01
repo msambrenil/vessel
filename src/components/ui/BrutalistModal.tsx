@@ -2,7 +2,29 @@
 
 import React, { useEffect } from "react";
 import { createPortal } from "react-dom";
+import { motion } from "framer-motion";
+import { X, ChevronLeft } from "lucide-react";
 import { BrutalistButton } from "./BrutalistButton";
+import { VESSEL_TOKENS } from "./design-system/tokens";
+
+// Reference-counted body scroll lock (prevents leaks when nesting modals/sheets/drawers)
+let activeModalLockCount = 0;
+
+export const lockBodyScroll = () => {
+  activeModalLockCount++;
+  if (typeof document !== "undefined" && activeModalLockCount === 1) {
+    document.body.style.overflow = "hidden";
+    document.documentElement.style.overscrollBehavior = "none";
+  }
+};
+
+export const unlockBodyScroll = () => {
+  activeModalLockCount = Math.max(0, activeModalLockCount - 1);
+  if (typeof document !== "undefined" && activeModalLockCount === 0) {
+    document.body.style.overflow = "";
+    document.documentElement.style.overscrollBehavior = "";
+  }
+};
 
 export interface BrutalistModalProps {
   isOpen: boolean;
@@ -18,11 +40,14 @@ export interface BrutalistModalProps {
   hideCloseButton?: boolean;
   customHeader?: React.ReactNode;
   footer?: React.ReactNode;
-  variant?: "standard" | "fullscreen";
+  variant?: "standard" | "fullscreen" | "embedded";
+  embedded?: boolean;
   ariaLabel?: string;
   closeButtonAriaLabel?: string;
   testId?: string;
   noBodyPadding?: boolean;
+  scrollable?: boolean;
+  cinemaSurface?: boolean;
 }
 
 export const BrutalistModal: React.FC<BrutalistModalProps> = ({
@@ -40,17 +65,25 @@ export const BrutalistModal: React.FC<BrutalistModalProps> = ({
   customHeader,
   footer,
   variant = "standard",
+  embedded = false,
   ariaLabel,
   closeButtonAriaLabel = "Cerrar modal",
   testId,
   noBodyPadding = false,
+  scrollable = true,
+  cinemaSurface = false,
 }) => {
   const dialogRef = React.useRef<HTMLDivElement>(null);
   const previousActiveElement = React.useRef<HTMLElement | null>(null);
   const titleId = React.useId();
   const subtitleId = React.useId();
+  const onCloseRef = React.useRef(onClose);
 
-  // Gestión de foco (Focus Trap & Restoration) y atajos de teclado (Escape / Tab)
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  // Accessible Focus Trap, Restoration, and Escape handler
   useEffect(() => {
     if (!isOpen) return;
 
@@ -61,11 +94,10 @@ export const BrutalistModal: React.FC<BrutalistModalProps> = ({
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.stopPropagation();
-        onClose();
+        onCloseRef.current();
         return;
       }
 
-      // Focus Trap accesible en Tab / Shift+Tab
       if (e.key === "Tab" && dialogRef.current) {
         const focusable = dialogRef.current.querySelectorAll<HTMLElement>(
           'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
@@ -77,12 +109,18 @@ export const BrutalistModal: React.FC<BrutalistModalProps> = ({
         const lastElement = focusable[focusable.length - 1];
 
         if (e.shiftKey) {
-          if (document.activeElement === firstElement || !dialogRef.current.contains(document.activeElement)) {
+          if (
+            document.activeElement === firstElement ||
+            !dialogRef.current.contains(document.activeElement)
+          ) {
             e.preventDefault();
             lastElement.focus();
           }
         } else {
-          if (document.activeElement === lastElement || !dialogRef.current.contains(document.activeElement)) {
+          if (
+            document.activeElement === lastElement ||
+            !dialogRef.current.contains(document.activeElement)
+          ) {
             e.preventDefault();
             firstElement.focus();
           }
@@ -92,43 +130,33 @@ export const BrutalistModal: React.FC<BrutalistModalProps> = ({
 
     window.addEventListener("keydown", handleKeyDown);
 
-    // Auto-enfoque accesible del contenedor modal o primer interactivo
     const timer = setTimeout(() => {
       if (dialogRef.current) {
-        const firstFocusable = dialogRef.current.querySelector<HTMLElement>(
-          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
-        );
-        if (firstFocusable) {
-          firstFocusable.focus();
-        } else {
-          dialogRef.current.focus();
-        }
+        dialogRef.current.focus({ preventScroll: true });
       }
     }, 30);
 
     return () => {
       clearTimeout(timer);
       window.removeEventListener("keydown", handleKeyDown);
-      // Restauración de foco al elemento disparador
-      if (previousActiveElement.current && typeof previousActiveElement.current.focus === "function") {
+      if (
+        previousActiveElement.current &&
+        typeof previousActiveElement.current.focus === "function"
+      ) {
         previousActiveElement.current.focus();
       }
     };
-  }, [isOpen, onClose]);
-
-  // Bloqueo de scroll en body mientras el modal está abierto
-  useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
-    }
-    return () => {
-      document.body.style.overflow = "";
-    };
   }, [isOpen]);
 
-  // Mobile touch gesture handler para drag-to-dismiss desde la manija
+  useEffect(() => {
+    if (isOpen && variant !== "embedded" && !embedded) {
+      lockBodyScroll();
+      return () => {
+        unlockBodyScroll();
+      };
+    }
+  }, [isOpen, variant, embedded]);
+
   const dragTouchStartYRef = React.useRef<number | null>(null);
 
   const handleDragTouchStart = (e: React.TouchEvent) => {
@@ -145,7 +173,7 @@ export const BrutalistModal: React.FC<BrutalistModalProps> = ({
   };
 
   if (!isOpen) return null;
-  if (typeof document === "undefined") return null;
+  if (typeof document === "undefined" && !embedded && variant !== "embedded") return null;
 
   const maxWidthClasses = {
     sm: "max-w-sm",
@@ -158,6 +186,85 @@ export const BrutalistModal: React.FC<BrutalistModalProps> = ({
     full: "max-w-full m-2 sm:m-4",
   }[maxWidth];
 
+  if (variant === "embedded" || embedded) {
+    return (
+      <div
+        ref={dialogRef}
+        role="region"
+        aria-labelledby={title ? titleId : undefined}
+        aria-describedby={subtitle ? subtitleId : undefined}
+        data-testid={testId}
+        data-cinema-surface={cinemaSurface ? "true" : undefined}
+        className={`w-full flex-1 flex flex-col min-h-[100dvh] bg-glass-canvas text-glass-primary select-none outline-none border-0 ${className}`.trim()}
+      >
+        <div className={`w-full ${maxWidthClasses} mx-auto flex-1 flex flex-col relative`}>
+          {customHeader ? (
+            <div className="pt-[max(env(safe-area-inset-top,0px),0.75rem)] shrink-0 sticky top-0 z-20">
+              {customHeader}
+            </div>
+          ) : title ? (
+            <header
+              className={`p-3.5 sm:p-4 pt-[max(env(safe-area-inset-top,0px),0.75rem)] border-0 ${VESSEL_TOKENS.materials.stickyBar} flex items-center justify-between gap-3 shrink-0 sticky top-0 z-20 ${headerClassName}`.trim()}
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                {!hideCloseButton && (
+                  <BrutalistButton
+                    variant="ghost"
+                    size="compact"
+                    onClick={onClose}
+                    aria-label={closeButtonAriaLabel}
+                    className="p-2 min-w-[44px] min-h-[44px] flex items-center gap-1.5 rounded-full border-0 text-glass-muted hover:text-glass-primary shrink-0"
+                  >
+                    <ChevronLeft className="w-5 h-5 stroke-[2.5]" />
+                  </BrutalistButton>
+                )}
+                {icon && (
+                  <div
+                    className={`w-9 h-9 ${VESSEL_TOKENS.radii.control} ${VESSEL_TOKENS.materials.pill} border-0 flex items-center justify-center shrink-0 text-lg text-glass-primary`}
+                  >
+                    {icon}
+                  </div>
+                )}
+                <div className="min-w-0">
+                  <h2
+                    id={titleId}
+                    className="text-sm sm:text-base font-sans font-bold tracking-[-0.015em] text-glass-primary truncate"
+                  >
+                    {title}
+                  </h2>
+                  {subtitle && (
+                    <p
+                      id={subtitleId}
+                      className="text-xs font-sans text-glass-muted truncate"
+                    >
+                      {subtitle}
+                    </p>
+                  )}
+                </div>
+              </div>
+            </header>
+          ) : null}
+
+          <div
+            className={`flex-1 ${
+              noBodyPadding ? "p-0" : "p-4 sm:p-6"
+            } ${
+              scrollable ? "overflow-y-auto overscroll-contain custom-scrollbar" : ""
+            } ${contentClassName}`.trim()}
+          >
+            {children}
+          </div>
+
+          {footer && (
+            <div className={`p-3.5 sm:p-4 pb-[max(1rem,env(safe-area-inset-bottom,0px))] border-0 ${VESSEL_TOKENS.materials.stickyBar} shrink-0 sticky bottom-0 z-20`}>
+              {footer}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   if (variant === "fullscreen") {
     return createPortal(
       <div
@@ -166,26 +273,42 @@ export const BrutalistModal: React.FC<BrutalistModalProps> = ({
         aria-modal="true"
         aria-labelledby={title ? titleId : undefined}
         aria-describedby={subtitle ? subtitleId : undefined}
-        aria-label={!title ? (ariaLabel || "Modal de pantalla completa") : undefined}
+        aria-label={
+          !title ? ariaLabel || "Modal de pantalla completa" : undefined
+        }
+        data-testid={testId}
+        data-cinema-surface={cinemaSurface ? "true" : undefined}
         tabIndex={-1}
-        className={`fixed inset-0 z-[100] bg-obsidian-deep flex flex-col w-full h-[100dvh] overflow-hidden select-none animate-in fade-in duration-200 outline-none ${className}`}
+        className={`fixed inset-0 z-[100] bg-glass-canvas text-glass-primary flex flex-col w-full h-[100dvh] overflow-hidden select-none animate-in fade-in duration-200 outline-none border-0 ${className}`.trim()}
       >
         {customHeader ? (
-          customHeader
+          <div className="pt-[env(safe-area-inset-top,0px)] shrink-0 sticky top-0 z-20">
+            {customHeader}
+          </div>
         ) : title ? (
-          <div className={`p-4 pt-[max(env(safe-area-inset-top,0px),1rem)] border-b border-white/10 bg-black/40 flex items-center justify-between gap-3 shrink-0 ${headerClassName}`}>
+          <div
+            className={`p-4 pt-[max(env(safe-area-inset-top,0px),1rem)] border-0 ${VESSEL_TOKENS.materials.stickyBar} flex items-center justify-between gap-3 shrink-0 sticky top-0 z-20 ${headerClassName}`.trim()}
+          >
             <div className="flex items-center gap-3 min-w-0">
               {icon && (
-                <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center shrink-0 text-lg">
+                <div
+                  className={`w-10 h-10 ${VESSEL_TOKENS.radii.control} ${VESSEL_TOKENS.materials.pill} border-0 flex items-center justify-center shrink-0 text-lg text-glass-primary`}
+                >
                   {icon}
                 </div>
               )}
               <div className="min-w-0">
-                <h2 id={titleId} className="text-sm font-mono font-bold tracking-wider uppercase text-neutral-100 truncate">
+                <h2
+                  id={titleId}
+                  className="text-base font-sans font-bold tracking-[-0.015em] text-glass-primary truncate"
+                >
                   {title}
                 </h2>
                 {subtitle && (
-                  <p id={subtitleId} className="text-[11px] text-neutral-400 truncate">
+                  <p
+                    id={subtitleId}
+                    className="text-xs font-sans text-glass-muted truncate"
+                  >
                     {subtitle}
                   </p>
                 )}
@@ -198,20 +321,22 @@ export const BrutalistModal: React.FC<BrutalistModalProps> = ({
                 size="icon"
                 onClick={onClose}
                 aria-label={closeButtonAriaLabel}
-                className="text-neutral-400 hover:text-white shrink-0"
+                className="text-glass-muted hover:text-glass-primary shrink-0 min-w-[44px] min-h-[44px]"
               >
-                ✕
+                <X className="w-5 h-5" aria-hidden="true" />
               </BrutalistButton>
             )}
           </div>
         ) : null}
 
-        <div className={`flex-1 min-h-0 overflow-y-auto overscroll-contain ${contentClassName}`}>
+        <div
+          className={`flex-1 min-h-0 overflow-y-auto overscroll-contain ${contentClassName}`.trim()}
+        >
           {children}
         </div>
 
         {footer && (
-          <div className="shrink-0 border-t border-white/10 bg-obsidian-surface p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
+          <div className={`shrink-0 sticky bottom-0 z-20 border-0 ${VESSEL_TOKENS.materials.stickyBar} p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]`}>
             {footer}
           </div>
         )}
@@ -226,45 +351,62 @@ export const BrutalistModal: React.FC<BrutalistModalProps> = ({
       aria-modal="true"
       aria-labelledby={title ? titleId : undefined}
       aria-describedby={subtitle ? subtitleId : undefined}
-      aria-label={!title ? (ariaLabel || "Diálogo táctico") : undefined}
+      aria-label={!title ? ariaLabel || "Diálogo táctico" : undefined}
       data-testid={testId}
-      className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/85 backdrop-blur-md animate-fadeIn select-none overflow-hidden overscroll-none"
+      data-cinema-surface={cinemaSurface ? "true" : undefined}
+      className="fixed inset-0 z-[70] flex flex-col justify-end sm:justify-center items-center p-0 sm:p-4 bg-[var(--vessel-scrim-backdrop)] backdrop-blur-md animate-in fade-in duration-200 select-none overflow-hidden overscroll-none"
       onClick={onClose}
     >
-      <div
+      <motion.div
         ref={dialogRef}
         tabIndex={-1}
-        className={`relative w-full ${maxWidthClasses} bg-obsidian-surface border-t sm:border border-white/15 rounded-t-3xl sm:rounded-2xl shadow-2xl flex flex-col max-h-[85dvh] sm:max-h-[88dvh] overflow-hidden animate-in slide-in-from-bottom duration-200 sm:animate-none outline-none ${className}`}
+        initial={{ opacity: 0, y: 18, scale: 0.985 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={VESSEL_TOKENS.motion.sheetLiquidSpring}
+        className={`relative w-full ${maxWidthClasses} my-0 sm:my-auto ${VESSEL_TOKENS.materials.sheet} text-glass-primary border-0 rounded-t-[28px] sm:rounded-[24px] flex flex-col overflow-hidden outline-none shrink-0 ${className}`.trim()}
+        style={{
+          maxHeight:
+            "min(88dvh, calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 2rem))",
+        }}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Mobile Tactical Drag Handle with gesture support */}
+        {/* Mobile drag handle (swipe-down gesture only; prevents accidental tap-close near header) */}
         <div
           onTouchStart={handleDragTouchStart}
           onTouchEnd={handleDragTouchEnd}
-          onClick={onClose}
-          className="pt-2.5 pb-1 px-4 flex flex-col items-center justify-center cursor-pointer select-none sm:hidden flex-shrink-0 touch-none active:opacity-75"
-          aria-label="Deslizar hacia abajo para cerrar"
+          className="min-h-[24px] pt-2.5 pb-1 px-4 flex flex-col items-center justify-center select-none sm:hidden shrink-0 touch-none"
+          aria-hidden="true"
         >
-          <div className="w-12 h-1.5 bg-neutral-600 hover:bg-neutral-500 rounded-full transition-colors" />
+          <div className="w-10 h-1 bg-glass-muted/35 rounded-full" />
         </div>
 
-        {/* Cabecera Estándar Táctica o Personalizada */}
+        {/* Sticky header */}
         {customHeader ? (
-          customHeader
+          <div className="shrink-0 sticky top-0 z-20">{customHeader}</div>
         ) : title ? (
-          <div className={`p-4 border-b border-white/10 bg-black/40 flex items-center justify-between gap-3 shrink-0 ${headerClassName}`}>
+          <div
+            className={`p-4 border-0 ${VESSEL_TOKENS.materials.stickyBar} flex items-center justify-between gap-3 shrink-0 sticky top-0 z-20 ${headerClassName}`.trim()}
+          >
             <div className="flex items-center gap-3 min-w-0">
               {icon && (
-                <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center shrink-0 text-lg">
+                <div
+                  className={`w-10 h-10 ${VESSEL_TOKENS.radii.control} ${VESSEL_TOKENS.materials.pill} border-0 flex items-center justify-center shrink-0 text-lg text-glass-primary`}
+                >
                   {icon}
                 </div>
               )}
               <div className="min-w-0">
-                <h2 id={titleId} className="text-sm font-mono font-bold tracking-wider uppercase text-neutral-100 truncate">
+                <h2
+                  id={titleId}
+                  className="text-base font-sans font-bold tracking-[-0.015em] text-glass-primary truncate"
+                >
                   {title}
                 </h2>
                 {subtitle && (
-                  <p id={subtitleId} className="text-[11px] text-neutral-400 truncate">
+                  <p
+                    id={subtitleId}
+                    className="text-xs font-sans text-glass-muted truncate"
+                  >
                     {subtitle}
                   </p>
                 )}
@@ -277,30 +419,42 @@ export const BrutalistModal: React.FC<BrutalistModalProps> = ({
                 size="icon"
                 onClick={onClose}
                 aria-label={closeButtonAriaLabel}
-                className="text-neutral-400 hover:text-white shrink-0"
+                className="text-glass-muted hover:text-glass-primary shrink-0 min-w-[44px] min-h-[44px]"
               >
-                ✕
+                <X className="w-5 h-5" aria-hidden="true" />
               </BrutalistButton>
             )}
           </div>
         ) : null}
 
-        {/* Contenido scrolleable con clearance táctico y safe area */}
+        {/* Scrollable body */}
         <div
-          className={`${noBodyPadding ? "p-0" : "p-4 sm:p-5"} overflow-y-auto overscroll-contain flex-1 min-h-0 ${
-            !footer ? "pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:pb-5" : ""
-          } ${contentClassName}`}
+          className={`${noBodyPadding ? "p-0" : "p-4 sm:p-5"} flex-1 min-h-0 ${
+            scrollable
+              ? "overflow-y-auto overscroll-contain"
+              : "flex flex-col overflow-hidden"
+          } ${
+            !footer && scrollable
+              ? "pb-[max(1.25rem,calc(1rem+env(safe-area-inset-bottom,0px)))] sm:pb-5"
+              : ""
+          } ${contentClassName}`.trim()}
         >
           {children}
         </div>
 
+        {/* Sticky safe-area footer */}
         {footer && (
-          <div className="shrink-0 border-t border-white/10 bg-obsidian-surface p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
+          <div className={`shrink-0 border-0 ${VESSEL_TOKENS.materials.stickyBar} p-4 pb-[max(1rem,calc(0.75rem+env(safe-area-inset-bottom,0px)))] sticky bottom-0 z-20`}>
             {footer}
           </div>
         )}
-      </div>
+      </motion.div>
     </div>,
     document.body
   );
 };
+
+export type StealthModalProps = BrutalistModalProps;
+export type ModalProps = BrutalistModalProps;
+export const StealthModal = BrutalistModal;
+export const Modal = BrutalistModal;

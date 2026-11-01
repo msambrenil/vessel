@@ -85,10 +85,10 @@ export const WriteTestimonialModal: React.FC<WriteTestimonialModalProps> = ({
             <div className="w-14 h-14 rounded-full bg-electricViolet text-white mx-auto flex items-center justify-center shadow-violet-soft animate-bounce">
               <Check className="w-7 h-7 stroke-[3]" />
             </div>
-            <h4 className="text-base font-extrabold text-white">
+            <h4 className="text-base font-extrabold text-glass-primary">
               Testimonio Consensuado Enviado
             </h4>
-            <p className="text-xs text-neutral-300 max-w-xs mx-auto leading-relaxed">
+            <p className="text-xs text-glass-secondary max-w-xs mx-auto leading-relaxed">
               Tu reseña fue enviada a <strong className="text-electricViolet-glow">{profileCodename}</strong>. Sumará a su contador de encuentros verificados y se publicará en su perfil cuando otorgue su aprobación.
             </p>
           </div>
@@ -96,19 +96,19 @@ export const WriteTestimonialModal: React.FC<WriteTestimonialModalProps> = ({
           /* Formulario */
           <form onSubmit={handleSubmit} className="space-y-4 text-xs">
             {/* Explicación de Doble Consentimiento */}
-            <div className="bg-black/60 border border-electricViolet/30 rounded-2xl p-3.5 space-y-1.5">
+            <div className="satin-well-input border-0 rounded-2xl p-3.5 space-y-1.5">
               <div className="flex items-center gap-1.5 text-electricViolet-glow font-bold uppercase text-[10px] font-mono">
                 <ShieldCheck className="w-3.5 h-3.5 stroke-[2.5] text-mintNeon" />
                 <span>Protocolo de Doble Consentimiento</span>
               </div>
-              <p className="text-[11px] text-neutral-300 leading-relaxed font-sans">
+              <p className="text-[11px] text-glass-secondary leading-relaxed font-sans">
                 Para erradicar campañas de desprestigio o acoso digital, el receptor decide si publica el contenido en su perfil o si lo mantiene en privado. En ambos casos, <strong>valida su actividad real ante la comunidad</strong>.
               </p>
             </div>
 
             {/* Método de Validación de Encuentro */}
             <div className="space-y-1.5">
-              <label className="text-[11px] font-bold text-neutral-300 uppercase tracking-wider block font-mono">
+              <label className="text-[11px] font-bold text-glass-secondary uppercase tracking-wider block font-mono">
                 Método de Validación del Encuentro
               </label>
               <div className="grid grid-cols-3 gap-1.5">
@@ -116,10 +116,10 @@ export const WriteTestimonialModal: React.FC<WriteTestimonialModalProps> = ({
                   type="button"
                   onClick={() => setValidationMethod("geofencing")}
                   aria-pressed={validationMethod === "geofencing"}
-                  className={`p-2.5 min-h-[50px] rounded-xl border text-center transition-all flex flex-col items-center justify-center gap-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet ${
+                  className={`p-2.5 min-h-[50px] rounded-xl border-0 text-center transition-all flex flex-col items-center justify-center gap-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet ${
                     validationMethod === "geofencing"
-                      ? "bg-electricViolet/15 border-electricViolet text-electricViolet-glow font-extrabold shadow-violet-soft"
-                      : "bg-white/5 border-white/10 text-neutral-400 hover:text-white"
+                      ? "bg-electricViolet text-white font-extrabold shadow-violet-soft"
+                      : "satin-surface-card text-glass-muted hover:text-glass-primary"
                   }`}
                 >
                   <Navigation className="w-3.5 h-3.5" />
@@ -130,10 +130,10 @@ export const WriteTestimonialModal: React.FC<WriteTestimonialModalProps> = ({
                   type="button"
                   onClick={() => setValidationMethod("rendezvous_pin")}
                   aria-pressed={validationMethod === "rendezvous_pin"}
-                  className={`p-2.5 min-h-[50px] rounded-xl border text-center transition-all flex flex-col items-center justify-center gap-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet ${
+                  className={`p-2.5 min-h-[50px] rounded-xl border-0 text-center transition-all flex flex-col items-center justify-center gap-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet ${
                     validationMethod === "rendezvous_pin"
-                      ? "bg-electricViolet/15 border-electricViolet text-electricViolet-glow font-extrabold shadow-violet-soft"
-                      : "bg-white/5 border-white/10 text-neutral-400 hover:text-white"
+                      ? "bg-electricViolet text-white font-extrabold shadow-violet-soft"
+                      : "satin-surface-card text-glass-muted hover:text-glass-primary"
                   }`}
                 >
                   <MapPin className="w-3.5 h-3.5" />
@@ -144,10 +144,10 @@ export const WriteTestimonialModal: React.FC<WriteTestimonialModalProps> = ({
                   type="button"
                   onClick={() => setValidationMethod("chat_agreement")}
                   aria-pressed={validationMethod === "chat_agreement"}
-                  className={`p-2.5 min-h-[50px] rounded-xl border text-center transition-all flex flex-col items-center justify-center gap-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet ${
+                  className={`p-2.5 min-h-[50px] rounded-xl border-0 text-center transition-all flex flex-col items-center justify-center gap-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet ${
                     validationMethod === "chat_agreement"
-                      ? "bg-electricViolet/15 border-electricViolet text-electricViolet-glow font-extrabold shadow-violet-soft"
-                      : "bg-white/5 border-white/10 text-neutral-400 hover:text-white"
+                      ? "bg-electricViolet text-white font-extrabold shadow-violet-soft"
+                      : "satin-surface-card text-glass-muted hover:text-glass-primary"
                   }`}
                 >
                   <MessageSquare className="w-3.5 h-3.5" />
@@ -180,10 +180,10 @@ export const WriteTestimonialModal: React.FC<WriteTestimonialModalProps> = ({
                       key={tag}
                       onClick={() => toggleTag(tag)}
                       aria-pressed={isSelected}
-                      className={`px-3 py-1.5 min-h-[34px] rounded-full text-xs font-medium border transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet active:scale-95 ${
+                      className={`px-3 py-1.5 min-h-[34px] rounded-full text-xs font-medium border-0 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet active:scale-95 shadow-sm ${
                         isSelected
-                          ? "bg-electricViolet text-white border-electricViolet font-bold shadow-violet-soft"
-                          : "bg-white/5 border-white/10 text-neutral-400 hover:text-white hover:bg-white/10"
+                          ? "bg-electricViolet text-white font-bold shadow-violet-soft"
+                          : "bg-white/5 text-neutral-400 hover:text-white hover:bg-white/10"
                       }`}
                     >
                       {tag}

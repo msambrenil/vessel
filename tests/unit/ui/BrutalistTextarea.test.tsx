@@ -63,7 +63,7 @@ describe("BrutalistTextarea — Primitiva Táctica Multilínea Impeccable", () =
     const textarea = screen.getByPlaceholderText("Detalles");
 
     expect(errorMsg).toBeInTheDocument();
-    expect(textarea.className).toContain("border-bloodNeon");
+    expect(textarea.className).toContain("ring-bloodNeon/60");
   });
 
   it("debe deshabilitar la interacción cuando disabled es true", () => {

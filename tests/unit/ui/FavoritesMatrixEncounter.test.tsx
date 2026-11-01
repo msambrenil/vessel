@@ -73,7 +73,7 @@ vi.mock("@/context/VesselContext", () => ({
     language: "es",
     isUnlimited: false,
     openUnlimitedModal: vi.fn(),
-    appMode: "test",
+    appMode: "real",
     setAppMode: vi.fn(),
   }),
   useAuth: () => ({

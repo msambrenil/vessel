@@ -1,9 +1,12 @@
 "use client";
 
-import React from "react";
+import React, { useCallback } from "react";
 import dynamic from "next/dynamic";
-import { useRadarMatrix, useChat, useSignal } from "@/context/VesselContext";
+import { useRouter } from "next/navigation";
+import { useRadarMatrix, useChat } from "@/context/VesselContext";
 import { ProfileGridSkeleton } from "@/components/matrix/ProfileGridSkeleton";
+import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
+import { VesselProfile } from "@/types/vessel";
 
 const ProfileGrid = dynamic(
   () => import("@/components/matrix/ProfileGrid").then((m) => m.ProfileGrid),
@@ -13,40 +16,35 @@ const ProfileGrid = dynamic(
   }
 );
 
-const TideFeedView = dynamic(
-  () => import("@/components/radar/TideFeedView").then((m) => m.TideFeedView),
-  {
-    ssr: false,
-    loading: () => <ProfileGridSkeleton />,
-  }
-);
-
-const RadarBottomCommandBar = dynamic(
-  () => import("@/components/matrix/RadarBottomCommandBar").then((m) => m.RadarBottomCommandBar),
-  { ssr: false }
-);
-
 export default function RadarPage() {
+  const router = useRouter();
   const { setSelectedProfile } = useRadarMatrix();
   const { setActiveChatProfileId } = useChat();
-  const { viewMode } = useSignal();
 
-  if (viewMode === "tide") {
-    return (
-      <>
-        <TideFeedView
-          onSelectProfile={setSelectedProfile}
-          onOpenChat={setActiveChatProfileId}
-        />
-        <RadarBottomCommandBar hidePeekBar={true} />
-      </>
-    );
-  }
+  const handleSelectProfile = useCallback(
+    (profile: VesselProfile) => {
+      setSelectedProfile(profile);
+      safeStartViewTransition(() => {
+        router.push(`/radar/${profile.id}`);
+      });
+    },
+    [router, setSelectedProfile]
+  );
+
+  const handleOpenChat = useCallback(
+    (profileId: string) => {
+      setActiveChatProfileId(profileId);
+      safeStartViewTransition(() => {
+        router.push(`/chat/${profileId}`);
+      });
+    },
+    [router, setActiveChatProfileId]
+  );
 
   return (
     <ProfileGrid
-      onSelectProfile={setSelectedProfile}
-      onOpenChat={setActiveChatProfileId}
+      onSelectProfile={handleSelectProfile}
+      onOpenChat={handleOpenChat}
     />
   );
 }

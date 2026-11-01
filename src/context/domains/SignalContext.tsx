@@ -20,7 +20,6 @@ import {
   loadFromStorage,
   saveToStorage,
   STORAGE_KEYS,
-  getActiveAppMode,
 } from "@/lib/storage/localStorageSync";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import { FREE_TIER_LIMITS } from "@/lib/business/freeTierLimits";
@@ -69,27 +68,34 @@ const TIMEFRAME_DURATIONS_MS: Record<SignalTimeframe, number> = {
   weekend: 1440 * 60 * 1000,
 };
 
-export const SignalProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+export const SignalProvider: React.FC<{
+  children: React.ReactNode;
+  initialViewMode?: "tide" | "grid";
+}> = ({ children, initialViewMode = "tide" }) => {
   const { myProfile, currentUserUid, isAuthenticated } = useAuth();
   const { profiles, filteredProfiles } = useRadarMatrix();
-  const appMode = getActiveAppMode();
 
-  const [mySignal, setMySignal] = useState<UserSignal | null>(() => {
-    const cached = loadFromStorage<UserSignal | null>(STORAGE_KEYS.USER_SIGNAL, null);
-    if (cached && cached.expiresAt > Date.now() && cached.isActive) {
-      return cached;
-    }
-    return null;
-  });
-
-  const [viewMode, setViewModeState] = useState<"tide" | "grid">(() => {
-    return loadFromStorage<"tide" | "grid">(STORAGE_KEYS.TIDE_VIEW_MODE, "tide");
-  });
-
+  const [mySignal, setMySignal] = useState<UserSignal | null>(null);
+  const [viewMode, setViewModeState] = useState<"tide" | "grid">(initialViewMode);
   const [isSignalCreatorOpen, setIsSignalCreatorOpen] = useState(false);
   const [isRadialMenuOpen, setIsRadialMenuOpen] = useState(false);
   const [activeTideIndex, setActiveTideIndex] = useState(0);
-  const [nowTimestamp, setNowTimestamp] = useState(() => Date.now());
+  const [nowTimestamp, setNowTimestamp] = useState<number>(0);
+
+  // Restauración simétrica tras el montaje de cliente (Cero desajustes de hidratación SSR)
+  useEffect(() => {
+    setNowTimestamp(Date.now());
+
+    const cachedSignal = loadFromStorage<UserSignal | null>(STORAGE_KEYS.USER_SIGNAL, null);
+    if (cachedSignal && cachedSignal.expiresAt > Date.now() && cachedSignal.isActive) {
+      setMySignal(cachedSignal);
+    }
+
+    const savedMode = loadFromStorage<"tide" | "grid">(STORAGE_KEYS.TIDE_VIEW_MODE, initialViewMode);
+    if (savedMode && savedMode !== initialViewMode) {
+      setViewModeState(savedMode);
+    }
+  }, [initialViewMode]);
 
   const setViewMode = useCallback((mode: "tide" | "grid") => {
     setViewModeState(mode);
@@ -97,9 +103,10 @@ export const SignalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     audioEngine.playPulse();
   }, []);
 
-  // Intervalo de expiración y cálculo de tiempo restante
+  // Intervalo de expiración y cálculo de tiempo restante (protegido contra ejecuciones en segundo plano)
   useEffect(() => {
     const timer = setInterval(() => {
+      if (typeof document !== "undefined" && document.hidden) return;
       setNowTimestamp(Date.now());
     }, 15000);
 

@@ -9,7 +9,15 @@ import { GenderInterest } from "@/types/vessel";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import { Users, Check, Sparkles, ShieldCheck } from "lucide-react";
 
-export const GenderInterestOnboardingModal: React.FC = () => {
+interface GenderInterestOnboardingModalProps {
+  embedded?: boolean;
+  onClose?: () => void;
+}
+
+export const GenderInterestOnboardingModal: React.FC<GenderInterestOnboardingModalProps> = ({
+  embedded = false,
+  onClose,
+}) => {
   const {
     isGenderOnboardingOpen,
     closeGenderOnboarding,
@@ -17,6 +25,8 @@ export const GenderInterestOnboardingModal: React.FC = () => {
     updateMyProfile,
   } = useAuth();
   const { language } = useSettings();
+
+  const handleClose = onClose || closeGenderOnboarding;
 
   const [selectedInterests, setSelectedInterests] = useState<GenderInterest[]>(() => {
     return myProfile.genderInterests && myProfile.genderInterests.length > 0
@@ -34,7 +44,7 @@ export const GenderInterestOnboardingModal: React.FC = () => {
     }
   }, [isGenderOnboardingOpen, myProfile.genderInterests]);
 
-  if (!isGenderOnboardingOpen) return null;
+  if (!embedded && !isGenderOnboardingOpen) return null;
 
   const handleToggle = (id: GenderInterest) => {
     audioEngine.playPulse();
@@ -71,20 +81,21 @@ export const GenderInterestOnboardingModal: React.FC = () => {
   const handleSave = () => {
     audioEngine.playVaultUnlock();
     updateMyProfile({ genderInterests: selectedInterests });
-    closeGenderOnboarding();
+    handleClose();
   };
 
   const isAllSelected = selectedInterests.includes("all");
 
   return (
     <BrutalistModal
-      isOpen={isGenderOnboardingOpen}
-      onClose={closeGenderOnboarding}
+      isOpen={embedded || isGenderOnboardingOpen}
+      onClose={handleClose}
+      embedded={embedded}
       maxWidth="md"
       title={
         <div className="flex items-center gap-2">
           <Users className="w-5 h-5 text-electricViolet" />
-          <span className="font-mono font-black uppercase tracking-wider text-sm sm:text-base text-white">
+          <span className="font-mono font-black uppercase tracking-wider text-sm sm:text-base text-glass-primary">
             {language === "es"
               ? "¿A quiénes te interesa conocer?"
               : "Who do you want to meet?"}
@@ -99,8 +110,8 @@ export const GenderInterestOnboardingModal: React.FC = () => {
     >
       <div className="space-y-4 pt-1">
         {/* Banner Táctico Informativo */}
-        <div className="flex items-start gap-2.5 p-3 rounded-xl bg-electricViolet/10 border border-electricViolet/30 text-xs font-mono text-purple-200">
-          <Sparkles className="w-4 h-4 text-electricViolet-glow flex-shrink-0 mt-0.5" />
+        <div className="flex items-start gap-2.5 p-3 rounded-xl bg-electricViolet/12 ring-1 ring-electricViolet/25 text-xs font-mono text-glass-secondary">
+          <Sparkles className="w-4 h-4 text-electricViolet flex-shrink-0 mt-0.5" />
           <p className="leading-relaxed">
             {language === "es"
               ? "Seleccioná una o varias opciones. Podrás modificar o abrir tus preferencias cuando quieras desde tu Perfil o Filtros."
@@ -117,58 +128,61 @@ export const GenderInterestOnboardingModal: React.FC = () => {
                 : !isAllSelected && selectedInterests.includes(opt.id);
 
             return (
-              <button
+              <BrutalistButton
                 key={opt.id}
                 type="button"
+                variant="glass"
                 onClick={() => handleToggle(opt.id)}
-                className={`flex items-center justify-between p-3 rounded-xl border text-left transition-all active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet ${
+                className={`flex items-center justify-between p-3 rounded-[14px] text-left transition-all ${
                   isSelected
-                    ? "bg-electricViolet/20 border-electricViolet text-white shadow-violet-soft"
-                    : "bg-black/40 border-white/10 text-neutral-300 hover:border-white/20 hover:bg-white/5"
+                    ? "liquid-glass-lens-violet text-glass-primary font-bold"
+                    : "satin-surface-card text-glass-secondary hover:text-glass-primary"
                 }`}
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <span className="text-lg leading-none">{opt.emoji}</span>
                   <div className="flex flex-col truncate">
-                    <span className="font-bold text-xs tracking-wide uppercase font-mono text-white">
+                    <span className="font-semibold text-xs tracking-wide text-glass-primary">
                       {opt.label}
                     </span>
-                    <span className="text-[10px] text-neutral-400 truncate">
+                    <span className="text-[10px] text-glass-muted truncate">
                       {opt.sublabel}
                     </span>
                   </div>
                 </div>
 
                 <div
-                  className={`w-5 h-5 rounded-lg flex items-center justify-center border transition-colors flex-shrink-0 ${
+                  className={`w-5 h-5 rounded-[8px] flex items-center justify-center transition-colors flex-shrink-0 border-0 ${
                     isSelected
-                      ? "bg-electricViolet border-electricViolet text-white"
-                      : "border-white/20 bg-black/40 text-transparent"
+                      ? "bg-electricViolet text-white shadow-sm"
+                      : "satin-well-input text-transparent"
                   }`}
                 >
                   <Check className="w-3.5 h-3.5 stroke-[3]" />
                 </div>
-              </button>
+              </BrutalistButton>
             );
           })}
         </div>
 
         {/* Botonera de Acción */}
-        <div className="pt-3 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-2.5">
-          <button
+        <div className="pt-3 border-t border-glass-rim flex flex-col sm:flex-row items-center justify-between gap-2.5">
+          <BrutalistButton
             type="button"
+            variant="ghost"
+            size="xs"
             onClick={handleSelectAll}
-            className="text-xs font-mono text-neutral-400 hover:text-white transition-colors cursor-pointer py-1"
+            className="text-xs text-glass-muted hover:text-glass-primary"
           >
-            {language === "es" ? "Seleccionar Todos (Ver todo)" : "Select All (View all)"}
-          </button>
+            {language === "es" ? "Seleccionar todos (ver todo)" : "Select all (view all)"}
+          </BrutalistButton>
 
           <div className="flex items-center gap-2 w-full sm:w-auto">
             <BrutalistButton
-              variant="primary"
+              variant="glass-prominent"
               size="default"
               onClick={handleSave}
-              className="w-full sm:w-auto px-6 py-2.5 font-mono text-xs uppercase tracking-wider font-bold shadow-violet-glow"
+              className="w-full sm:w-auto px-6 py-2.5 rounded-[14px] text-xs uppercase tracking-wider font-bold"
             >
               <ShieldCheck className="w-4 h-4 mr-1.5 inline" />
               {language === "es" ? "Guardar y Entrar" : "Save & Enter"}

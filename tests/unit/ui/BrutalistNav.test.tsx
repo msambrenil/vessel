@@ -84,13 +84,15 @@ describe("BrutalistNav — Navegación Principal Shell 3.0", () => {
     mockPathname = "/";
   });
 
-  it("debe renderizar la navegación canónica de 3 nodos (Ciudad, Orbe, Hilos) sin parpadeo SSR", async () => {
+  it("debe renderizar la navegación canónica de 4 nodos (Radar, Hilos, Agenda, Noche) sin parpadeo SSR", async () => {
     await act(async () => {
       render(<BrutalistNav />);
     });
-    expect(screen.getByRole("link", { name: /Ciudad/i })).toHaveAttribute("href", "/radar");
+    expect(screen.getByRole("link", { name: /Radar/i })).toHaveAttribute("href", "/radar");
     expect(screen.getByRole("link", { name: /Hilos/i })).toHaveAttribute("href", "/chat");
-    expect(screen.getByLabelText(/Estado de Señal|Orbe/i)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Agenda/i })).toHaveAttribute("href", "/diary");
+    expect(screen.getByRole("link", { name: /Noche/i })).toHaveAttribute("href", "/nightlife");
+    expect(screen.getByRole("link", { name: /Perfil/i })).toHaveAttribute("href", "/account");
   });
 
   it("debe disparar setActiveView y audioEngine.playPulse al presionar Hilos", async () => {
@@ -137,24 +139,58 @@ describe("BrutalistNav — Navegación Principal Shell 3.0", () => {
     expect(badge).toHaveAttribute("title", "5 novedades (2 mensajes, 3 toques)");
   });
 
-  it("debe activar Hilos y llamar a setActiveView('chat') cuando la ruta es /pulses o /diary", async () => {
-    mockPathname = "/pulses";
-    const { rerender } = render(<BrutalistNav />);
+  it("debe activar Hilos y llamar a setActiveView('chat') cuando la ruta es /chat", async () => {
+    mockPathname = "/chat";
+    render(<BrutalistNav />);
 
     expect(screen.getByRole("link", { name: /Hilos/i })).toHaveAttribute("aria-current", "page");
     expect(mockSetActiveView).toHaveBeenCalledWith("chat");
-
-    mockPathname = "/diary";
-    await act(async () => {
-      rerender(<BrutalistNav />);
-    });
-    expect(screen.getByRole("link", { name: /Hilos/i })).toHaveAttribute("aria-current", "page");
   });
 
-  it("debe activar Ciudad cuando la ruta es /radar o /", async () => {
+  it("debe activar Agenda y llamar a setActiveView('diary') cuando la ruta es /diary", async () => {
+    mockPathname = "/diary";
+    render(<BrutalistNav />);
+
+    expect(screen.getByRole("link", { name: /Agenda/i })).toHaveAttribute("aria-current", "page");
+    expect(mockSetActiveView).toHaveBeenCalledWith("diary");
+  });
+
+  it("debe activar Radar cuando la ruta es /radar o /", async () => {
     mockPathname = "/radar";
     render(<BrutalistNav />);
 
-    expect(screen.getByRole("link", { name: /Ciudad/i })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: /Radar/i })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("debe activar Noche y llamar a setActiveView('nightlife') cuando la ruta es /nightlife", async () => {
+    mockPathname = "/nightlife";
+    render(<BrutalistNav />);
+
+    expect(screen.getByRole("link", { name: /Noche/i })).toHaveAttribute("aria-current", "page");
+    expect(mockSetActiveView).toHaveBeenCalledWith("nightlife");
+  });
+
+  it("debe activar Perfil y llamar a setActiveView('account') cuando la ruta es /account", async () => {
+    mockPathname = "/account";
+    render(<BrutalistNav />);
+
+    expect(screen.getByRole("link", { name: /Perfil/i })).toHaveAttribute("aria-current", "page");
+    expect(mockSetActiveView).toHaveBeenCalledWith("account");
+  });
+
+  it("aplica concentricidad matemática (28px -> 22px) con liquid-glass-chrome y gema sin animate-pulse infinito", async () => {
+    mockUnreadPulsesCount = 1;
+    const { container } = render(<BrutalistNav />);
+
+    const dock = container.querySelector(".liquid-glass-chrome");
+    expect(dock).not.toBeNull();
+    expect(dock?.className).toContain("rounded-[28px]");
+    expect(dock?.className).toContain("p-1.5");
+
+    const radarLink = screen.getByRole("link", { name: /Radar/i });
+    expect(radarLink.className).toContain("rounded-[22px]");
+
+    const badge = screen.getByTestId("hilos-unread-badge");
+    expect(badge.className).not.toContain("animate-pulse");
   });
 });

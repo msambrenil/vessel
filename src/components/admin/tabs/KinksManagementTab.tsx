@@ -3,6 +3,11 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { StaffMember } from "@/types/admin";
 import { KinkItemDefinition } from "@/data/energyCatalog";
+import { BrutalistButton } from "@/components/ui/BrutalistButton";
+import {
+  LiquidGlassDropdown,
+  LiquidGlassDropdownOption,
+} from "@/components/ui/LiquidGlassDropdown";
 import {
   getAllKinks,
   saveKinksCatalog,
@@ -172,17 +177,17 @@ export const KinksManagementTab: React.FC<KinksManagementTabProps> = ({ currentS
 
       {/* METRICAS DEL CATÁLOGO */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-obsidian-surface border border-white/10 rounded-2xl p-4 space-y-1 shadow-card-elevation">
-          <div className="text-xs font-mono text-neutral-400 uppercase tracking-wider flex items-center gap-2">
+        <div className="satin-surface-card border-0 rounded-2xl p-4 space-y-1 shadow-card-elevation">
+          <div className="text-xs font-mono text-glass-muted uppercase tracking-wider flex items-center gap-2">
             <Flame className="w-4 h-4 text-electricViolet" />
             Total Morbos / Fetiches
           </div>
-          <div className="text-3xl font-black text-white font-mono">{kinks.length}</div>
-          <div className="text-[11px] text-neutral-500 font-mono">Disponibles en el sistema</div>
+          <div className="text-3xl font-black text-glass-primary font-mono">{kinks.length}</div>
+          <div className="text-[11px] text-glass-muted font-mono">Disponibles en el sistema</div>
         </div>
 
-        <div className="bg-obsidian-surface border border-white/10 rounded-2xl p-4 space-y-1 shadow-card-elevation">
-          <div className="text-xs font-mono text-neutral-400 uppercase tracking-wider flex items-center gap-2">
+        <div className="satin-surface-card border-0 rounded-2xl p-4 space-y-1 shadow-card-elevation">
+          <div className="text-xs font-mono text-glass-muted uppercase tracking-wider flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 text-emerald-400" />
             Morbos Activos en App
           </div>
@@ -190,113 +195,113 @@ export const KinksManagementTab: React.FC<KinksManagementTabProps> = ({ currentS
           <div className="text-[11px] text-emerald-500/80 font-mono">Visibles para los usuarios</div>
         </div>
 
-        <div className="bg-obsidian-surface border border-white/10 rounded-2xl p-4 space-y-1 shadow-card-elevation">
-          <div className="text-xs font-mono text-neutral-400 uppercase tracking-wider flex items-center gap-2">
-            <XCircle className="w-4 h-4 text-neutral-400" />
+        <div className="satin-surface-card border-0 rounded-2xl p-4 space-y-1 shadow-card-elevation">
+          <div className="text-xs font-mono text-glass-muted uppercase tracking-wider flex items-center gap-2">
+            <XCircle className="w-4 h-4 text-glass-muted" />
             Morbos Desactivados
           </div>
-          <div className="text-3xl font-black text-neutral-400 font-mono">{inactiveCount}</div>
-          <div className="text-[11px] text-neutral-500 font-mono">Ocultos de la app</div>
+          <div className="text-3xl font-black text-glass-muted font-mono">{inactiveCount}</div>
+          <div className="text-[11px] text-glass-muted font-mono">Ocultos de la app</div>
         </div>
       </div>
 
       {/* BARRA DE HERRAMIENTAS & BÚSQUEDA */}
-      <div className="bg-obsidian-surface border border-white/10 rounded-2xl p-4 space-y-4 shadow-card-elevation">
+      <div className="satin-surface-card border-0 rounded-2xl p-4 space-y-4 shadow-card-elevation">
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
           <div className="relative flex-1">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-500 pointer-events-none" />
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-glass-muted pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Buscá por nombre, morbo o descripción..."
-              className="w-full min-h-[44px] pl-10 pr-4 py-2.5 bg-white/5 border border-white/10 rounded-xl text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-electricViolet"
+              className="w-full min-h-[44px] pl-10 pr-4 py-2.5 satin-well-input rounded-xl text-base sm:text-sm text-glass-primary placeholder-glass-muted focus:outline-none focus:ring-1 focus:ring-electricViolet border-0"
             />
           </div>
 
           <div className="flex items-center gap-2">
-            <button
-              type="button"
+            <BrutalistButton
+              variant="primary"
               onClick={() => setIsCreateModalOpen(true)}
               className="flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[44px] rounded-xl bg-electricViolet hover:bg-electricViolet-hover text-white text-xs font-bold font-mono uppercase tracking-wider transition-all shadow-violet-soft cursor-pointer active:scale-95 touch-manipulation"
             >
               <Plus className="w-4 h-4" />
               Nuevo Morbo
-            </button>
+            </BrutalistButton>
 
-            <button
-              type="button"
+            <BrutalistButton
+              variant="ghost"
               onClick={handleResetDefaults}
               title="Restablecer predeterminados"
-              className="p-2.5 min-h-[44px] min-w-[44px] rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-neutral-400 hover:text-white transition-all cursor-pointer flex items-center justify-center touch-manipulation"
+              className="p-2.5 min-h-[44px] min-w-[44px] rounded-xl satin-well-input hover:bg-white/10 dark:hover:bg-neutral-800/60 border-0 text-glass-muted hover:text-glass-primary transition-all cursor-pointer flex items-center justify-center touch-manipulation"
             >
               <RotateCcw className="w-4 h-4" />
-            </button>
+            </BrutalistButton>
           </div>
         </div>
 
         {/* FILTROS DE CATEGORÍA Y ESTADO */}
-        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-white/5">
-          <span className="text-xs font-mono text-neutral-400 flex items-center gap-1 mr-1">
+        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-glass-rim">
+          <span className="text-xs font-mono text-glass-muted flex items-center gap-1 mr-1">
             <Filter className="w-3 h-3" /> Categoría:
           </span>
-          <button
-            type="button"
+          <BrutalistButton
+            variant="ghost"
             onClick={() => setSelectedCategory("all")}
             className={`px-3 py-1.5 min-h-[36px] rounded-lg text-xs font-mono transition-all touch-manipulation ${
               selectedCategory === "all"
                 ? "bg-white text-black font-bold"
-                : "bg-white/5 text-neutral-400 hover:text-white"
+                : "satin-well-input text-glass-muted hover:text-glass-primary"
             }`}
           >
             Todas ({kinks.length})
-          </button>
+          </BrutalistButton>
           {Object.entries(CATEGORY_LABELS).map(([catKey, catMeta]) => {
             const count = kinks.filter((k) => k.category === catKey).length;
             return (
-              <button
+              <BrutalistButton
                 key={catKey}
-                type="button"
+                variant="ghost"
                 onClick={() => setSelectedCategory(catKey)}
                 className={`px-3 py-1.5 min-h-[36px] rounded-lg text-xs font-mono transition-all touch-manipulation ${
                   selectedCategory === catKey
                     ? "bg-electricViolet text-white font-bold"
-                    : "bg-white/5 text-neutral-400 hover:text-white"
+                    : "satin-well-input text-glass-muted hover:text-glass-primary"
                 }`}
               >
                 {catMeta.label} ({count})
-              </button>
+              </BrutalistButton>
             );
           })}
 
           <div className="ml-auto flex items-center gap-1">
-            <button
-              type="button"
+            <BrutalistButton
+              variant="ghost"
               onClick={() => setStatusFilter("all")}
               className={`px-2.5 py-1.5 min-h-[36px] rounded-lg text-[11px] font-mono touch-manipulation ${
-                statusFilter === "all" ? "bg-white/20 text-white font-bold" : "text-neutral-400 hover:text-white"
+                statusFilter === "all" ? "bg-white/20 text-glass-primary font-bold" : "text-glass-muted hover:text-glass-primary"
               }`}
             >
               Todos
-            </button>
-            <button
-              type="button"
+            </BrutalistButton>
+            <BrutalistButton
+              variant="ghost"
               onClick={() => setStatusFilter("active")}
               className={`px-2.5 py-1.5 min-h-[36px] rounded-lg text-[11px] font-mono touch-manipulation ${
-                statusFilter === "active" ? "bg-emerald-500/20 text-emerald-400 font-bold border border-emerald-500/30" : "text-neutral-400 hover:text-white"
+                statusFilter === "active" ? "bg-emerald-500/20 text-emerald-400 font-bold border border-emerald-500/30" : "text-glass-muted hover:text-glass-primary"
               }`}
             >
               Activos ({activeCount})
-            </button>
-            <button
-              type="button"
+            </BrutalistButton>
+            <BrutalistButton
+              variant="ghost"
               onClick={() => setStatusFilter("inactive")}
               className={`px-2.5 py-1.5 min-h-[36px] rounded-lg text-[11px] font-mono touch-manipulation ${
-                statusFilter === "inactive" ? "bg-purple-900/30 text-purple-300 font-bold border border-purple-500/30" : "text-neutral-400 hover:text-white"
+                statusFilter === "inactive" ? "bg-purple-900/30 text-purple-300 font-bold border border-purple-500/30" : "text-glass-muted hover:text-glass-primary"
               }`}
             >
               Pausados ({inactiveCount})
-            </button>
+            </BrutalistButton>
           </div>
         </div>
       </div>
@@ -307,26 +312,26 @@ export const KinksManagementTab: React.FC<KinksManagementTabProps> = ({ currentS
           const isActive = kink.isActive !== false;
           const catMeta = CATEGORY_LABELS[kink.category] || {
             label: kink.category,
-            color: "text-neutral-400 bg-white/5 border-white/10",
+            color: "text-glass-muted satin-well-input border-0",
           };
 
           return (
             <div
               key={kink.id}
-              className={`p-4 rounded-2xl border transition-all duration-150 flex flex-col justify-between gap-3 ${
+              className={`p-4 rounded-2xl border-0 transition-all duration-150 flex flex-col justify-between gap-3 ${
                 isActive
-                  ? "bg-obsidian-surface border-white/10 hover:border-electricViolet/50"
-                  : "bg-obsidian-deep/60 border-white/5 opacity-60 hover:opacity-100"
+                  ? "satin-surface-card hover:ring-1 hover:ring-electricViolet/50"
+                  : "satin-well-input opacity-60 hover:opacity-100"
               }`}
             >
               <div>
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="text-2xl p-1.5 rounded-xl bg-white/5 border border-white/10">
+                    <span className="text-2xl p-1.5 rounded-xl satin-well-input border-0">
                       {kink.emoji}
                     </span>
                     <div>
-                      <h4 className="font-bold text-white text-sm flex items-center gap-1.5">
+                      <h4 className="font-bold text-glass-primary text-sm flex items-center gap-1.5">
                         {kink.name}
                         {kink.isCustom && (
                           <span className="px-1.5 py-0.5 rounded text-[9px] font-mono bg-electricViolet/20 text-electricViolet-glow uppercase">
@@ -343,10 +348,10 @@ export const KinksManagementTab: React.FC<KinksManagementTabProps> = ({ currentS
                   </div>
 
                   {/* Switch Activo/Inactivo */}
-                  <button
-                    type="button"
+                  <BrutalistButton
+                    variant="ghost"
                     onClick={() => handleToggleStatus(kink.id, kink.name)}
-                    className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                    className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none p-0 ${
                       isActive ? "bg-emerald-500" : "bg-neutral-700"
                     }`}
                     title={isActive ? "Desactivar de la app" : "Activar en la app"}
@@ -356,36 +361,36 @@ export const KinksManagementTab: React.FC<KinksManagementTabProps> = ({ currentS
                         isActive ? "translate-x-5" : "translate-x-0"
                       }`}
                     />
-                  </button>
+                  </BrutalistButton>
                 </div>
 
-                <p className="text-xs text-neutral-400 mt-2.5 line-clamp-2 leading-relaxed">
+                <p className="text-xs text-glass-muted mt-2.5 line-clamp-2 leading-relaxed">
                   {kink.description}
                 </p>
               </div>
 
-              <div className="flex items-center justify-between pt-2 border-t border-white/5 text-[11px] font-mono text-neutral-500">
+              <div className="flex items-center justify-between pt-2 border-t border-glass-rim text-[11px] font-mono text-glass-muted">
                 <span className="flex items-center gap-1">
                   {isActive ? (
                     <span className="text-emerald-400 flex items-center gap-1">
                       <Eye className="w-3 h-3" /> Activo en App
                     </span>
                   ) : (
-                    <span className="text-neutral-500 flex items-center gap-1">
+                    <span className="text-glass-muted flex items-center gap-1">
                       <EyeOff className="w-3 h-3" /> Desactivado
                     </span>
                   )}
                 </span>
 
                 {kink.isCustom && (
-                  <button
-                    type="button"
+                  <BrutalistButton
+                    variant="ghost"
                     onClick={() => handleDelete(kink.id, kink.name)}
-                    className="text-neutral-500 hover:text-bloodNeon transition-colors p-1"
+                    className="text-glass-muted hover:text-bloodNeon transition-colors p-1"
                     title="Eliminar este morbo"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+                  </BrutalistButton>
                 )}
               </div>
             </div>
@@ -394,32 +399,32 @@ export const KinksManagementTab: React.FC<KinksManagementTabProps> = ({ currentS
       </div>
 
       {filteredKinks.length === 0 && (
-        <div className="p-8 text-center bg-obsidian-surface border border-white/10 rounded-2xl text-neutral-400 font-mono text-sm">
+        <div className="p-8 text-center satin-surface-card border-0 rounded-2xl text-glass-muted font-mono text-sm">
           No se encontraron morbos que coincidan con los filtros seleccionados.
         </div>
       )}
 
       {/* MODAL CREAR NUEVO MORBO */}
       {isCreateModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-obsidian border border-white/15 rounded-2xl p-6 w-full max-w-md shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-white/10 pb-3">
-              <h3 className="text-base font-bold text-white flex items-center gap-2 font-mono">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md animate-in fade-in">
+          <div className="liquid-glass-sheet border border-glass-rim rounded-2xl p-6 w-full max-w-md shadow-2xl space-y-4">
+            <div className="flex items-center justify-between border-b border-glass-rim pb-3">
+              <h3 className="text-base font-bold text-glass-primary flex items-center gap-2 font-mono">
                 <Plus className="w-5 h-5 text-electricViolet" />
                 Agregar Nuevo Morbo / Fetiche
               </h3>
-              <button
-                type="button"
+              <BrutalistButton
+                variant="ghost"
                 onClick={() => setIsCreateModalOpen(false)}
-                className="text-neutral-400 hover:text-white"
+                className="text-glass-muted hover:text-glass-primary p-1"
               >
                 <X className="w-5 h-5" />
-              </button>
+              </BrutalistButton>
             </div>
 
             <form onSubmit={handleCreateKink} className="space-y-4">
               <div>
-                <label className="block text-xs font-mono text-neutral-400 mb-1">
+                <label className="block text-xs font-mono text-glass-muted mb-1">
                   Nombre del Morbo / Fetiche *
                 </label>
                 <input
@@ -428,13 +433,13 @@ export const KinksManagementTab: React.FC<KinksManagementTabProps> = ({ currentS
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
                   placeholder="Ej: Axilas / Pits, Musk, Jockstrap, Cuero..."
-                  className="w-full px-3 py-2 bg-white/5 border border-white/10 rounded-xl text-sm text-white focus:outline-none focus:border-electricViolet"
+                  className="w-full px-3 py-2 satin-well-input rounded-xl text-base sm:text-sm text-glass-primary focus:outline-none focus:ring-1 focus:ring-electricViolet border-0"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-mono text-neutral-400 mb-1">
+                  <label className="block text-xs font-mono text-glass-muted mb-1">
                     Emoji Representativo
                   </label>
                   <input
@@ -442,32 +447,29 @@ export const KinksManagementTab: React.FC<KinksManagementTabProps> = ({ currentS
                     value={newEmoji}
                     onChange={(e) => setNewEmoji(e.target.value)}
                     placeholder="🔥"
-                    className="w-full px-3 py-2 bg-white/5 border border-white/10 rounded-xl text-sm text-center text-white focus:outline-none focus:border-electricViolet"
+                    className="w-full px-3 py-2 satin-well-input rounded-xl text-base sm:text-sm text-center text-glass-primary focus:outline-none focus:ring-1 focus:ring-electricViolet border-0"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-mono text-neutral-400 mb-1">
-                    Categoría
-                  </label>
-                  <select
+                  <LiquidGlassDropdown
                     value={newCategory}
-                    onChange={(e) =>
-                      setNewCategory(e.target.value as KinkItemDefinition["category"])
+                    onChange={(val) =>
+                      setNewCategory(val as KinkItemDefinition["category"])
                     }
-                    className="w-full px-3 py-2 bg-obsidian-surface border border-white/10 rounded-xl text-xs text-white focus:outline-none focus:border-electricViolet"
-                  >
-                    {Object.entries(CATEGORY_LABELS).map(([k, meta]) => (
-                      <option key={k} value={k}>
-                        {meta.label}
-                      </option>
-                    ))}
-                  </select>
+                    options={Object.entries(CATEGORY_LABELS).map(([k, meta]) => ({
+                      value: k,
+                      label: meta.label,
+                    }))}
+                    size="md"
+                    variant="well"
+                    label="Categoría"
+                  />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-mono text-neutral-400 mb-1">
+                <label className="block text-xs font-mono text-glass-muted mb-1">
                   Descripción Corta para el Usuario
                 </label>
                 <textarea
@@ -475,12 +477,12 @@ export const KinksManagementTab: React.FC<KinksManagementTabProps> = ({ currentS
                   value={newDescription}
                   onChange={(e) => setNewDescription(e.target.value)}
                   placeholder="Explicación del morbo o fetiche para guiar la sintonía..."
-                  className="w-full px-3 py-2 bg-white/5 border border-white/10 rounded-xl text-xs text-white focus:outline-none focus:border-electricViolet"
+                  className="w-full px-3 py-2 satin-well-input rounded-xl text-base sm:text-xs text-glass-primary focus:outline-none focus:ring-1 focus:ring-electricViolet border-0"
                 />
               </div>
 
-              <div className="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/10">
-                <span className="text-xs font-mono text-white">Activar de inmediato en la app</span>
+              <div className="flex items-center justify-between p-3 rounded-xl satin-well-input border-0">
+                <span className="text-xs font-mono text-glass-primary">Activar de inmediato en la app</span>
                 <input
                   type="checkbox"
                   checked={newIsActive}
@@ -489,20 +491,21 @@ export const KinksManagementTab: React.FC<KinksManagementTabProps> = ({ currentS
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-white/10">
-                <button
-                  type="button"
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-glass-rim">
+                <BrutalistButton
+                  variant="ghost"
                   onClick={() => setIsCreateModalOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-neutral-300 text-xs font-mono"
+                  className="px-4 py-2 rounded-xl satin-well-input hover:bg-white/10 text-glass-secondary text-xs font-mono border-0"
                 >
                   Cancelar
-                </button>
-                <button
+                </BrutalistButton>
+                <BrutalistButton
                   type="submit"
+                  variant="primary"
                   className="px-4 py-2 rounded-xl bg-electricViolet hover:bg-electricViolet-hover text-white text-xs font-bold font-mono uppercase tracking-wider transition-all shadow-violet-soft"
                 >
                   Guardar y Publicar
-                </button>
+                </BrutalistButton>
               </div>
             </form>
           </div>

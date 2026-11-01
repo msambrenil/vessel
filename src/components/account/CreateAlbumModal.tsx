@@ -29,6 +29,7 @@ import {
 interface CreateAlbumModalProps {
   onClose: () => void;
   defaultPrivacy?: AlbumPrivacy;
+  embedded?: boolean;
 }
 
 interface MediaItemDraft {
@@ -42,6 +43,7 @@ interface MediaItemDraft {
 export const CreateAlbumModal: React.FC<CreateAlbumModalProps> = ({
   onClose,
   defaultPrivacy = "public",
+  embedded = false,
 }) => {
   const { userAlbums, userPlan, setUserPlan, createAlbum, language, t } = useSettings();
 
@@ -205,6 +207,7 @@ export const CreateAlbumModal: React.FC<CreateAlbumModalProps> = ({
     <BrutalistModal
       isOpen={true}
       onClose={onClose}
+      embedded={embedded}
       title={t?.account?.createAlbumModalTitle || (language === "es" ? "Crear Nuevo Álbum" : "Create New Album")}
       subtitle={language === "es" ? "Fotos y videos desde tu galería o cámara" : "Photos and videos from your gallery"}
       icon={<UploadCloud className="w-5 h-5 text-electricViolet-glow" />}
@@ -261,17 +264,17 @@ export const CreateAlbumModal: React.FC<CreateAlbumModalProps> = ({
                   setErrorMessage(null);
                 }}
                 aria-pressed={privacy === "public"}
-                className={`min-h-[44px] p-3 rounded-2xl border text-left transition-all relative flex flex-col justify-between cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet ${
+                className={`min-h-[44px] p-3 rounded-2xl border-0 text-left transition-all relative flex flex-col justify-between cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet ${
                   privacy === "public"
-                    ? "bg-purple-950/50 border-electricViolet text-white shadow-violet-soft font-bold"
-                    : "bg-black/40 border-white/10 text-neutral-400 hover:border-white/20"
+                    ? "bg-electricViolet text-white shadow-violet-soft font-bold"
+                    : "bg-obsidian-surface text-neutral-400 hover:text-white shadow-sm"
                 }`}
               >
                 <div className="flex items-center justify-between mb-1.5">
                   <div
                     className={`p-1.5 rounded-lg ${
                       privacy === "public"
-                        ? "bg-electricViolet text-white"
+                        ? "bg-white/20 text-white"
                         : "bg-white/10 text-neutral-300"
                     }`}
                   >
@@ -305,17 +308,17 @@ export const CreateAlbumModal: React.FC<CreateAlbumModalProps> = ({
                   setErrorMessage(null);
                 }}
                 aria-pressed={privacy === "private"}
-                className={`min-h-[44px] p-3 rounded-2xl border text-left transition-all relative flex flex-col justify-between cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bloodNeon ${
+                className={`min-h-[44px] p-3 rounded-2xl border-0 text-left transition-all relative flex flex-col justify-between cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bloodNeon ${
                   privacy === "private"
-                    ? "bg-bloodNeon/15 border-bloodNeon text-white shadow-lg font-bold"
-                    : "bg-black/40 border-white/10 text-neutral-400 hover:border-white/20"
+                    ? "bg-bloodNeon text-white shadow-blood-glow font-bold"
+                    : "bg-obsidian-surface text-neutral-400 hover:text-white shadow-sm"
                 }`}
               >
                 <div className="flex items-center justify-between mb-1.5">
                   <div
                     className={`p-1.5 rounded-lg flex items-center justify-center ${
                       privacy === "private"
-                        ? "bg-bloodNeon/20 text-white"
+                        ? "bg-white/20 text-white"
                         : "bg-white/10 text-neutral-300"
                     }`}
                   >
@@ -376,7 +379,7 @@ export const CreateAlbumModal: React.FC<CreateAlbumModalProps> = ({
           />
 
           {/* 4. Carga de Archivos */}
-          <div className="space-y-2.5 pt-2 border-t border-white/10">
+          <div className="space-y-2.5 pt-2 border-0">
             <div className="flex items-center justify-between">
               <label className="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-1.5">
                 <UploadCloud className="w-4 h-4 text-electricViolet-glow" />
@@ -413,10 +416,10 @@ export const CreateAlbumModal: React.FC<CreateAlbumModalProps> = ({
                 }
               }}
               onClick={() => fileInputRef.current?.click()}
-              className={`p-5 rounded-2xl border-2 border-dashed transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-2 ${
+              className={`p-5 rounded-2xl border-0 transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-2 shadow-sm ${
                 isDragging
-                  ? "border-electricViolet bg-electricViolet/20"
-                  : "border-white/15 bg-black/40 hover:border-electricViolet hover:bg-electricViolet/5"
+                  ? "bg-electricViolet/20 shadow-violet-soft"
+                  : "bg-electricViolet/10 hover:bg-electricViolet/15"
               }`}
             >
               <UploadCloud className="w-8 h-8 text-electricViolet-glow" />
@@ -441,7 +444,7 @@ export const CreateAlbumModal: React.FC<CreateAlbumModalProps> = ({
 
           {/* Previsualización de Medios */}
           {selectedMedia.length > 0 && (
-            <div className="space-y-2 pt-2 border-t border-white/10">
+            <div className="space-y-2 pt-2 border-0">
               <div className="flex items-center justify-between">
                 <span className="text-[10px] text-white uppercase font-bold tracking-wider">
                   {language === "es"
@@ -454,7 +457,8 @@ export const CreateAlbumModal: React.FC<CreateAlbumModalProps> = ({
                 {selectedMedia.map((item, index) => (
                   <div
                     key={index}
-                    className="relative aspect-square rounded-xl overflow-hidden border border-white/20 group bg-black"
+                    data-cinema-surface="true"
+                    className="relative aspect-square rounded-xl overflow-hidden border-0 group bg-[#040406] shadow-card-elevation"
                   >
                     {item.mediaType === "video" ? (
                       <div className="w-full h-full relative bg-neutral-900 flex items-center justify-center">
@@ -483,7 +487,7 @@ export const CreateAlbumModal: React.FC<CreateAlbumModalProps> = ({
                       type="button"
                       onClick={() => handleRemoveMedia(index)}
                       aria-label="Eliminar archivo"
-                      className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 flex items-center justify-center text-red-400 transition-opacity cursor-pointer"
+                      className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 flex items-center justify-center text-red-400 transition-opacity cursor-pointer border-0"
                     >
                       <Trash2 className="w-5 h-5" />
                     </button>
@@ -494,7 +498,7 @@ export const CreateAlbumModal: React.FC<CreateAlbumModalProps> = ({
           )}
 
           {/* Botones de Acción */}
-          <div className="pt-3 border-t border-white/10 flex items-center gap-2.5">
+          <div className="pt-3 border-0 flex items-center gap-2.5">
             <BrutalistButton
               variant="secondary"
               onClick={onClose}

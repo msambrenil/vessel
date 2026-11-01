@@ -1,17 +1,30 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { useRadarMatrix, useSettings } from "@/context/VesselContext";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import { getActiveKinks, KINKS_UPDATED_EVENT, getKinkLocalizedLabel } from "@/lib/kinks/kinkAdminService";
 import { KinkItemDefinition } from "@/data/energyCatalog";
-import { Flame } from "lucide-react";
-import { TacticalBadge, SectionHeroHeader, BrutalistButton } from "@/components/ui";
+import { Flame, Search, X } from "lucide-react";
+import { SectionHeroHeader, BrutalistButton, BrutalistInput } from "@/components/ui";
+
+const KINK_CATEGORIES = [
+  { id: "all", label: "Todos", emoji: "⚡" },
+  { id: "dynamics", label: "Dinámicas & Cruising", emoji: "😈" },
+  { id: "bdsm", label: "BDSM & Poder", emoji: "⛓️" },
+  { id: "sensual", label: "Sensual & Tacto", emoji: "🕯️" },
+  { id: "roleplay", label: "Roleplay & Fantasías", emoji: "🎭" },
+  { id: "gear", label: "Gear & Indumentaria", emoji: "🥾" },
+  { id: "safety", label: "Salud & Cuidados", emoji: "🛡️" },
+  { id: "bodily", label: "Corporal & Scent", emoji: "👃" },
+];
 
 export const KinksTab: React.FC = () => {
   const { myKinkMatrix, setKinkPreference } = useRadarMatrix();
-  const { t } = useSettings();
+  const { t, language } = useSettings();
   const [activeKinksList, setActiveKinksList] = useState<KinkItemDefinition[]>(() => getActiveKinks());
+  const [selectedCategory, setSelectedCategory] = useState<string>("all");
+  const [searchQuery, setSearchQuery] = useState<string>("");
 
   useEffect(() => {
     setActiveKinksList(getActiveKinks());
@@ -26,9 +39,25 @@ export const KinksTab: React.FC = () => {
     (v) => v !== "pass"
   ).length;
 
+  const filteredKinks = useMemo(() => {
+    return activeKinksList.filter((kink) => {
+      if (selectedCategory !== "all" && kink.category !== selectedCategory) {
+        return false;
+      }
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase().trim();
+        const localized = getKinkLocalizedLabel(kink.id, t, kink.name).toLowerCase();
+        const name = (kink.name || "").toLowerCase();
+        const desc = (kink.description || "").toLowerCase();
+        return localized.includes(q) || name.includes(q) || desc.includes(q);
+      }
+      return true;
+    });
+  }, [activeKinksList, selectedCategory, searchQuery, t]);
+
   return (
-    <div className="space-y-4 animate-fade-in">
-      <div className="bg-obsidian-surface/90 rounded-3xl p-4 sm:p-5 border border-white/10 space-y-4 shadow-card-elevation backdrop-blur-md relative overflow-hidden">
+    <div className="space-y-4 animate-fade-in text-glass-primary">
+      <div className="satin-surface-card rounded-[20px] p-4 sm:p-5 border-0 space-y-4 shadow-card-elevation relative overflow-hidden">
         <SectionHeroHeader
           title="QUÉ TE MORBOSEA 😈"
           tag={`${activeKinksCount} DE ${activeKinksList.length} ACTIVOS`}
@@ -37,84 +66,171 @@ export const KinksTab: React.FC = () => {
           icon={<Flame className="w-4 h-4 fill-current text-bloodNeon-glow" />}
         />
 
-        <div className="p-3 rounded-2xl bg-purple-950/20 border border-electricViolet/20 text-neutral-300 text-xs font-mono leading-relaxed">
+        <div className="p-3 rounded-[14px] bg-purple-950/20 border-0 text-glass-secondary text-xs font-mono leading-relaxed">
           🔒 <strong>Regla Cero de Discreción:</strong> Ningún usuario puede ver tus respuestas en tu perfil. Cuando chatees o abras el perfil de alguien que también marcó un morbo en <em>"Me encanta"</em> o <em>"Curioso"</em>, la app iluminará un sello de morbo mutuo 🔥.
         </div>
 
+        {/* Buscador & Filtros de Categorías del Catálogo Admin */}
         <div className="space-y-2.5 pt-1">
-          {activeKinksList.map((kink) => {
-            const currentPref = myKinkMatrix[kink.id] || "pass";
-
-            return (
-              <div
-                key={kink.id}
-                className="p-3 sm:p-3.5 rounded-2xl bg-black/60 border border-white/10 hover:border-white/20 transition-all flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 group"
+          <div className="relative">
+            <BrutalistInput
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={language === "es" ? "Buscar morbo o fetiche del admin..." : "Search kink or fetish..."}
+              leftIcon={<Search className="w-4 h-4 text-neutral-400" />}
+              className="w-full"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                aria-label="Limpiar búsqueda"
+                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-glass-secondary hover:text-glass-primary"
               >
-                <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
-                  <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center shrink-0 text-xl group-hover:scale-105 transition-transform select-none mt-0.5 sm:mt-0">
-                    {kink.emoji}
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none select-none">
+            {KINK_CATEGORIES.map((cat) => (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => {
+                  setSelectedCategory(cat.id);
+                  audioEngine.playPulse();
+                }}
+                className={`py-1.5 px-3 rounded-full text-xs font-mono font-bold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 border-0 ${
+                  selectedCategory === cat.id
+                    ? "bg-bloodNeon text-white shadow-blood-glow"
+                    : "satin-well-input text-glass-secondary hover:text-glass-primary"
+                }`}
+              >
+                <span>{cat.emoji}</span>
+                <span>{cat.label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="space-y-2.5 pt-1">
+          {filteredKinks.length === 0 ? (
+            <div className="p-8 text-center text-xs font-mono text-glass-secondary satin-well-input rounded-[14px]">
+              {language === "es" ? "No se encontraron morbos con ese filtro." : "No kinks found matching this filter."}
+            </div>
+          ) : (
+            filteredKinks.map((kink) => {
+              const currentPref = myKinkMatrix[kink.id] || "pass";
+
+              return (
+                <div
+                  key={kink.id}
+                  className="p-3 sm:p-3.5 rounded-[14px] satin-surface-card border-0 hover:bg-white/10 dark:hover:bg-neutral-800/50 transition-all flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 group"
+                >
+                  <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
+                    <div className="w-10 h-10 rounded-[10px] satin-well-input border-0 flex items-center justify-center shrink-0 text-xl group-hover:scale-105 transition-transform select-none mt-0.5 sm:mt-0">
+                      {kink.emoji}
+                    </div>
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <h4 className="text-xs sm:text-sm font-mono font-bold text-glass-primary tracking-wide truncate">
+                        {getKinkLocalizedLabel(kink.id, t, kink.name)}
+                      </h4>
+                      <p className="text-[11px] text-glass-secondary font-sans leading-snug line-clamp-2">
+                        {kink.description}
+                      </p>
+                    </div>
                   </div>
-                  <div className="min-w-0 flex-1 space-y-0.5">
-                    <h4 className="text-xs sm:text-sm font-mono font-bold text-white tracking-wide truncate">
-                      {getKinkLocalizedLabel(kink.id, t, kink.name)}
-                    </h4>
-                    <p className="text-[11px] text-neutral-400 font-sans leading-snug line-clamp-2">
-                      {kink.description}
-                    </p>
+
+                  {/* Selector Segmentado de 3 Estados con Diferenciación Semántica Total */}
+                  <div className="grid grid-cols-3 items-center gap-1.5 w-full md:w-auto md:min-w-[340px] satin-well-input p-1 rounded-[14px] border border-glass-edge shrink-0 select-none shadow-inner">
+                    <BrutalistButton
+                      variant="surface"
+                      size="sm"
+                      onClick={() => {
+                        audioEngine.playPulse();
+                        setKinkPreference(kink.id, "love");
+                      }}
+                      style={
+                        currentPref === "love"
+                          ? { backgroundColor: "#10B981", color: "#000000" }
+                          : undefined
+                      }
+                      className={`w-full min-w-0 py-2 px-1 sm:px-2 min-h-[40px] rounded-[10px] text-[10px] sm:text-xs font-mono font-bold transition-all cursor-pointer flex items-center justify-center gap-1 border ${
+                        currentPref === "love"
+                          ? "bg-emerald-500 !text-black font-black shadow-[0_0_16px_rgba(16,185,129,0.5)] border-emerald-300"
+                          : "bg-emerald-950/25 text-emerald-400 border-emerald-500/20 hover:bg-emerald-900/40 hover:text-emerald-300 hover:border-emerald-500/40"
+                      }`}
+                    >
+                      <span
+                        className={`truncate ${
+                          currentPref === "love" ? "!text-black font-black" : "text-emerald-300 font-semibold"
+                        }`}
+                      >
+                        Me encanta 🔥
+                      </span>
+                    </BrutalistButton>
+
+                    <BrutalistButton
+                      variant="surface"
+                      size="sm"
+                      aria-label="Curiosidad"
+                      onClick={() => {
+                        audioEngine.playPulse();
+                        setKinkPreference(kink.id, "curious");
+                      }}
+                      style={
+                        currentPref === "curious"
+                          ? { backgroundColor: "#FBBF24", color: "#000000" }
+                          : undefined
+                      }
+                      className={`w-full min-w-0 py-2 px-1 sm:px-2 min-h-[40px] rounded-[10px] text-[10px] sm:text-xs font-mono font-bold transition-all cursor-pointer flex items-center justify-center gap-1 border ${
+                        currentPref === "curious"
+                          ? "bg-amber-400 !text-black font-black shadow-[0_0_16px_rgba(245,158,11,0.5)] border-amber-200"
+                          : "bg-amber-950/25 text-amber-400 border-amber-500/20 hover:bg-amber-900/40 hover:text-amber-300 hover:border-amber-500/40"
+                      }`}
+                    >
+                      <span
+                        className={`truncate ${
+                          currentPref === "curious" ? "!text-black font-black" : "text-amber-300 font-semibold"
+                        }`}
+                      >
+                        Curioso 👀
+                      </span>
+                    </BrutalistButton>
+
+                    <BrutalistButton
+                      variant="surface"
+                      size="sm"
+                      onClick={() => {
+                        audioEngine.playPulse();
+                        setKinkPreference(kink.id, "pass");
+                      }}
+                      style={
+                        currentPref === "pass"
+                          ? { backgroundColor: "#F43F5E", color: "#FFFFFF" }
+                          : undefined
+                      }
+                      className={`w-full min-w-0 py-2 px-1 sm:px-2 min-h-[40px] rounded-[10px] text-[10px] sm:text-xs font-mono font-bold transition-all cursor-pointer flex items-center justify-center gap-1 border ${
+                        currentPref === "pass"
+                          ? "bg-bloodNeon !text-white font-black shadow-blood-glow border-bloodNeon-glow"
+                          : "bg-rose-950/25 text-rose-400 border-rose-500/20 hover:bg-rose-900/40 hover:text-rose-300 hover:border-rose-500/40"
+                      }`}
+                    >
+                      <span
+                        className={`truncate ${
+                          currentPref === "pass" ? "!text-white font-black" : "text-rose-300 font-semibold"
+                        }`}
+                      >
+                        Paso ✕
+                      </span>
+                    </BrutalistButton>
                   </div>
                 </div>
-
-                {/* Selector Segmentado de 3 Estados (Blindado contra desbordes en mobile) */}
-                <div className="grid grid-cols-3 items-center gap-1 w-full md:w-auto md:min-w-[320px] bg-neutral-950/90 p-1 rounded-xl border border-white/10 shrink-0 select-none">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      audioEngine.playPulse();
-                      setKinkPreference(kink.id, "love");
-                    }}
-                    className={`w-full min-w-0 py-2 px-1 sm:px-2 min-h-[40px] rounded-lg text-[10px] sm:text-xs font-mono font-bold transition-all cursor-pointer flex items-center justify-center gap-1 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-emerald-400 active:scale-95 ${
-                      currentPref === "love"
-                        ? "bg-emerald-500 text-black font-black shadow-[0_0_12px_rgba(16,185,129,0.4)]"
-                        : "text-neutral-400 hover:text-white hover:bg-white/5"
-                    }`}
-                  >
-                    <span className="truncate">Me encanta 🔥</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    aria-label="Curiosidad"
-                    onClick={() => {
-                      audioEngine.playPulse();
-                      setKinkPreference(kink.id, "curious");
-                    }}
-                    className={`w-full min-w-0 py-2 px-1 sm:px-2 min-h-[40px] rounded-lg text-[10px] sm:text-xs font-mono font-bold transition-all cursor-pointer flex items-center justify-center gap-1 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-amber-400 active:scale-95 ${
-                      currentPref === "curious"
-                        ? "bg-amber-400 text-black font-black shadow-[0_0_12px_rgba(251,191,36,0.4)]"
-                        : "text-neutral-400 hover:text-white hover:bg-white/5"
-                    }`}
-                  >
-                    <span className="truncate">Curioso 👀</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      audioEngine.playPulse();
-                      setKinkPreference(kink.id, "pass");
-                    }}
-                    className={`w-full min-w-0 py-2 px-1 sm:px-2 min-h-[40px] rounded-lg text-[10px] sm:text-xs font-mono font-bold transition-all cursor-pointer flex items-center justify-center gap-1 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-bloodNeon active:scale-95 ${
-                      currentPref === "pass"
-                        ? "bg-bloodNeon text-white font-black shadow-blood-glow"
-                        : "text-neutral-500 hover:text-neutral-300 hover:bg-white/5"
-                    }`}
-                  >
-                    <span className="truncate">Paso ✕</span>
-                  </button>
-                </div>
-              </div>
-            );
-          })}
+              );
+            })
+          )}
         </div>
       </div>
     </div>

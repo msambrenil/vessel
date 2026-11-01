@@ -19,7 +19,7 @@ export const ReputationTab: React.FC = () => {
       </div>
 
       {/* Tarjeta de Cultura del Respeto & Protocolo Anti-Ghost */}
-      <div className="bg-obsidian-surface/90 rounded-3xl p-4 sm:p-5 border border-emerald-500/30 space-y-3.5 shadow-card-elevation backdrop-blur-md relative overflow-hidden">
+      <div className="satin-surface-card rounded-[20px] p-4 sm:p-5 border-0 space-y-3.5 shadow-card-elevation relative overflow-hidden text-glass-primary">
         <div className="absolute top-0 right-0 w-36 h-36 bg-emerald-500/10 rounded-full blur-2xl pointer-events-none" />
 
         <SectionHeroHeader
@@ -31,7 +31,7 @@ export const ReputationTab: React.FC = () => {
         />
 
         {/* Switch Modo Cero Plantones activado por default con BrutalistSwitch */}
-        <div className="bg-black/60 border border-white/10 rounded-2xl p-3.5">
+        <div className="satin-well-input border-0 rounded-[20px] p-3.5 shadow-card-elevation">
           <BrutalistSwitch
             checked={Boolean(myProfile.noGhostMode)}
             onChange={() => toggleNoGhostMode()}
@@ -51,10 +51,10 @@ export const ReputationTab: React.FC = () => {
 
         {/* Beneficios de Visibilidad */}
         <div className="grid grid-cols-2 gap-2 text-xs">
-          <div className="bg-black/50 p-3 rounded-2xl border border-white/10 flex items-center gap-2.5">
+          <div className="satin-well-input p-3 rounded-[14px] border-0 flex items-center gap-2.5 shadow-sm">
             <Zap className="w-4 h-4 text-electricViolet-glow flex-shrink-0" />
             <div>
-              <span className="text-[9px] text-neutral-400 block uppercase font-mono font-bold">
+              <span className="text-[9px] text-glass-secondary block uppercase font-mono font-bold">
                 {t.account.radarBoost}
               </span>
               <span className="text-xs font-mono font-bold text-electricViolet-glow">
@@ -63,13 +63,13 @@ export const ReputationTab: React.FC = () => {
             </div>
           </div>
 
-          <div className="bg-black/50 p-3 rounded-2xl border border-white/10 flex items-center gap-2.5">
+          <div className="satin-well-input p-3 rounded-[14px] border-0 flex items-center gap-2.5 shadow-sm">
             <HeartHandshake className="w-4 h-4 text-emerald-400 flex-shrink-0" />
             <div>
-              <span className="text-[9px] text-neutral-400 block uppercase font-mono font-bold">
+              <span className="text-[9px] text-glass-secondary block uppercase font-mono font-bold">
                 {t.account.badgeVisible}
               </span>
-              <span className="text-xs font-mono font-bold text-white">
+              <span className="text-xs font-mono font-bold text-glass-primary">
                 {t.account.badgeVisibleSub}
               </span>
             </div>

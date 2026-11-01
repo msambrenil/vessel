@@ -136,6 +136,8 @@ describe("ProfileGrid — División en Personas/Lugares y Modo Viajero", () => {
 
     expect(screen.queryByTestId("matrix-tab-people")).not.toBeInTheDocument();
     expect(screen.queryByTestId("matrix-tab-places")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("radar-tab-people")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("radar-tab-places")).not.toBeInTheDocument();
   });
 
   it("en pestaña Personas, muestra la barra de búsqueda de perfiles y el botón de Modo Viajero", () => {
@@ -202,10 +204,11 @@ describe("ProfileGrid — División en Personas/Lugares y Modo Viajero", () => {
       />
     );
 
-    const favPill = screen.getByTestId("filter-pill-favorites");
-    expect(favPill).toBeInTheDocument();
-    expect(favPill).toHaveTextContent("Favoritos");
-    expect(favPill).toHaveTextContent("2");
+    const favPills = screen.getAllByTestId("filter-pill-favorites");
+    expect(favPills.length).toBeGreaterThanOrEqual(1);
+    expect(favPills[0]).toBeInTheDocument();
+    expect(favPills[0]).toHaveTextContent("Favoritos");
+    expect(favPills[0]).toHaveTextContent("2");
   });
 
   it("utiliza la cuadrícula táctica de 2 columnas en mobile, 3 en tablet y 4 en desktop", () => {

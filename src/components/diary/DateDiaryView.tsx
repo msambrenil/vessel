@@ -1,5 +1,6 @@
 "use client";
 import React, { useState, useMemo, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import {
   useDiary,
   useChat,
@@ -8,22 +9,23 @@ import {
   useSettings,
   usePact,
   useNocheViva,
-  useCircle,
 } from "@/context/VesselContext";
 import { DiaryEntry, VesselProfile } from "@/types/vessel";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
+import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
 import {
   SectionHeroHeader,
   SegmentedTabGroup,
   FilterPill,
   BrutalistButton,
+  GlassEffectUnion,
+  GlassEffectContainer,
 } from "@/components/ui";
 import { DiaryEntryCard } from "./DiaryEntryCard";
 import { DiaryScheduleSection } from "./DiaryScheduleSection";
 import type { LoverVaultItem } from "./DiaryLoversVaultSection";
 import { DiaryHealthSection } from "./DiaryHealthSection";
 import { DiaryInsights } from "./DiaryInsights";
-import { DiaryBackupModal } from "./DiaryBackupModal";
 import { VaultEncryptedImage } from "@/lib/security/encryptedPhotoService";
 import { getLocalTodayIso, formatDiaryDateDisplay } from "@/lib/calendar/dateLocale";
 import {
@@ -81,20 +83,37 @@ export const DateDiaryView: React.FC = () => {
   const { myProfile, currentUserUid } = useAuth();
   const { language, t } = useSettings();
   const { pacts, openPactSheet, completePact } = usePact();
-  const { userPlans, openNocheVivaModal, openPlanCreator } = useNocheViva();
-  const { openMorningModal } = useCircle();
+  const { userPlans, openPlanCreator } = useNocheViva();
+  const router = useRouter();
+
+  const navigateToCreateDiary = (profileId?: string, entryId?: string) => {
+    openCreateDiaryModal(profileId, entryId);
+  };
+
+  const navigateToExposure = () => {
+    if (openItsExposureModal) {
+      try { openItsExposureModal(); } catch { /* ignore */ }
+    }
+    safeStartViewTransition(() => {
+      router.push("/diary/exposure");
+    });
+  };
+
+  const navigateToDossier = (profileId: string) => {
+    openLoverDossierModal(profileId);
+    safeStartViewTransition(() => {
+      router.push(`/diary/${profileId}`);
+    });
+  };
 
   const favoriteProfileIds = favIdsProp || [];
   const isFavoriteProfile = isFavProp || (() => false);
 
-  // Navegación Superior por Pestañas: Próximas, Mi Agenda, Salud & Cuidados, Fuego 🔥
-  const [mainTab, setMainTab] = useState<"my_day" | "my_agenda" | "health" | "insights">("my_day");
+  // Navegación Superior por Pestañas: Historial, Próximas, Salud & Doxy, Métricas
+  const [mainTab, setMainTab] = useState<"my_agenda" | "my_day" | "health" | "insights">("my_agenda");
 
   // Feedback táctico de pulsos de revancha enviados en los chongos
   const [revanchaSentIds, setRevanchaSentIds] = useState<Record<string, boolean>>({});
-
-  // Estado del modal de respaldo global
-  const [isGlobalBackupOpen, setIsGlobalBackupOpen] = useState(false);
 
   // Inspector de contacto externo
   const [inspectExternalContact, setInspectExternalContact] = useState<DiaryEntry["person"] | null>(null);
@@ -135,13 +154,7 @@ export const DateDiaryView: React.FC = () => {
     );
   }, [pacts]);
 
-  // Planes de Noche Viva comunitarios activos
-  const activeUserPlansList = useMemo(() => {
-    if (!userPlans) return [];
-    return userPlans.filter((p) => p.status === "open" || p.status === "full");
-  }, [userPlans]);
-
-  const totalUpcomingCount = upcomingCount + activePactsList.length + activeUserPlansList.length;
+  const totalUpcomingCount = upcomingCount + activePactsList.length;
 
   const completedCount = useMemo(
     () => diaryEntries.filter((e) => !e.isUpcoming).length,
@@ -252,7 +265,7 @@ export const DateDiaryView: React.FC = () => {
       );
       setActiveChatProfileId(lover.profileId);
     } else {
-      openCreateDiaryModal();
+      navigateToCreateDiary();
     }
   };
 
@@ -315,7 +328,7 @@ export const DateDiaryView: React.FC = () => {
   };
 
   return (
-    <div className="w-full max-w-4xl mx-auto flex flex-col flex-1 p-3 sm:p-4 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] sm:pb-28 space-y-4 select-none bg-obsidian-deep min-h-[100dvh] animate-fade-in">
+    <div className="w-full mx-auto flex flex-col flex-1 p-3 sm:p-4 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] sm:pb-28 space-y-4 select-none bg-transparent text-glass-primary min-h-[100dvh] animate-fade-in">
       {/* 1. HERO CABECERA: DASHBOARD DE ENCUENTROS */}
       <SectionHeroHeader
         variant="violet"
@@ -326,50 +339,17 @@ export const DateDiaryView: React.FC = () => {
         actions={
           <div className="flex items-center gap-2 w-full sm:w-auto">
             <BrutalistButton
-              data-testid="diary-tab-insights"
-              variant={mainTab === "insights" ? "primary" : "ghost"}
-              size="default"
-              onClick={() => {
-                setMainTab(mainTab === "insights" ? "my_agenda" : "insights");
-                audioEngine.playPulse();
-              }}
-              title={language === "es" ? "Métricas íntimas y valoraciones" : "Intimate metrics & ratings"}
-              className="flex items-center gap-1.5"
-            >
-              <Flame className="w-4 h-4 text-bloodNeon" />
-              <span className="font-mono uppercase tracking-wider text-xs font-bold whitespace-nowrap">
-                {language === "es" ? "Métricas" : "Insights"}
-              </span>
-            </BrutalistButton>
-
-            <BrutalistButton
-              variant="ghost"
-              size="default"
-              onClick={() => {
-                setIsGlobalBackupOpen(true);
-                audioEngine.playPulse();
-              }}
-              title={language === "es" ? "Copia de seguridad local cifrada" : "Local Encrypted Backup"}
-              className="flex items-center gap-1.5"
-            >
-              <ShieldCheck className="w-4 h-4 text-mintNeon" />
-              <span className="font-mono uppercase tracking-wider text-xs font-bold whitespace-nowrap">
-                {language === "es" ? "Copia" : "Backup"}
-              </span>
-            </BrutalistButton>
-
-            <BrutalistButton
               data-testid="diary-schedule-btn"
               variant="primary"
               size="default"
               onClick={() => {
-                openCreateDiaryModal();
+                navigateToCreateDiary();
                 audioEngine.playPulse();
               }}
               className="w-full sm:w-auto"
             >
               <Plus className="w-4 h-4" />
-              <span className="font-mono uppercase tracking-wider whitespace-nowrap">
+              <span className="font-sans font-semibold text-xs sm:text-sm tracking-[-0.01em] whitespace-nowrap">
                 {t.diary.scheduleBtn}
               </span>
             </BrutalistButton>
@@ -377,24 +357,13 @@ export const DateDiaryView: React.FC = () => {
         }
       />
 
-      {/* 2. SELECTOR SUPERIOR DE PESTAÑAS: EXACTAMENTE 3 PESTAÑAS CRONOLÓGICAS (PRÓXIMAS, HISTORIAL, SALUD & DOXY) */}
-      <div className="bg-obsidian-surface/90 p-1.5 rounded-2xl border border-white/10 backdrop-blur-md shadow-card-elevation">
+      {/* 2. SELECTOR SUPERIOR DE PESTAÑAS: HISTORIAL | PRÓXIMAS | SALUD & DOXY | MÉTRICAS */}
+      <div className="liquid-glass-hud p-1.5 rounded-[20px] shadow-card-elevation">
         <SegmentedTabGroup
           testId="diary-top-navigation-tabs"
-          activeTab={mainTab === "insights" ? "my_agenda" : mainTab}
-          onChange={(tabId) => setMainTab(tabId as "my_day" | "my_agenda" | "health")}
+          activeTab={mainTab}
+          onChange={(tabId) => setMainTab(tabId as "my_agenda" | "my_day" | "health" | "insights")}
           tabs={[
-            {
-              id: "my_day",
-              label: t.diary?.tabMyDay || (language === "es" ? "Próximas" : "Upcoming"),
-              icon: <Zap className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-electricViolet-glow shrink-0" />,
-              testId: "diary-tab-schedule",
-              badge: (
-                <span className="text-[10px] px-1.5 py-0.2 rounded-full font-mono bg-white/15 text-white font-bold ml-0.5">
-                  {totalUpcomingCount}
-                </span>
-              ),
-            },
             {
               id: "my_agenda",
               label: t.diary?.tabMyAgenda || (language === "es" ? "Historial" : "History"),
@@ -407,6 +376,17 @@ export const DateDiaryView: React.FC = () => {
               ),
             },
             {
+              id: "my_day",
+              label: t.diary?.tabMyDay || (language === "es" ? "Próximas" : "Upcoming"),
+              icon: <Zap className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-electricViolet-glow shrink-0" />,
+              testId: "diary-tab-schedule",
+              badge: (
+                <span className="text-[10px] px-1.5 py-0.2 rounded-full font-mono bg-white/15 text-white font-bold ml-0.5">
+                  {totalUpcomingCount}
+                </span>
+              ),
+            },
+            {
               id: "health",
               label: t.diary?.tabHealth || (language === "es" ? "Salud & Doxy" : "Health & Care"),
               icon: <HeartPulse className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-400 shrink-0" />,
@@ -414,6 +394,12 @@ export const DateDiaryView: React.FC = () => {
               badge: hasActiveDoxyPep ? (
                 <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse ml-0.5 shrink-0" />
               ) : undefined,
+            },
+            {
+              id: "insights",
+              label: language === "es" ? "Métricas" : "Insights",
+              icon: <Flame className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-bloodNeon shrink-0" />,
+              testId: "diary-tab-insights",
             },
           ]}
         />
@@ -431,7 +417,7 @@ export const DateDiaryView: React.FC = () => {
                 setMainTab("health");
                 audioEngine.playPulse();
               }}
-              className="flex items-center justify-between p-3 rounded-2xl bg-amber-500/15 border border-amber-500/40 text-amber-300 cursor-pointer hover:bg-amber-500/25 transition-all shadow-[0_0_15px_rgba(245,158,11,0.2)] animate-pulse"
+              className="flex items-center justify-between p-3 rounded-2xl bg-amber-500/15 border-0 text-amber-300 cursor-pointer hover:bg-amber-500/25 transition-all shadow-[0_0_15px_rgba(245,158,11,0.2)] animate-pulse"
             >
               <div className="flex items-center gap-2.5">
                 <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0" />
@@ -453,10 +439,10 @@ export const DateDiaryView: React.FC = () => {
               <div className="flex items-center justify-between px-1">
                 <div className="flex items-center gap-2">
                   <span className="w-2.5 h-2.5 rounded-full bg-mintNeon animate-pulse" />
-                  <h3 className="font-mono text-xs font-black uppercase text-white tracking-wider">
+                  <h3 className="font-mono text-xs font-black uppercase text-glass-primary tracking-wider">
                     {language === "es" ? "Pactos Activos de Encuentro" : "Active Encounter Pacts"}
                   </h3>
-                  <span className="px-1.5 py-0.2 rounded-full font-mono text-[9px] font-bold bg-mintNeon/20 text-mintNeon border border-mintNeon/40">
+                  <span className="px-1.5 py-0.2 rounded-full font-mono text-[9px] font-bold bg-mintNeon/20 text-mintNeon border-0">
                     {activePactsList.length}
                   </span>
                 </div>
@@ -475,29 +461,29 @@ export const DateDiaryView: React.FC = () => {
                   return (
                     <div
                       key={pact.id}
-                      className="p-4 rounded-3xl bg-gradient-to-b from-mintNeon/10 via-obsidian-surface to-obsidian-deep border border-mintNeon/40 space-y-3.5 shadow-[0_0_24px_rgba(16,185,129,0.12)] backdrop-blur-xl relative overflow-hidden"
+                      className="p-4 rounded-3xl satin-surface-card border-0 space-y-3.5 shadow-card-elevation relative overflow-hidden text-glass-primary"
                     >
                       <div className="flex items-center justify-between gap-2 flex-wrap relative z-10">
                         <div className="flex items-center gap-3">
                           <img
                             src={partnerAvatar}
                             alt={partnerCodename}
-                            className="w-12 h-12 rounded-2xl object-cover border-2 border-mintNeon/60 shadow-md"
+                            className="w-12 h-12 rounded-2xl object-cover border-0 shadow-md"
                           />
                           <div>
                             <div className="flex items-center gap-2">
-                              <span className="font-mono text-sm font-black text-white uppercase">
+                              <span className="font-mono text-sm font-black text-glass-primary uppercase">
                                 {partnerCodename}
                               </span>
                               <span className={`px-2 py-0.5 rounded-full font-mono text-[9px] font-black uppercase ${
                                 isConfirmed
-                                  ? "bg-mintNeon/20 text-mintNeon border border-mintNeon/40 shadow-mint-glow"
-                                  : "bg-electricViolet/20 text-electricViolet-glow border border-electricViolet/40"
+                                  ? "bg-mintNeon/20 text-mintNeon border-0 shadow-mint-glow"
+                                  : "bg-electricViolet/20 text-electricViolet-glow border-0"
                               }`}>
                                 {isConfirmed ? (language === "es" ? "PACTO CERRADO" : "PACT SEALED") : (language === "es" ? "PROPUESTO" : "PROPOSED")}
                               </span>
                             </div>
-                            <span className="font-mono text-[11px] text-neutral-300">
+                            <span className="font-mono text-[11px] text-glass-secondary">
                               {pact.hostLocation?.addressPhase1 || (language === "es" ? "Ubicación táctica acordada" : "Agreed location")}
                             </span>
                           </div>
@@ -505,7 +491,7 @@ export const DateDiaryView: React.FC = () => {
 
                         {/* PIN DE RENDEZVOUS */}
                         {pact.rendezvousPin && (
-                          <div className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-black/80 border border-mintNeon/60 text-mintNeon font-mono font-black text-xs shadow-inner">
+                          <div className="flex items-center gap-1.5 px-3 py-1 rounded-xl satin-well-input border-0 text-mintNeon font-mono font-black text-xs shadow-inner">
                             <Key className="w-3.5 h-3.5 text-mintNeon" />
                             <span className="tracking-widest">PIN: {pact.rendezvousPin}</span>
                           </div>
@@ -513,48 +499,53 @@ export const DateDiaryView: React.FC = () => {
                       </div>
 
                       {/* Protocolo de Salida & Acciones */}
-                      <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-white/10 flex-wrap relative z-10">
-                        <span className="font-mono text-[11px] text-neutral-300">
+                      <div className="flex items-center justify-between gap-2 pt-2.5 border-0 flex-wrap relative z-10">
+                        <span className="font-mono text-[11px] text-glass-secondary">
                           {pact.exitProtocol === "fast_encounter" ? "⏱️ Sin sobremesa" : pact.exitProtocol === "sleepover" ? "🌙 Pasar la noche" : "🫂 Ducha & charla"}
                         </span>
 
-                        <div className="flex items-center gap-2">
-                          <button
+                        <GlassEffectUnion unionId={`pact-actions-${pact.id}`} shape="control" className="flex items-center gap-2 bg-transparent p-0">
+                          <BrutalistButton
                             type="button"
+                            variant="glass"
+                            size="xs"
                             onClick={() => {
                               audioEngine.playSubBass(60);
                               openPactSheet(pact.chatId, partnerId);
                             }}
-                            className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white font-mono text-[10.5px] font-bold transition-all cursor-pointer"
+                            className="font-mono text-[10.5px] font-bold"
                           >
                             {language === "es" ? "Ver Pacto" : "View Pact"}
-                          </button>
+                          </BrutalistButton>
 
-                          <button
+                          <BrutalistButton
                             type="button"
+                            variant="glass"
+                            size="xs"
                             onClick={() => {
                               audioEngine.playPulse();
                               setActiveChatProfileId(partnerId);
                             }}
-                            className="px-3 py-1.5 rounded-xl bg-electricViolet/20 hover:bg-electricViolet/30 border border-electricViolet/40 text-electricViolet-glow font-mono text-[10.5px] font-bold transition-all cursor-pointer"
+                            className="text-electricViolet-glow font-mono text-[10.5px] font-bold"
                           >
                             {language === "es" ? "Chat" : "Chat"}
-                          </button>
+                          </BrutalistButton>
 
                           {isConfirmed && (
-                            <button
+                            <BrutalistButton
                               type="button"
+                              variant="primary"
+                              size="xs"
                               onClick={() => {
                                 audioEngine.playSubBass(55);
                                 completePact(pact.id, "Completado desde Mi Agenda");
-                                openMorningModal(pact);
                               }}
-                              className="px-3 py-1.5 rounded-xl bg-mintNeon/20 hover:bg-mintNeon/30 border border-mintNeon/60 text-mintNeon font-mono text-[10.5px] font-black transition-all cursor-pointer shadow-mint-glow"
+                              className="px-3 py-1.5 rounded-xl bg-mintNeon/20 hover:bg-mintNeon/30 border-0 text-mintNeon font-mono text-[10.5px] font-black transition-all cursor-pointer shadow-mint-glow"
                             >
                               {language === "es" ? "Concluir & Evaluar" : "Finish & Review"}
-                            </button>
+                            </BrutalistButton>
                           )}
-                        </div>
+                        </GlassEffectUnion>
                       </div>
                     </div>
                   );
@@ -563,118 +554,20 @@ export const DateDiaryView: React.FC = () => {
             </div>
           )}
 
-          {/* SECCIÓN 2: NOCHE VIVA & PLANES COMUNITARIOS */}
-          <div className="space-y-3" data-testid="noche-viva-diary-section">
-            <div className="flex items-center justify-between px-1">
-              <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-electricViolet animate-pulse" />
-                <h3 className="font-mono text-xs font-black uppercase text-white tracking-wider">
-                  {language === "es" ? "Noche Viva & Planes Espontáneos" : "Night Pulse & Plans"}
-                </h3>
-                {activeUserPlansList.length > 0 && (
-                  <span className="px-1.5 py-0.2 rounded-full font-mono text-[9px] font-bold bg-electricViolet/20 text-electricViolet-glow border border-electricViolet/40">
-                    {activeUserPlansList.length}
-                  </span>
-                )}
-              </div>
-
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    audioEngine.playPulse();
-                    openPlanCreator();
-                  }}
-                  className="px-2.5 py-1 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-neutral-300 hover:text-white font-mono text-[10px] font-bold transition-colors cursor-pointer"
-                >
-                  + {language === "es" ? "Crear Plan" : "New Plan"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    audioEngine.playPulse();
-                    openNocheVivaModal();
-                  }}
-                  className="px-2.5 py-1 rounded-xl bg-electricViolet/20 hover:bg-electricViolet/30 border border-electricViolet/40 text-electricViolet-glow font-mono text-[10px] font-black transition-colors cursor-pointer"
-                >
-                  {language === "es" ? "Mapa S2 ➔" : "S2 Map ➔"}
-                </button>
-              </div>
-            </div>
-
-            {activeUserPlansList.length > 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                {activeUserPlansList.map((plan) => (
-                  <div
-                    key={plan.id}
-                    onClick={() => {
-                      audioEngine.playPulse();
-                      openNocheVivaModal();
-                    }}
-                    className="p-3.5 rounded-2xl bg-obsidian-surface/90 border border-white/10 hover:border-electricViolet/40 transition-all cursor-pointer space-y-2 group"
-                  >
-                    <div className="flex items-center justify-between gap-1">
-                      <span className="font-mono text-xs font-black text-white group-hover:text-electricViolet-glow transition-colors truncate">
-                        {plan.title}
-                      </span>
-                      <span className="px-1.5 py-0.2 rounded-md font-mono text-[9px] font-bold bg-white/5 text-neutral-400 uppercase">
-                        {plan.type}
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-neutral-400 line-clamp-1">
-                      {plan.description}
-                    </p>
-                    <div className="flex items-center justify-between text-[10px] font-mono text-neutral-400 pt-1 border-t border-white/5">
-                      <span>📍 {plan.zoneNeighborhood}</span>
-                      <span className="text-electricViolet-glow font-bold">
-                        👥 {plan.joinedUserIds.length}/{plan.capacity} cupos
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div
-                onClick={() => {
-                  audioEngine.playPulse();
-                  openNocheVivaModal();
-                }}
-                className="p-3.5 rounded-2xl bg-white/[0.03] hover:bg-white/[0.06] border border-white/10 hover:border-electricViolet/30 transition-all cursor-pointer flex items-center justify-between gap-3"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-electricViolet/15 border border-electricViolet/30 flex items-center justify-center text-electricViolet-glow">
-                    <Flame className="w-4 h-4 text-bloodNeon fill-current animate-pulse" />
-                  </div>
-                  <div>
-                    <span className="font-mono text-xs font-bold text-white block">
-                      {language === "es" ? "Planes Comunitarios Activos en Buenos Aires" : "Active Community Plans in Buenos Aires"}
-                    </span>
-                    <span className="text-[11px] text-neutral-400">
-                      {language === "es" ? "Previas, afters y cruising espontáneo con k-anonimato" : "Meetups, afters & cruising with k-anonymity"}
-                    </span>
-                  </div>
-                </div>
-                <span className="font-mono text-[10px] font-black text-electricViolet-glow uppercase shrink-0">
-                  {language === "es" ? "Explorar ➔" : "Explore ➔"}
-                </span>
-              </div>
-            )}
-          </div>
-
-          {/* SECCIÓN 3: PRÓXIMO ENCUENTRO INMINENTE (HERO CARD) */}
+          {/* SECCIÓN 2: PRÓXIMO ENCUENTRO INMINENTE (HERO CARD) */}
           {upcomingEntries.length === 0 ? (
             activePactsList.length === 0 && (
-              <div className="bg-obsidian-surface/80 p-6 sm:p-8 rounded-3xl border border-white/10 text-center space-y-3 shadow-card-elevation backdrop-blur-md">
-                <div className="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-electricViolet-glow mx-auto">
+              <div className="satin-surface-card p-6 sm:p-8 rounded-3xl border-0 text-center space-y-3 shadow-card-elevation text-glass-primary">
+                <div className="w-12 h-12 rounded-2xl bg-white/5 border-0 flex items-center justify-center text-electricViolet-glow mx-auto shadow-sm">
                   <Calendar className="w-6 h-6" />
                 </div>
                 <div className="space-y-1">
-                  <h4 className="text-sm font-mono font-bold text-white uppercase">
+                  <h4 className="text-sm font-mono font-bold text-glass-primary uppercase">
                     {language === "es"
                       ? "Nada en agenda por hoy"
                       : "No upcoming dates scheduled"}
                   </h4>
-                  <p className="text-xs text-neutral-400 max-w-sm mx-auto font-sans leading-relaxed">
+                  <p className="text-xs text-glass-secondary max-w-sm mx-auto font-sans leading-relaxed">
                     {language === "es"
                       ? "Agenda despejada y cero presiones. Si pinta conectar con alguien, agendá una salida o activá el radar."
                       : "Your schedule is clear. Ready to connect? Schedule a date or check the radar."}
@@ -684,7 +577,7 @@ export const DateDiaryView: React.FC = () => {
                   variant="primary"
                   size="default"
                   onClick={() => {
-                    openCreateDiaryModal();
+                    navigateToCreateDiary();
                     audioEngine.playPulse();
                   }}
                   className="mx-auto"
@@ -709,7 +602,7 @@ export const DateDiaryView: React.FC = () => {
                   "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=800&auto=format&fit=crop&q=80";
 
                 return (
-                  <div className="bg-gradient-to-b from-purple-950/40 via-obsidian-surface to-obsidian-deep rounded-3xl border-2 border-electricViolet/50 p-4 sm:p-5 shadow-[0_0_30px_rgba(139,92,246,0.25)] space-y-4 relative overflow-hidden backdrop-blur-xl">
+                  <div className="liquid-glass-prominent rounded-3xl border-0 p-4 sm:p-5 shadow-card-elevation space-y-4 relative overflow-hidden text-glass-primary">
                     <div className="absolute top-0 right-0 w-48 h-48 bg-electricViolet/15 rounded-full blur-3xl pointer-events-none" />
 
                     {/* Cabecera del Hero */}
@@ -723,7 +616,7 @@ export const DateDiaryView: React.FC = () => {
                           {language === "es" ? "⚡ Próximo Encuentro" : "⚡ Next Encounter"}
                         </span>
                       </div>
-                      <span className="px-2.5 py-0.5 rounded-full bg-electricViolet/20 border border-electricViolet/40 text-[11px] font-mono font-bold text-white shadow-sm">
+                      <span className="px-2.5 py-0.5 rounded-full bg-electricViolet/20 border-0 text-[11px] font-mono font-bold text-electricViolet-glow shadow-sm">
                         {formatDiaryDateDisplay(heroEntry.date, language)} • {heroEntry.time} hs
                       </span>
                     </div>
@@ -733,16 +626,16 @@ export const DateDiaryView: React.FC = () => {
                       <div
                         className="relative shrink-0 cursor-pointer"
                         onClick={() => {
-                          openLoverDossierModal(pid);
+                          navigateToDossier(pid);
                           audioEngine.playSubBass(60);
                         }}
                       >
                         <VaultEncryptedImage
                           src={heroPhotoUrl}
                           alt={heroEntry.person.codename}
-                          className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border-2 border-electricViolet/60 shadow-lg hover:scale-105 transition-all"
+                          className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border-0 shadow-lg hover:scale-105 transition-all"
                         />
-                        <span className="absolute -bottom-1 -right-1 px-1.5 py-0.2 rounded-md bg-black/90 border border-electricViolet/60 text-[9px] font-mono text-electricViolet-glow font-black">
+                        <span className="absolute -bottom-1 -right-1 px-1.5 py-0.2 rounded-md bg-black/90 border-0 text-[9px] font-mono text-electricViolet-glow font-black shadow-sm">
                           {getRoleDisplayLabel(heroEntry.person.role || linkedProfile?.role || "Versatile", language)}
                         </span>
                       </div>
@@ -755,26 +648,26 @@ export const DateDiaryView: React.FC = () => {
                               else setInspectExternalContact(heroEntry.person);
                               audioEngine.playPulse();
                             }}
-                            className="font-mono font-black text-base sm:text-lg text-white hover:text-electricViolet-glow cursor-pointer truncate"
+                            className="font-mono font-black text-base sm:text-lg text-glass-primary hover:text-electricViolet-glow cursor-pointer truncate"
                           >
                             {heroEntry.person.codename}
                           </h3>
                           {heroEntry.person.age && (
-                            <span className="text-xs font-mono text-neutral-400 font-bold">
+                            <span className="text-xs font-mono text-glass-secondary font-bold">
                               {heroEntry.person.age} {language === "es" ? "años" : "yo"}
                             </span>
                           )}
                         </div>
 
-                        <div className="flex items-center gap-1.5 text-xs font-mono text-neutral-300">
+                        <div className="flex items-center gap-1.5 text-xs font-mono text-glass-secondary">
                           <MapPin className="w-3.5 h-3.5 text-electricViolet-glow shrink-0" />
-                          <span className="truncate font-bold">
+                          <span className="truncate font-bold text-glass-primary">
                             {heroEntry.location?.name || (language === "es" ? "Ubicación acordada" : "Agreed location")}
                           </span>
                         </div>
 
                         {heroEntry.privateNotes && (
-                          <p className="text-[11px] font-mono text-neutral-400 line-clamp-1 italic">
+                          <p className="text-[11px] font-mono text-glass-muted line-clamp-1 italic">
                             "{heroEntry.privateNotes}"
                           </p>
                         )}
@@ -782,41 +675,49 @@ export const DateDiaryView: React.FC = () => {
                     </div>
 
                     {/* Botonera Táctica Ergonómica (Thumb Zone) */}
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 border-t border-white/10 relative z-10">
-                      <button
+                    <GlassEffectUnion unionId={`hero-actions-${heroEntry.id}`} shape="control" className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 border-0 relative z-10 bg-transparent p-0">
+                      <BrutalistButton
                         type="button"
+                        variant="glass"
+                        size="compact"
                         onClick={() => {
                           if (linkedProfile) setSelectedProfile(linkedProfile);
                           else setInspectExternalContact(heroEntry.person);
                           audioEngine.playPulse();
                         }}
-                        className="py-2.5 px-3 min-h-[44px] rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white font-mono text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95"
+                        className="py-2.5 px-3 min-h-[44px] rounded-xl font-mono text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95"
                       >
                         <MapPin className="w-3.5 h-3.5 text-amber-400" />
                         <span>{language === "es" ? "Ver Punto" : "View Spot"}</span>
-                      </button>
+                      </BrutalistButton>
 
-                      <button
+                      <BrutalistButton
                         type="button"
+                        variant="glass"
+                        size="compact"
                         onClick={() => handleHeroReschedule(heroEntry, 30)}
-                        className="py-2.5 px-3 min-h-[44px] rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white font-mono text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95"
+                        className="py-2.5 px-3 min-h-[44px] rounded-xl font-mono text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95"
                       >
                         <Clock className="w-3.5 h-3.5 text-electricViolet-glow" />
                         <span>+30m</span>
-                      </button>
+                      </BrutalistButton>
 
-                      <button
+                      <BrutalistButton
                         type="button"
+                        variant="crimson"
+                        size="compact"
                         onClick={() => handleHeroPoliteCancel(heroEntry)}
-                        className="py-2.5 px-3 min-h-[44px] rounded-xl bg-red-950/40 hover:bg-red-900/60 border border-red-500/40 text-red-300 font-mono text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95"
+                        className="py-2.5 px-3 min-h-[44px] rounded-xl bg-red-950/40 hover:bg-red-900/60 border-0 text-red-300 font-mono text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95"
                         title={language === "es" ? "Cancela amablemente y avisa por chat sin perder Karma" : "Cancel politely without losing Karma"}
                       >
                         <HeartPulse className="w-3.5 h-3.5 text-red-400" />
                         <span>{language === "es" ? "Me bajo" : "Cancel"}</span>
-                      </button>
+                      </BrutalistButton>
 
-                      <button
+                      <BrutalistButton
                         type="button"
+                        variant="primary"
+                        size="compact"
                         onClick={() => {
                           if (linkedProfile) {
                             setActiveChatProfileId(linkedProfile.id);
@@ -828,8 +729,8 @@ export const DateDiaryView: React.FC = () => {
                       >
                         <MessageCircle className="w-3.5 h-3.5" />
                         <span>{language === "es" ? "Chat" : "Chat"}</span>
-                      </button>
-                    </div>
+                      </BrutalistButton>
+                    </GlassEffectUnion>
                   </div>
                 );
               })()}
@@ -866,12 +767,12 @@ export const DateDiaryView: React.FC = () => {
                         isRevealed={isRevealed}
                         onToggleReveal={toggleNoteReveal}
                         onInspectExternal={(p) => setInspectExternalContact(p)}
-                        onOpenDossier={(targetPid) => openLoverDossierModal(targetPid)}
+                        onOpenDossier={(targetPid) => navigateToDossier(targetPid)}
                         onSelectProfile={(p) => setSelectedProfile(p)}
                         onOpenChat={(chatPid) => setActiveChatProfileId(chatPid)}
-                        onEdit={(e) => openCreateDiaryModal(e.person.profileId, e.id)}
+                        onEdit={(e) => navigateToCreateDiary(e.person.profileId, e.id)}
                         onDelete={(id) => deleteDiaryEntry(id)}
-                        onCompleteDate={(e) => openCreateDiaryModal(e.person.profileId, e.id)}
+                        onCompleteDate={(e) => navigateToCreateDiary(e.person.profileId, e.id)}
                         onQuickReview={(e, satisfaction) =>
                           updateDiaryEntry(e.id, { isUpcoming: false, satisfaction })
                         }
@@ -901,7 +802,7 @@ export const DateDiaryView: React.FC = () => {
                   variant="outline"
                   size="default"
                   onClick={() => {
-                    openCreateDiaryModal();
+                    navigateToCreateDiary();
                     audioEngine.playPulse();
                   }}
                   className="w-full sm:w-auto"
@@ -919,57 +820,44 @@ export const DateDiaryView: React.FC = () => {
       {mainTab === "my_agenda" && (
         <div className="space-y-6 animate-fade-in">
           {/* SECCIÓN 0: BENTO CARD DE MÉTRICAS & RESUMEN DE QUÍMICA */}
-          <div className="bg-gradient-to-br from-obsidian-surface via-obsidian-deep to-purple-950/20 p-4 sm:p-5 rounded-3xl border border-white/10 shadow-card-elevation space-y-3.5 backdrop-blur-md">
+          <div className="satin-surface-card p-4 sm:p-5 rounded-3xl border-0 shadow-card-elevation space-y-3.5 text-glass-primary">
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div className="flex items-center gap-2">
-                <div className="p-1.5 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/40">
+                <div className="p-1.5 rounded-xl bg-amber-500/20 text-amber-400 border-0 shadow-sm">
                   <Flame className="w-4 h-4 text-amber-400" />
                 </div>
                 <div>
-                  <h4 className="font-mono font-black text-xs sm:text-sm uppercase tracking-wider text-white">
+                  <h4 className="font-mono font-black text-xs sm:text-sm uppercase tracking-wider text-glass-primary">
                     {language === "es" ? "Tu Química & Métricas" : "Your Chemistry & Metrics"}
                   </h4>
-                  <p className="text-[10px] text-neutral-400 font-mono">
+                  <p className="text-[10px] text-glass-muted font-mono">
                     {language === "es"
                       ? "Resumen íntimo de satisfacción, química y repetición"
                       : "Intimate summary of satisfaction, chemistry & rematch rate"}
                   </p>
                 </div>
               </div>
-
-              {/* Botón de Balance / Wrapped */}
-              <button
-                type="button"
-                onClick={() => {
-                  openWrappedModal();
-                  audioEngine.playPulse();
-                }}
-                className="px-3 py-1.5 min-h-[36px] bg-gradient-to-r from-electricViolet/20 to-bloodNeon/20 hover:from-electricViolet/30 hover:to-bloodNeon/30 border border-electricViolet/40 text-white rounded-xl font-mono text-[11px] font-bold uppercase tracking-wider flex items-center gap-1.5 transition-all cursor-pointer active:scale-95"
-              >
-                <Sparkles className="w-3.5 h-3.5 text-champagneGold" />
-                <span>{language === "es" ? "Ver Wrapped ✨" : "View Wrapped ✨"}</span>
-              </button>
             </div>
 
             {/* Grid de 4 KPIs Tácticos */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {/* 1. Satisfacción */}
-              <div className="bg-black/40 border border-white/5 rounded-2xl p-2.5 flex flex-col justify-between">
-                <span className="text-[9px] font-mono text-neutral-400 uppercase font-bold flex items-center gap-1">
+              <div className="satin-well-input border-0 rounded-2xl p-2.5 flex flex-col justify-between shadow-sm">
+                <span className="text-[9px] font-mono text-glass-muted uppercase font-bold flex items-center gap-1">
                   <Star className="w-3 h-3 text-amber-400 fill-amber-400/30" />
                   {t.diary?.satisfaction || "Satisfacción"}
                 </span>
                 <div className="flex items-baseline gap-1 mt-1">
-                  <span className="text-base sm:text-lg font-mono font-black text-white">
+                  <span className="text-base sm:text-lg font-mono font-black text-glass-primary">
                     {averageReceivedRating > 0 ? averageReceivedRating.toFixed(1) : (diaryStats?.averageSatisfaction || 5.0).toFixed(1)}
                   </span>
-                  <span className="text-[10px] font-mono text-neutral-400">/ 5.0</span>
+                  <span className="text-[10px] font-mono text-glass-muted">/ 5.0</span>
                 </div>
               </div>
 
               {/* 2. Química */}
-              <div className="bg-black/40 border border-white/5 rounded-2xl p-2.5 flex flex-col justify-between">
-                <span className="text-[9px] font-mono text-neutral-400 uppercase font-bold flex items-center gap-1">
+              <div className="satin-well-input border-0 rounded-2xl p-2.5 flex flex-col justify-between shadow-sm">
+                <span className="text-[9px] font-mono text-glass-muted uppercase font-bold flex items-center gap-1">
                   <Flame className="w-3 h-3 text-bloodNeon fill-bloodNeon/30" />
                   {t.diary?.bodyChemistry || "Química"}
                 </span>
@@ -977,13 +865,13 @@ export const DateDiaryView: React.FC = () => {
                   <span className="text-base sm:text-lg font-mono font-black text-amber-300">
                     {(diaryStats?.averageChemistry || 4.8).toFixed(1)}
                   </span>
-                  <span className="text-[10px] font-mono text-neutral-400">/ 5.0</span>
+                  <span className="text-[10px] font-mono text-glass-muted">/ 5.0</span>
                 </div>
               </div>
 
               {/* 3. Total Concretados */}
-              <div className="bg-black/40 border border-white/5 rounded-2xl p-2.5 flex flex-col justify-between">
-                <span className="text-[9px] font-mono text-neutral-400 uppercase font-bold flex items-center gap-1">
+              <div className="satin-well-input border-0 rounded-2xl p-2.5 flex flex-col justify-between shadow-sm">
+                <span className="text-[9px] font-mono text-glass-muted uppercase font-bold flex items-center gap-1">
                   <Calendar className="w-3 h-3 text-electricViolet-glow" />
                   {t.diary?.kpiTotal || "Encuentros"}
                 </span>
@@ -991,15 +879,15 @@ export const DateDiaryView: React.FC = () => {
                   <span className="text-base sm:text-lg font-mono font-black text-electricViolet-glow">
                     {completedCount}
                   </span>
-                  <span className="text-[10px] font-mono text-neutral-400">
+                  <span className="text-[10px] font-mono text-glass-muted">
                     {language === "es" ? "citas" : "dates"}
                   </span>
                 </div>
               </div>
 
               {/* 4. Repetición */}
-              <div className="bg-black/40 border border-white/5 rounded-2xl p-2.5 flex flex-col justify-between">
-                <span className="text-[9px] font-mono text-neutral-400 uppercase font-bold flex items-center gap-1">
+              <div className="satin-well-input border-0 rounded-2xl p-2.5 flex flex-col justify-between shadow-sm">
+                <span className="text-[9px] font-mono text-glass-muted uppercase font-bold flex items-center gap-1">
                   <RotateCcw className="w-3 h-3 text-emerald-400" />
                   {t.diary?.kpiRepeat || "Repetición"}
                 </span>
@@ -1007,73 +895,59 @@ export const DateDiaryView: React.FC = () => {
                   <span className="text-base sm:text-lg font-mono font-black text-emerald-400">
                     {diaryStats?.repeatPercentage ?? 100}%
                   </span>
-                  <span className="text-[10px] font-mono text-neutral-400">química</span>
+                  <span className="text-[10px] font-mono text-glass-muted">química</span>
                 </div>
               </div>
             </div>
 
             {/* Pie del Bento: Botón para ver desglose completo de opiniones y lugares */}
             <div className="flex items-center justify-end pt-1">
-              <button
+              <BrutalistButton
                 type="button"
+                variant="ghost"
+                size="xs"
                 onClick={() => {
                   setMainTab("insights");
                   audioEngine.playPulse();
                 }}
-                className="text-[11px] font-mono font-bold text-electricViolet-glow hover:text-white flex items-center gap-1 cursor-pointer transition-colors"
+                className="text-[11px] font-mono font-bold text-electricViolet-glow hover:text-glass-primary flex items-center gap-1 cursor-pointer transition-colors"
               >
                 <span>{language === "es" ? "Ver opiniones y lugares frecuentes ➔" : "View reviews & venues ➔"}</span>
-              </button>
+              </BrutalistButton>
             </div>
           </div>
           {/* SECCIÓN 1: MIS CITAS (RAIL / CARRUSEL TÁCTICO) */}
           <section className="space-y-3" aria-labelledby="lovers-rail-title">
             <div className="flex items-center justify-between px-1">
               <div className="flex items-center gap-2">
-                <div className="p-1.5 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/40 shadow-[0_0_12px_rgba(245,158,11,0.25)]">
+                <div className="p-1.5 rounded-xl bg-amber-500/20 text-amber-400 border-0 shadow-[0_0_12px_rgba(245,158,11,0.25)]">
                   <Flame className="w-4 h-4 text-amber-400" />
                 </div>
                 <div>
-                  <h3 id="lovers-rail-title" className="font-mono font-black text-xs sm:text-sm uppercase tracking-wider text-white flex items-center gap-2">
+                  <h3 id="lovers-rail-title" className="font-mono font-black text-xs sm:text-sm uppercase tracking-wider text-glass-primary flex items-center gap-2">
                     <span>{t.diary?.tabLoversVault || (language === "es" ? "Mis Citas" : "My Dates")}</span>
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 font-bold">
+                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border-0 font-bold">
                       {loversList.length}
                     </span>
                   </h3>
-                  <p className="text-[10px] text-neutral-400 font-mono">
+                  <p className="text-[10px] text-glass-muted font-mono">
                     {language === "es"
                       ? "Amantes con química registrada, fichas íntimas y revancha rápida"
                       : "Partners with logged chemistry, intimate files & quick rematch"}
                   </p>
                 </div>
               </div>
-
-              {/* Botón de Respaldo Cifrado de la Agenda */}
-              <BrutalistButton
-                variant="ghost"
-                size="compact"
-                onClick={() => {
-                  setIsGlobalBackupOpen(true);
-                  audioEngine.playPulse();
-                }}
-                className="shrink-0"
-                title={language === "es" ? "Respaldo Cifrado AES-256" : "AES-256 Encrypted Backup"}
-              >
-                <ShieldCheck className="w-3.5 h-3.5 text-mintNeon" />
-                <span className="hidden xs:inline">{language === "es" ? "Respaldo Cifrado" : "Encrypted Backup"}</span>
-                <span className="xs:hidden">{language === "es" ? "Respaldo" : "Backup"}</span>
-              </BrutalistButton>
             </div>
 
             {/* Carrusel / Rail Horizontal Táctico de Chongos */}
             {loversList.length === 0 ? (
-              <div className="bg-obsidian-surface/60 p-5 rounded-2xl border border-white/5 text-center space-y-1.5">
-                <p className="text-xs font-mono text-neutral-300">
+              <div className="satin-well-input p-5 rounded-2xl border-0 text-center space-y-1.5 shadow-sm">
+                <p className="text-xs font-mono text-glass-secondary">
                   {language === "es"
                     ? "Todavía no tenés citas registradas con encuentros concretados."
                     : "No dates logged yet with completed encounters."}
                 </p>
-                <p className="text-[10px] font-mono text-neutral-400">
+                <p className="text-[10px] font-mono text-glass-secondary/70">
                   {language === "es"
                     ? "Al concretar citas o guardar fotos en el chat, aparecerán acá sus fichas y química."
                     : "When you complete dates or save chat photos, their files and chemistry will appear here."}
@@ -1090,27 +964,27 @@ export const DateDiaryView: React.FC = () => {
                   return (
                     <div
                       key={lover.profileId}
-                      className="min-w-[240px] max-w-[260px] sm:min-w-[260px] bg-obsidian-surface/90 border border-white/10 hover:border-amber-400/50 rounded-2xl p-3.5 flex flex-col justify-between space-y-3 shadow-card-elevation transition-all flex-shrink-0 group"
+                      className="min-w-[240px] max-w-[260px] sm:min-w-[260px] satin-surface-card border-0 hover:bg-white/10 dark:hover:bg-neutral-800/60 rounded-2xl p-3.5 flex flex-col justify-between space-y-3 shadow-card-elevation transition-all flex-shrink-0 group text-glass-primary"
                     >
                       {/* Top: Avatar + info */}
                       <div className="flex items-start gap-2.5">
                         <div
                           className="relative flex-shrink-0 cursor-pointer"
                           onClick={() => {
-                            openLoverDossierModal(lover.profileId);
+                            navigateToDossier(lover.profileId);
                             audioEngine.playPulse();
                           }}
                         >
                           <VaultEncryptedImage
                             src={lover.avatarUrl}
                             alt={lover.codename}
-                            className="w-12 h-12 rounded-xl object-cover border-2 border-amber-400/40 group-hover:border-electricViolet transition-all"
+                            className="w-12 h-12 rounded-xl object-cover border-0 shadow-md transition-all"
                           />
-                          <span className="absolute -top-1.5 -left-1.5 w-5 h-5 rounded-full bg-black border border-amber-400/60 text-champagneGold font-mono text-[9px] font-black flex items-center justify-center shadow-md">
+                          <span className="absolute -top-1.5 -left-1.5 w-5 h-5 rounded-full bg-black border-0 text-champagneGold font-mono text-[9px] font-black flex items-center justify-center shadow-md">
                             #{idx + 1}
                           </span>
                           {lover.photosCount > 0 && (
-                            <span className="absolute -bottom-1 -right-1 px-1 py-0.2 rounded-md bg-obsidian border border-electricViolet/60 text-[8px] font-mono font-bold text-electricViolet-glow">
+                            <span className="absolute -bottom-1 -right-1 px-1 py-0.2 rounded-md satin-well-input border-0 text-[8px] font-mono font-bold text-electricViolet-glow shadow-sm">
                               📸{lover.photosCount}
                             </span>
                           )}
@@ -1119,18 +993,18 @@ export const DateDiaryView: React.FC = () => {
                         <div className="min-w-0 flex-1">
                           <h4
                             onClick={() => {
-                              openLoverDossierModal(lover.profileId);
+                              navigateToDossier(lover.profileId);
                               audioEngine.playPulse();
                             }}
-                            className="font-mono font-black text-xs text-white group-hover:text-electricViolet-glow truncate cursor-pointer"
+                            className="font-mono font-black text-xs text-glass-primary group-hover:text-electricViolet-glow truncate cursor-pointer"
                           >
                             {lover.codename}
                           </h4>
                           <div className="flex items-center gap-1.5 mt-0.5">
-                            <span className="text-[9px] font-mono font-bold text-electricViolet-glow bg-electricViolet/15 border border-electricViolet/30 px-1.5 py-0.2 rounded-full uppercase truncate">
+                            <span className="text-[9px] font-mono font-bold text-electricViolet-glow bg-electricViolet/15 border-0 px-1.5 py-0.2 rounded-full uppercase truncate">
                               {getRoleDisplayLabel(lover.role, language)}
                             </span>
-                            <span className="text-[10px] font-mono text-neutral-400 shrink-0">
+                            <span className="text-[10px] font-mono text-glass-muted shrink-0">
                               {lover.encounterCount} {language === "es" ? "citas" : "dates"}
                             </span>
                           </div>
@@ -1142,22 +1016,26 @@ export const DateDiaryView: React.FC = () => {
                       </div>
 
                       {/* Botonera Táctica Compacta */}
-                      <div className="flex items-center gap-1.5 pt-2 border-t border-white/5">
-                        <button
+                      <GlassEffectUnion unionId={`lover-actions-${lover.profileId}`} shape="control" className="flex items-center gap-1.5 pt-2 border-0 bg-transparent p-0">
+                        <BrutalistButton
                           type="button"
+                          variant="glass"
+                          size="xs"
                           onClick={() => {
-                            openLoverDossierModal(lover.profileId);
+                            navigateToDossier(lover.profileId);
                             audioEngine.playPulse();
                           }}
-                          className="flex-1 py-1.5 px-2 min-h-[38px] bg-white/5 hover:bg-electricViolet/20 text-neutral-300 hover:text-electricViolet-glow border border-white/10 hover:border-electricViolet/40 rounded-xl font-mono text-[10px] font-bold uppercase tracking-wider flex items-center justify-center gap-1 transition-all cursor-pointer active:scale-95"
+                          className="flex-1 py-1.5 px-2 min-h-[38px] rounded-xl font-mono text-[10px] font-bold uppercase tracking-wider flex items-center justify-center gap-1 transition-all cursor-pointer active:scale-95 shadow-sm"
                           title={language === "es" ? "Ver Ficha Íntima" : "View Lover File"}
                         >
                           <Lock className="w-3 h-3" />
                           <span>{language === "es" ? "Ficha" : "File"}</span>
-                        </button>
+                        </BrutalistButton>
 
-                        <button
+                        <BrutalistButton
                           type="button"
+                          variant="ghost"
+                          size="xs"
                           onClick={() => {
                             audioEngine.playSubBass(55);
                             setRevanchaSentIds((prev) => ({ ...prev, [lover.profileId]: true }));
@@ -1165,8 +1043,8 @@ export const DateDiaryView: React.FC = () => {
                           }}
                           className={`flex-1 py-1.5 px-2 min-h-[38px] rounded-xl font-mono text-[10px] font-black uppercase tracking-wider flex items-center justify-center gap-1 transition-all cursor-pointer active:scale-95 ${
                             isRevanchaSent
-                              ? "bg-emerald-500/20 border border-emerald-500/40 text-emerald-400"
-                              : "bg-amber-500/20 hover:bg-amber-500 text-amber-300 hover:text-black border border-amber-500/50 shadow-[0_0_10px_rgba(245,158,11,0.2)]"
+                              ? "bg-emerald-500/20 border-0 text-emerald-400 shadow-sm"
+                              : "bg-amber-500/20 hover:bg-amber-500 text-amber-300 hover:text-black border-0 shadow-[0_0_10px_rgba(245,158,11,0.2)]"
                           }`}
                         >
                           <Zap className="w-3 h-3" />
@@ -1175,8 +1053,8 @@ export const DateDiaryView: React.FC = () => {
                               ? (language === "es" ? "Enviado" : "Sent")
                               : (language === "es" ? "Revancha" : "Rematch")}
                           </span>
-                        </button>
-                      </div>
+                        </BrutalistButton>
+                      </GlassEffectUnion>
                     </div>
                   );
                 })}
@@ -1194,11 +1072,11 @@ export const DateDiaryView: React.FC = () => {
               isFavoriteProfile={isFavoriteProfile}
               onSelectProfile={(p) => setSelectedProfile(p)}
               onOpenChat={(pid) => setActiveChatProfileId(pid)}
-              onOpenDossier={(pid) => openLoverDossierModal(pid)}
+              onOpenDossier={(pid) => navigateToDossier(pid)}
               onInspectExternal={(p) => setInspectExternalContact(p)}
-              onEditEntry={(entry) => openCreateDiaryModal(entry.person.profileId, entry.id)}
+              onEditEntry={(entry) => navigateToCreateDiary(entry.person.profileId, entry.id)}
               onDeleteEntry={(id) => deleteDiaryEntry(id)}
-              onCompleteEntry={(entry) => openCreateDiaryModal(entry.person.profileId, entry.id)}
+              onCompleteEntry={(entry) => navigateToCreateDiary(entry.person.profileId, entry.id)}
               onQuickReview={(entry, satisfaction) =>
                 updateDiaryEntry(entry.id, { isUpcoming: false, satisfaction })
               }
@@ -1212,7 +1090,7 @@ export const DateDiaryView: React.FC = () => {
               }}
               onSendRevancha={handleSendRevancha}
               onRestoreBackup={restoreDiaryBackup}
-              onScheduleNew={() => openCreateDiaryModal()}
+              onScheduleNew={() => navigateToCreateDiary()}
               onNavigateToInsights={() => setMainTab("insights")}
               averageRating={averageReceivedRating}
               respectScore={myProfile.respectScore || 100}
@@ -1232,7 +1110,7 @@ export const DateDiaryView: React.FC = () => {
             doxyPepTrackers={doxyPepTrackers}
             addDoxyPepTracker={addDoxyPepTracker}
             toggleHealthReminderResolved={toggleHealthReminderResolved}
-            openItsExposureModal={openItsExposureModal}
+            openItsExposureModal={navigateToExposure}
             myProfile={myProfile}
             language={language}
             t={t}
@@ -1243,39 +1121,9 @@ export const DateDiaryView: React.FC = () => {
       {/* 6. CONTENIDO: TAB 4 (MÉTRICAS & VALORACIONES - VISTA COMPLETA) */}
       {mainTab === "insights" && (
         <div className="space-y-4 animate-fade-in">
-          <div className="flex items-center justify-between p-3 rounded-2xl bg-obsidian-surface border border-white/10">
-            <button
-              type="button"
-              onClick={() => {
-                setMainTab("my_agenda");
-                audioEngine.playPulse();
-              }}
-              className="flex items-center gap-2 text-xs font-mono font-bold text-electricViolet-glow hover:text-white cursor-pointer py-1.5 px-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 transition-colors"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>{language === "es" ? "← Volver al Historial" : "← Back to History"}</span>
-            </button>
-            <span className="font-mono text-xs text-neutral-400 font-bold uppercase tracking-wider">
-              {language === "es" ? "Métricas & Valoraciones" : "Metrics & Reviews"}
-            </span>
-          </div>
           <DiaryInsights />
         </div>
       )}
-
-      {/* MODAL GLOBAL DE RESPALDO CIFRADO */}
-      <DiaryBackupModal
-        isOpen={isGlobalBackupOpen}
-        onClose={() => setIsGlobalBackupOpen(false)}
-        exportPayload={{
-          entries: diaryEntries,
-          dossiers: profileDossiers || {},
-          lovers: loversList,
-        }}
-        onRestoreBackup={restoreDiaryBackup}
-        language={language}
-        t={t}
-      />
 
       {/* MODAL DE FICHA PARA CONTACTO EXTERNO (SI NO ESTÁ EN MATRIZ) */}
       {inspectExternalContact && (
@@ -1284,24 +1132,31 @@ export const DateDiaryView: React.FC = () => {
           aria-modal="true"
           className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in"
         >
-          <div className="bg-obsidian-surface border border-white/10 rounded-3xl p-6 max-w-md w-full space-y-4 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-white/10 pb-3">
+          <div
+            className="liquid-glass-sheet border-0 rounded-3xl p-6 max-w-md w-full space-y-4 shadow-2xl overflow-y-auto max-h-[85dvh] sm:max-h-[88dvh] text-glass-primary"
+            style={{
+              maxHeight: "min(88dvh, calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 2rem))",
+            }}
+          >
+            <div className="flex items-center justify-between border-0 pb-3">
               <div className="flex items-center gap-2.5">
                 <div className="p-2 rounded-xl bg-electricViolet/15 text-electricViolet-glow">
                   <UserCheck className="w-4 h-4" />
                 </div>
-                <h3 className="font-mono font-bold text-white text-sm uppercase">
+                <h3 className="font-mono font-bold text-glass-primary text-sm uppercase">
                   {language === "es" ? "Ficha de Contacto" : "Contact File"} // {inspectExternalContact.codename}
                 </h3>
               </div>
-              <button
+              <BrutalistButton
                 type="button"
+                variant="ghost"
+                size="icon"
                 onClick={() => setInspectExternalContact(null)}
                 aria-label={language === "es" ? "Cerrar expediente" : "Close file"}
                 className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full hover:bg-white/10 text-neutral-400 hover:text-white cursor-pointer"
               >
                 <X className="w-4 h-4" />
-              </button>
+              </BrutalistButton>
             </div>
 
             <div className="flex items-center gap-4">
@@ -1309,7 +1164,7 @@ export const DateDiaryView: React.FC = () => {
                 src={inspectExternalContact.avatarUrl}
                 uid={currentUserUid}
                 alt={inspectExternalContact.codename}
-                className="w-20 h-20 rounded-2xl object-cover border-2 border-electricViolet/60 shadow-md"
+                className="w-20 h-20 rounded-2xl object-cover border-0 shadow-md"
               />
               <div className="space-y-1">
                 <h4 className="font-mono font-black text-white text-base">
@@ -1321,7 +1176,7 @@ export const DateDiaryView: React.FC = () => {
                   </p>
                 )}
                 {inspectExternalContact.role && (
-                  <span className="inline-block text-[10px] font-mono font-bold text-electricViolet-glow bg-electricViolet/15 border border-electricViolet/30 px-2 py-0.5 rounded-full uppercase">
+                  <span className="inline-block text-[10px] font-mono font-bold text-electricViolet-glow bg-electricViolet/15 border-0 px-2 py-0.5 rounded-full uppercase">
                     {getRoleDisplayLabel(inspectExternalContact.role, language)}
                   </span>
                 )}
@@ -1329,7 +1184,7 @@ export const DateDiaryView: React.FC = () => {
             </div>
 
             {inspectExternalContact.privateNotes && (
-              <div className="bg-black/60 rounded-2xl p-3 border border-white/5 space-y-1">
+              <div className="bg-black/60 rounded-2xl p-3 border-0 space-y-1 shadow-inner">
                 <span className="text-[10px] font-mono uppercase text-neutral-400 font-bold">
                   {language === "es" ? "Notas Privadas:" : "Private Notes:"}
                 </span>
@@ -1339,13 +1194,15 @@ export const DateDiaryView: React.FC = () => {
               </div>
             )}
 
-            <button
+            <BrutalistButton
               type="button"
+              variant="primary"
+              size="compact"
               onClick={() => setInspectExternalContact(null)}
-              className="w-full py-2.5 min-h-[44px] rounded-xl bg-electricViolet text-white font-mono font-bold text-xs uppercase cursor-pointer hover:bg-electricViolet-glow shadow-violet-soft active:scale-95"
+              className="w-full py-2.5 min-h-[44px] rounded-xl bg-electricViolet text-white font-mono font-bold text-xs uppercase cursor-pointer hover:bg-electricViolet-glow shadow-violet-soft active:scale-95 border-0"
             >
               {language === "es" ? "Cerrar Expediente" : "Close File"}
-            </button>
+            </BrutalistButton>
           </div>
         </div>
       )}

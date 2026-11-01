@@ -39,7 +39,7 @@ describe("BrutalistInput — Campo Táctico Impeccable (44px & 5 Estados)", () =
     const input = screen.getByPlaceholderText("••••");
 
     expect(errorMsg).toBeInTheDocument();
-    expect(input.className).toContain("border-bloodNeon");
+    expect(input.className).toContain("ring-bloodNeon/60");
   });
 
   it("debe deshabilitar la interacción cuando disabled es true", () => {

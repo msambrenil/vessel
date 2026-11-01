@@ -45,7 +45,7 @@ describe("ChatQuickActionBar — Barra Táctica de Respuestas Rápidas y Salidas
     fireEvent.click(daleChip);
     expect(onQuickReply).toHaveBeenCalledWith("⚡ Dale, coordinamos");
 
-    const switchBtn = screen.getByText(/SALIDA CON ONDA \(\+5\)|CERO-PLANTONES \(\+5\)/);
+    const switchBtn = screen.getByText(/salida con onda \(\+5\)|cero-plantones \(\+5\)/i);
     fireEvent.click(switchBtn);
     expect(onChangeQuickBarMode).toHaveBeenCalledWith("antiGhost");
   });

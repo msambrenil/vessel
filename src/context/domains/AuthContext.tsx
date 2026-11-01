@@ -50,6 +50,7 @@ export interface MyProfileState {
   intentions: string[];
   boundaries: string[];
   energyVibes: EnergyVibe[];
+  kinks?: string[];
   noGhostMode: boolean;
   respectScore: number;
   isAntiGhost: boolean;
@@ -98,6 +99,7 @@ export const INITIAL_MY_PROFILE: MyProfileState = {
     "Respeto total a la palabra de seguridad",
   ],
   energyVibes: ["fogoso", "kinky"],
+  kinks: ["cruising", "morbo_visual"],
   noGhostMode: true,
   respectScore: 100,
   isAntiGhost: true,
@@ -136,6 +138,7 @@ export const CLEAN_UNAUTHENTICATED_PROFILE: MyProfileState = {
   intentions: [],
   boundaries: [],
   energyVibes: [],
+  kinks: [],
   noGhostMode: true,
   respectScore: 100,
   isAntiGhost: true,
@@ -218,7 +221,7 @@ interface AuthProviderProps {
 }
 
 export const AuthProvider: React.FC<AuthProviderProps> = ({ children, onLogoutCleanup }) => {
-  const { language, appMode, cleanupUserSessionData } = useSettings();
+  const { language, cleanupUserSessionData } = useSettings();
 
   const [authUser, setAuthUser] = useState<User | null>(null);
   const [isAuthLoading, setIsAuthLoading] = useState<boolean>(true);
@@ -232,15 +235,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children, onLogoutCl
     return !authUser || !!authUser.isAnonymous;
   }, [authUser]);
 
-  const [currentUserUid, setCurrentUserUid] = useState<string>(() =>
-    appMode === "real" ? "unauthenticated" : "local-user"
-  );
-  const uidRef = useRef<string>(appMode === "real" ? "unauthenticated" : "local-user");
+  const [currentUserUid, setCurrentUserUid] = useState<string>("unauthenticated");
+  const uidRef = useRef<string>("unauthenticated");
   uidRef.current = currentUserUid;
 
-  const [myProfile, setMyProfile] = useState<MyProfileState>(() =>
-    appMode === "real" ? CLEAN_UNAUTHENTICATED_PROFILE : INITIAL_MY_PROFILE
-  );
+  const [myProfile, setMyProfile] = useState<MyProfileState>(CLEAN_UNAUTHENTICATED_PROFILE);
   const [myBodyState, setMyBodyStateInternal] = useState<BodyState>("open");
 
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
@@ -300,40 +299,28 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children, onLogoutCl
     []
   );
 
-  // Sincronización reactiva cuando cambia el appMode
+  // Sincronización reactiva de perfil y estado corporal
   useEffect(() => {
-    if (appMode === "real") {
-      if (!authUser || authUser.email?.endsWith("@vessel.dev") || authUser.isAnonymous) {
-        if (authUser?.email?.endsWith("@vessel.dev") || authUser?.isAnonymous) {
-          authLogoutUser().catch(() => {});
-        }
-        setMyProfile(CLEAN_UNAUTHENTICATED_PROFILE);
-      } else {
-        const localProfile = loadFromStorage<MyProfileState>(
-          STORAGE_KEYS.PROFILE,
-          CLEAN_UNAUTHENTICATED_PROFILE,
-          "real"
-        );
-        if (localProfile) {
-          const cleaned = sanitizeLegacyTemplateProfile(localProfile, authUser.photoURL || "");
-          setMyProfile(cleaned);
-          saveToStorage(STORAGE_KEYS.PROFILE, cleaned, "real");
-        }
+    if (!authUser || authUser.email?.endsWith("@vessel.dev") || authUser.isAnonymous) {
+      if (authUser?.email?.endsWith("@vessel.dev")) {
+        try { authLogoutUser()?.catch?.(() => {}); } catch {}
       }
+      setMyProfile(CLEAN_UNAUTHENTICATED_PROFILE);
     } else {
       const localProfile = loadFromStorage<MyProfileState>(
         STORAGE_KEYS.PROFILE,
-        INITIAL_MY_PROFILE,
-        "test"
+        CLEAN_UNAUTHENTICATED_PROFILE
       );
       if (localProfile) {
-        setMyProfile(localProfile);
+        const cleaned = sanitizeLegacyTemplateProfile(localProfile, authUser.photoURL || "");
+        setMyProfile(cleaned);
+        saveToStorage(STORAGE_KEYS.PROFILE, cleaned);
       }
     }
 
-    const localBodyState = loadFromStorage<BodyState>(STORAGE_KEYS.BODY_STATE, "open", appMode);
+    const localBodyState = loadFromStorage<BodyState>(STORAGE_KEYS.BODY_STATE, "open");
     setMyBodyStateInternal(localBodyState || "open");
-  }, [appMode, authUser, sanitizeLegacyTemplateProfile]);
+  }, [authUser, sanitizeLegacyTemplateProfile]);
 
   // Suscripción al ciclo de vida de Firebase Auth y sincronización en tiempo real
   useEffect(() => {
@@ -342,9 +329,9 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children, onLogoutCl
 
     const unsubAuth = onAuthChange((user) => {
       if (!isMounted) return;
-      // En Modo Real no se admiten cuentas de prueba de desarrollo (@vessel.dev)
-      if (appMode === "real" && user && (user.email?.endsWith("@vessel.dev") || user.isAnonymous)) {
-        authLogoutUser().catch(() => {});
+      // No se admiten cuentas de prueba de desarrollo (@vessel.dev)
+      if (user && user.email?.endsWith("@vessel.dev")) {
+        try { authLogoutUser()?.catch?.(() => {}); } catch {}
         setAuthUser(null);
         setIsAuthLoading(false);
         setIsCloudConnected(false);
@@ -354,7 +341,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children, onLogoutCl
         return;
       }
 
-      const defaultNonAuthUid = appMode === "real" ? "unauthenticated" : "local-user";
+      const defaultNonAuthUid = "unauthenticated";
       const uid = user ? user.uid : defaultNonAuthUid;
 
       // Si cambió de una cuenta de usuario real autenticada a OTRA cuenta de usuario distinta,
@@ -365,21 +352,13 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children, onLogoutCl
         lastAuthUidRef.current !== uid;
 
       if (isSwitchBetweenDifferentUsers) {
-        removeFromStorage(STORAGE_KEYS.PROFILE, appMode);
         removeFromStorage(STORAGE_KEYS.PROFILE);
-        removeFromStorage(STORAGE_KEYS.KINK_MATRIX, appMode);
         removeFromStorage(STORAGE_KEYS.KINK_MATRIX);
-        removeFromStorage(STORAGE_KEYS.ALBUMS, appMode);
         removeFromStorage(STORAGE_KEYS.ALBUMS);
-        removeFromStorage(STORAGE_KEYS.HOST_CARD, appMode);
         removeFromStorage(STORAGE_KEYS.HOST_CARD);
-        removeFromStorage(STORAGE_KEYS.EXIT_PROTOCOL, appMode);
         removeFromStorage(STORAGE_KEYS.EXIT_PROTOCOL);
-        removeFromStorage(STORAGE_KEYS.AMBIENT_VIBE, appMode);
         removeFromStorage(STORAGE_KEYS.AMBIENT_VIBE);
-        removeFromStorage(STORAGE_KEYS.SUBSTANCE_ATMOSPHERE, appMode);
         removeFromStorage(STORAGE_KEYS.SUBSTANCE_ATMOSPHERE);
-        removeFromStorage(STORAGE_KEYS.FAVORITES, appMode);
         removeFromStorage(STORAGE_KEYS.FAVORITES);
         if (typeof window !== "undefined") {
           window.dispatchEvent(new CustomEvent("vessel:user-switched", { detail: { uid: user ? uid : null } }));
@@ -401,10 +380,9 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children, onLogoutCl
       }
 
       if (!user) {
-        const fallbackProfile = appMode === "real" ? CLEAN_UNAUTHENTICATED_PROFILE : INITIAL_MY_PROFILE;
-        setMyProfile(fallbackProfile);
+        setMyProfile(CLEAN_UNAUTHENTICATED_PROFILE);
         setMyBodyStateInternal("open");
-      } else if (appMode === "real") {
+      } else {
         // Iniciar con perfil limpio mientras hidrata el documento exclusivo de este UID desde Firestore
         const cleanInitialForUser: MyProfileState = {
           ...CLEAN_UNAUTHENTICATED_PROFILE,
@@ -442,8 +420,23 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children, onLogoutCl
                   (cloudData.profile.age === 28 && cloudData.profile.heightCm === 180) ||
                   (cloudData.profile.age === 25 && cloudData.profile.heightCm === 175));
 
-              setMyProfile(sanitized);
-              saveToStorage(STORAGE_KEYS.PROFILE, sanitized, appMode);
+              setMyProfile((prev) => {
+                if (
+                  prev.codename === sanitized.codename &&
+                  prev.avatarUrl === sanitized.avatarUrl &&
+                  prev.age === sanitized.age &&
+                  prev.role === sanitized.role &&
+                  prev.mobility === sanitized.mobility &&
+                  prev.yoSoy === sanitized.yoSoy &&
+                  prev.heightCm === sanitized.heightCm &&
+                  prev.weightKg === sanitized.weightKg &&
+                  prev.hivStatus === sanitized.hivStatus
+                ) {
+                  return prev;
+                }
+                saveToStorage(STORAGE_KEYS.PROFILE, sanitized);
+                return sanitized;
+              });
 
               if (wasLegacyTemplate) {
                 saveFullUserDataToCloud(uid, { profile: sanitized, kinkMatrix: {} });
@@ -459,7 +452,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children, onLogoutCl
             }
             if (cloudData.bodyState) {
               setMyBodyStateInternal(cloudData.bodyState);
-              saveToStorage(STORAGE_KEYS.BODY_STATE, cloudData.bodyState, appMode);
+              saveToStorage(STORAGE_KEYS.BODY_STATE, cloudData.bodyState);
             }
             if (typeof window !== "undefined") {
               window.dispatchEvent(
@@ -498,28 +491,28 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children, onLogoutCl
         window.removeEventListener("vessel:user-plan-updated", handlePlanUpdated);
       }
     };
-  }, [appMode, sanitizeLegacyTemplateProfile]);
+  }, [sanitizeLegacyTemplateProfile]);
 
   const syncProfileToCloudAndStorage = useCallback(
     (updated: MyProfileState) => {
-      saveToStorage(STORAGE_KEYS.PROFILE, updated, appMode);
+      saveToStorage(STORAGE_KEYS.PROFILE, updated);
       if (uidRef.current && uidRef.current !== "local-user" && uidRef.current !== "unauthenticated") {
         saveFullUserDataToCloud(uidRef.current, { profile: updated });
       }
     },
-    [appMode]
+    []
   );
 
   const setMyBodyState = useCallback(
     (state: BodyState) => {
       setMyBodyStateInternal(state);
-      saveToStorage(STORAGE_KEYS.BODY_STATE, state, appMode);
+      saveToStorage(STORAGE_KEYS.BODY_STATE, state);
       if (uidRef.current && uidRef.current !== "local-user" && uidRef.current !== "unauthenticated") {
         saveFullUserDataToCloud(uidRef.current, { bodyState: state });
       }
       audioEngine.playStateSwitch(state);
     },
-    [appMode]
+    []
   );
 
   const updateMyProfile = useCallback(
@@ -704,35 +697,26 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children, onLogoutCl
     // Limpiar estado reactivo de usuario en memoria
     setAuthUser(null);
     setIsCloudConnected(false);
-    const nonAuthUid = appMode === "real" ? "unauthenticated" : "local-user";
+    const nonAuthUid = "unauthenticated";
     setCurrentUserUid(nonAuthUid);
     uidRef.current = nonAuthUid;
 
-    const resetProfile = appMode === "real" ? CLEAN_UNAUTHENTICATED_PROFILE : INITIAL_MY_PROFILE;
+    const resetProfile = CLEAN_UNAUTHENTICATED_PROFILE;
     setMyProfile(resetProfile);
     setMyBodyStateInternal("open");
 
     // Limpiar álbumes y estado de sesión en SettingsContext
     cleanupUserSessionData();
 
-    // Purgar almacenamiento persistente local (scoped y un-scoped)
-    removeFromStorage(STORAGE_KEYS.PROFILE, appMode);
+    // Purgar almacenamiento persistente local
     removeFromStorage(STORAGE_KEYS.PROFILE);
-    removeFromStorage(STORAGE_KEYS.BODY_STATE, appMode);
     removeFromStorage(STORAGE_KEYS.BODY_STATE);
-    removeFromStorage(STORAGE_KEYS.KINK_MATRIX, appMode);
     removeFromStorage(STORAGE_KEYS.KINK_MATRIX);
-    removeFromStorage(STORAGE_KEYS.HOST_CARD, appMode);
     removeFromStorage(STORAGE_KEYS.HOST_CARD);
-    removeFromStorage(STORAGE_KEYS.EXIT_PROTOCOL, appMode);
     removeFromStorage(STORAGE_KEYS.EXIT_PROTOCOL);
-    removeFromStorage(STORAGE_KEYS.AMBIENT_VIBE, appMode);
     removeFromStorage(STORAGE_KEYS.AMBIENT_VIBE);
-    removeFromStorage(STORAGE_KEYS.SUBSTANCE_ATMOSPHERE, appMode);
     removeFromStorage(STORAGE_KEYS.SUBSTANCE_ATMOSPHERE);
-    removeFromStorage(STORAGE_KEYS.FAVORITES, appMode);
     removeFromStorage(STORAGE_KEYS.FAVORITES);
-    removeFromStorage(STORAGE_KEYS.RECEIVED_PULSES, appMode);
     removeFromStorage(STORAGE_KEYS.RECEIVED_PULSES);
 
     if (typeof window !== "undefined") {
@@ -741,7 +725,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children, onLogoutCl
     }
 
     setAuthModalMode("login");
-  }, [onLogoutCleanup, appMode, cleanupUserSessionData]);
+  }, [onLogoutCleanup, cleanupUserSessionData]);
 
   // Escucha activa del Control Maestro para forzado de cierre de sesión
   useEffect(() => {
@@ -759,10 +743,10 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children, onLogoutCl
           }
         }
       }
-    }, appMode);
+    });
 
     return () => unsub();
-  }, [authUser, logout, appMode]);
+  }, [authUser, logout]);
 
   const verifyIdentity = useCallback(
     (data: {

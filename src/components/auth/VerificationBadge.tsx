@@ -4,13 +4,15 @@ import React, { useState } from "react";
 import { IdentityVerification } from "@/types/vessel";
 import {
   ShieldCheck,
-  Fingerprint,
   EyeOff,
   CheckCircle2,
-  Sparkles,
-  X,
-  Lock,
 } from "lucide-react";
+import {
+  StealthBadge,
+  StealthModal,
+  StealthCard,
+  StealthButton,
+} from "@/components/ui";
 
 interface VerificationBadgeProps {
   verification?: IdentityVerification;
@@ -64,16 +66,31 @@ export const VerificationBadge: React.FC<VerificationBadgeProps> = ({
     }
   };
 
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (interactive && (e.key === "Enter" || e.key === " ")) {
+      e.preventDefault();
+      e.stopPropagation();
+      setShowModal(true);
+    }
+  };
+
   return (
     <>
-      <div
+      <StealthBadge
+        variant="emerald"
+        size={size === "xs" ? "xs" : "sm"}
+        role={interactive ? "button" : undefined}
+        tabIndex={interactive ? 0 : undefined}
         onClick={handleClick}
-        className={`inline-flex items-center gap-1 bg-mintNeon/15 border border-mintNeon/40 text-mintNeon rounded-full px-2 py-0.5 font-bold shadow-mint-glow transition-all select-none ${
-          interactive ? "cursor-pointer hover:bg-mintNeon/25 hover:border-mintNeon" : ""
-        } ${className}`}
+        onKeyDown={handleKeyDown}
+        className={`relative ${
+          interactive
+            ? "cursor-pointer hover:bg-emerald-500/25 active:scale-[0.97] after:absolute after:-inset-2 after:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            : ""
+        } ${className}`.trim()}
         title="Identidad Verificada • 100% Humano Real"
       >
-        <ShieldCheck className={`${iconSizes[size]} flex-shrink-0 text-mintNeon stroke-[2.5]`} />
+        <ShieldCheck className={`${iconSizes[size]} flex-shrink-0 text-emerald-400 stroke-[2.5]`} />
 
         {verification.hasFacialPrivacy && (
           <span title="Privacidad Facial Activa (Avatar Estilizado Verificado)">
@@ -82,118 +99,87 @@ export const VerificationBadge: React.FC<VerificationBadgeProps> = ({
         )}
 
         {showLabel && (
-          <span className="text-[10px] uppercase font-mono tracking-tight font-extrabold text-white">
-            {verification.hasFacialPrivacy ? "ID Verificado • Discreto" : "ID Verificado"}
+          <span className="text-[11px] font-sans font-semibold text-white">
+            {verification.hasFacialPrivacy ? "ID verificado • Discreto" : "ID verificado"}
           </span>
         )}
-      </div>
+      </StealthBadge>
 
-      {/* Modal Informativo del Certificado de Verificación */}
-      {showModal && (
-        <div
-          className="fixed inset-0 z-50 bg-black/90 backdrop-blur-xl flex items-center justify-center p-4 animate-in fade-in select-none text-left"
-          onClick={(e) => {
-            e.stopPropagation();
-            setShowModal(false);
-          }}
-        >
-          <div
-            className="w-full max-w-sm bg-obsidian-deep border border-mintNeon/40 rounded-3xl p-5 space-y-4 shadow-2xl relative"
-            onClick={(e) => e.stopPropagation()}
+      <StealthModal
+        isOpen={showModal}
+        onClose={() => setShowModal(false)}
+        maxWidth="sm"
+        icon={<ShieldCheck className="w-5 h-5 text-emerald-400 stroke-[2.5]" />}
+        title="Identidad verificada"
+        subtitle="Protocolo Anti-Bots • Identidad auténtica"
+        closeButtonAriaLabel="Cerrar modal"
+      >
+        <div className="space-y-3.5 text-left font-sans">
+          <StealthCard tone="card" padding="md" radius="lg" elevated={false} className="space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs text-neutral-400 font-medium">
+                Nivel de confianza:
+              </span>
+              <StealthBadge variant="emerald" size="xs">
+                <span className="font-mono">{verification.trustScore}%</span> Auténtico
+              </StealthBadge>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs text-neutral-400 font-medium">
+                Método validado:
+              </span>
+              <span className="text-xs font-semibold text-white">
+                {getMethodLabel()}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs text-neutral-400 font-medium">
+                Fecha de validación:
+              </span>
+              <span className="text-xs font-mono text-neutral-300">
+                {verification.verifiedAt || "AGO 2026"}
+              </span>
+            </div>
+          </StealthCard>
+
+          {verification.hasFacialPrivacy ? (
+            <StealthCard tone="card" padding="sm" radius="lg" elevated={false} className="space-y-1.5">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-white">
+                <EyeOff className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+                <span>Protección de identidad visual activa</span>
+              </div>
+              <p className="text-xs text-neutral-300 leading-relaxed">
+                Este usuario verificó su identidad humana y unicidad digital, pero optó por un <strong>avatar estilizado</strong> para proteger su rostro de miradas públicas en la cuadrícula general.
+              </p>
+            </StealthCard>
+          ) : (
+            <StealthCard tone="card" padding="sm" radius="lg" elevated={false} className="space-y-1.5">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-white">
+                <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+                <span>Rostro verificado en vivo</span>
+              </div>
+              <p className="text-xs text-neutral-300 leading-relaxed">
+                La fotografía coincide con la prueba biométrica facial en vivo realizada durante el registro.
+              </p>
+            </StealthCard>
+          )}
+
+          {verification.certificateHash && (
+            <div className="pt-1 text-[11px] text-neutral-400 flex items-center justify-between">
+              <span className="font-sans">Certificado ZK:</span>
+              <span className="font-mono text-neutral-300">{verification.certificateHash}</span>
+            </div>
+          )}
+
+          <StealthButton
+            variant="secondary"
+            onClick={() => setShowModal(false)}
+            className="w-full"
           >
-            {/* Cabecera */}
-            <div className="flex items-center justify-between border-b border-white/10 pb-3">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 rounded-2xl bg-mintNeon text-obsidian-deep shadow-mint-glow">
-                  <ShieldCheck className="w-5 h-5 stroke-[2.5]" />
-                </div>
-                <div>
-                  <h3 className="text-xs font-extrabold text-white uppercase tracking-wider">
-                    Identidad Verificada
-                  </h3>
-                  <p className="text-[10px] text-mintNeon-glow font-mono">
-                    Protocolo Anti-Bots • Identidad Auténtica
-                  </p>
-                </div>
-              </div>
-              <button
-                onClick={() => setShowModal(false)}
-                className="p-1.5 rounded-full bg-white/5 hover:bg-white/15 text-neutral-400 hover:text-white transition-all"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            {/* Estado y Puntuación de Confianza */}
-            <div className="bg-black/60 border border-white/10 rounded-2xl p-3.5 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] text-neutral-400 font-medium">
-                  Nivel de Confianza:
-                </span>
-                <span className="text-xs font-extrabold text-mintNeon font-mono bg-mintNeon/15 px-2.5 py-0.5 rounded-full border border-mintNeon/30">
-                  {verification.trustScore}% AUTÉNTICO
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] text-neutral-400 font-medium">
-                  Método Validado:
-                </span>
-                <span className="text-xs font-bold text-white">
-                  {getMethodLabel()}
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] text-neutral-400 font-medium">
-                  Fecha de Validación:
-                </span>
-                <span className="text-xs font-mono text-neutral-300">
-                  {verification.verifiedAt || "AGO 2026"}
-                </span>
-              </div>
-            </div>
-
-            {/* Explicación de Privacidad Facial */}
-            {verification.hasFacialPrivacy ? (
-              <div className="bg-white/5 border border-white/10 rounded-2xl p-3 space-y-1.5">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-white">
-                  <EyeOff className="w-4 h-4 text-mintNeon flex-shrink-0" />
-                  <span>Protección de Identidad Visual Activa</span>
-                </div>
-                <p className="text-[10px] text-neutral-300 leading-relaxed font-sans">
-                  Este usuario verificó su identidad humana y unicidad digital, pero optó por un <strong>avatar estilizado</strong> para proteger su rostro de miradas públicas en la cuadrícula general.
-                </p>
-              </div>
-            ) : (
-              <div className="bg-white/5 border border-white/10 rounded-2xl p-3 space-y-1.5">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-white">
-                  <CheckCircle2 className="w-4 h-4 text-mintNeon flex-shrink-0" />
-                  <span>Rostro Verificado en Vivo</span>
-                </div>
-                <p className="text-[10px] text-neutral-300 leading-relaxed font-sans">
-                  La fotografía coincide con la prueba biométrica facial en vivo realizada durante el registro.
-                </p>
-              </div>
-            )}
-
-            {/* Hash Criptográfico Zero-Knowledge */}
-            {verification.certificateHash && (
-              <div className="pt-1 text-[10px] text-neutral-500 font-mono flex items-center justify-between">
-                <span>Certificado ZK:</span>
-                <span className="text-neutral-400">{verification.certificateHash}</span>
-              </div>
-            )}
-
-            {/* Botón de Cierre */}
-            <button
-              type="button"
-              onClick={() => setShowModal(false)}
-              className="w-full py-2.5 bg-white/10 hover:bg-white/20 text-white rounded-xl text-xs font-bold uppercase tracking-wider transition-all"
-            >
-              Entendido
-            </button>
-          </div>
+            Entendido
+          </StealthButton>
         </div>
-      )}
+      </StealthModal>
     </>
   );
 };

@@ -141,9 +141,9 @@ export const PactsAndAgendaView: React.FC<PactsAndAgendaViewProps> = ({ onOpenCh
         </div>
 
         {currentPact || activeRendezvous ? (
-          <div className="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-b from-bloodNeon/15 via-obsidian-surface to-obsidian-surface border border-bloodNeon/50 shadow-blood-glow space-y-3">
+          <div className="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-b from-bloodNeon/15 via-obsidian-surface to-obsidian-surface border-0 shadow-blood-glow space-y-3">
             {/* Cabecera del Pacto con PIN */}
-            <div className="flex items-center justify-between border-b border-white/10 pb-3">
+            <div className="flex items-center justify-between pb-3">
               <div className="flex items-center gap-3">
                 {(() => {
                   const partnerId = currentPact?.partyB.userId || activeRendezvous?.profileId;
@@ -164,7 +164,7 @@ export const PactsAndAgendaView: React.FC<PactsAndAgendaViewProps> = ({ onOpenCh
                       />
                       <div>
                         <div className="flex items-center gap-1.5">
-                          <span className="font-mono font-bold text-sm text-white">{codename}</span>
+                          <span className="font-sans font-bold text-sm text-white">{codename}</span>
                           {partnerProfile?.verification?.isVerified && (
                             <ShieldCheck className="w-3.5 h-3.5 text-amber-400" />
                           )}
@@ -184,8 +184,8 @@ export const PactsAndAgendaView: React.FC<PactsAndAgendaViewProps> = ({ onOpenCh
               </div>
 
               {/* PIN Bilateral Destacado */}
-              <div className="px-3 py-1.5 rounded-xl bg-obsidian border border-bloodNeon/70 text-right">
-                <span className="text-[9px] font-mono uppercase text-neutral-400 block tracking-wider">
+              <div className="px-3 py-1.5 rounded-xl bg-obsidian border-0 text-right shadow-card-elevation">
+                <span className="text-[9px] font-sans font-semibold uppercase text-neutral-400 block tracking-wider">
                   PIN TÁCTICO
                 </span>
                 <span className="text-base sm:text-lg font-mono font-black text-bloodNeon tracking-widest">
@@ -195,9 +195,9 @@ export const PactsAndAgendaView: React.FC<PactsAndAgendaViewProps> = ({ onOpenCh
             </div>
 
             {/* Ubicación y Protocolo de Salida */}
-            <div className="grid grid-cols-2 gap-2 text-xs font-mono">
-              <div className="p-2 rounded-xl bg-black/40 border border-white/10 space-y-0.5">
-                <span className="text-[9px] uppercase text-neutral-400 flex items-center gap-1">
+            <div className="grid grid-cols-2 gap-2 text-xs font-sans">
+              <div className="p-2.5 rounded-xl bg-obsidian-surface border-0 space-y-0.5 shadow-sm">
+                <span className="text-[9px] font-semibold text-neutral-400 flex items-center gap-1">
                   <MapPin className="w-3 h-3 text-electricViolet" />
                   {language === "es" ? "Lugar acordado" : "Agreed venue"}
                 </span>
@@ -206,8 +206,8 @@ export const PactsAndAgendaView: React.FC<PactsAndAgendaViewProps> = ({ onOpenCh
                 </p>
               </div>
 
-              <div className="p-2 rounded-xl bg-black/40 border border-white/10 space-y-0.5">
-                <span className="text-[9px] uppercase text-neutral-400 flex items-center gap-1">
+              <div className="p-2.5 rounded-xl bg-obsidian-surface border-0 space-y-0.5 shadow-sm">
+                <span className="text-[9px] font-semibold text-neutral-400 flex items-center gap-1">
                   <Sparkles className="w-3 h-3 text-mintNeon" />
                   {language === "es" ? "Protocolo de salida" : "Exit protocol"}
                 </span>
@@ -228,39 +228,39 @@ export const PactsAndAgendaView: React.FC<PactsAndAgendaViewProps> = ({ onOpenCh
                 return (
                   <>
                     {partnerId && (
-                      <button
-                        type="button"
+                      <BrutalistButton
+                        variant="secondary"
+                        size="sm"
                         onClick={() => {
-                          audioEngine.playPulse();
                           onOpenChat(partnerId);
                         }}
-                        className="flex-1 min-h-[38px] rounded-xl bg-white/10 hover:bg-white/20 text-white font-mono text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                        className="flex-1 min-h-[38px] flex items-center justify-center gap-1.5"
                       >
                         <MessageCircle className="w-3.5 h-3.5 text-cyan-400" />
                         <span>Chat del Pacto</span>
-                      </button>
+                      </BrutalistButton>
                     )}
 
-                    <button
-                      type="button"
+                    <BrutalistButton
+                      variant="primary"
+                      size="sm"
                       onClick={() => {
-                        audioEngine.playPulse();
                         if (currentPact?.chatId && partnerId) {
                           openPactSheet(currentPact.chatId, partnerId);
                         }
                       }}
-                      className="min-h-[38px] px-3 rounded-xl bg-bloodNeon/20 hover:bg-bloodNeon/30 border border-bloodNeon/50 text-white font-mono text-xs font-bold flex items-center justify-center gap-1 transition-colors cursor-pointer"
+                      className="min-h-[38px] px-3 flex items-center justify-center gap-1"
                     >
                       <span>Ver Ficha</span>
                       <ChevronRight className="w-3.5 h-3.5" />
-                    </button>
+                    </BrutalistButton>
                   </>
                 );
               })()}
             </div>
           </div>
         ) : (
-          <div className="p-4 rounded-2xl bg-obsidian-surface/60 border border-white/10 text-center space-y-2">
+          <div className="p-4 rounded-2xl bg-obsidian-surface border-0 text-center space-y-2 shadow-card-elevation">
             <Key className="w-6 h-6 text-neutral-500 mx-auto" />
             <p className="text-xs font-mono text-neutral-400">
               {language === "es"
@@ -277,13 +277,13 @@ export const PactsAndAgendaView: React.FC<PactsAndAgendaViewProps> = ({ onOpenCh
       </section>
 
       {/* 2. SECCIÓN PRÓXIMAS CITAS & ENCUENTROS */}
-      <section aria-labelledby="upcoming-dates-heading" className="space-y-2 pt-2 border-t border-white/10">
+      <section aria-labelledby="upcoming-dates-heading" className="space-y-2 pt-2">
         <div className="flex items-center justify-between px-1">
           <div className="flex items-center gap-2">
             <Calendar className="w-3.5 h-3.5 text-electricViolet" />
             <h3
               id="upcoming-dates-heading"
-              className="text-xs font-mono font-black uppercase tracking-wider text-white"
+              className="text-xs font-sans font-bold uppercase tracking-wider text-white"
             >
               {language === "es" ? "Próximas Citas & Planes" : "Upcoming Dates & Meets"}
             </h3>
@@ -292,17 +292,19 @@ export const PactsAndAgendaView: React.FC<PactsAndAgendaViewProps> = ({ onOpenCh
             </span>
           </div>
 
-          <button
+          <BrutalistButton
             type="button"
+            variant="ghost"
+            size="xs"
             onClick={() => {
               audioEngine.playPulse();
               openCreateDiaryModal();
             }}
-            className="text-[10px] font-mono font-bold text-electricViolet-glow hover:underline flex items-center gap-1 cursor-pointer"
+            className="text-[10px] font-sans font-semibold text-electricViolet-glow hover:underline flex items-center gap-1 cursor-pointer p-0 h-auto"
           >
             <Plus className="w-3 h-3" />
             <span>{language === "es" ? "Agendar cita" : "Schedule date"}</span>
-          </button>
+          </BrutalistButton>
         </div>
 
         {upcomingDates.length > 0 ? (
@@ -314,7 +316,7 @@ export const PactsAndAgendaView: React.FC<PactsAndAgendaViewProps> = ({ onOpenCh
               return (
                 <div
                   key={dateEntry.id}
-                  className="p-3 rounded-2xl bg-obsidian-surface border border-white/15 hover:border-white/30 transition-all flex items-center justify-between gap-3 shadow-xs"
+                  className="p-3 rounded-2xl bg-obsidian-surface border-0 flex items-center justify-between gap-3 shadow-card-elevation"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <TacticalAvatar
@@ -326,7 +328,7 @@ export const PactsAndAgendaView: React.FC<PactsAndAgendaViewProps> = ({ onOpenCh
                     />
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <span className="font-mono font-bold text-xs text-white truncate">
+                        <span className="font-sans font-bold text-xs text-white truncate">
                           {codename}
                         </span>
                         {dateEntry.time && (
@@ -335,7 +337,7 @@ export const PactsAndAgendaView: React.FC<PactsAndAgendaViewProps> = ({ onOpenCh
                           </span>
                         )}
                       </div>
-                      <p className="text-[10px] font-mono text-neutral-400 truncate flex items-center gap-1 mt-0.5">
+                      <p className="text-[10px] font-sans text-neutral-400 truncate flex items-center gap-1 mt-0.5">
                         <Calendar className="w-3 h-3 text-neutral-500 flex-shrink-0" />
                         <span>{formatDiaryDateDisplay(dateEntry.date, language)}</span>
                         {dateEntry.location?.name && <span>• {dateEntry.location.name}</span>}
@@ -344,25 +346,25 @@ export const PactsAndAgendaView: React.FC<PactsAndAgendaViewProps> = ({ onOpenCh
                   </div>
 
                   {dateEntry.person.profileId && (
-                    <button
-                      type="button"
+                    <BrutalistButton
+                      variant="secondary"
+                      size="sm"
                       onClick={() => {
-                        audioEngine.playPulse();
                         onOpenChat(dateEntry.person.profileId!);
                       }}
-                      className="min-h-[34px] px-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-mono text-[11px] font-bold flex items-center gap-1 cursor-pointer transition-colors flex-shrink-0"
+                      className="min-h-[34px] px-2.5 flex items-center gap-1 flex-shrink-0"
                       aria-label={`Abrir chat con ${codename}`}
                     >
                       <MessageCircle className="w-3 h-3 text-cyan-400" />
                       <span>Chat</span>
-                    </button>
+                    </BrutalistButton>
                   )}
                 </div>
               );
             })}
           </div>
         ) : (
-          <div className="p-3 rounded-2xl bg-obsidian-surface/40 border border-white/5 text-center text-xs font-mono text-neutral-500">
+          <div className="p-3 rounded-2xl bg-obsidian-surface/40 border-0 text-center text-xs font-sans text-neutral-500">
             {language === "es"
               ? "No tenés citas programadas en tu agenda."
               : "No upcoming dates scheduled."}
@@ -371,13 +373,13 @@ export const PactsAndAgendaView: React.FC<PactsAndAgendaViewProps> = ({ onOpenCh
       </section>
 
       {/* 3. SECCIÓN BOTIQUÍN DOXY-PEP & SALUD PREVENTIVA */}
-      <section aria-labelledby="health-care-heading" className="space-y-2 pt-2 border-t border-white/10">
+      <section aria-labelledby="health-care-heading" className="space-y-2 pt-2">
         <div className="flex items-center justify-between px-1">
           <div className="flex items-center gap-2">
             <span className="text-base">💊</span>
             <h3
               id="health-care-heading"
-              className="text-xs font-mono font-black uppercase tracking-wider text-white"
+              className="text-xs font-sans font-bold uppercase tracking-wider text-white"
             >
               {language === "es" ? "Botiquín Preventivo Doxy-PEP" : "Tactical Doxy-PEP Kit"}
             </h3>
@@ -388,43 +390,50 @@ export const PactsAndAgendaView: React.FC<PactsAndAgendaViewProps> = ({ onOpenCh
             )}
           </div>
 
-          <button
+          <BrutalistButton
             type="button"
+            variant="ghost"
+            size="xs"
             onClick={() => {
               audioEngine.playPulse();
               setShowDoxyStarter(!showDoxyStarter);
             }}
-            className="text-[10px] font-mono font-bold text-emerald-400 hover:underline flex items-center gap-1 cursor-pointer"
+            className="text-[10px] font-mono font-bold text-emerald-400 hover:underline flex items-center gap-1 cursor-pointer p-0 h-auto"
           >
             <Plus className="w-3 h-3" />
             <span>{language === "es" ? "Nuevo seguimiento" : "New tracker"}</span>
-          </button>
+          </BrutalistButton>
         </div>
 
         {/* Formulario rápido para iniciar seguimiento */}
         {showDoxyStarter && (
-          <div className="p-3 rounded-2xl bg-neutral-900 border border-emerald-500/40 space-y-2 animate-in fade-in duration-150">
-            <span className="text-[10px] font-mono font-bold uppercase text-neutral-300 block">
+          <div className="p-3.5 rounded-2xl satin-surface-card border-0 space-y-2.5 animate-in fade-in duration-150">
+            <label
+              htmlFor="doxy-partner-codename-input"
+              className="text-[10px] font-sans font-semibold uppercase text-glass-secondary block"
+            >
               {language === "es" ? "Iniciar ventana Doxy-PEP 72h" : "Start 72h Doxy-PEP window"}
-            </span>
+            </label>
             <div className="flex items-center gap-2">
               <input
+                id="doxy-partner-codename-input"
                 type="text"
                 value={partnerInput}
                 onChange={(e) => setPartnerInput(e.target.value)}
                 placeholder={language === "es" ? "Codename del encuentro (ej: MATI_01)" : "Partner codename"}
-                className="flex-1 bg-black/60 border border-white/20 rounded-xl px-3 py-1.5 text-xs font-mono text-white placeholder-neutral-500 focus:outline-none focus:border-emerald-400"
+                className="flex-1 satin-well-input border-0 rounded-xl px-3 py-2 text-base sm:text-xs font-sans text-glass-primary placeholder:text-glass-muted focus:outline-none focus:ring-1 focus:ring-emerald-400 min-h-[44px]"
               />
-              <button
-                type="button"
+              <BrutalistButton
+                variant="primary"
+                size="sm"
                 onClick={handleStartCustomDoxy}
                 disabled={!partnerInput.trim()}
-                className="px-3 py-1.5 rounded-xl bg-emerald-500 text-obsidian-deep font-mono text-xs font-black uppercase tracking-wider hover:bg-emerald-400 transition-colors disabled:opacity-40 cursor-pointer"
+                className="min-h-[44px] bg-emerald-500 text-obsidian-deep hover:bg-emerald-400"
               >
                 {language === "es" ? "Iniciar" : "Start"}
-              </button>
+              </BrutalistButton>
             </div>
-            <p className="text-[10px] font-mono text-neutral-400">
+            <p className="text-[10px] font-sans text-glass-muted">
               {language === "es"
                 ? "Dosis recomendada: 200mg Doxiciclina dentro de las 24h a 72h post-exposición."
                 : "Recommended dose: 200mg Doxycycline within 24h to 72h post-exposure."}
@@ -440,7 +449,7 @@ export const PactsAndAgendaView: React.FC<PactsAndAgendaViewProps> = ({ onOpenCh
             ))}
           </div>
         ) : (
-          <div className="p-3.5 rounded-2xl bg-obsidian-surface/60 border border-white/10 space-y-2 text-xs font-mono">
+          <div className="p-3.5 rounded-2xl bg-obsidian-surface border-0 space-y-2 text-xs font-sans shadow-card-elevation">
             <div className="flex items-center gap-2 text-neutral-300">
               <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />
               <span className="font-bold">
@@ -449,7 +458,7 @@ export const PactsAndAgendaView: React.FC<PactsAndAgendaViewProps> = ({ onOpenCh
                   : "Harm Reduction & Community Care"}
               </span>
             </div>
-            <p className="text-[11px] text-neutral-400 leading-relaxed">
+            <p className="text-[11px] text-neutral-400 leading-relaxed font-sans">
               {language === "es"
                 ? "Doxy-PEP previene infecciones bacterianas (sífilis, clamidia). Al tomar 200mg de Doxiciclina dentro de las 72 hs de un encuentro, reducís drásticamente la transmisión sin estigmas."
                 : "Doxy-PEP prevents bacterial STIs (syphilis, chlamydia). Taking 200mg Doxycycline within 72h of a meet drastically reduces transmission without judgment."}
@@ -460,37 +469,37 @@ export const PactsAndAgendaView: React.FC<PactsAndAgendaViewProps> = ({ onOpenCh
         {/* 3b. CONTROL & CALENDARIO PrEP (ciclo 90 días) */}
         <div
           data-testid="agenda-prep-card"
-          className="p-3.5 rounded-2xl bg-obsidian-surface border border-electricViolet/30 space-y-2.5"
+          className="p-3.5 rounded-2xl bg-obsidian-surface border-0 space-y-2.5 shadow-card-elevation"
         >
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <ShieldCheck className="w-4 h-4 text-electricViolet-glow flex-shrink-0" />
-              <span className="text-xs font-mono font-black uppercase tracking-wider text-white truncate">
+              <span className="text-xs font-sans font-bold uppercase tracking-wider text-white truncate">
                 {language === "es" ? "Control & Calendario PrEP" : "PrEP Tracking & Calendar"}
               </span>
             </div>
-            <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded-full border border-electricViolet/40 text-electricViolet-glow flex-shrink-0">
+            <span className="text-[9px] font-sans font-semibold px-2 py-0.5 rounded-full border-0 bg-electricViolet/15 text-electricViolet-glow flex-shrink-0">
               {language === "es" ? "CICLO 90 DÍAS" : "90-DAY CYCLE"}
             </span>
           </div>
 
           <div className="grid grid-cols-2 gap-2">
-            <div className="p-2.5 rounded-xl bg-black/40 border border-white/10">
-              <span className="text-[9px] font-mono uppercase font-bold text-neutral-500 block">
+            <div className="p-2.5 rounded-xl bg-white/[0.04] border-0">
+              <span className="text-[9px] font-sans uppercase font-semibold text-neutral-500 block">
                 {language === "es" ? "Pauta" : "Regimen"}
               </span>
-              <span className={`text-xs font-mono font-black block ${isOnPrep ? "text-mintNeon" : "text-neutral-300"}`}>
+              <span className={`text-xs font-sans font-bold block ${isOnPrep ? "text-mintNeon" : "text-neutral-300"}`}>
                 {isOnPrep
                   ? language === "es" ? "PrEP activa" : "PrEP active"
                   : language === "es" ? "No registrada" : "Not registered"}
               </span>
             </div>
-            <div className="p-2.5 rounded-xl bg-black/40 border border-white/10">
-              <span className="text-[9px] font-mono uppercase font-bold text-neutral-500 block">
+            <div className="p-2.5 rounded-xl bg-white/[0.04] border-0">
+              <span className="text-[9px] font-sans uppercase font-semibold text-neutral-500 block">
                 {language === "es" ? "Próximo control" : "Next checkup"}
               </span>
               <span
-                className={`text-xs font-mono font-black block ${
+                className={`text-xs font-sans font-bold block ${
                   prepDaysLeft !== null && prepDaysLeft < 0 ? "text-bloodNeon" : "text-amber-300"
                 }`}
               >
@@ -499,7 +508,7 @@ export const PactsAndAgendaView: React.FC<PactsAndAgendaViewProps> = ({ onOpenCh
             </div>
           </div>
 
-          <p className="text-[10px] font-mono text-neutral-400">
+          <p className="text-[10px] font-sans text-neutral-400">
             {language === "es"
               ? "Laboratorio trimestral: VIH, creatinina, sífilis, VHB/VHC. Acceso gratuito en hospitales públicos."
               : "Quarterly labs: HIV, creatinine, syphilis, HBV/HCV. Free at public hospitals."}
@@ -507,29 +516,30 @@ export const PactsAndAgendaView: React.FC<PactsAndAgendaViewProps> = ({ onOpenCh
 
           <div className="flex items-center gap-2">
             {nextHealthReminder ? (
-              <button
-                type="button"
+              <BrutalistButton
+                variant="secondary"
+                size="md"
                 onClick={() => {
                   toggleHealthReminderResolved(nextHealthReminder.id);
                   audioEngine.playSubBass(65, 0.15);
                 }}
-                className="flex-1 min-h-[40px] px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-mono text-[11px] font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+                className="flex-1 min-h-[44px] bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 flex items-center justify-center gap-1.5"
               >
                 <CheckCircle2 className="w-3.5 h-3.5" />
                 <span>{language === "es" ? "Marcar control realizado" : "Mark checkup done"}</span>
-              </button>
+              </BrutalistButton>
             ) : (
-              <button
-                type="button"
+              <BrutalistButton
+                variant="secondary"
+                size="md"
                 onClick={() => {
-                  audioEngine.playPulse();
                   openCreateDiaryModal();
                 }}
-                className="flex-1 min-h-[40px] px-3 rounded-xl bg-electricViolet/15 hover:bg-electricViolet/25 border border-electricViolet/40 text-white font-mono text-[11px] font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet"
+                className="flex-1 min-h-[44px] bg-electricViolet/15 hover:bg-electricViolet/25 text-white flex items-center justify-center gap-1.5"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>{language === "es" ? "Agendar control PrEP" : "Schedule PrEP checkup"}</span>
-              </button>
+              </BrutalistButton>
             )}
           </div>
         </div>
@@ -537,59 +547,61 @@ export const PactsAndAgendaView: React.FC<PactsAndAgendaViewProps> = ({ onOpenCh
         {/* 3c. ALERTA DE EXPOSICIÓN A ETS — 100% ANÓNIMA */}
         <div
           data-testid="agenda-sti-alert-card"
-          className="p-3.5 rounded-2xl bg-obsidian-surface border border-bloodNeon/30 space-y-2.5"
+          className="p-3.5 rounded-2xl bg-white/[0.04] border-0 space-y-2.5"
         >
           <div className="flex items-center gap-2">
             <ShieldAlert className="w-4 h-4 text-red-400 flex-shrink-0" />
-            <span className="text-xs font-mono font-black uppercase tracking-wider text-white">
+            <span className="text-xs font-sans font-bold uppercase tracking-wider text-white">
               {language === "es" ? "Alerta de exposición a ETS" : "STI Exposure Alert"}
             </span>
-            <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded-full border border-red-500/40 text-red-300 ml-auto flex-shrink-0">
+            <span className="text-[9px] font-sans font-semibold px-2 py-0.5 rounded-full border-0 bg-red-500/20 text-red-300 ml-auto flex-shrink-0">
               {language === "es" ? "100% ANÓNIMA" : "100% ANONYMOUS"}
             </span>
           </div>
-          <p className="text-[11px] font-mono text-neutral-400 leading-relaxed">
+          <p className="text-[11px] font-sans text-neutral-400 leading-relaxed">
             {language === "es"
               ? "Avisá a tus contactos de los últimos 30 días para que se testeen a tiempo. Ni tu nombre, ni tu perfil, ni la fecha exacta se revelan."
               : "Notify your contacts from the last 30 days so they can get tested in time. Your name, profile and exact date are never revealed."}
           </p>
-          <button
-            type="button"
+          <BrutalistButton
+            variant="danger"
+            size="md"
             onClick={() => {
-              audioEngine.playPulse();
               openItsExposureModal();
             }}
-            className="w-full min-h-[44px] px-3 rounded-xl bg-red-600 hover:bg-red-500 text-white font-mono text-xs font-bold flex items-center justify-center gap-2 cursor-pointer transition-colors active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
+            className="w-full min-h-[44px] flex items-center justify-center gap-2"
           >
             <ShieldAlert className="w-4 h-4" />
             <span>{language === "es" ? "Emitir alerta anónima" : "Send anonymous alert"}</span>
-          </button>
+          </BrutalistButton>
         </div>
       </section>
 
       {/* 4. TU RITMO — MÉTRICAS & RETROSPECTIVA ANUAL */}
-      <section aria-labelledby="metrics-heading" className="space-y-2 pt-2 border-t border-white/10">
+      <section aria-labelledby="metrics-heading" className="space-y-2 pt-2">
         <div className="flex items-center justify-between px-1">
           <div className="flex items-center gap-2">
             <TrendingUp className="w-4 h-4 text-champagneGold" />
             <h3
               id="metrics-heading"
-              className="text-xs font-mono font-black uppercase tracking-wider text-white"
+              className="text-xs font-sans font-bold uppercase tracking-wider text-white"
             >
               {language === "es" ? "Tu ritmo" : "Your rhythm"}
             </h3>
           </div>
-          <button
+          <BrutalistButton
             type="button"
+            variant="ghost"
+            size="xs"
             onClick={() => {
               audioEngine.playPulse();
               router.push("/diary");
             }}
-            className="text-[10px] font-mono font-bold text-neutral-400 hover:text-white flex items-center gap-0.5 cursor-pointer transition-colors"
+            className="min-h-[44px] px-2 text-[10px] font-sans font-semibold text-neutral-400 hover:text-white flex items-center gap-0.5 cursor-pointer transition-colors h-auto"
           >
             <span>{language === "es" ? "Bitácora completa" : "Full log"}</span>
             <ChevronRight className="w-3 h-3" />
-          </button>
+          </BrutalistButton>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2" data-testid="agenda-metrics-grid">
@@ -615,8 +627,8 @@ export const PactsAndAgendaView: React.FC<PactsAndAgendaViewProps> = ({ onOpenCh
               accent: (diaryStats?.pendingHealthChecksCount ?? 0) > 0 ? "text-amber-300" : "text-mintNeon",
             },
           ].map((m) => (
-            <div key={m.label} className="p-2.5 rounded-xl bg-obsidian-surface border border-white/10">
-              <span className="text-[9px] font-mono uppercase font-bold text-neutral-500 block truncate">
+            <div key={m.label} className="p-2.5 rounded-xl bg-obsidian-surface border-0 shadow-card-elevation">
+              <span className="text-[9px] font-sans uppercase font-semibold text-neutral-500 block truncate">
                 {m.label}
               </span>
               <span className={`text-base font-mono font-black block ${m.accent}`}>{m.value}</span>
@@ -624,21 +636,22 @@ export const PactsAndAgendaView: React.FC<PactsAndAgendaViewProps> = ({ onOpenCh
           ))}
         </div>
 
-        <button
+        <BrutalistButton
           type="button"
+          variant="primary"
           data-testid="agenda-open-wrapped-btn"
           onClick={() => {
             audioEngine.playSubBass(55, 0.2);
             openWrappedModal();
           }}
-          className="w-full min-h-[48px] px-4 rounded-2xl bg-gradient-to-r from-purple-950/70 via-obsidian-surface to-electricViolet/20 border border-electricViolet/40 hover:border-electricViolet text-white font-mono text-xs font-black uppercase tracking-wider flex items-center justify-between gap-2 cursor-pointer transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet"
+          className="w-full min-h-[48px] px-4 rounded-2xl bg-gradient-to-r from-purple-950/70 via-obsidian-surface to-electricViolet/20 border-0 hover:bg-obsidian-hover text-white font-sans text-xs font-bold uppercase tracking-wider flex items-center justify-between gap-2 cursor-pointer transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet shadow-card-elevation h-auto"
         >
           <span className="flex items-center gap-2">
             <Sparkles className="w-4 h-4 text-champagneGold" />
             <span>{language === "es" ? "Retrospectiva anual" : "Annual retrospective"}</span>
           </span>
           <ChevronRight className="w-4 h-4 text-neutral-400" />
-        </button>
+        </BrutalistButton>
       </section>
     </div>
   );

@@ -4,6 +4,8 @@ import React, { createContext, useContext, useState, useEffect, useMemo, useCall
 import {
   AppSettings,
   ContextPreset,
+  GlassAppearanceMode,
+  ResolvedGlassTheme,
   SupportedLanguage,
   UnitSystem,
   UserSubscriptionTier,
@@ -14,6 +16,7 @@ import {
 } from "@/types/vessel";
 import { getTranslations, formatDistance, TranslationType } from "@/lib/i18n/translations";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
+import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
 import {
   loadFromStorage,
   saveToStorage,
@@ -52,6 +55,7 @@ const INITIAL_MY_ALBUMS: UserAlbum[] = [
 const INITIAL_APP_SETTINGS: AppSettings = {
   language: "es",
   unitSystem: "metric",
+  glassAppearance: "dark",
   cloudSyncEnabled: true,
   lastCloudSyncAt: "Hoy",
   autoBackupEnabled: true,
@@ -75,6 +79,10 @@ export interface SettingsContextType {
   cleanupUserSessionData: () => void;
   appSettings: AppSettings;
   updateAppSettings: (updates: Partial<AppSettings>) => void;
+  glassAppearance: GlassAppearanceMode;
+  resolvedGlassTheme: ResolvedGlassTheme;
+  systemPrefersLight: boolean;
+  setGlassAppearance: (mode: GlassAppearanceMode) => void;
   contextPreset: ContextPreset;
   setContextPreset: (preset: ContextPreset) => void;
   language: SupportedLanguage;
@@ -147,38 +155,27 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
   onAvatarUpdated,
   getBackupPayload,
 }) => {
-  const [appMode, setAppModeState] = useState<AppMode>(getActiveAppMode);
+  const appMode: AppMode = "real";
   const [appSettings, setAppSettings] = useState<AppSettings>(INITIAL_APP_SETTINGS);
   const [language, setLanguageState] = useState<SupportedLanguage>("es");
   const [unitSystem, setUnitSystemState] = useState<UnitSystem>("metric");
+  const [systemPrefersLight, setSystemPrefersLight] = useState<boolean>(false);
   const [isAppSettingsModalOpen, setIsAppSettingsModalOpen] = useState(false);
   const [isSyncingCloud, setIsSyncingCloud] = useState(false);
 
   const [userPlan, setUserPlanState] = useState<UserSubscriptionTier>("free");
-  const [userAlbums, setUserAlbums] = useState<UserAlbum[]>(() => {
-    const defaultAlbums = INITIAL_MY_ALBUMS;
-    const loaded = loadFromStorage<UserAlbum[]>(STORAGE_KEYS.ALBUMS, defaultAlbums, getActiveAppMode());
-    return (!loaded || loaded.length === 0) ? defaultAlbums : loaded;
-  });
+  const [userAlbums, setUserAlbums] = useState<UserAlbum[]>(INITIAL_MY_ALBUMS);
   const [isUnlimitedModalOpen, setIsUnlimitedModalOpen] = useState(false);
   const [weekendPass, setWeekendPass] = useState<WeekendPassState>(INITIAL_WEEKEND_PASS);
 
-  const [currentUserUid, setCurrentUserUid] = useState<string>("local-user");
-  const uidRef = useRef<string>("local-user");
+  const [currentUserUid, setCurrentUserUid] = useState<string>("unauthenticated");
+  const uidRef = useRef<string>("unauthenticated");
   uidRef.current = currentUserUid;
-
-  // Sincronizar reactivamente appMode en la hidratación cliente con getActiveAppMode() (URL ?mode= o localStorage)
-  useEffect(() => {
-    const active = getActiveAppMode();
-    if (active !== appMode) {
-      setAppModeState(active);
-    }
-  }, [appMode]);
 
   // Escuchar ciclo de autenticación para sincronización en la nube
   useEffect(() => {
     const unsub = onAuthChange((user) => {
-      const uid = user ? user.uid : "local-user";
+      const uid = user ? user.uid : "unauthenticated";
       setCurrentUserUid(uid);
       uidRef.current = uid;
       if (!user) {
@@ -192,21 +189,21 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
 
   // Suscripción en tiempo real a álbumes de Firestore
   useEffect(() => {
-    if (!currentUserUid || currentUserUid === "local-user") return;
+    if (!currentUserUid || currentUserUid === "unauthenticated" || currentUserUid === "local-user") return;
 
     const unsubscribe = subscribeToUserAlbums(currentUserUid, (cloudAlbums) => {
       if (cloudAlbums && cloudAlbums.length > 0) {
         setUserAlbums(cloudAlbums);
-        saveToStorage(STORAGE_KEYS.ALBUMS, cloudAlbums, appMode);
+        saveToStorage(STORAGE_KEYS.ALBUMS, cloudAlbums);
       } else {
         const defaultAlbums = INITIAL_MY_ALBUMS;
         setUserAlbums(defaultAlbums);
-        saveToStorage(STORAGE_KEYS.ALBUMS, defaultAlbums, appMode);
+        saveToStorage(STORAGE_KEYS.ALBUMS, defaultAlbums);
       }
     });
 
     return () => unsubscribe();
-  }, [currentUserUid, appMode]);
+  }, [currentUserUid]);
 
   // Hidratar appSettings y userPlan desde el documento de Firestore del usuario logueado
   useEffect(() => {
@@ -216,17 +213,28 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
       const { cloudData } = detail;
 
       if (cloudData.appSettings) {
-        const mergedSettings = { ...INITIAL_APP_SETTINGS, ...cloudData.appSettings };
+        const currentLocal = loadFromStorage<AppSettings>(STORAGE_KEYS.SETTINGS, INITIAL_APP_SETTINGS);
+        const incomingAppearance = (cloudData.appSettings as Partial<AppSettings>).glassAppearance;
+        const resolvedAppearance =
+          incomingAppearance ||
+          currentLocal.glassAppearance ||
+          INITIAL_APP_SETTINGS.glassAppearance;
+
+        const mergedSettings: AppSettings = {
+          ...INITIAL_APP_SETTINGS,
+          ...cloudData.appSettings,
+          glassAppearance: resolvedAppearance,
+        };
         setAppSettings(mergedSettings);
         if (mergedSettings.language) setLanguageState(mergedSettings.language);
         if (mergedSettings.unitSystem) setUnitSystemState(mergedSettings.unitSystem);
-        saveToStorage(STORAGE_KEYS.SETTINGS, mergedSettings, appMode);
+        saveToStorage(STORAGE_KEYS.SETTINGS, mergedSettings);
       }
 
       if (cloudData.userPlan) {
         setUserPlanState(cloudData.userPlan as UserSubscriptionTier);
-        saveToStorage(STORAGE_KEYS.PLAN, cloudData.userPlan as UserSubscriptionTier, appMode);
-      } else if (appMode === "real") {
+        saveToStorage(STORAGE_KEYS.PLAN, cloudData.userPlan as UserSubscriptionTier);
+      } else {
         setUserPlanState("free");
       }
     };
@@ -242,7 +250,7 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
       if (!detail) return;
       if (!currentUserUid || currentUserUid === detail.userId) {
         setUserPlanState(detail.tier);
-        saveToStorage(STORAGE_KEYS.PLAN, detail.tier, appMode);
+        saveToStorage(STORAGE_KEYS.PLAN, detail.tier);
       }
     };
 
@@ -254,22 +262,22 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
       window.removeEventListener("vessel:user-switched", handleUserSwitched);
       window.removeEventListener("vessel:user-plan-updated", handlePlanUpdated);
     };
-  }, [appMode, currentUserUid]);
+  }, [currentUserUid]);
 
   // Hidratación segura local-first
   useEffect(() => {
-    const localSettings = loadFromStorage<AppSettings>(STORAGE_KEYS.SETTINGS, INITIAL_APP_SETTINGS, appMode);
+    const localSettings = loadFromStorage<AppSettings>(STORAGE_KEYS.SETTINGS, INITIAL_APP_SETTINGS);
     if (localSettings) {
       setAppSettings(localSettings);
       if (localSettings.language) setLanguageState(localSettings.language);
       if (localSettings.unitSystem) setUnitSystemState(localSettings.unitSystem);
     }
 
-    const localPlan = loadFromStorage<UserSubscriptionTier>(STORAGE_KEYS.PLAN, "free", appMode);
+    const localPlan = loadFromStorage<UserSubscriptionTier>(STORAGE_KEYS.PLAN, "free");
     if (localPlan !== "free") setUserPlanState(localPlan);
 
     const defaultAlbums = INITIAL_MY_ALBUMS;
-    const rawAlbums = loadFromStorage<UserAlbum[]>(STORAGE_KEYS.ALBUMS, defaultAlbums, appMode);
+    const rawAlbums = loadFromStorage<UserAlbum[]>(STORAGE_KEYS.ALBUMS, defaultAlbums);
     const albumsToUse = (!rawAlbums || rawAlbums.length === 0) ? defaultAlbums : rawAlbums;
     const cleanAlbums = albumsToUse.map((a) => ({
       ...a,
@@ -281,55 +289,32 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
     }));
     setUserAlbums(cleanAlbums);
 
-    if (appMode !== "real") {
-      // Hidratación complementaria desde IndexedDB para modo prueba
-      getFromIdb<UserAlbum[]>(STORAGE_KEYS.ALBUMS, []).then((idbAlbums) => {
-        if (idbAlbums && idbAlbums.length > 0) {
-          setUserAlbums((prev) => {
-            if (prev.length <= INITIAL_MY_ALBUMS.length) {
-              return idbAlbums;
-            }
-            return prev;
-          });
-        }
-      });
-    }
-
-    const localWeekendPass = loadFromStorage<WeekendPassState>(STORAGE_KEYS.WEEKEND_PASS, INITIAL_WEEKEND_PASS, appMode);
+    const localWeekendPass = loadFromStorage<WeekendPassState>(STORAGE_KEYS.WEEKEND_PASS, INITIAL_WEEKEND_PASS);
     if (localWeekendPass && localWeekendPass.expiresAt && new Date(localWeekendPass.expiresAt).getTime() > Date.now()) {
       setWeekendPass(localWeekendPass);
       setUserPlanState("unlimited");
     }
-  }, [appMode]);
+  }, []);
 
-  const setAppMode = useCallback((newMode: AppMode) => {
-    setActiveAppMode(newMode);
-    setAppModeState(newMode);
-    audioEngine.playVaultUnlock();
-    if (typeof window !== "undefined") {
-      const url = new URL(window.location.href);
-      url.searchParams.set("mode", newMode);
-      window.location.href = url.toString();
-    }
+  const setAppMode = useCallback((_newMode: AppMode) => {
+    // No-op: La aplicación opera siempre en modo unificado.
   }, []);
 
   const resetModeData = useCallback(() => {
-    clearModeStorage(appMode);
+    clearModeStorage();
     audioEngine.playStateSwitch("dormant");
     if (typeof window !== "undefined") {
       window.location.reload();
     }
-  }, [appMode]);
+  }, []);
 
   const cleanupUserSessionData = useCallback(() => {
     const defaultAlbums = INITIAL_MY_ALBUMS;
     setUserAlbums(defaultAlbums);
     setUserPlanState("free");
-    removeFromStorage(STORAGE_KEYS.ALBUMS, appMode);
     removeFromStorage(STORAGE_KEYS.ALBUMS);
-    removeFromStorage(STORAGE_KEYS.PLAN, appMode);
     removeFromStorage(STORAGE_KEYS.PLAN);
-  }, [appMode]);
+  }, []);
 
   // Sincronizar reactivamente el atributo lang del documento con el idioma activo
   useEffect(() => {
@@ -346,50 +331,155 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
 
   const t = useMemo(() => getTranslations(language), [language]);
 
-  const setLanguage = useCallback(
-    (newLang: SupportedLanguage) => {
-      setLanguageState(newLang);
-      setAppSettings((prev) => {
-        const next = { ...prev, language: newLang };
-        saveToStorage(STORAGE_KEYS.SETTINGS, next, appMode);
-        if (uidRef.current && uidRef.current !== "local-user") {
-          saveFullUserDataToCloud(uidRef.current, { appSettings: next });
+  const setLanguage = useCallback((newLang: SupportedLanguage) => {
+    setLanguageState(newLang);
+    setAppSettings((prev) => {
+      const next = { ...prev, language: newLang };
+      saveToStorage(STORAGE_KEYS.SETTINGS, next);
+      if (uidRef.current && uidRef.current !== "unauthenticated" && uidRef.current !== "local-user") {
+        saveFullUserDataToCloud(uidRef.current, { appSettings: next });
+      }
+      return next;
+    });
+    audioEngine.playPulse();
+  }, []);
+
+  const setUnitSystem = useCallback((newUnit: UnitSystem) => {
+    setUnitSystemState(newUnit);
+    setAppSettings((prev) => {
+      const next = { ...prev, unitSystem: newUnit };
+      saveToStorage(STORAGE_KEYS.SETTINGS, next);
+      if (uidRef.current && uidRef.current !== "unauthenticated" && uidRef.current !== "local-user") {
+        saveFullUserDataToCloud(uidRef.current, { appSettings: next });
+      }
+      return next;
+    });
+    audioEngine.playPulse();
+  }, []);
+
+  const updateAppSettings = useCallback((updates: Partial<AppSettings>) => {
+    setAppSettings((prev) => {
+      const next = { ...prev, ...updates };
+      saveToStorage(STORAGE_KEYS.SETTINGS, next);
+      if (uidRef.current && uidRef.current !== "unauthenticated" && uidRef.current !== "local-user") {
+        saveFullUserDataToCloud(uidRef.current, { appSettings: next });
+      }
+      return next;
+    });
+  }, []);
+
+  // Track OS prefers-color-scheme and cross-tab storage synchronization
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    let mql: MediaQueryList | null = null;
+    const handleMediaChange = (e: MediaQueryListEvent) => {
+      setSystemPrefersLight(e.matches);
+    };
+
+    if (typeof window.matchMedia === "function") {
+      mql = window.matchMedia("(prefers-color-scheme: light)");
+      setSystemPrefersLight(mql.matches);
+      if (typeof mql.addEventListener === "function") {
+        mql.addEventListener("change", handleMediaChange);
+      } else if (typeof mql.addListener === "function") {
+        mql.addListener(handleMediaChange);
+      }
+    }
+
+    const handleStorageSync = (e: StorageEvent) => {
+      if (e.key === STORAGE_KEYS.SETTINGS && e.newValue) {
+        try {
+          const parsed = JSON.parse(e.newValue) as Partial<AppSettings>;
+          if (parsed && typeof parsed === "object") {
+            setAppSettings((prev) => ({ ...prev, ...parsed }));
+            if (parsed.language) setLanguageState(parsed.language);
+            if (parsed.unitSystem) setUnitSystemState(parsed.unitSystem);
+          }
+        } catch {
+          // Ignore malformed storage payload
         }
-        return next;
-      });
-      audioEngine.playPulse();
+      }
+    };
+
+    window.addEventListener("storage", handleStorageSync);
+    return () => {
+      window.removeEventListener("storage", handleStorageSync);
+      if (mql) {
+        if (typeof mql.removeEventListener === "function") {
+          mql.removeEventListener("change", handleMediaChange);
+        } else if (typeof mql.removeListener === "function") {
+          mql.removeListener(handleMediaChange);
+        }
+      }
+    };
+  }, []);
+
+  const glassAppearance: GlassAppearanceMode =
+    appSettings.glassAppearance === "light" ||
+    appSettings.glassAppearance === "system" ||
+    appSettings.glassAppearance === "dark"
+      ? appSettings.glassAppearance
+      : "dark";
+
+  const resolvedGlassTheme: ResolvedGlassTheme =
+    glassAppearance === "system"
+      ? systemPrefersLight
+        ? "light"
+        : "dark"
+      : glassAppearance;
+
+  const applyGlassThemeToDocument = useCallback(
+    (mode: GlassAppearanceMode, resolved: ResolvedGlassTheme) => {
+      if (typeof document === "undefined") return;
+      const root = document.documentElement;
+      root.setAttribute("data-glass-theme", resolved);
+      root.classList.toggle("dark", resolved === "dark");
+      root.classList.toggle("light", resolved === "light");
+
+      if (document.body) {
+        document.body.setAttribute("data-glass-theme", resolved);
+        document.body.classList.toggle("dark", resolved === "dark");
+        document.body.classList.toggle("light", resolved === "light");
+      }
+
+      const colorSchemeMeta = document.querySelector('meta[name="color-scheme"]');
+      if (colorSchemeMeta) {
+        colorSchemeMeta.setAttribute(
+          "content",
+          mode === "system" ? "light dark" : resolved
+        );
+      }
+
+      const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+      if (themeColorMeta) {
+        themeColorMeta.setAttribute(
+          "content",
+          resolved === "light" ? "#F2F4F8" : "#060608"
+        );
+      }
     },
-    [appMode]
+    []
   );
 
-  const setUnitSystem = useCallback(
-    (newUnit: UnitSystem) => {
-      setUnitSystemState(newUnit);
-      setAppSettings((prev) => {
-        const next = { ...prev, unitSystem: newUnit };
-        saveToStorage(STORAGE_KEYS.SETTINGS, next, appMode);
-        if (uidRef.current && uidRef.current !== "local-user") {
-          saveFullUserDataToCloud(uidRef.current, { appSettings: next });
-        }
-        return next;
-      });
-      audioEngine.playPulse();
-    },
-    [appMode]
-  );
+  const useIsomorphicLayoutEffect =
+    typeof window !== "undefined" ? React.useLayoutEffect : React.useEffect;
 
-  const updateAppSettings = useCallback(
-    (updates: Partial<AppSettings>) => {
-      setAppSettings((prev) => {
-        const next = { ...prev, ...updates };
-        saveToStorage(STORAGE_KEYS.SETTINGS, next, appMode);
-        if (uidRef.current && uidRef.current !== "local-user") {
-          saveFullUserDataToCloud(uidRef.current, { appSettings: next });
-        }
-        return next;
+  useIsomorphicLayoutEffect(() => {
+    applyGlassThemeToDocument(glassAppearance, resolvedGlassTheme);
+  }, [glassAppearance, resolvedGlassTheme, applyGlassThemeToDocument]);
+
+  const setGlassAppearance = useCallback(
+    (mode: GlassAppearanceMode) => {
+      const nextResolved: ResolvedGlassTheme =
+        mode === "system" ? (systemPrefersLight ? "light" : "dark") : mode;
+      safeStartViewTransition(() => {
+        applyGlassThemeToDocument(mode, nextResolved);
+        updateAppSettings({ glassAppearance: mode });
       });
+      audioEngine.playPulse?.();
     },
-    [appMode]
+    [systemPrefersLight, applyGlassThemeToDocument, updateAppSettings]
   );
 
   const contextPreset: ContextPreset = appSettings.contextPreset || "home";
@@ -840,6 +930,10 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
       cleanupUserSessionData,
       appSettings,
       updateAppSettings,
+      glassAppearance,
+      resolvedGlassTheme,
+      systemPrefersLight,
+      setGlassAppearance,
       contextPreset,
       setContextPreset,
       language,
@@ -882,6 +976,10 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
       cleanupUserSessionData,
       appSettings,
       updateAppSettings,
+      glassAppearance,
+      resolvedGlassTheme,
+      systemPrefersLight,
+      setGlassAppearance,
       contextPreset,
       setContextPreset,
       language,

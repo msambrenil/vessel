@@ -43,8 +43,8 @@ export const ExitProtocolBadge: React.FC<ExitProtocolBadgeProps> = ({
     return (
       <span
         onClick={onClick}
-        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/80 border border-electricViolet/40 text-[10px] font-mono font-bold text-electricViolet-glow backdrop-blur-md shadow-sm ${
-          onClick ? "cursor-pointer hover:border-electricViolet hover:text-white active:scale-95" : ""
+        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/80 border-0 text-[10px] font-mono font-bold text-electricViolet-glow backdrop-blur-md shadow-sm ${
+          onClick ? "cursor-pointer hover:text-white active:scale-95" : ""
         }`}
         title={item.desc}
       >
@@ -60,8 +60,8 @@ export const ExitProtocolBadge: React.FC<ExitProtocolBadgeProps> = ({
         onClick={onClick}
         role={onClick ? "button" : undefined}
         tabIndex={onClick ? 0 : undefined}
-        className={`flex items-start gap-3 p-3 rounded-2xl bg-gradient-to-r from-purple-950/40 to-obsidian-surface border border-electricViolet/50 shadow-violet-soft text-purple-200 transition-all ${
-          onClick ? "cursor-pointer hover:border-electricViolet hover:bg-purple-950/50 active:scale-98" : ""
+        className={`flex items-start gap-3 p-3 rounded-2xl bg-gradient-to-r from-purple-950/40 to-obsidian-surface border-0 shadow-violet-soft text-purple-200 transition-all ${
+          onClick ? "cursor-pointer hover:bg-purple-950/50 active:scale-98" : ""
         }`}
       >
         <span className="text-xl leading-none select-none flex-shrink-0 mt-0.5">{item.icon}</span>
@@ -70,7 +70,7 @@ export const ExitProtocolBadge: React.FC<ExitProtocolBadgeProps> = ({
             <span className="font-mono font-black text-white text-xs uppercase tracking-wider truncate">
               {item.label}
             </span>
-            <span className="text-[8px] font-mono px-1.5 py-0.5 rounded-full bg-electricViolet/20 border border-electricViolet/40 text-electricViolet-glow font-bold uppercase tracking-wider flex-shrink-0">
+            <span className="text-[8px] font-mono px-1.5 py-0.5 rounded-full bg-electricViolet/20 border-0 text-electricViolet-glow font-bold uppercase tracking-wider flex-shrink-0 shadow-sm">
               Protocolo Acordado
             </span>
           </div>
@@ -85,8 +85,8 @@ export const ExitProtocolBadge: React.FC<ExitProtocolBadgeProps> = ({
   return (
     <div
       onClick={onClick}
-      className={`flex items-center gap-2 p-2.5 rounded-xl bg-neutral-900/60 border border-white/10 text-xs text-neutral-300 ${
-        onClick ? "cursor-pointer hover:border-electricViolet/40 active:scale-98" : ""
+      className={`flex items-center gap-2 p-2.5 rounded-xl bg-neutral-900/60 border-0 shadow-sm text-xs text-neutral-300 ${
+        onClick ? "cursor-pointer hover:bg-neutral-900/80 active:scale-98" : ""
       }`}
     >
       <span className="text-base flex-shrink-0">{item.icon}</span>

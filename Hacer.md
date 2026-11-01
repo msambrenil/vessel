@@ -1,5 +1,6 @@
 quiero que analices en profundidad las herramientas que estamos usando en el proyecto, sdd, engram, ponytail, impeccable, reglas, archivos de contexto, etc. quiero que busques incoherencias, incompatibilidades, mejoras, sugerencias, analiza cual seria el mejor ambiente de herramientas para implementar.
 
+
 ---
 
 analizar como implementar la siguiente caracteristica.
@@ -150,48 +151,57 @@ Presenta los hallazgos en un Markdown estructurado con:
 
 UXXXXXXXXXXXX
 
-Actúa como un Lead Product Designer y Staff UX/UI Engineer especializado en aplicaciones web modernas y arquitecturas Mobile-First.
+Actúa como un Lead Product Designer y Staff UX/UI Engineer especializado en aplicaciones web modernas, sistemas de diseño avanzados y arquitecturas Mobile-First.
 
-Realiza una auditoría exhaustiva y multidimensional de Diseño de Producto (UI/UX) sobre este repositorio, con **prioridad absoluta en la experiencia mobile**, analizando componentes, flujos de usuario, diseño visual, ergonomía táctil y patrones de interacción.
+Realiza una auditoría exhaustiva y multidimensional de Diseño de Producto (UI/UX) sobre este repositorio, con prioridad absoluta en la experiencia mobile y la adopción estricta, cohesiva y de alto rendimiento de una estética **Liquid Glass completa** en cada vista, superficie y componente de la aplicación.
 
-### Instrucciones de Análisis:
+Instrucciones de Análisis:
 1. Inspecciona los componentes visuales, layouts, navegación, microinteracciones, tipografía, paletas de color, espaciados y estados de interfaz en el código.
 2. Evalúa la app bajo una mentalidad Mobile-First: usabilidad con una sola mano, gestión de pantallas táctiles y restricciones de navegadores móviles.
-3. Identifica fricciones cognitivas, inconsistencias visuales, fallas de accesibilidad y oportunidades de pulido ("craft") que eleven la percepción de calidad del producto.
+3. Audita la implementación del estilo **Liquid Glass**, asegurando que cada componente (headers, bottom bars, cards, bottom sheets, modales, chips, inputs, flotantes) utilice materiales translúcidos multicapa consistentes, bordes especulares y refracción óptica sin comprometer legibilidad ni performance.
+4. Identifica fricciones cognitivas, inconsistencias visuales, fallas de accesibilidad y oportunidades de pulido ("craft") que eleven la percepción de calidad del producto a un estándar de sistema operativo premium.
 
-### Dimensiones a Auditar:
+Dimensiones a Auditar:
 
-#### 1. Ergonomía Mobile y Patrones Táctiles (Prioridad Alta)
-- **Zonas de Alcance con Pulgar (Thumb-Zone):** Disposición de acciones primarias en la parte inferior o zonas de fácil acceso a una sola mano; detección de botones críticos atrapados en esquinas superiores.
-- **Hit Targets (Áreas Táctiles):** Cumplimiento del tamaño mínimo de toque (mínimo 44x44px / 48x48px según WCAG) y espaciado suficiente entre elementos interactivos para evitar toques accidentales.
-- **Navegación Móvil:** Rendimiento y usabilidad de bottom navigation, side sheets/drawers, swipe gestures y bottom sheets en lugar de modales flotantes centrados.
-- **Gestión de Teclado Virtual y Viewports:** Uso de unidades modernas de viewport (`dvh`, `svh`, `lvh` para evitar saltos por la barra del navegador), prevención de zoom indeseado en inputs iOS (font-size >= 16px) y manejo de `safe-area-inset-*` (notch, dynamic island, barra inferior de gestos).
-- **Prevención de Bugs Táctiles:** Manejo de delays de click en touch, feedback activo (`:active` / tap highlight) y prevención de problemas con scroll anidado o bloqueo accidental de gestos.
+1. Implementación Integral y Maestría de Liquid Glass (Prioridad Alta)
+- Materialidad y Composición por Capas: Uso armónico de `backdrop-filter: blur(...)` y `saturate(...)`, fondos translúcidos equilibrados (`rgba`/`hsla`) y gradientes orgánicos/líquidos fluidos como acento de fondo.
+- Iluminación Especular y Bordes de Refracción: Tratamiento de bordes sutiles de 1px con gradientes translúcidos (highlight superior simulando incidencia de luz, sombra sutil inferior) y reflejos internos (`box-shadow: inset`) que aporten volumen y tactilidad física sin saturar.
+- Jerarquía de Elevación Óptica: Coherencia entre capas superficiales (superficies base vs. cards intermedias vs. overlays flotantes/bottom sheets). Ningún componente debe quedar plano ("flat") o aislado del lenguaje vítreo del resto de la app.
+- Performance Gráfica y Optimización GPU: Detección de abusos de `backdrop-filter` anidados que degraden el framerate (60/120 fps) en smartphones de gama media o Safari iOS; uso correcto de contención CSS (`contain`, `will-change`, aceleración por hardware) y fallbacks sólidos (`@supports not (backdrop-filter: ...)`).
+- Contraste Dinámico y Legibilidad Vítrea: Capas de velo ("scrim") o tintes adaptativos para evitar que textos, iconos o controles pierdan contraste (WCAG 2.2 AA) al pasar sobre fondos o imágenes complejas.
 
-#### 2. Flujos de Usuario y Heurísticas de Usabilidad
+2. Ergonomía Mobile y Patrones Táctiles (Prioridad Alta)
+- Zonas de Alcance con Pulgar (Thumb-Zone): Disposición de acciones primarias en la parte inferior o zonas de fácil acceso a una sola mano; detección de botones críticos atrapados en esquinas superiores.
+- Hit Targets (Áreas Táctiles): Cumplimiento del tamaño mínimo de toque (mínimo 44x44px / 48x48px según WCAG) y espaciado suficiente entre elementos interactivos para evitar toques accidentales.
+- Navegación Móvil: Rendimiento y usabilidad de bottom navigation vidriada, side sheets/drawers, swipe gestures y bottom sheets en lugar de modales flotantes centrados.
+- Gestión de Teclado Virtual y Viewports: Uso de unidades modernas de viewport (`dvh`, `svh`, `lvh` para evitar saltos por la barra del navegador), prevención de zoom indeseado en inputs iOS (`font-size >= 16px`) y manejo de `safe-area-inset-*` (notch, dynamic island, barra inferior de gestos).
+- Prevención de Bugs Táctiles: Manejo de delays de click en touch, feedback activo (`:active` / tap highlight con efecto glow/reflejo vítreo) y prevención de problemas con scroll anidado o bloqueo accidental de gestos.
+
+3. Flujos de Usuario y Heurísticas de Usabilidad
 - Claridad en la navegación, jerarquía visual, prevención de errores, reducción de carga cognitiva y cumplimiento de las 10 heurísticas de Nielsen en pantallas reducidas.
 
-#### 3. Gestión de Estados de la UI (Edge Cases)
-- Tratamiento integral de los 5 estados de interfaz adaptados a conexiones móviles intermitentes: Loading (skeletons optimizados vs spinners invasivos), Empty States (con llamadas a la acción claras), Error States (mensajes procesables y recuperación offline/reconectando), Success/Feedback visual y Disabled.
+4. Gestión de Estados de la UI (Edge Cases en Entornos Vidriados)
+- Tratamiento integral de los 5 estados de interfaz adaptados a conexiones móviles intermitentes: Loading (skeletons vidriados con shimmer suave vs. spinners invasivos), Empty States (con llamadas a la acción claras integradas al estilo visual), Error States (mensajes procesables y recuperación offline/reconectando), Success/Feedback visual y Disabled (opacidad y desaturación sin perder la profundidad del material).
 
-#### 4. Design System, Tokens y Coherencia Visual
-- Consistencia en tokens de diseño (escala tipográfica legible en pantallas chicas, ritmo vertical/espaciados, elevación/sombras suaves, paleta semántica y radio de bordes). Detección de valores arbitrarios o "hardcodeados".
+5. Design System, Tokens y Coherencia Visual
+- Consistencia en design tokens para Liquid Glass (escalas de blur, niveles de opacidad de fondo, sombras de dispersión suave, escala tipográfica, ritmo vertical/espaciados y radios de curvatura orgánicos). Detección de valores arbitrarios o "hardcodeados" en el CSS/Tailwind.
 
-#### 5. Microinteracciones y Sensación de Fluidez (Mobile Craft)
-- Transiciones ligeras y naturales a 60/120fps (priorizando transformaciones CSS/GPU sobre layout shifts), soporte nativo de `prefers-reduced-motion` y sensación de respuesta táctil inmediata.
+6. Microinteracciones y Sensación de Fluidez (Mobile Craft)
+- Transiciones ligeras y naturales a 60/120fps (priorizando transformaciones CSS/GPU sobre layout shifts), animaciones de apertura/cierre de hojas vidriadas, soporte nativo de `prefers-reduced-motion` y sensación de respuesta táctil elástica inmediata.
 
-#### 6. Accesibilidad (a11y) Mobile
-- Cumplimiento de WCAG 2.2 AA: contraste cromático optimizado para uso en exteriores/luz solar, etiquetas accesibles en botones de solo iconos y navegación accesible por gestos/lectores de pantalla.
+7. Accesibilidad (a11y) Mobile
+- Cumplimiento de WCAG 2.2 AA sobre superficies translúcidas: contraste cromático optimizado para uso en exteriores/luz solar directa, etiquetas accesibles en botones de solo iconos y navegación accesible por gestos/lectores de pantalla.
 
-### Formato de Entrega:
+Formato de Entrega:
 Presenta los hallazgos en un documento Markdown estructurado con:
-1. **Diagnóstico Heurístico Mobile-First:** Resumen ejecutivo de 1 párrafo evaluando el nivel de madurez y fricción de la experiencia en teléfonos.
-2. **Matriz de Fricción Mobile & UI/UX:** Tabla comparativa con:
-   - `Pantalla / Componente` | `Hallazgo UI/UX o Falla Mobile` | `Severidad (Crítica / Moderada / Menor)` | `Impacto en Conversión/Retención` | `Solución de Diseño Recomendada`
-3. **Top 3 "Quick Mobile Wins":** Mejoras inmediatas de alto impacto ergonómico o visual para smartphones con código comparativo (`Antes` vs `Después`).
-4. **Roadmap de Adaptación Mobile:** Plan secuencial para pulir la experiencia táctil y de escritorio sin romper la lógica de negocio actual.
+1. Diagnóstico Heurístico & Visual: Resumen ejecutivo de 1 a 2 párrafos evaluando la madurez móvil y el nivel de integración de la estética Liquid Glass en la arquitectura actual.
+2. Matriz de Fricción Mobile, UI/UX & Liquid Glass: Tabla comparativa con:
+  - Pantalla / Componente | Hallazgo UI/UX o Falla Mobile / Desvío de Liquid Glass | Severidad (Crítica / Moderada / Menor) | Impacto en Conversión/Retención/Percepción de Marca | Solución de Diseño y Token Recomendado
+3. Top 3 "Quick Mobile & Glass Wins": Mejoras inmediatas de alto impacto ergonómico y visual para smartphones con código comparativo (Antes vs. Después) enfocado en tokens y clases de Liquid Glass pulido.
+4. Token Specs para Liquid Glass: Especificación técnica recomendada (en CSS variables o configuración de Tailwind) de los niveles de material vítreo (Backgrounds, Borders, Blurs, Inset Shadows).
+5. Roadmap de Adaptación Mobile: Plan secuencial para implementar y estandarizar la experiencia táctil y el estilo Liquid Glass sin romper la lógica de negocio actual.
 
-*Nota:* No modifiques ningún archivo de código todavía; genera únicamente el reporte de auditoría y las recomendaciones para revisión.
+Nota: No modifiques ningún archivo de código todavía; genera únicamente el reporte de auditoría y las recomendaciones para revisión.
 
 ---
 
@@ -339,3 +349,10 @@ quiero entender esta caracteristica:
 - Determinación determinística de la pregunta diaria publicada a las 20:00 hs (hora argentina) con ventana efímera estricta de 24 horas
 2 - Al llegar a radio <100m, se desbloquea el **Waypoint Fase 2** (piso y timbre exactos).
 	debe informarse de alguna manera que ese evento pasará para que los usuarios sepan como funciona.
+
+---
+
+quiero que hagas una auditoria profunda de todas las herramientas usadas en el proyecto. reglas, skills, documentos, gentle-ai, engram, etc y busca incoherencias, problemas, etc.
+quiero ver que esta pasando que no logro que se haga lo que pido.
+asegurate de darme un reporte completo del estado y un plan de implementacion para corregir los problemas encontrados.
+puedes hacer todos los cambios y reomendaciones necesarias. si crees que es mejor eliminar alguna herramienta, skill, etc me lo dices.

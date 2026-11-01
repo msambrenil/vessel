@@ -12,6 +12,7 @@ import {
   TacticalBadge,
   BrutalistSwitch,
   BrutalistInput,
+  StealthChoiceChip,
 } from "@/components/ui";
 import { HostLivingArrangement } from "@/types/vessel";
 import { hasHostingCapability } from "@/lib/geo/mobility";
@@ -37,7 +38,7 @@ export const LogisticsTab: React.FC = () => {
       {/* =========================================================================
           1. ¿CÓMO ES MI CASA? (LOGÍSTICA INTEGRADA DIRECTA)
           ========================================================================= */}
-      <div className="bg-obsidian-surface/90 rounded-3xl p-4 sm:p-5 border border-amber-500/30 space-y-4 shadow-card-elevation backdrop-blur-md">
+      <div className="satin-surface-card rounded-[20px] p-4 sm:p-5 border-0 space-y-4 shadow-card-elevation text-glass-primary">
         <SectionHeroHeader
           title={language === "es" ? "¿CÓMO ES MI CASA?" : "HOW IS MY PLACE?"}
           tag={
@@ -55,7 +56,7 @@ export const LogisticsTab: React.FC = () => {
         />
 
         {/* Disponibilidad de Lugar (Switch Táctico 1-Tap) */}
-        <div className="p-3.5 bg-black/60 rounded-2xl border border-white/10">
+        <div className="p-3.5 satin-well-input rounded-[20px] border-0 shadow-card-elevation">
           <BrutalistSwitch
             checked={Boolean(myHostCard.hasPlace)}
             onChange={handleTogglePlace}
@@ -75,7 +76,7 @@ export const LogisticsTab: React.FC = () => {
 
         {/* Convivencia y Privacidad */}
         <div className="space-y-2">
-          <label className="text-xs font-mono font-bold text-white flex items-center gap-1.5">
+          <label className="text-xs font-mono font-bold text-glass-primary flex items-center gap-1.5">
             <span>👤</span>
             <span>{language === "es" ? "¿Con quién vivís?" : "Living arrangement"}</span>
           </label>
@@ -104,22 +105,22 @@ export const LogisticsTab: React.FC = () => {
             ].map((item) => {
               const isSelected = myHostCard.livingArrangement === item.key;
               return (
-                <button
+                <StealthChoiceChip
                   key={item.key}
-                  type="button"
+                  selected={isSelected}
+                  variant="amber"
+                  size="sm"
                   onClick={() => {
                     audioEngine.playPulse();
                     updateMyHostCard({ livingArrangement: item.key });
                   }}
-                  className={`min-h-[44px] p-2.5 rounded-xl border text-left flex items-center gap-2 transition-all cursor-pointer font-mono text-xs select-none active:scale-95 ${
-                    isSelected
-                      ? "bg-amber-950/40 border-amber-400 text-amber-300 font-bold shadow-sm"
-                      : "bg-black/40 border-white/10 text-neutral-400 hover:border-white/20 hover:text-white"
-                  }`}
-                >
-                  <span className="text-sm">{item.icon}</span>
-                  <span className="truncate">{item.label}</span>
-                </button>
+                  label={
+                    <span className="flex items-center gap-2">
+                      <span className="text-sm">{item.icon}</span>
+                      <span className="truncate">{item.label}</span>
+                    </span>
+                  }
+                />
               );
             })}
           </div>
@@ -127,7 +128,7 @@ export const LogisticsTab: React.FC = () => {
 
         {/* Comodidades Clave (Amenities) */}
         <div className="space-y-2">
-          <label className="text-xs font-mono font-bold text-white flex items-center gap-1.5">
+          <label className="text-xs font-mono font-bold text-glass-primary flex items-center gap-1.5">
             <span>🚿</span>
             <span>{language === "es" ? "Comodidades del depto" : "Space amenities"}</span>
           </label>
@@ -161,9 +162,11 @@ export const LogisticsTab: React.FC = () => {
             ].map((amenity) => {
               const isActive = Boolean(myHostCard.amenities?.[amenity.key]);
               return (
-                <button
+                <StealthChoiceChip
                   key={amenity.key}
-                  type="button"
+                  selected={isActive}
+                  variant="amber"
+                  size="sm"
                   onClick={() => {
                     audioEngine.playPulse();
                     updateMyHostCard({
@@ -173,24 +176,18 @@ export const LogisticsTab: React.FC = () => {
                       },
                     });
                   }}
-                  className={`min-h-[44px] p-2.5 rounded-xl border flex items-center justify-between text-left transition-all cursor-pointer font-mono text-xs select-none active:scale-95 ${
-                    isActive
-                      ? "bg-amber-950/40 border-amber-400/80 text-amber-300 font-bold"
-                      : "bg-black/40 border-white/10 text-neutral-400 hover:border-white/20 hover:text-white"
-                  }`}
-                >
-                  <span className="flex items-center gap-1.5 truncate">
-                    <span>{amenity.icon}</span>
-                    <span className="truncate">{amenity.label}</span>
-                  </span>
-                  <span
-                    className={`text-[10px] font-bold ${
-                      isActive ? "text-amber-400" : "text-neutral-600"
-                    }`}
-                  >
-                    {isActive ? (language === "es" ? "SÍ" : "YES") : "NO"}
-                  </span>
-                </button>
+                  label={
+                    <span className="flex items-center justify-between w-full">
+                      <span className="flex items-center gap-1.5 truncate">
+                        <span>{amenity.icon}</span>
+                        <span className="truncate">{amenity.label}</span>
+                      </span>
+                      <span className={`text-[10px] font-bold ml-1 ${isActive ? "text-amber-400" : "text-neutral-500"}`}>
+                        {isActive ? (language === "es" ? "SÍ" : "YES") : "NO"}
+                      </span>
+                    </span>
+                  }
+                />
               );
             })}
           </div>
@@ -198,7 +195,7 @@ export const LogisticsTab: React.FC = () => {
 
         {/* Insumos Listos para el Encuentro (Supplies) */}
         <div className="space-y-2">
-          <label className="text-xs font-mono font-bold text-white flex items-center gap-1.5">
+          <label className="text-xs font-mono font-bold text-glass-primary flex items-center gap-1.5">
             <span>🛡️</span>
             <span>{language === "es" ? "Cosas a mano en casa" : "Supplies ready"}</span>
           </label>
@@ -227,9 +224,11 @@ export const LogisticsTab: React.FC = () => {
             ].map((supply) => {
               const isActive = Boolean(myHostCard.supplies?.[supply.key]);
               return (
-                <button
+                <StealthChoiceChip
                   key={supply.key}
-                  type="button"
+                  selected={isActive}
+                  variant="violet"
+                  size="sm"
                   onClick={() => {
                     audioEngine.playPulse();
                     updateMyHostCard({
@@ -239,15 +238,13 @@ export const LogisticsTab: React.FC = () => {
                       },
                     });
                   }}
-                  className={`min-h-[44px] p-2.5 rounded-xl border flex items-center justify-between sm:flex-col sm:justify-center gap-1.5 text-center transition-all cursor-pointer font-mono text-xs select-none active:scale-95 ${
-                    isActive
-                      ? "bg-purple-950/40 border-electricViolet text-electricViolet-glow font-bold shadow-sm"
-                      : "bg-black/40 border-white/10 text-neutral-400 hover:border-white/20 hover:text-white"
-                  }`}
-                >
-                  <span className="text-base">{supply.icon}</span>
-                  <span className="truncate">{supply.label}</span>
-                </button>
+                  label={
+                    <span className="flex flex-col items-center justify-center gap-1 text-center w-full">
+                      <span className="text-base">{supply.icon}</span>
+                      <span className="truncate text-xs">{supply.label}</span>
+                    </span>
+                  }
+                />
               );
             })}
           </div>
@@ -280,7 +277,7 @@ export const LogisticsTab: React.FC = () => {
       {/* =========================================================================
           3. PROTOCOLO DE SALIDA ACORDADO (PRE-FLIGHT)
           ========================================================================= */}
-      <div className="bg-obsidian-surface/90 rounded-3xl p-4 sm:p-5 border border-white/10 space-y-3.5 shadow-card-elevation backdrop-blur-md">
+      <div className="satin-surface-card rounded-[20px] p-4 sm:p-5 border-0 space-y-3.5 shadow-card-elevation text-glass-primary">
         <SectionHeroHeader
           title={language === "es" ? "PROTOCOLO DE SALIDA // TIEMPOS CLAROS" : "EXIT PROTOCOL // CLEAR TIME"}
           tag={language === "es" ? "ACUERDO PREVIO" : "PRE-AGREEMENT"}
@@ -292,7 +289,7 @@ export const LogisticsTab: React.FC = () => {
           variant="violet"
           icon={<Clock className="w-4 h-4 text-electricViolet-glow" />}
         />
-        <div className="p-3.5 bg-neutral-950/70 border border-neutral-800/80 rounded-2xl">
+        <div className="p-3.5 satin-well-input border-0 rounded-[14px]">
           <ExitProtocolSelector />
         </div>
       </div>
@@ -300,7 +297,7 @@ export const LogisticsTab: React.FC = () => {
       {/* =========================================================================
           4. ATMÓSFERA DE SUSTANCIAS Y CONSUMO
           ========================================================================= */}
-      <div className="bg-obsidian-surface/90 rounded-3xl p-4 sm:p-5 border border-white/10 space-y-3.5 shadow-card-elevation backdrop-blur-md">
+      <div className="satin-surface-card rounded-[20px] p-4 sm:p-5 border-0 space-y-3.5 shadow-card-elevation text-glass-primary">
         <SectionHeroHeader
           title={language === "es" ? "ATMÓSFERA Y CONSUMO // ZERO-KNOWLEDGE" : "SUBSTANCE ATMOSPHERE // ZERO-KNOWLEDGE"}
           tag={language === "es" ? "DISCRECIÓN TOTAL" : "ZERO-KNOWLEDGE"}
@@ -312,7 +309,7 @@ export const LogisticsTab: React.FC = () => {
           variant="mint"
           icon={<Sparkles className="w-4 h-4 text-mintNeon" />}
         />
-        <div className="p-3.5 bg-neutral-950/70 border border-neutral-800/80 rounded-2xl">
+        <div className="p-3.5 satin-well-input border-0 rounded-[14px]">
           <SubstanceAtmosphereSelector />
         </div>
       </div>

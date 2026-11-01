@@ -62,10 +62,25 @@ import {
 import { createVipInviteCode } from "@/lib/firebase/inviteService";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import { getAllKinks } from "@/lib/kinks/kinkAdminService";
-import { ChevronDown, ChevronUp, Wrench, Sparkles } from "lucide-react";
+import {
+  SegmentedTabGroup,
+  StealthBadge,
+  StealthButton,
+  StealthCard,
+} from "@/components/ui";
+import {
+  BatteryCharging,
+  ChevronDown,
+  ChevronUp,
+  FlaskConical,
+  Radio,
+  Sparkles,
+  Ticket,
+  Waves,
+  Wrench,
+} from "lucide-react";
 
 export default function AdminConsolePage() {
-  const { appMode, setAppMode } = useSettings();
   const { profiles, filteredProfiles } = useRadarMatrix();
   const {
     isGpsHibernating,
@@ -89,41 +104,36 @@ export default function AdminConsolePage() {
 
   // Perfiles reales activos (incluyendo al usuario propio real si inició sesión real)
   const liveRealProfiles = useMemo(() => {
-    if (appMode !== "real") return [];
     const map = new Map<string, (typeof profiles)[number]>();
     for (const p of filteredProfiles) {
-      if (p && p.id && !isTestOrMockProfile(p) && !isDeletedUserId(p.id, appMode)) {
+      if (p && p.id && !isDeletedUserId(p.id)) {
         map.set(p.id, p);
       }
     }
     for (const p of profiles) {
-      if (p && p.id && !isTestOrMockProfile(p) && !isDeletedUserId(p.id, appMode)) {
+      if (p && p.id && !isDeletedUserId(p.id)) {
         map.set(p.id, p);
       }
     }
     return Array.from(map.values());
-  }, [appMode, profiles, filteredProfiles]);
+  }, [profiles, filteredProfiles]);
 
-  // Carga inicial y reactiva de datos en cliente según appMode ("real" vs "test")
+  // Carga inicial y reactiva de datos en cliente
   const refreshData = useCallback(() => {
-    const loadedStaff = getStaffMembers(appMode, authUser);
-    const activeStaff = getActiveStaffSession(appMode, authUser);
-    const rawUsers = getManagedProfiles(appMode, liveRealProfiles);
-    const loadedUsers =
-      appMode === "real"
-        ? rawUsers.filter((u) => !isTestOrMockProfile(u))
-        : rawUsers;
-    const loadedReports = getModerationReports(appMode);
-    const loadedLogs = getAdminAuditLogs(appMode);
+    const loadedStaff = getStaffMembers();
+    const activeStaff = getActiveStaffSession();
+    const rawUsers = getManagedProfiles("real", liveRealProfiles);
+    const loadedReports = getModerationReports();
+    const loadedLogs = getAdminAuditLogs();
     const loadedQuotas = getGlobalQuotaSettings();
 
     setStaffList(loadedStaff);
     setCurrentStaff(activeStaff);
-    setUsers(loadedUsers);
+    setUsers(rawUsers);
     setReports(loadedReports);
     setAuditLogs(loadedLogs);
     setQuotaSettings(loadedQuotas);
-  }, [appMode, liveRealProfiles, authUser]);
+  }, [liveRealProfiles]);
 
   useEffect(() => {
     refreshData();
@@ -132,39 +142,35 @@ export default function AdminConsolePage() {
 
   // Sincronización en la nube para personal real en Firestore
   useEffect(() => {
-    if (appMode === "real") {
-      fetchRealStaffFromCloud().then((cloudStaff) => {
-        if (cloudStaff && cloudStaff.length > 0) {
-          setStaffList(cloudStaff);
-          const active = getActiveStaffSession(appMode, authUser);
-          setCurrentStaff(active);
-        }
-      });
-    }
-  }, [appMode, authUser]);
+    fetchRealStaffFromCloud().then((cloudStaff) => {
+      if (cloudStaff && cloudStaff.length > 0) {
+        setStaffList(cloudStaff);
+        const active = getActiveStaffSession();
+        setCurrentStaff(active);
+      }
+    });
+  }, [authUser]);
 
   // Sincronización en tiempo real de todos los usuarios registrados en Firestore (nunca desaparecen)
   useEffect(() => {
-    if (appMode === "real") {
-      fetchRealUsersFromCloud().then((cloudUsers) => {
-        if (cloudUsers && cloudUsers.length > 0) {
-          setUsers(cloudUsers.filter((u) => !isTestOrMockProfileId(u.id)));
-        }
-      });
-      const unsubUsers = subscribeToRealUsersForAdmin((cloudUsers) => {
-        if (cloudUsers && cloudUsers.length > 0) {
-          setUsers(cloudUsers.filter((u) => !isTestOrMockProfileId(u.id)));
-        }
-      });
-      return () => {
-        unsubUsers();
-      };
-    }
-  }, [appMode]);
+    fetchRealUsersFromCloud().then((cloudUsers) => {
+      if (cloudUsers && cloudUsers.length > 0) {
+        setUsers(cloudUsers.filter((u) => !isTestOrMockProfileId(u.id)));
+      }
+    });
+    const unsubUsers = subscribeToRealUsersForAdmin((cloudUsers) => {
+      if (cloudUsers && cloudUsers.length > 0) {
+        setUsers(cloudUsers.filter((u) => !isTestOrMockProfileId(u.id)));
+      }
+    });
+    return () => {
+      unsubUsers();
+    };
+  }, []);
 
   // Manejo de cambio de operador activo (RBAC)
   const handleSwitchStaff = (staffId: string) => {
-    const switched = setActiveStaffSession(staffId, appMode);
+    const switched = setActiveStaffSession(staffId, "real");
     setCurrentStaff(switched);
     // Si el nuevo rol no tiene acceso a la pestaña actual, volver al dashboard
     if (switched.role !== "superadmin" && activeTab === "staff") {
@@ -183,7 +189,7 @@ export default function AdminConsolePage() {
     hours?: number
   ) => {
     if (!currentStaff) return;
-    applyUserModeration(userId, status, reason, currentStaff, hours, appMode, users);
+    applyUserModeration(userId, status, reason, currentStaff, hours, "real", users);
     refreshData();
     // Actualizar usuario seleccionado si está abierto
     if (selectedUser?.id === userId) {
@@ -193,7 +199,7 @@ export default function AdminConsolePage() {
 
   const handleAdjustKarma = (userId: string, delta: number, reason: string) => {
     if (!currentStaff) return;
-    adjustUserKarma(userId, delta, reason, currentStaff, appMode, users);
+    adjustUserKarma(userId, delta, reason, currentStaff, "real", users);
     refreshData();
     if (selectedUser?.id === userId) {
       setSelectedUser((prev) =>
@@ -204,7 +210,7 @@ export default function AdminConsolePage() {
 
   const handleVerifyUser = (userId: string, approved: boolean, notes: string) => {
     if (!currentStaff) return;
-    verifyUserProfile(userId, approved, notes, currentStaff, appMode, users);
+    verifyUserProfile(userId, approved, notes, currentStaff, "real", users);
     refreshData();
     if (selectedUser?.id === userId) {
       setSelectedUser((prev) =>
@@ -223,7 +229,7 @@ export default function AdminConsolePage() {
 
   const handleToggleFogMode = (userId: string, forceFog: boolean) => {
     if (!currentStaff) return;
-    toggleUserForcedFogMode(userId, forceFog, currentStaff, appMode, users);
+    toggleUserForcedFogMode(userId, forceFog, currentStaff, "real", users);
     refreshData();
     if (selectedUser?.id === userId) {
       setSelectedUser((prev) => (prev ? { ...prev, isFogMode: forceFog, forcedFogMode: forceFog } : null));
@@ -232,7 +238,7 @@ export default function AdminConsolePage() {
 
   const handleChangePlan = (userId: string, tier: "free" | "unlimited", reason: string) => {
     if (!currentStaff) return;
-    changeUserPlan(userId, tier, reason, currentStaff, appMode, users);
+    changeUserPlan(userId, tier, reason, currentStaff, "real", users);
     refreshData();
     if (selectedUser?.id === userId) {
       setSelectedUser((prev) =>
@@ -243,7 +249,7 @@ export default function AdminConsolePage() {
 
   const handleClearDuress = (userId: string) => {
     if (!currentStaff) return;
-    clearUserDuressAlert(userId, currentStaff, appMode, users);
+    clearUserDuressAlert(userId, currentStaff, "real", users);
     refreshData();
     if (selectedUser?.id === userId) {
       setSelectedUser((prev) => (prev ? { ...prev, hasSafetyAlert: false } : null));
@@ -252,13 +258,13 @@ export default function AdminConsolePage() {
 
   const handleDeleteUser = async (userId: string) => {
     if (!currentStaff) return;
-    recordDeletedUserId(userId, appMode);
+    recordDeletedUserId(userId, "real");
     setUsers((prev) => prev.filter((u) => u.id !== userId));
     if (selectedUser?.id === userId) {
       setSelectedUser(null);
     }
     audioEngine.playSubBass(45);
-    await deleteUserByAdmin(userId, currentStaff, appMode, users);
+    await deleteUserByAdmin(userId, currentStaff, "real", users);
     refreshData();
   };
 
@@ -283,7 +289,7 @@ export default function AdminConsolePage() {
 
   // Guardado de lista de personal
   const handleSaveStaffList = (list: StaffMember[]) => {
-    saveStaffMembers(list, appMode);
+    saveStaffMembers(list, "real");
     refreshData();
   };
 
@@ -319,11 +325,11 @@ export default function AdminConsolePage() {
 
   if (!isClientReady || !currentStaff || !quotaSettings) {
     return (
-      <div className="min-h-screen bg-obsidian text-white flex items-center justify-center font-mono text-xs">
+      <div className="min-h-[100dvh] bg-transparent text-glass-primary flex items-center justify-center font-sans text-xs">
         <div className="flex items-center gap-3">
           <div className="w-3 h-3 rounded-full bg-electricViolet animate-ping" />
-          <span className="tracking-widest uppercase text-neutral-400">
-            INICIALIZANDO VESSEL OPS // COMMAND...
+          <span className="font-semibold text-glass-secondary">
+            Inicializando consola operativa...
           </span>
         </div>
       </div>
@@ -332,7 +338,7 @@ export default function AdminConsolePage() {
 
   return (
     <AdminAuthGuard>
-      <div className="min-h-screen bg-obsidian text-white flex flex-col lg:flex-row selection:bg-electricViolet selection:text-white">
+      <div className="min-h-[100dvh] bg-transparent text-glass-primary flex flex-col lg:flex-row selection:bg-electricViolet selection:text-white">
         {/* Barra Lateral Ejecutiva Fija (Desktop) & Drawer Desplegable (Móvil) */}
         <AdminNav
           activeTab={activeTab}
@@ -368,107 +374,65 @@ export default function AdminConsolePage() {
 
           {/* Contenedor Principal de la Consola */}
           <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 pb-20">
-        {/* BARRA MAESTRA DE ENTORNO: CONTROLES DE NEGOCIO + HERRAMIENTAS DE TESTEO COLAPSABLES */}
-        <div className="mb-6 rounded-2xl border border-white/10 bg-obsidian-surface p-4 sm:p-5 shadow-card-elevation space-y-3">
+        {/* Master Environment Control Bar */}
+        <StealthCard
+          tone="surface"
+          padding="lg"
+          className="mb-6 space-y-3"
+        >
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-            {/* Controles de Negocio: Modo Real vs Modo Prueba */}
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-[10px] font-mono uppercase tracking-widest text-electricViolet font-bold">
-                  CONTROL MAESTRO // ENTORNO DE OPERACIÓN
+                <span className="text-xs font-sans font-bold tracking-[-0.01em] text-electricViolet-glow">
+                  Control maestro · Base de datos en vivo
                 </span>
-                <span
-                  className={`px-2 py-0.5 rounded text-[9px] font-mono font-bold uppercase tracking-widest border ${
-                    appMode === "real"
-                      ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
-                      : "bg-amber-500/20 text-amber-300 border-amber-500/40"
-                  }`}
+                <StealthBadge
+                  variant="emerald"
+                  size="sm"
+                  pulse
                 >
-                  {appMode === "real"
-                    ? `🟢 EN VIVO (${profiles.length} REALES EN MATRIX)`
-                    : `🧪 SANDBOX (${profiles.length} PERFILES DEMO)`}
-                </span>
+                  {`Firestore Real-Time (${profiles.length} perfiles en Matrix)`}
+                </StealthBadge>
               </div>
-              <p className="text-xs text-neutral-400 mt-1">
-                Elegí si operás sobre usuarios reales sincronizados en Firestore (TTL 30m) o con la simulación de pruebas.
+              <p className="text-xs font-sans text-neutral-400 mt-1">
+                Operando directamente sobre la base de datos Firestore y perfiles sincronizados en tiempo real.
               </p>
             </div>
 
-            {/* Selector de Modo (Real vs Test) */}
-            <div className="flex items-center gap-3">
-              {isLocalEnvironment() ? (
-                <div className="grid grid-cols-2 gap-2 min-w-[280px] bg-black/60 p-1.5 rounded-xl border border-white/10">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAppMode("real");
-                      audioEngine.playVesselCrescendoAlert();
-                    }}
-                    className={`px-3 py-2.5 min-h-[44px] rounded-lg font-mono text-[11px] font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer touch-manipulation ${
-                      appMode === "real"
-                        ? "bg-emerald-500/25 border border-emerald-400 text-emerald-200 shadow-[0_0_15px_rgba(16,185,129,0.35)]"
-                        : "bg-white/[0.02] border border-transparent text-neutral-400 hover:text-white"
-                    }`}
-                  >
-                    <span className={`w-2 h-2 rounded-full ${appMode === "real" ? "bg-emerald-400 animate-ping" : "bg-neutral-600"}`} />
-                    <span>🟢 MODO REAL</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAppMode("test");
-                      audioEngine.playStateSwitch("dormant");
-                    }}
-                    className={`px-3 py-2.5 min-h-[44px] rounded-lg font-mono text-[11px] font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer touch-manipulation ${
-                      appMode === "test"
-                        ? "bg-amber-500/25 border border-amber-400 text-amber-200 shadow-[0_0_15px_rgba(245,158,11,0.35)]"
-                        : "bg-white/[0.02] border border-transparent text-neutral-400 hover:text-white"
-                    }`}
-                  >
-                    <span className={`w-2 h-2 rounded-full ${appMode === "test" ? "bg-amber-400 animate-pulse" : "bg-neutral-600"}`} />
-                    <span>🧪 MODO PRUEBA</span>
-                  </button>
-                </div>
-              ) : (
-                <div className="flex items-center gap-2 px-3.5 py-2 min-h-[44px] rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-mono text-xs font-bold shadow-[0_0_15px_rgba(16,185,129,0.2)]">
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-                  <span>ONLINE REAL // FIRESTORE SYNC</span>
-                </div>
-              )}
+            <div className="flex items-center gap-3 flex-wrap">
+              <StealthBadge variant="emerald" size="lg" pulse>
+                En línea real · Firestore Sync
+              </StealthBadge>
 
-              {/* Botón de despliegue para Dev Tools (solo en local) */}
               {isLocalEnvironment() && (
-                <button
+                <StealthButton
                   type="button"
+                  variant={isDevToolsOpen ? "primary" : "secondary"}
                   onClick={() => setIsDevToolsOpen(!isDevToolsOpen)}
-                  className={`px-3 py-2 min-h-[44px] rounded-xl border text-xs font-mono font-bold flex items-center gap-2 transition-all cursor-pointer touch-manipulation ${
-                    isDevToolsOpen
-                      ? "bg-electricViolet/20 text-electricViolet border-electricViolet/50"
-                      : "bg-white/5 hover:bg-white/10 text-neutral-400 hover:text-white border-white/10"
-                  }`}
                   title="Herramientas de simulación para desarrollo local"
                 >
                   <Wrench className="w-4 h-4" />
-                  <span className="hidden sm:inline">🛠️ Simulación & Dev Tools</span>
+                  <span className="hidden sm:inline">Simulación y Dev Tools</span>
                   {isDevToolsOpen ? (
                     <ChevronUp className="w-3.5 h-3.5" />
                   ) : (
                     <ChevronDown className="w-3.5 h-3.5" />
                   )}
-                </button>
+                </StealthButton>
               )}
             </div>
           </div>
 
-          {/* Bandeja de Herramientas de Testeo (Colapsable, disponible sólo en localhost) */}
           {isLocalEnvironment() && isDevToolsOpen && (
-            <div className="pt-3 border-t border-white/10 flex flex-wrap items-center gap-2.5 animate-in fade-in">
-              <span className="text-[10px] font-mono uppercase text-neutral-400 tracking-wider mr-1">
-                Herramientas de Simulación:
+            <div className="pt-3 mt-2 satin-well-input rounded-[14px] p-3 flex flex-wrap items-center gap-2.5 animate-in fade-in">
+              <span className="text-xs font-sans font-semibold text-neutral-300 mr-1">
+                Herramientas de simulación:
               </span>
 
-              <button
+              <StealthButton
                 type="button"
+                variant="primary"
+                size="sm"
                 onClick={async () => {
                   const randomSuffix = Math.floor(10 + Math.random() * 89);
                   const res = await createVipInviteCode({
@@ -482,41 +446,47 @@ export default function AdminConsolePage() {
                   setVipCopiedMsg(`Copiado: ?vip=${res.code}`);
                   setTimeout(() => setVipCopiedMsg(null), 4000);
                 }}
-                className="px-3.5 py-2 min-h-[40px] rounded-xl bg-electricViolet/20 hover:bg-electricViolet/30 border border-electricViolet/50 text-electricViolet font-mono text-[11px] font-bold uppercase tracking-wider transition-all cursor-pointer flex items-center gap-1.5"
               >
-                🎟️ {vipCopiedMsg || "Generar & Copiar Link VIP Beta"}
-              </button>
+                <Ticket className="w-3.5 h-3.5" />
+                <span>{vipCopiedMsg || "Generar y copiar link VIP Beta"}</span>
+              </StealthButton>
 
               {!isGpsHibernating ? (
-                <button
+                <StealthButton
                   type="button"
+                  variant="mint"
+                  size="sm"
                   onClick={() => confirmPartyArrivalLock("techno_bunker")}
-                  className="px-3.5 py-2 min-h-[40px] rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-mono text-[11px] font-bold uppercase tracking-wider transition-all cursor-pointer flex items-center gap-1.5"
                   title="Fija ubicación en la fiesta por 4h, apaga el GPS continuo para ahorrar batería y dispara la vibración in-crescendo VESSEL"
                 >
-                  🎉 Llegué a la Fiesta (Anclar 4h + Hibernar GPS)
-                </button>
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>Llegué a la fiesta (Anclar 4h + Hibernar GPS)</span>
+                </StealthButton>
               ) : (
-                <button
+                <StealthButton
                   type="button"
+                  variant="amber"
+                  size="sm"
                   onClick={() => checkOutOfEvent()}
-                  className="px-3.5 py-2 min-h-[40px] rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 font-mono text-[11px] font-bold uppercase tracking-wider transition-all cursor-pointer flex items-center gap-1.5"
                 >
-                  🔋 GPS Hibernando (Anclado 4h) · Salir de Fiesta
-                </button>
+                  <BatteryCharging className="w-3.5 h-3.5" />
+                  <span>GPS hibernando (Anclado 4h) · Salir de fiesta</span>
+                </StealthButton>
               )}
 
-              <button
+              <StealthButton
                 type="button"
+                variant="secondary"
+                size="sm"
                 onClick={() => audioEngine.playVesselCrescendoAlert()}
-                className="px-3.5 py-2 min-h-[40px] rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-neutral-200 font-mono text-[11px] uppercase tracking-wider transition-all cursor-pointer flex items-center gap-1.5"
                 title="Patrón Háptico [15,90,25,75,40,60,65,45,100,30,180] + Sub-Bass Sweep 45Hz ➔ 88Hz"
               >
-                📳 Probar Vibración Crescendo (45Hz➔88Hz)
-              </button>
+                <Waves className="w-3.5 h-3.5" />
+                <span>Probar vibración Crescendo (45Hz–88Hz)</span>
+              </StealthButton>
             </div>
           )}
-        </div>
+        </StealthCard>
         {activeTab === "dashboard" && (
           <DashboardOverviewTab
             metrics={metrics}

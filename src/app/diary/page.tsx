@@ -1,11 +1,7 @@
 "use client";
 
 import React from "react";
-import dynamic from "next/dynamic";
-const DateDiaryView = dynamic(
-  () => import("@/components/diary/DateDiaryView").then((m) => m.DateDiaryView),
-  { ssr: false }
-);
+import { DateDiaryView } from "@/components/diary/DateDiaryView";
 
 export default function DiaryPage() {
   return <DateDiaryView />;

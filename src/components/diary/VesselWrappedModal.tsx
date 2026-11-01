@@ -19,13 +19,23 @@ import {
 } from "lucide-react";
 import { BrutalistButton, BrutalistModal } from "@/components/ui";
 
-export const VesselWrappedModal: React.FC = () => {
+interface VesselWrappedModalProps {
+  embedded?: boolean;
+  onClose?: () => void;
+}
+
+export const VesselWrappedModal: React.FC<VesselWrappedModalProps> = ({
+  embedded = false,
+  onClose,
+}) => {
   const {
     isWrappedModalOpen,
     closeWrappedModal,
     getVesselWrappedMetrics,
   } = useDiary();
   const { language, t } = useSettings();
+
+  const handleClose = onClose || closeWrappedModal;
 
   const [period, setPeriod] = useState<"month" | "year">("year");
   const [activeSlide, setActiveSlide] = useState(0);
@@ -34,7 +44,7 @@ export const VesselWrappedModal: React.FC = () => {
     return getVesselWrappedMetrics(period);
   }, [getVesselWrappedMetrics, period]);
 
-  if (!isWrappedModalOpen) return null;
+  if (!embedded && !isWrappedModalOpen) return null;
 
   const totalSlides = 4;
 
@@ -50,15 +60,17 @@ export const VesselWrappedModal: React.FC = () => {
 
   return (
     <BrutalistModal
-      isOpen={isWrappedModalOpen}
-      onClose={closeWrappedModal}
+      isOpen={embedded || isWrappedModalOpen}
+      onClose={handleClose}
+      embedded={embedded}
+      cinemaSurface={true}
       maxWidth="lg"
       ariaLabel={language === "es" ? "Resumen Anual Vessel" : "Vessel Wrapped"}
       hideCloseButton={true}
       customHeader={
-        <div className="p-4 border-b border-white/10 flex items-center justify-between bg-black/40 shrink-0">
+        <div className="p-4 border-0 flex items-center justify-between liquid-glass-sticky-bar shrink-0">
           <div className="flex items-center gap-2">
-            <div className="p-1.5 rounded-xl bg-bloodNeon/20 text-bloodNeon border border-bloodNeon/40 shadow-blood-glow">
+            <div className="p-1.5 rounded-xl bg-bloodNeon/20 text-bloodNeon border-0 shadow-blood-glow">
               <Flame className="w-4 h-4" />
             </div>
             <div>
@@ -77,9 +89,11 @@ export const VesselWrappedModal: React.FC = () => {
 
           <div className="flex items-center gap-2">
             {/* Switch de período */}
-            <div className="flex rounded-xl bg-white/5 p-0.5 border border-white/10 text-[10px] font-mono">
-              <button
+            <div className="flex rounded-xl bg-white/5 p-0.5 border-0 text-[10px] font-mono shadow-inner">
+              <BrutalistButton
                 type="button"
+                variant="ghost"
+                size="xs"
                 onClick={() => {
                   setPeriod("month");
                   audioEngine.playPulse();
@@ -89,9 +103,11 @@ export const VesselWrappedModal: React.FC = () => {
                 }`}
               >
                 {language === "es" ? "Mes" : "Month"}
-              </button>
-              <button
+              </BrutalistButton>
+              <BrutalistButton
                 type="button"
+                variant="ghost"
+                size="xs"
                 onClick={() => {
                   setPeriod("year");
                   audioEngine.playPulse();
@@ -101,7 +117,7 @@ export const VesselWrappedModal: React.FC = () => {
                 }`}
               >
                 {language === "es" ? "Año" : "Year"}
-              </button>
+              </BrutalistButton>
             </div>
 
             <BrutalistButton
@@ -109,7 +125,7 @@ export const VesselWrappedModal: React.FC = () => {
               size="icon"
               onClick={() => {
                 audioEngine.playPulse();
-                closeWrappedModal();
+                handleClose();
               }}
               className="text-neutral-400 hover:text-white"
               aria-label={language === "es" ? "Cerrar resumen anual" : "Close annual summary"}
@@ -121,40 +137,46 @@ export const VesselWrappedModal: React.FC = () => {
       }
       footer={
         <div className="flex items-center justify-between">
-          <button
+          <BrutalistButton
             type="button"
+            variant="ghost"
+            size="icon"
             onClick={handlePrev}
             className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-neutral-300 disabled:opacity-30 cursor-pointer"
             disabled={activeSlide === 0}
           >
             <ChevronLeft className="w-5 h-5" />
-          </button>
+          </BrutalistButton>
 
           {/* Dots */}
           <div className="flex items-center gap-1.5">
             {Array.from({ length: totalSlides }).map((_, i) => (
-              <button
+              <BrutalistButton
                 key={i}
                 type="button"
+                variant="ghost"
+                size="xs"
                 onClick={() => {
                   setActiveSlide(i);
                   audioEngine.playPulse();
                 }}
-                className={`w-2 h-2 rounded-full transition-all cursor-pointer ${
-                  i === activeSlide ? "w-6 bg-bloodNeon" : "bg-neutral-600"
+                className={`p-0 h-2 rounded-full transition-all cursor-pointer ${
+                  i === activeSlide ? "w-6 bg-bloodNeon" : "w-2 bg-neutral-600"
                 }`}
               />
             ))}
           </div>
 
-          <button
+          <BrutalistButton
             type="button"
+            variant="ghost"
+            size="icon"
             onClick={handleNext}
             className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-neutral-300 disabled:opacity-30 cursor-pointer"
             disabled={activeSlide === totalSlides - 1}
           >
             <ChevronRight className="w-5 h-5" />
-          </button>
+          </BrutalistButton>
         </div>
       }
       contentClassName="p-6 flex-1 flex flex-col justify-center items-center text-center space-y-6"
@@ -162,7 +184,7 @@ export const VesselWrappedModal: React.FC = () => {
           {/* SLIDE 0: TOTAL ACTIVIDAD & PERCENTIL */}
           {activeSlide === 0 && (
             <div className="space-y-4 animate-fade-in w-full">
-              <div className="w-16 h-16 mx-auto rounded-3xl bg-gradient-to-br from-bloodNeon/30 to-electricViolet/30 border border-bloodNeon/50 flex items-center justify-center shadow-lg">
+              <div className="w-16 h-16 mx-auto rounded-3xl bg-gradient-to-br from-bloodNeon/30 to-electricViolet/30 border-0 flex items-center justify-center shadow-lg">
                 <Sparkles className="w-8 h-8 text-bloodNeon animate-pulse" />
               </div>
 
@@ -180,7 +202,7 @@ export const VesselWrappedModal: React.FC = () => {
                 </p>
               </div>
 
-              <div className="p-4 rounded-2xl bg-white/5 border border-white/10 max-w-sm mx-auto">
+              <div className="p-4 rounded-2xl bg-white/5 border-0 shadow-sm max-w-sm mx-auto">
                 <p className="text-xs font-mono text-neutral-200">
                   {language === "es" ? (
                     <>
@@ -201,7 +223,7 @@ export const VesselWrappedModal: React.FC = () => {
           {/* SLIDE 1: COMPAÑERO MÁS FRECUENTE */}
           {activeSlide === 1 && (
             <div className="space-y-4 animate-fade-in w-full">
-              <div className="w-16 h-16 mx-auto rounded-3xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center shadow-lg">
+              <div className="w-16 h-16 mx-auto rounded-3xl bg-amber-500/20 border-0 flex items-center justify-center shadow-lg">
                 <Award className="w-8 h-8 text-amber-400" />
               </div>
 
@@ -221,7 +243,7 @@ export const VesselWrappedModal: React.FC = () => {
                 )}
               </div>
 
-              <div className="p-4 rounded-2xl bg-white/5 border border-white/10 max-w-sm mx-auto">
+              <div className="p-4 rounded-2xl bg-white/5 border-0 shadow-sm max-w-sm mx-auto">
                 <p className="text-xs font-mono text-neutral-200">
                   {language === "es" ? (
                     <>
@@ -242,7 +264,7 @@ export const VesselWrappedModal: React.FC = () => {
           {/* SLIDE 2: NOCHE MÁS SALVAJE */}
           {activeSlide === 2 && (
             <div className="space-y-4 animate-fade-in w-full">
-              <div className="w-16 h-16 mx-auto rounded-3xl bg-electricViolet/20 border border-electricViolet/40 flex items-center justify-center shadow-lg">
+              <div className="w-16 h-16 mx-auto rounded-3xl bg-electricViolet/20 border-0 flex items-center justify-center shadow-lg">
                 <Calendar className="w-8 h-8 text-electricViolet-glow" />
               </div>
 
@@ -258,7 +280,7 @@ export const VesselWrappedModal: React.FC = () => {
                 </p>
               </div>
 
-              <div className="p-4 rounded-2xl bg-white/5 border border-white/10 max-w-sm mx-auto">
+              <div className="p-4 rounded-2xl bg-white/5 border-0 shadow-sm max-w-sm mx-auto">
                 <p className="text-xs font-mono text-neutral-200">
                   {language === "es" ? (
                     <>
@@ -279,7 +301,7 @@ export const VesselWrappedModal: React.FC = () => {
           {/* SLIDE 3: MAPA DE CONQUISTAS URBANAS */}
           {activeSlide === 3 && (
             <div className="space-y-4 animate-fade-in w-full">
-              <div className="w-16 h-16 mx-auto rounded-3xl bg-cyan-500/20 border border-cyan-400/40 flex items-center justify-center shadow-lg">
+              <div className="w-16 h-16 mx-auto rounded-3xl bg-cyan-500/20 border-0 flex items-center justify-center shadow-lg">
                 <MapPin className="w-8 h-8 text-cyan-400" />
               </div>
 
@@ -301,7 +323,7 @@ export const VesselWrappedModal: React.FC = () => {
                   metrics.topConquestZones.map((zone, idx) => (
                     <div
                       key={idx}
-                      className="p-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between gap-2"
+                      className="p-2.5 rounded-xl bg-white/5 border-0 shadow-sm flex items-center justify-between gap-2"
                     >
                       <div className="flex items-center gap-2 min-w-0">
                         <span className="text-xs font-mono font-bold text-cyan-400">

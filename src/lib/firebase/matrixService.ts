@@ -30,21 +30,23 @@ export const isGhostOrMockProfileId = (id?: string | null): boolean => {
   if (!id) return false;
   const trimmed = id.trim();
   return (
-    trimmed.startsWith("vessel-") ||
-    trimmed.startsWith("mock_") ||
-    trimmed.startsWith("mock-") ||
-    trimmed.startsWith("test-") ||
-    trimmed.startsWith("usr-mock-") ||
-    trimmed.startsWith("usr-") ||
     trimmed === "local-user" ||
     trimmed === "unauthenticated" ||
     trimmed === "me" ||
-    MOCK_PROFILES.some((m) => m.id === trimmed)
+    trimmed.startsWith("usr-mock-") ||
+    trimmed.startsWith("mock_") ||
+    trimmed.startsWith("test-")
   );
 };
 
 export const isGhostOrMockProfile = (p: Partial<VesselProfile> | undefined | null): boolean => {
   if (!p || !p.id || !p.codename) return true;
+
+  // Si el perfil fue sembrado explícitamente en base de datos con flag isDemo, es una demo operativa válida
+  if (p.isDemo) {
+    return false;
+  }
+
   const id = p.id.trim();
   const code = p.codename.trim().toUpperCase();
 
@@ -205,13 +207,13 @@ export const normalizeMatrixProfile = (
 };
 
 /**
- * Escucha en tiempo real todos los perfiles de la matriz
- * En modo real: Solo retorna perfiles reales de usuarios, filtra y purga cualquier documento fantasma/mock.
- * En modo prueba: Retorna perfiles de prueba como fallback.
+ * Escucha en tiempo real todos los perfiles de la matriz en Firestore.
+ * Opera de forma unificada: retorna perfiles válidos (reales y demos sembradas con isDemo: true)
+ * filtrando únicamente documentos fantasma o corruptos.
  */
 export const subscribeToMatrixProfiles = (
   onUpdate: (profiles: VesselProfile[]) => void,
-  mode: "test" | "real" = "test"
+  _mode?: unknown
 ): Unsubscribe => {
   const profilesRef = collection(db, PROFILES_COLLECTION);
   const q = query(profilesRef, limit(200));
@@ -220,37 +222,17 @@ export const subscribeToMatrixProfiles = (
     q,
     (snapshot) => {
       if (!snapshot.empty) {
-        const allDocs = snapshot.docs.map((d) => ({
-          docId: d.id,
-          data: d.data() as VesselProfile,
-        }));
-
-        if (mode === "real") {
-          const realProfiles = allDocs
-            .map((item) => normalizeMatrixProfile(item.data))
-            .filter((p) => !isGhostOrMockProfile(p));
-          onUpdate(realProfiles);
-        } else {
-          const validProfiles = allDocs
-            .map((item) => normalizeMatrixProfile(item.data))
-            .filter((p) => p && p.id && p.codename && p.coordinates && typeof p.coordinates.lat === "number");
-          onUpdate(validProfiles.length > 0 ? validProfiles : MOCK_PROFILES);
-        }
+        const validProfiles = snapshot.docs
+          .map((d) => normalizeMatrixProfile(d.data() as VesselProfile))
+          .filter((p) => !isGhostOrMockProfile(p));
+        onUpdate(validProfiles);
       } else {
-        if (mode === "real") {
-          onUpdate([]);
-        } else {
-          onUpdate(MOCK_PROFILES);
-        }
+        onUpdate([]);
       }
     },
     (error) => {
       console.warn("Firestore matrix subscription fallback:", error);
-      if (mode === "real") {
-        onUpdate([]);
-      } else {
-        onUpdate(MOCK_PROFILES);
-      }
+      onUpdate([]);
     }
   );
 };

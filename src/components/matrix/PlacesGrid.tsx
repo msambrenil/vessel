@@ -1,7 +1,11 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { createPortal } from "react-dom";
 import { useLogistics, useAuth, useSettings, useNocheViva } from "@/context/VesselContext";
+import { TRANSLATIONS } from "@/lib/i18n/translations";
+import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
 import {
   TacticalHotspot,
   HotspotCategory,
@@ -10,6 +14,7 @@ import {
 } from "@/types/vessel";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import { calculateHaversineDistance } from "@/lib/geo/GeospatialEngine";
+import { lockBodyScroll, unlockBodyScroll } from "@/components/ui/BrutalistModal";
 import {
   Search,
   X,
@@ -31,6 +36,10 @@ import {
   Sparkles,
   Zap,
   Flame,
+  Globe,
+  Trees,
+  Droplets,
+  Wine,
 } from "lucide-react";
 
 import {
@@ -41,75 +50,122 @@ import {
   BrutalistInput,
   BrutalistSelect,
   BrutalistTextarea,
+  StealthCard,
+  TacticalBottomSheet,
 } from "@/components/ui";
+import { ProposePlaceForm } from "@/components/radar/ProposePlaceForm";
 
 export interface PlacesGridProps {
   onOpenNightlifeModal?: () => void;
+  onOpenPulseTab?: () => void;
+  hideNightlifeButton?: boolean;
   hideStickyHeader?: boolean;
   searchQuery?: string;
+  onSearchQueryChange?: (val: string) => void;
   selectedCategory?: "all" | HotspotCategory | "nightlife";
+  onSelectedCategoryChange?: (cat: "all" | HotspotCategory | "nightlife") => void;
   sortBy?: "distance" | "rating" | "activity";
+  onSortByChange?: (sort: "distance" | "rating" | "activity") => void;
   isProposeOpen?: boolean;
   setIsProposeOpen?: (open: boolean) => void;
 }
 
 export const PlacesGrid: React.FC<PlacesGridProps> = ({
   onOpenNightlifeModal,
+  onOpenPulseTab,
+  hideNightlifeButton = false,
   hideStickyHeader = false,
   searchQuery: propSearchQuery,
+  onSearchQueryChange: propOnSearchQueryChange,
   selectedCategory: propSelectedCategory,
+  onSelectedCategoryChange: propOnSelectedCategoryChange,
   sortBy: propSortBy,
+  onSortByChange: propOnSortByChange,
   isProposeOpen: propIsProposeOpen,
   setIsProposeOpen: propSetIsProposeOpen,
 }) => {
-  const {
-    tacticalHotspots,
-    checkInHotspot,
-    checkOutHotspot,
-    proposeHotspot,
-    confirmHotspot,
-    rateHotspot,
-    reportHotspot,
-    nightlifeEvents,
-    toggleEventRsvp,
-    travelMode,
-    openTravelModal,
-    myCoordinates,
-  } = useLogistics();
-  const { currentUserUid } = useAuth();
-  const { language, t } = useSettings();
-  const { openNocheVivaModal } = useNocheViva();
+  const logistics = useLogistics() || {};
+  const tacticalHotspots = logistics.tacticalHotspots || [];
+  const checkInHotspot = logistics.checkInHotspot;
+  const checkOutHotspot = logistics.checkOutHotspot;
+  const proposeHotspot = logistics.proposeHotspot;
+  const confirmHotspot = logistics.confirmHotspot;
+  const rateHotspot = logistics.rateHotspot;
+  const reportHotspot = logistics.reportHotspot;
+  const nightlifeEvents = logistics.nightlifeEvents || [];
+  const toggleEventRsvp = logistics.toggleEventRsvp;
+  const travelMode = logistics.travelMode || { isActive: false, cityName: "", country: "", virtualCoords: null };
+  const openTravelModal = logistics.openTravelModal;
+  const myCoordinates = logistics.myCoordinates;
+
+  const auth = useAuth() || {};
+  const currentUserUid = auth.currentUserUid;
+
+  const settings = useSettings() || {};
+  const language = settings.language || "es";
+  const t = settings.t || TRANSLATIONS[language as "es" | "en"] || TRANSLATIONS.es;
+  const router = useRouter();
 
   const currentUserId = currentUserUid || "anon_user";
 
   // Filtros de Lugares locales si no vienen por props
-  const [localSearchQuery, setLocalSearchQuery] = useState("");
-  const [localSelectedCategory, setLocalSelectedCategory] = useState<"all" | HotspotCategory | "nightlife">("all");
-  const [localSortBy, setLocalSortBy] = useState<"distance" | "rating" | "activity">("distance");
+  const [localSearchQuery, setLocalSearchQuery] = useState(propSearchQuery || "");
+  const [localSelectedCategory, setLocalSelectedCategory] = useState<"all" | HotspotCategory | "nightlife">(propSelectedCategory || "all");
+  const [localSortBy, setLocalSortBy] = useState<"distance" | "rating" | "activity">(propSortBy || "distance");
   const [localIsProposeOpen, setLocalIsProposeOpen] = useState(false);
 
-  const searchQuery = propSearchQuery !== undefined ? propSearchQuery : localSearchQuery;
-  const setSearchQuery = setLocalSearchQuery;
-  const selectedCategory = propSelectedCategory !== undefined ? propSelectedCategory : localSelectedCategory;
-  const setSelectedCategory = setLocalSelectedCategory;
-  const sortBy = propSortBy !== undefined ? propSortBy : localSortBy;
-  const setSortBy = setLocalSortBy;
+  useEffect(() => {
+    if (propSearchQuery !== undefined) setLocalSearchQuery(propSearchQuery);
+  }, [propSearchQuery]);
+
+  useEffect(() => {
+    if (propSelectedCategory !== undefined) setLocalSelectedCategory(propSelectedCategory);
+  }, [propSelectedCategory]);
+
+  useEffect(() => {
+    if (propSortBy !== undefined) setLocalSortBy(propSortBy);
+  }, [propSortBy]);
+
+  const searchQuery =
+    propOnSearchQueryChange && propSearchQuery !== undefined
+      ? propSearchQuery
+      : localSearchQuery;
+  const setSearchQuery = (val: string) => {
+    setLocalSearchQuery(val);
+    propOnSearchQueryChange?.(val);
+  };
+
+  const selectedCategory =
+    propOnSelectedCategoryChange && propSelectedCategory !== undefined
+      ? propSelectedCategory
+      : localSelectedCategory;
+  const setSelectedCategory = (val: "all" | HotspotCategory | "nightlife") => {
+    setLocalSelectedCategory(val);
+    propOnSelectedCategoryChange?.(val);
+  };
+
+  const sortBy =
+    propOnSortByChange && propSortBy !== undefined ? propSortBy : localSortBy;
+  const setSortBy = (val: "distance" | "rating" | "activity") => {
+    setLocalSortBy(val);
+    propOnSortByChange?.(val);
+  };
+
   const isProposeOpen = propIsProposeOpen !== undefined ? propIsProposeOpen : localIsProposeOpen;
   const setIsProposeOpen = propSetIsProposeOpen || setLocalIsProposeOpen;
+
+  const handleOpenPropose = () => {
+    audioEngine.playPulse();
+    propSetIsProposeOpen?.(true);
+    safeStartViewTransition(() => {
+      router.push("/radar/places/new");
+    });
+  };
 
   // Sub-Modales y Acordeones
   const [reportingSpot, setReportingSpot] = useState<TacticalHotspot | null>(null);
   const [ratingSpot, setRatingSpot] = useState<TacticalHotspot | null>(null);
   const [expandedReportsId, setExpandedReportsId] = useState<string | null>(null);
-
-  // Formulario de Proposición
-  const [proposeName, setProposeName] = useState("");
-  const [proposeCategory, setProposeCategory] = useState<HotspotCategory>("cruising_area");
-  const [proposeAddress, setProposeAddress] = useState("");
-  const [proposeDescription, setProposeDescription] = useState("");
-  const [proposeDiscretion, setProposeDiscretion] = useState<"high" | "medium" | "low">("high");
-  const [proposeBestHours, setProposeBestHours] = useState("");
-  const [proposeError, setProposeError] = useState("");
 
   // Formulario de Denuncia
   const [reportReason, setReportReason] = useState<HotspotReportReason>("safety_hazard");
@@ -120,14 +176,24 @@ export const PlacesGrid: React.FC<PlacesGridProps> = ({
   const [userScore, setUserScore] = useState<number>(5);
   const [userRatingTags, setUserRatingTags] = useState<string[]>([]);
 
-  // Categorías de Filtro
-  const categories: { id: "all" | HotspotCategory | "nightlife"; label: string; icon: string }[] = [
-    { id: "all", label: language === "es" ? "Todos" : "All", icon: "🌐" },
-    { id: "cruising_area", label: language === "es" ? "Áreas de Cruising" : "Cruising Areas", icon: "🌲" },
-    { id: "nightlife", label: language === "es" ? "Fiestas" : "Nightlife", icon: "🎉" },
-    { id: "darkroom_club", label: language === "es" ? "Darkrooms" : "Darkrooms", icon: "⚡" },
-    { id: "sauna", label: language === "es" ? "Saunas" : "Saunas", icon: "🧖" },
-    { id: "queer_bar", label: language === "es" ? "Bares Queer" : "Queer Bars", icon: "🍸" },
+  // Bloqueo de scroll seguro en body al abrir cualquiera de los submodales
+  useEffect(() => {
+    if (isProposeOpen || reportingSpot || ratingSpot) {
+      lockBodyScroll();
+      return () => {
+        unlockBodyScroll();
+      };
+    }
+  }, [isProposeOpen, reportingSpot, ratingSpot]);
+
+  // Categorías de Filtro (Iconografía 100% Vectorial)
+  const categories: { id: "all" | HotspotCategory | "nightlife"; label: string; icon: React.ReactNode }[] = [
+    { id: "all", label: language === "es" ? "Todos" : "All", icon: <Globe className="w-3.5 h-3.5 text-electricViolet-glow" /> },
+    { id: "cruising_area", label: language === "es" ? "Áreas de Cruising" : "Cruising Areas", icon: <Trees className="w-3.5 h-3.5 text-emerald-400" /> },
+    { id: "nightlife", label: language === "es" ? "Fiestas" : "Nightlife", icon: <PartyPopper className="w-3.5 h-3.5 text-pink-400" /> },
+    { id: "darkroom_club", label: language === "es" ? "Darkrooms" : "Darkrooms", icon: <Zap className="w-3.5 h-3.5 text-electricViolet-glow" /> },
+    { id: "sauna", label: language === "es" ? "Saunas" : "Saunas", icon: <Droplets className="w-3.5 h-3.5 text-cyan-400" /> },
+    { id: "queer_bar", label: language === "es" ? "Bares Queer" : "Queer Bars", icon: <Wine className="w-3.5 h-3.5 text-amber-400" /> },
   ];
 
   const ratingTagOptions = [
@@ -214,36 +280,6 @@ export const PlacesGrid: React.FC<PlacesGridProps> = ({
     return list;
   }, [nightlifeEvents, selectedCategory, searchQuery]);
 
-  // Handler: Enviar Propuesta
-  const handleProposeSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!proposeName.trim()) {
-      setProposeError(language === "es" ? "El nombre del lugar es obligatorio." : "Place name is required.");
-      return;
-    }
-    if (!proposeAddress.trim()) {
-      setProposeError(language === "es" ? "La dirección o zona aproximada es obligatoria." : "Address or zone is required.");
-      return;
-    }
-
-    await proposeHotspot({
-      name: proposeName.trim(),
-      category: proposeCategory,
-      address: proposeAddress.trim(),
-      description: proposeDescription.trim(),
-      discretionLevel: proposeDiscretion,
-      bestHours: proposeBestHours.trim() || undefined,
-      coordinates: activeCoordinates,
-    });
-
-    setProposeName("");
-    setProposeAddress("");
-    setProposeDescription("");
-    setProposeBestHours("");
-    setProposeError("");
-    setIsProposeOpen(false);
-  };
-
   // Handler: Enviar Denuncia
   const handleReportSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -285,7 +321,7 @@ export const PlacesGrid: React.FC<PlacesGridProps> = ({
           SUB-HEADER CONTEXTUAL DE LUGARES & FIESTAS (Flujo Natural Zen)
           ========================================================= */}
       {!hideStickyHeader && (
-        <div className="p-2 sm:p-2.5 bg-obsidian-surface/60 border-b border-white/5 space-y-2 backdrop-blur-sm">
+        <div className="p-2 sm:p-2.5 bg-obsidian-surface/60 border-0 space-y-2 backdrop-blur-sm">
           {/* Fila 1: Búsqueda de Lugares + Botón Proponer Lugar */}
           <div className="flex items-center gap-1.5 sm:gap-2">
             <TacticalSearchInput
@@ -302,33 +338,39 @@ export const PlacesGrid: React.FC<PlacesGridProps> = ({
               testId="places-grid-search-input"
             />
 
-            {/* Botón Destacado: Noche Viva & Pulso Barrial */}
-            <BrutalistButton
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                audioEngine.playPulse();
-                openNocheVivaModal();
-              }}
-              aria-label="Abrir mapa de Noche Viva y pulso barrial"
-              title="Abrir mapa de calor nocturno y planes espontáneos"
-              className="border border-electricViolet/40 bg-electricViolet/10 text-electricViolet-glow hover:bg-electricViolet/20 flex-shrink-0"
-              data-testid="places-open-noche-viva-btn"
-            >
-              <Flame className="w-4 h-4 text-bloodNeon fill-current animate-pulse" />
-              <span className="hidden sm:inline uppercase text-[10.5px] font-black">
-                {language === "es" ? "Noche Viva" : "Night Pulse"}
-              </span>
-            </BrutalistButton>
+            {/* Botón Destacado: Noche Viva & Fiestas */}
+            {!hideNightlifeButton && (
+              <BrutalistButton
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  if (onOpenPulseTab) {
+                    audioEngine.playPulse();
+                    onOpenPulseTab();
+                  } else {
+                    audioEngine.playPulse();
+                    safeStartViewTransition(() => {
+                      router.push("/nightlife");
+                    });
+                  }
+                }}
+                aria-label="Abrir Noche Viva"
+                title="Abrir circuito nocturno y planes espontáneos"
+                className="border border-electricViolet/40 bg-electricViolet/10 text-electricViolet-glow hover:bg-electricViolet/20 flex-shrink-0"
+                data-testid="places-open-noche-viva-btn"
+              >
+                <Flame className="w-4 h-4 text-bloodNeon fill-current animate-pulse" />
+                <span className="hidden sm:inline uppercase text-[10.5px] font-black">
+                  {language === "es" ? "Noche Viva" : "Night Pulse"}
+                </span>
+              </BrutalistButton>
+            )}
 
             {/* Botón Destacado: Proponer Lugar */}
             <BrutalistButton
               variant="primary"
               size="sm"
-              onClick={() => {
-                audioEngine.playPulse();
-                setIsProposeOpen(true);
-              }}
+              onClick={handleOpenPropose}
               aria-label="Proponer nuevo punto táctico"
               title="Proponer nuevo punto de cruising, sauna o espacio"
               className="flex-shrink-0"
@@ -343,8 +385,8 @@ export const PlacesGrid: React.FC<PlacesGridProps> = ({
 
           {/* Fila 2: Píldoras de Categorías de Lugares */}
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 -mx-1 px-1 scroll-smooth">
-            <div className="flex items-center gap-1 text-[9.5px] font-mono font-extrabold uppercase text-neutral-400 tracking-wider flex-shrink-0 pr-1.5 border-r border-white/10">
-              <span className="text-electricViolet-glow">📍</span>
+            <div className="flex items-center gap-1 text-xs font-sans font-semibold text-glass-secondary flex-shrink-0 pr-1.5 border-0">
+              <MapPin className="w-3.5 h-3.5 text-electricViolet-glow" aria-hidden="true" />
               <span>{language === "es" ? "Lugar:" : "Type:"}</span>
             </div>
 
@@ -352,7 +394,7 @@ export const PlacesGrid: React.FC<PlacesGridProps> = ({
               <FilterPill
                 key={cat.id}
                 label={cat.label}
-                icon={<span>{cat.icon}</span>}
+                icon={cat.icon}
                 active={selectedCategory === cat.id}
                 variant="violet"
                 onClick={() => setSelectedCategory(cat.id)}
@@ -361,17 +403,17 @@ export const PlacesGrid: React.FC<PlacesGridProps> = ({
           </div>
 
           {/* Fila 3: Resumen, Ordenamiento y Modo Viajero */}
-          <div className="flex items-center justify-between text-xs text-neutral-400 px-0.5 pt-0.5 gap-2">
+          <div className="flex items-center justify-between text-xs text-glass-secondary px-0.5 pt-0.5 gap-2">
             <div className="flex items-center gap-2 min-w-0">
-              <span className="font-extrabold text-white font-mono flex items-center gap-1.5 text-[11px] sm:text-xs flex-shrink-0">
+              <span className="font-bold text-glass-primary font-sans flex items-center gap-1.5 text-xs flex-shrink-0">
                 <span className="w-2 h-2 rounded-full bg-electricViolet animate-ping inline-block" />
                 <span>
                   {filteredHotspots.length + filteredEvents.length}{" "}
-                  {language === "es" ? "Boliches y Lugares" : "Clubs & Places"}
+                  {language === "es" ? "Boliches y lugares" : "Clubs & places"}
                 </span>
               </span>
 
-              <span className="text-neutral-600 hidden sm:inline">•</span>
+              <span className="text-glass-muted hidden sm:inline">•</span>
 
               {/* Selector de Ordenamiento */}
               <SortSegmentedControl
@@ -381,17 +423,17 @@ export const PlacesGrid: React.FC<PlacesGridProps> = ({
                   {
                     id: "distance",
                     label: language === "es" ? "Cerca" : "Dist",
-                    icon: "📍",
+                    icon: <MapPin className="w-3 h-3" />,
                   },
                   {
                     id: "rating",
                     label: language === "es" ? "Calificados" : "Rating",
-                    icon: "⭐",
+                    icon: <Star className="w-3 h-3" />,
                   },
                   {
                     id: "activity",
                     label: language === "es" ? "Concurrencia" : "Active",
-                    icon: "👥",
+                    icon: <Users className="w-3 h-3" />,
                   },
                 ]}
               />
@@ -399,7 +441,7 @@ export const PlacesGrid: React.FC<PlacesGridProps> = ({
 
             {/* Botón Modo Viajero en la Fila de Opciones */}
             <BrutalistButton
-              variant={travelMode.isActive ? "primary" : "ghost"}
+              variant={travelMode.isActive ? "primary" : "glass"}
               size="compact"
               soundEffect="none"
               onClick={() => {
@@ -408,15 +450,15 @@ export const PlacesGrid: React.FC<PlacesGridProps> = ({
               }}
               aria-label={travelMode.isActive ? `Modo Viajero Activo: ${travelMode.cityName}` : "Activar Modo Viajero"}
               title={travelMode.isActive ? `Modo Viajero: ${travelMode.cityName} (${travelMode.country}) • Tocá para cambiar o volver` : "Simular ubicación en otra ciudad"}
-              className={`!px-2.5 !py-1 !rounded-lg !text-[9.5px] font-mono font-bold flex items-center gap-1.5 flex-shrink-0 ${
+              className={`!px-2.5 !py-1 !rounded-lg !text-[10.5px] font-sans font-semibold flex items-center gap-1.5 flex-shrink-0 ${
                 travelMode.isActive
-                  ? "!bg-electricViolet !text-white !border-electricViolet-glow shadow-violet-glow animate-pulse"
-                  : "!bg-white/5 !border-white/10 text-neutral-300 hover:text-white hover:!bg-white/10"
+                  ? "!bg-electricViolet !text-white !border-0 shadow-violet-glow animate-pulse"
+                  : ""
               }`}
             >
-              <Plane className={`w-3 h-3 ${travelMode.isActive ? "text-white" : "text-electricViolet-glow"}`} />
+              <Plane className={`w-3.5 h-3.5 ${travelMode.isActive ? "text-white" : "text-electricViolet-glow"}`} />
               <span className="truncate max-w-[100px] sm:max-w-[130px]">
-                {travelMode.isActive ? `✈️ ${travelMode.cityName}` : "✈️ Viajero"}
+                {travelMode.isActive ? travelMode.cityName : (language === "es" ? "Viajero" : "Travel")}
               </span>
             </BrutalistButton>
           </div>
@@ -431,21 +473,23 @@ export const PlacesGrid: React.FC<PlacesGridProps> = ({
         {filteredEvents.length > 0 && (
           <section
             aria-label={language === "es" ? "Cartelera Nocturna & Fiestas Activas" : "Active Nightlife & Parties"}
-            className="p-3.5 sm:p-4 bg-gradient-to-r from-pink-950/40 via-purple-950/30 to-obsidian-surface border border-pink-500/30 rounded-2xl space-y-3 backdrop-blur-md shadow-[0_0_25px_rgba(236,72,153,0.15)]"
+            className="p-3.5 sm:p-4 liquid-glass-sheet border-none rounded-2xl space-y-3 shadow-card"
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <span className="text-xl animate-pulse">🍸</span>
+                <div className="w-8 h-8 rounded-xl bg-electricViolet/15 text-electricViolet-glow flex items-center justify-center shrink-0">
+                  <Wine className="w-4 h-4 animate-pulse" aria-hidden="true" />
+                </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <h3 className="font-mono text-xs sm:text-sm font-black uppercase text-white tracking-wider">
-                      {language === "es" ? "Cartelera Nocturna & Fiestas Activas" : "Active Nightlife & Parties"}
+                    <h3 className="font-sans text-xs sm:text-sm font-bold text-glass-primary tracking-[-0.015em]">
+                      {language === "es" ? "Cartelera nocturna & fiestas activas" : "Active nightlife & parties"}
                     </h3>
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-pink-500/20 text-pink-300 font-bold border border-pink-500/30">
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-pink-500/20 text-pink-400 font-bold border-0">
                       {filteredEvents.length} {language === "es" ? "activas hoy" : "active"}
                     </span>
                   </div>
-                  <p className="text-[10.5px] text-pink-300/80 font-sans">
+                  <p className="text-[10.5px] text-glass-secondary font-sans">
                     {language === "es" ? "Eventos y clubes recomendados para esta noche" : "Recommended events and clubs tonight"}
                   </p>
                 </div>
@@ -454,63 +498,64 @@ export const PlacesGrid: React.FC<PlacesGridProps> = ({
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {filteredEvents.map((ev) => {
-                const isGoing = ev.confirmedAttendees.includes(currentUserId);
+                const isGoing = ev.confirmedAttendees?.includes(currentUserId) || false;
                 return (
                   <div
                     key={ev.id}
-                    className="p-3.5 rounded-2xl bg-obsidian-surface border border-white/10 hover:border-electricViolet/40 transition-all flex flex-col justify-between gap-3 group relative overflow-hidden"
+                    className="p-3.5 rounded-2xl satin-surface-card border-none transition-all flex flex-col justify-between gap-3 group relative overflow-hidden"
                   >
                     {ev.hasDarkroom && (
-                      <div className="absolute top-0 right-0 px-2 py-0.5 bg-bloodNeon/20 border-l border-b border-bloodNeon/40 text-bloodNeon text-[9px] font-mono font-black uppercase tracking-wider rounded-bl-lg">
-                        {language === "es" ? "⚡ SALA OSCURA ACTIVA" : "⚡ DARKROOM ACTIVE"}
+                      <div className="absolute top-0 right-0 px-2 py-0.5 bg-bloodNeon/20 border-0 text-bloodNeon text-[9px] font-mono font-black uppercase tracking-wider rounded-bl-lg flex items-center gap-1">
+                        <Zap className="w-2.5 h-2.5 fill-current" aria-hidden="true" />
+                        <span>{language === "es" ? "SALA OSCURA ACTIVA" : "DARKROOM ACTIVE"}</span>
                       </div>
                     )}
 
                     <div className="space-y-1.5">
                       <div className="flex items-center gap-2">
-                        <span className="text-base">🎉</span>
-                        <h4 className="font-bold text-white text-sm group-hover:text-electricViolet-glow transition-colors">
+                        <PartyPopper className="w-4 h-4 text-electricViolet-glow shrink-0" aria-hidden="true" />
+                        <h4 className="font-bold text-glass-primary text-sm group-hover:text-electricViolet-glow transition-colors">
                           {ev.name}
                         </h4>
                       </div>
 
-                      <div className="flex items-center gap-3 text-[10.5px] font-mono text-neutral-400">
+                      <div className="flex items-center gap-3 text-[10.5px] font-mono text-glass-secondary">
                         <span className="flex items-center gap-1">
-                          <Calendar className="w-3 h-3 text-neutral-500" />
+                          <Calendar className="w-3 h-3 text-glass-muted" />
                           {ev.dateLabel} • {ev.timeRange}
                         </span>
                         <span className="flex items-center gap-1">
-                          <MapPin className="w-3 h-3 text-neutral-500" />
+                          <MapPin className="w-3 h-3 text-glass-muted" />
                           {ev.venueName}
                         </span>
                       </div>
 
-                      <p className="text-xs text-neutral-300 leading-relaxed font-sans line-clamp-2">
+                      <p className="text-xs text-glass-secondary leading-relaxed font-sans line-clamp-2">
                         {ev.description}
                       </p>
                     </div>
 
-                    <div className="flex items-center justify-between pt-2 border-t border-white/5 gap-2">
-                      <div className="flex items-center gap-1.5 text-xs font-mono text-neutral-400">
+                    <div className="flex items-center justify-between pt-2 border-0 gap-2">
+                      <div className="flex items-center gap-1.5 text-xs font-mono text-glass-muted">
                         <Users className="w-3.5 h-3.5 text-electricViolet-glow" />
                         <span>
-                          {ev.confirmedAttendees.length} {language === "es" ? "confirmados" : "going"}
+                          {ev.confirmedAttendees?.length || 0} {language === "es" ? "confirmados" : "going"}
                         </span>
                       </div>
 
                       <div className="flex items-center gap-2">
                         {onOpenNightlifeModal && (
                           <BrutalistButton
-                            variant="ghost"
+                            variant="glass"
                             size="compact"
                             soundEffect="none"
                             onClick={() => {
                               audioEngine.playPulse();
                               onOpenNightlifeModal();
                             }}
-                            className="!px-2.5 !py-1 !rounded-lg !text-[10.5px] font-mono font-bold !bg-white/5 !border-white/10 text-neutral-300 hover:text-white"
+                            className="!px-2.5 !py-1 !rounded-lg !text-[10.5px] font-sans font-semibold"
                           >
-                            {language === "es" ? "Pista de Baile" : "Floor"}
+                            {language === "es" ? "Pista de baile" : "Floor"}
                           </BrutalistButton>
                         )}
                         <BrutalistButton
@@ -519,12 +564,12 @@ export const PlacesGrid: React.FC<PlacesGridProps> = ({
                           soundEffect="none"
                           onClick={() => {
                             audioEngine.playPulse();
-                            toggleEventRsvp(ev.id);
+                            toggleEventRsvp?.(ev.id);
                           }}
-                          className={`!px-3 !py-1 !rounded-lg !text-[10.5px] font-mono font-bold ${
+                          className={`!px-3 !py-1 !rounded-lg !text-[10.5px] font-sans font-bold ${
                             isGoing
                               ? "!bg-mintNeon !text-black font-black shadow-mint-glow"
-                              : "!bg-electricViolet !text-white !border-electricViolet-glow hover:!bg-electricViolet/90"
+                              : "!bg-electricViolet !text-white !border-0 hover:!bg-electricViolet/90"
                           }`}
                         >
                           {isGoing ? "Asistiré ✓" : "Voy"}
@@ -546,24 +591,30 @@ export const PlacesGrid: React.FC<PlacesGridProps> = ({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <MapPin className="w-4 h-4 text-electricViolet-glow" />
-              <h3 className="font-mono text-xs font-extrabold uppercase text-white tracking-wider">
-                {language === "es" ? "Todos los Boliches, Saunas & Puntos Tácticos" : "All Clubs, Saunas & Tactical Spots"}
+              <h3 className="font-sans text-xs sm:text-sm font-bold text-glass-primary tracking-[-0.015em]">
+                {language === "es" ? "Todos los boliches, saunas & puntos tácticos" : "All clubs, saunas & tactical spots"}
               </h3>
             </div>
-            <span className="text-[10px] font-mono text-neutral-400">
+            <span className="text-[11px] font-mono text-glass-muted">
               {filteredHotspots.length} {language === "es" ? "lugares activos" : "active spots"}
             </span>
           </div>
 
           {filteredHotspots.length === 0 ? (
-            <div className="p-8 rounded-2xl border border-white/10 bg-obsidian-surface text-center space-y-3">
-              <div className="w-12 h-12 rounded-full bg-white/5 border border-white/10 mx-auto flex items-center justify-center text-xl">
-                📍
+            <StealthCard
+              tone="card"
+              padding="lg"
+              radius="lg"
+              elevated={false}
+              className="text-center space-y-3"
+            >
+              <div className="w-12 h-12 rounded-2xl bg-electricViolet/15 text-electricViolet-glow border-0 mx-auto flex items-center justify-center">
+                <MapPin className="w-6 h-6" aria-hidden="true" />
               </div>
-              <h4 className="font-bold text-white text-sm">
+              <h4 className="font-sans font-bold text-glass-primary text-sm">
                 {language === "es" ? "Sin puntos en esta categoría" : "No spots in this category"}
               </h4>
-              <p className="text-xs text-neutral-400 max-w-md mx-auto">
+              <p className="text-xs text-glass-secondary max-w-md mx-auto leading-relaxed">
                 {language === "es"
                   ? "¿Conocés un sauna, zona de cruising o bar que no figura? Podés proponerlo para que la comunidad lo confirme."
                   : "Know a sauna or cruising spot? Propose it to the community to verify."}
@@ -572,12 +623,13 @@ export const PlacesGrid: React.FC<PlacesGridProps> = ({
                 variant="primary"
                 size="compact"
                 soundEffect="none"
-                onClick={() => setIsProposeOpen(true)}
-                className="!px-4 !py-2 !rounded-xl !text-xs font-mono font-bold shadow-violet-glow"
+                onClick={handleOpenPropose}
+                className="!px-4 !py-2 !rounded-xl !text-xs font-sans font-semibold shadow-violet-glow"
               >
-                [ + Proponer Este Lugar ]
+                <Plus className="w-3.5 h-3.5 stroke-[2.5]" aria-hidden="true" />
+                <span>{language === "es" ? "Proponer este lugar" : "Propose this place"}</span>
               </BrutalistButton>
-            </div>
+            </StealthCard>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {filteredHotspots.map((spot) => {
@@ -587,33 +639,36 @@ export const PlacesGrid: React.FC<PlacesGridProps> = ({
                 const isProposed = spot.status === "proposed";
                 const isReportsExpanded = expandedReportsId === spot.id;
 
+                const CategoryIcon =
+                  spot.category === "sauna"
+                    ? Droplets
+                    : spot.category === "darkroom_club"
+                    ? Zap
+                    : spot.category === "queer_bar"
+                    ? Wine
+                    : Trees;
+
                 return (
-                  <div
+                  <StealthCard
                     key={spot.id}
-                    className={`p-3.5 rounded-2xl bg-obsidian-surface border transition-all flex flex-col justify-between gap-3 relative ${
-                      isUnderAlert
-                        ? "border-bloodNeon/40 bg-bloodNeon/5"
-                        : isProposed
-                        ? "border-amber-500/30 bg-amber-500/5"
-                        : "border-white/10 hover:border-white/20"
-                    }`}
+                    tone={isUnderAlert ? "crimson" : isProposed ? "amber" : "card"}
+                    padding="sm"
+                    radius="lg"
+                    elevated={false}
+                    className="[content-visibility:auto] [contain-intrinsic-size:auto_220px] flex flex-col justify-between gap-3 relative transition-all"
                   >
                     {/* Cabecera de la Tarjeta */}
                     <div className="space-y-1.5">
                       <div className="flex items-start justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <span className="text-base">
-                            {spot.category === "sauna"
-                              ? "🧖"
-                              : spot.category === "darkroom_club"
-                              ? "⚡"
-                              : spot.category === "queer_bar"
-                              ? "🍸"
-                              : "🌲"}
-                          </span>
-                          <div>
-                            <h4 className="font-bold text-white text-sm">{spot.name}</h4>
-                            <p className="text-[10.5px] font-mono text-neutral-400">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="w-8 h-8 rounded-xl satin-well-input flex items-center justify-center text-electricViolet-glow shrink-0">
+                            <CategoryIcon className="w-4 h-4" aria-hidden="true" />
+                          </div>
+                          <div className="min-w-0">
+                            <h4 className="font-sans font-bold text-glass-primary text-sm truncate">
+                              {spot.name}
+                            </h4>
+                            <p className="text-[11px] font-mono text-glass-muted truncate">
                               {spot.address} • ~{formatDistance(spot.computedDistance || 300)}
                             </p>
                           </div>
@@ -621,37 +676,37 @@ export const PlacesGrid: React.FC<PlacesGridProps> = ({
 
                         {/* Badges de Estado */}
                         {isUnderAlert ? (
-                          <span className="px-2 py-0.5 rounded-md bg-bloodNeon/20 border border-bloodNeon text-bloodNeon text-[9px] font-mono font-black uppercase tracking-wider flex-shrink-0">
+                          <span className="px-2 py-0.5 rounded-md bg-bloodNeon/20 border-0 text-bloodNeon text-[9px] font-mono font-black uppercase tracking-wider flex-shrink-0">
                             ALERTA ({spot.reportsCount} REPORTES)
                           </span>
                         ) : isProposed ? (
-                          <span className="px-2 py-0.5 rounded-md bg-amber-500/20 border border-amber-500 text-amber-300 text-[9px] font-mono font-black uppercase tracking-wider flex-shrink-0">
+                          <span className="px-2 py-0.5 rounded-md bg-amber-500/20 border-0 text-amber-300 text-[9px] font-mono font-black uppercase tracking-wider flex-shrink-0">
                             EN VALIDACIÓN ({spot.confirmationsCount || 1}/3)
                           </span>
                         ) : (
-                          <span className="px-2 py-0.5 rounded-md bg-electricViolet/20 border border-electricViolet/50 text-electricViolet-glow text-[9px] font-mono font-bold uppercase tracking-wider flex-shrink-0">
+                          <span className="px-2 py-0.5 rounded-md bg-electricViolet/16 border-0 text-electricViolet-glow text-[9px] font-mono font-bold uppercase tracking-wider flex-shrink-0">
                             ACTIVO & VERIFICADO
                           </span>
                         )}
                       </div>
 
                       {spot.description && (
-                        <p className="text-xs text-neutral-300 font-sans leading-relaxed pt-0.5">
+                        <p className="text-xs text-glass-secondary font-sans leading-relaxed pt-0.5">
                           {spot.description}
                         </p>
                       )}
 
                       {/* Metadatos Tácticos (Horarios & Discreción) */}
-                      <div className="flex flex-wrap items-center gap-2 pt-1 text-[10px] font-mono text-neutral-400">
+                      <div className="flex flex-wrap items-center gap-2 pt-1 text-[10px] font-mono text-glass-secondary">
                         {spot.bestHours && (
-                          <span className="flex items-center gap-1 bg-white/5 px-2 py-0.5 rounded">
-                            <Clock className="w-3 h-3 text-neutral-500" />
+                          <span className="flex items-center gap-1 satin-well-input px-2 py-0.5 rounded-lg">
+                            <Clock className="w-3 h-3 text-glass-muted" />
                             {spot.bestHours}
                           </span>
                         )}
-                        <span className="bg-white/5 px-2 py-0.5 rounded">
+                        <span className="satin-well-input px-2 py-0.5 rounded-lg">
                           Discreción:{" "}
-                          <strong className="text-white">
+                          <strong className="text-glass-primary">
                             {spot.discretionLevel === "high"
                               ? "Alta"
                               : spot.discretionLevel === "low"
@@ -664,7 +719,7 @@ export const PlacesGrid: React.FC<PlacesGridProps> = ({
 
                     {/* Acordeón de Alertas Preventivas Anónimas */}
                     {isUnderAlert && spot.reports && spot.reports.length > 0 && (
-                      <div className="p-2.5 rounded-xl bg-bloodNeon/10 border border-bloodNeon/30 space-y-1.5 text-xs">
+                      <div className="p-2.5 rounded-xl bg-bloodNeon/12 border-0 space-y-1.5 text-xs">
                         <BrutalistButton
                           type="button"
                           variant="ghost"
@@ -681,9 +736,9 @@ export const PlacesGrid: React.FC<PlacesGridProps> = ({
                         </BrutalistButton>
 
                         {isReportsExpanded && (
-                          <div className="space-y-1.5 pt-1.5 border-t border-bloodNeon/20">
+                          <div className="space-y-1.5 pt-1.5 border-0">
                             {spot.reports.map((rep) => (
-                              <div key={rep.id} className="text-[11px] text-neutral-200 font-sans">
+                              <div key={rep.id} className="text-[11px] text-glass-secondary font-sans">
                                 • <strong className="text-bloodNeon">[{rep.reason}]</strong>: &ldquo;{rep.comment}&rdquo;
                               </div>
                             ))}
@@ -693,7 +748,7 @@ export const PlacesGrid: React.FC<PlacesGridProps> = ({
                     )}
 
                     {/* Barra de Calificación & Concurrencia */}
-                    <div className="flex items-center justify-between pt-2 border-t border-white/5 gap-2 text-xs font-mono">
+                    <div className="flex items-center justify-between pt-2 border-0 gap-2 text-xs font-mono">
                       <div className="flex items-center gap-2.5">
                         {/* Rating con Estrellas */}
                         <BrutalistButton
@@ -710,13 +765,13 @@ export const PlacesGrid: React.FC<PlacesGridProps> = ({
                         >
                           <Star className="w-3.5 h-3.5 fill-current" />
                           <span>{spot.rating ? spot.rating.toFixed(1) : "0.0"}</span>
-                          <span className="text-neutral-500 text-[10px]">
+                          <span className="text-glass-muted text-[10px]">
                             ({spot.ratingsCount || 0})
                           </span>
                         </BrutalistButton>
 
                         {/* Concurrencia Activa */}
-                        <div className="flex items-center gap-1 text-neutral-400 text-[11px]">
+                        <div className="flex items-center gap-1 text-glass-secondary text-[11px]">
                           <Users className="w-3.5 h-3.5 text-electricViolet-glow" />
                           <span>{spot.activeVesselsCount || 0} aquí</span>
                         </div>
@@ -736,8 +791,8 @@ export const PlacesGrid: React.FC<PlacesGridProps> = ({
                             }}
                             className={`!px-2.5 !py-1 !rounded-lg !text-[10.5px] font-mono font-bold flex items-center gap-1 transition-all ${
                               hasAlreadyConfirmed
-                                ? "!bg-white/5 text-neutral-500 !border-white/5 cursor-default"
-                                : "!bg-electricViolet/20 !border-electricViolet !text-electricViolet-glow hover:!bg-electricViolet/30 cursor-pointer active:scale-95"
+                                ? "satin-well-input text-glass-muted !border-0 cursor-default"
+                                : "!bg-electricViolet/20 !border-0 !text-electricViolet-glow hover:!bg-electricViolet/30 cursor-pointer active:scale-95"
                             }`}
                           >
                             <ThumbsUp className="w-3 h-3" />
@@ -747,7 +802,7 @@ export const PlacesGrid: React.FC<PlacesGridProps> = ({
 
                         {/* Botón Check-in Táctico */}
                         <BrutalistButton
-                          variant={isCheckedIn ? "mint" : "secondary"}
+                          variant={isCheckedIn ? "mint" : "glass"}
                           size="compact"
                           soundEffect="none"
                           onClick={() => {
@@ -757,10 +812,10 @@ export const PlacesGrid: React.FC<PlacesGridProps> = ({
                               checkInHotspot(spot.id);
                             }
                           }}
-                          className={`!px-2.5 !py-1 !rounded-lg !text-[10.5px] font-mono font-bold transition-all cursor-pointer active:scale-95 ${
+                          className={`!px-2.5 !py-1 !rounded-lg !text-[10.5px] font-sans font-bold transition-all cursor-pointer active:scale-95 ${
                             isCheckedIn
                               ? "!bg-mintNeon !text-black font-black shadow-mint-glow"
-                              : "!bg-white/10 hover:!bg-white/20 !text-white !border-white/10"
+                              : ""
                           }`}
                         >
                           {isCheckedIn
@@ -778,14 +833,14 @@ export const PlacesGrid: React.FC<PlacesGridProps> = ({
                             setReportingSpot(spot);
                           }}
                           aria-label="Denunciar este lugar"
-                          className="!p-1.5 !rounded-lg text-neutral-400 hover:!text-bloodNeon hover:!bg-bloodNeon/10 !border-transparent hover:!border-bloodNeon/30 cursor-pointer"
+                          className="!p-1.5 !rounded-lg text-glass-muted hover:!text-bloodNeon hover:!bg-bloodNeon/10 !border-transparent cursor-pointer"
                           title="Reportar peligro, redada o cierre"
                         >
                           <Flag className="w-3.5 h-3.5" />
                         </BrutalistButton>
                       </div>
                     </div>
-                  </div>
+                  </StealthCard>
                 );
               })}
             </div>
@@ -797,176 +852,50 @@ export const PlacesGrid: React.FC<PlacesGridProps> = ({
           SUB-MODAL: PROPONER NUEVO PUNTO TÁCTICO
           ========================================================= */}
       {isProposeOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={language === "es" ? "Proponer Nuevo Punto Táctico" : "Propose Tactical Hotspot"}
-          className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/85 backdrop-blur-xl animate-in fade-in"
-        >
-          <div className="w-full max-w-lg bg-obsidian border border-white/15 rounded-2xl shadow-2xl p-4 sm:p-5 space-y-4">
-            <div className="flex items-center justify-between border-b border-white/10 pb-3">
-              <div className="flex items-center gap-2">
-                <Plus className="w-4 h-4 text-electricViolet-glow" />
-                <h3 className="font-bold text-white font-mono text-sm uppercase">
-                  {language === "es" ? "Proponer Nuevo Punto Táctico" : "Propose Tactical Hotspot"}
-                </h3>
-              </div>
-              <BrutalistButton
-                type="button"
-                variant="ghost"
-                size="compact-icon"
-                soundEffect="none"
-                onClick={() => setIsProposeOpen(false)}
-                className="!p-1 !rounded-lg text-neutral-400 hover:text-white"
-              >
-                <X className="w-4 h-4" />
-              </BrutalistButton>
-            </div>
-
-            {proposeError && (
-              <div className="p-2.5 rounded-xl bg-bloodNeon/20 border border-bloodNeon text-bloodNeon text-xs font-mono">
-                {proposeError}
-              </div>
-            )}
-
-            <form onSubmit={handleProposeSubmit} className="space-y-3 font-sans text-xs">
-              <div>
-                <BrutalistInput
-                  label="Nombre del Punto / Espacio *"
-                  required
-                  placeholder="Ej. Bosques de Palermo Cruising, Sauna Dédalo..."
-                  value={proposeName}
-                  onChange={(e) => setProposeName(e.target.value)}
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                <BrutalistSelect
-                  label="Categoría *"
-                  value={proposeCategory}
-                  onChange={(val) => setProposeCategory(val as HotspotCategory)}
-                  options={[
-                    { value: "cruising_area", label: language === "es" ? "Áreas de Cruising" : "Cruising Areas" },
-                    { value: "darkroom_club", label: "Darkroom / Club" },
-                    { value: "sauna", label: "Sauna Gay" },
-                    { value: "queer_bar", label: "Bar Queer" },
-                  ]}
-                />
-
-                <BrutalistSelect
-                  label="Discreción Requerida"
-                  value={proposeDiscretion}
-                  onChange={(val) => setProposeDiscretion(val as "high" | "medium" | "low")}
-                  options={[
-                    { value: "high", label: "Alta (Zona oculta)" },
-                    { value: "medium", label: "Media (Comercial)" },
-                    { value: "low", label: "Baja (Abierto)" },
-                  ]}
-                />
-              </div>
-
-              <BrutalistInput
-                label="Dirección o Zona Aproximada *"
-                required
-                placeholder="Ej. Av. Sarmiento & Av. Figueroa Alcorta, Palermo"
-                value={proposeAddress}
-                onChange={(e) => setProposeAddress(e.target.value)}
-              />
-
-              <BrutalistTextarea
-                label="Descripción Táctica & Códigos"
-                rows={2}
-                placeholder="Indicaciones para ingresar, poca luz, códigos de contacto..."
-                value={proposeDescription}
-                onChange={(e) => setProposeDescription(e.target.value)}
-              />
-
-              <BrutalistInput
-                label="Mejores Horarios"
-                placeholder="Ej. 23:00 a 04:00 hs, fines de semana"
-                value={proposeBestHours}
-                onChange={(e) => setProposeBestHours(e.target.value)}
-              />
-
-              <div className="pt-2 flex justify-end gap-2">
-                <BrutalistButton
-                  type="button"
-                  variant="ghost"
-                  size="compact"
-                  soundEffect="none"
-                  onClick={() => setIsProposeOpen(false)}
-                  className="!px-4 !py-2 !rounded-xl !border-white/10 text-neutral-400 hover:text-white font-mono text-xs"
-                >
-                  Cancelar
-                </BrutalistButton>
-                <BrutalistButton
-                  type="submit"
-                  variant="primary"
-                  size="compact"
-                  soundEffect="pulse"
-                  className="!px-5 !py-2 !rounded-xl font-mono text-xs font-bold shadow-violet-glow"
-                >
-                  Enviar a Validación
-                </BrutalistButton>
-              </div>
-            </form>
-          </div>
-        </div>
+        <ProposePlaceForm
+          embedded={false}
+          onClose={() => setIsProposeOpen(false)}
+        />
       )}
 
       {/* =========================================================
-          SUB-MODAL: DENUNCIAR LUGAR (CON COMENTARIO OBLIGATORIO)
+          BOTTOM SHEET: DENUNCIAR LUGAR (CON COMENTARIO OBLIGATORIO)
           ========================================================= */}
-      {reportingSpot && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Denunciar Punto Táctico"
-          className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/85 backdrop-blur-xl animate-in fade-in"
-        >
-          <div className="w-full max-w-md bg-obsidian border border-bloodNeon/30 rounded-2xl shadow-2xl p-4 sm:p-5 space-y-4">
-            <div className="flex items-center justify-between border-b border-white/10 pb-3">
-              <div className="flex items-center gap-2 text-bloodNeon">
-                <ShieldAlert className="w-4 h-4" />
-                <h3 className="font-bold font-mono text-sm uppercase">
-                  Denunciar Punto Táctico
-                </h3>
-              </div>
-              <BrutalistButton
-                type="button"
-                variant="ghost"
-                size="compact-icon"
-                soundEffect="none"
-                onClick={() => setReportingSpot(null)}
-                className="!p-1 !rounded-lg text-neutral-400 hover:text-white"
-              >
-                <X className="w-4 h-4" />
-              </BrutalistButton>
-            </div>
-
-            <p className="text-xs text-neutral-300">
-              Estás reportando <strong className="text-white">{reportingSpot.name}</strong>. Con 2 denuncias el punto queda bajo alerta preventiva comunitaria.
+      <TacticalBottomSheet
+        isExpanded={Boolean(reportingSpot)}
+        onExpandedChange={(open) => {
+          if (!open) setReportingSpot(null);
+        }}
+        fullscreen={false}
+        hidePeekBar={true}
+        testId="report-hotspot-sheet"
+        title="Denunciar punto táctico"
+      >
+        {reportingSpot && (
+          <div className="space-y-4 text-glass-primary">
+            <p className="text-xs text-glass-secondary leading-relaxed">
+              Estás reportando <strong className="text-glass-primary">{reportingSpot.name}</strong>. Con 2 denuncias el punto queda bajo alerta preventiva comunitaria.
             </p>
 
             {reportError && (
-              <div className="p-2.5 rounded-xl bg-bloodNeon/20 border border-bloodNeon text-bloodNeon text-xs font-mono">
+              <div className="p-2.5 rounded-xl bg-bloodNeon/15 border-0 text-bloodNeon text-xs font-sans font-medium">
                 {reportError}
               </div>
             )}
 
-            <form onSubmit={handleReportSubmit} className="space-y-3 font-sans text-xs">
+            <form onSubmit={handleReportSubmit} className="space-y-3.5 font-sans text-xs">
               <BrutalistSelect
-                label="Motivo de la Denuncia *"
+                label="Motivo de la denuncia *"
                 value={reportReason}
                 onChange={(val) => setReportReason(val as HotspotReportReason)}
                 options={reportReasons.map((r) => ({
                   value: r.id,
-                  label: `${r.icon} ${r.label}`,
+                  label: r.label,
                 }))}
               />
 
               <BrutalistTextarea
-                label="Explicación Detallada (Obligatorio, mín. 10 caracteres) *"
+                label="Explicación detallada (obligatorio, mín. 10 caracteres) *"
                 required
                 rows={3}
                 placeholder="Describí qué ocurrió (patrulleros frecuentes, zona peligrosa, candado puesto...)"
@@ -975,65 +904,49 @@ export const PlacesGrid: React.FC<PlacesGridProps> = ({
                 hint={`Caracteres: ${reportComment.length}/10 mínimo`}
               />
 
-              <div className="pt-2 flex justify-end gap-2">
+              <div className="pt-2 grid grid-cols-2 gap-2.5">
                 <BrutalistButton
                   type="button"
-                  variant="ghost"
-                  size="compact"
+                  variant="outline"
+                  size="default"
                   soundEffect="none"
                   onClick={() => setReportingSpot(null)}
-                  className="!px-4 !py-2 !rounded-xl !border-white/10 text-neutral-400 hover:text-white font-mono text-xs"
                 >
                   Cancelar
                 </BrutalistButton>
                 <BrutalistButton
                   type="submit"
                   variant="danger"
-                  size="compact"
+                  size="default"
                   soundEffect="pulse"
                   disabled={reportComment.trim().length < 10}
-                  className="!px-5 !py-2 !rounded-xl font-mono text-xs font-bold shadow-blood-glow disabled:opacity-50"
+                  className="shadow-blood-glow"
                 >
-                  Enviar Denuncia
+                  Enviar denuncia
                 </BrutalistButton>
               </div>
             </form>
           </div>
-        </div>
-      )}
+        )}
+      </TacticalBottomSheet>
 
       {/* =========================================================
-          SUB-MODAL: CALIFICAR CON ESTRELLAS Y TAGS
+          BOTTOM SHEET: CALIFICAR CON ESTRELLAS Y TAGS
           ========================================================= */}
-      {ratingSpot && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Calificar Lugar"
-          className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/85 backdrop-blur-xl animate-in fade-in"
-        >
-          <div className="w-full max-w-md bg-obsidian border border-white/15 rounded-2xl shadow-2xl p-4 sm:p-5 space-y-4">
-            <div className="flex items-center justify-between border-b border-white/10 pb-3">
-              <div className="flex items-center gap-2 text-amber-400">
-                <Star className="w-4 h-4 fill-current" />
-                <h3 className="font-bold font-mono text-sm uppercase text-white">
-                  Calificar Lugar
-                </h3>
-              </div>
-              <BrutalistButton
-                type="button"
-                variant="ghost"
-                size="compact-icon"
-                soundEffect="none"
-                onClick={() => setRatingSpot(null)}
-                className="!p-1 !rounded-lg text-neutral-400 hover:text-white"
-              >
-                <X className="w-4 h-4" />
-              </BrutalistButton>
-            </div>
-
-            <p className="text-xs text-neutral-300">
-              Puntuá tu experiencia táctica en <strong className="text-white">{ratingSpot.name}</strong>:
+      <TacticalBottomSheet
+        isExpanded={Boolean(ratingSpot)}
+        onExpandedChange={(open) => {
+          if (!open) setRatingSpot(null);
+        }}
+        fullscreen={false}
+        hidePeekBar={true}
+        testId="rate-hotspot-sheet"
+        title="Calificar lugar"
+      >
+        {ratingSpot && (
+          <div className="space-y-4 text-glass-primary">
+            <p className="text-xs text-glass-secondary">
+              Puntuá tu experiencia táctica en <strong className="text-glass-primary">{ratingSpot.name}</strong>:
             </p>
 
             <form onSubmit={handleRateSubmit} className="space-y-4 font-sans text-xs">
@@ -1044,19 +957,20 @@ export const PlacesGrid: React.FC<PlacesGridProps> = ({
                     key={s}
                     type="button"
                     variant="ghost"
-                    size="compact-icon"
+                    size="icon"
                     soundEffect="none"
                     onClick={() => {
                       audioEngine.playPulse();
                       setUserScore(s);
                     }}
-                    className="!p-2 transition-transform hover:scale-125 active:scale-95"
+                    aria-label={`Calificar con ${s} de 5 estrellas`}
+                    className="transition-transform hover:scale-115 active:scale-95"
                   >
                     <Star
                       className={`w-7 h-7 ${
                         s <= userScore
                           ? "fill-amber-400 text-amber-400 drop-shadow-[0_0_8px_rgba(251,191,36,0.6)]"
-                          : "text-neutral-600"
+                          : "text-glass-muted"
                       }`}
                     />
                   </BrutalistButton>
@@ -1065,8 +979,8 @@ export const PlacesGrid: React.FC<PlacesGridProps> = ({
 
               {/* Tags Tácticos */}
               <div>
-                <label className="block text-neutral-400 font-mono text-[10.5px] uppercase mb-2">
-                  Etiquetas Tácticas (Opcional)
+                <label className="block text-glass-secondary font-sans font-semibold text-xs mb-2">
+                  Etiquetas tácticas (opcional)
                 </label>
                 <div className="flex flex-wrap gap-1.5">
                   {ratingTagOptions.map((tag) => {
@@ -1088,31 +1002,30 @@ export const PlacesGrid: React.FC<PlacesGridProps> = ({
                 </div>
               </div>
 
-              <div className="pt-2 flex justify-end gap-2">
+              <div className="pt-2 grid grid-cols-2 gap-2.5">
                 <BrutalistButton
                   type="button"
-                  variant="ghost"
-                  size="compact"
+                  variant="outline"
+                  size="default"
                   soundEffect="none"
                   onClick={() => setRatingSpot(null)}
-                  className="!px-4 !py-2 !rounded-xl !border-white/10 text-neutral-400 hover:text-white font-mono text-xs"
                 >
                   Cancelar
                 </BrutalistButton>
                 <BrutalistButton
                   type="submit"
                   variant="primary"
-                  size="compact"
+                  size="default"
                   soundEffect="pulse"
-                  className="!px-5 !py-2 !rounded-xl font-mono text-xs font-bold shadow-violet-glow"
+                  className="shadow-violet-glow"
                 >
-                  Guardar Calificación
+                  Guardar calificación
                 </BrutalistButton>
               </div>
             </form>
           </div>
-        </div>
-      )}
+        )}
+      </TacticalBottomSheet>
     </div>
   );
 };

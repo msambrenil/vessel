@@ -8,7 +8,7 @@ const mockSetSimulatedLocationActive = vi.fn();
 vi.mock("@/context/VesselContext", () => {
   const mockCtx = () => ({
     language: "es",
-    appMode: "mock",
+    appMode: "real",
     isSimulatedLocationActive: true,
     setSimulatedLocationActive: mockSetSimulatedLocationActive,
     myCoordinates: { lat: -33.13, lng: -64.34 },

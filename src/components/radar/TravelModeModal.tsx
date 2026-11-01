@@ -4,7 +4,15 @@ import React from "react";
 import { useLogistics, useSettings } from "@/context/VesselContext";
 import { BrutalistButton, BrutalistModal } from "@/components/ui";
 
-export const TravelModeModal: React.FC = () => {
+interface TravelModeModalProps {
+  embedded?: boolean;
+  onClose?: () => void;
+}
+
+export const TravelModeModal: React.FC<TravelModeModalProps> = ({
+  embedded = false,
+  onClose,
+}) => {
   const {
     isTravelModalOpen,
     closeTravelModal,
@@ -13,6 +21,8 @@ export const TravelModeModal: React.FC = () => {
     resetTravelMode,
   } = useLogistics();
   const { t } = useSettings();
+
+  const handleClose = onClose || closeTravelModal;
 
   const cities = [
     { name: "Río Cuarto", country: "Argentina", coords: { lat: -33.1325, lng: -64.3470 }, flag: "🇦🇷" },
@@ -28,8 +38,9 @@ export const TravelModeModal: React.FC = () => {
 
   return (
     <BrutalistModal
-      isOpen={isTravelModalOpen}
-      onClose={closeTravelModal}
+      isOpen={embedded || isTravelModalOpen}
+      onClose={handleClose}
+      embedded={embedded}
       icon="✈️"
       title={t.tacticalSuite.unlimited.travelMode}
       subtitle="Teleporta tu presencia a otra ciudad antes de aterrizar"
@@ -38,22 +49,22 @@ export const TravelModeModal: React.FC = () => {
       contentClassName="p-5 space-y-4 text-xs"
     >
       {travelMode.isActive && (
-        <div className="p-3 bg-amber-950/20 border border-amber-500/40 rounded-xl flex items-center justify-between">
+        <div className="p-3 bg-amber-500/14 ring-1 ring-amber-500/35 rounded-xl flex items-center justify-between">
           <div>
             <span className="font-mono text-amber-400 font-bold uppercase block text-xs">
               TELEPORTACIÓN ACTIVA
             </span>
-            <span className="text-[11px] text-neutral-300 font-mono">
+            <span className="text-[11px] text-glass-secondary font-mono">
               {travelMode.cityName}, {travelMode.country}
             </span>
           </div>
           <BrutalistButton
             type="button"
-            variant="ghost"
+            variant="glass"
             size="compact"
             soundEffect="none"
             onClick={resetTravelMode}
-            className="!px-2.5 !py-1.5 !bg-neutral-800 hover:!bg-neutral-700 text-neutral-200 font-mono text-[10px] uppercase !rounded-lg"
+            className="!px-2.5 !py-1.5 text-glass-primary font-mono text-[10px] uppercase !rounded-lg"
           >
             Restablecer GPS Real
           </BrutalistButton>
@@ -61,7 +72,7 @@ export const TravelModeModal: React.FC = () => {
       )}
 
       <div className="space-y-1.5">
-        <span className="font-mono text-[11px] text-neutral-400 uppercase tracking-wider block mb-2">
+        <span className="font-mono text-[11px] text-glass-muted uppercase tracking-wider block mb-2">
           Ciudades Tácticas Disponibles:
         </span>
         <div className="grid grid-cols-2 gap-2">
@@ -71,19 +82,19 @@ export const TravelModeModal: React.FC = () => {
               <BrutalistButton
                 key={city.name}
                 type="button"
-                variant="ghost"
+                variant={isCurrent ? "amber" : "glass"}
                 soundEffect="pulse"
                 onClick={() => setTravelModeCity(city.name, city.country, city.coords)}
-                className={`!p-3 min-h-[48px] !rounded-xl border !justify-start !text-left flex items-center gap-2.5 transition-all ${
+                className={`!p-3 min-h-[48px] !rounded-xl !justify-start !text-left flex items-center gap-2.5 transition-all ${
                   isCurrent
-                    ? "!bg-amber-950/40 !border-amber-500 text-amber-300 font-bold shadow-sm"
-                    : "!bg-neutral-900/40 !border-neutral-800 text-neutral-300 hover:!border-neutral-700"
+                    ? "font-bold"
+                    : "text-glass-primary"
                 }`}
               >
                 <span className="text-xl shrink-0">{city.flag}</span>
                 <div className="truncate min-w-0">
                   <div className="font-mono font-bold text-xs truncate">{city.name}</div>
-                  <div className="text-[10px] text-neutral-500 truncate">{city.country}</div>
+                  <div className={`text-[10px] truncate ${isCurrent ? "text-white/80" : "text-glass-muted"}`}>{city.country}</div>
                 </div>
               </BrutalistButton>
             );
@@ -91,7 +102,7 @@ export const TravelModeModal: React.FC = () => {
         </div>
       </div>
 
-      <p className="text-[11px] text-neutral-500">
+      <p className="text-[11px] text-glass-muted">
         Al activar Modo Viaje, el radar busca perfiles en la ciudad que elijas.
       </p>
     </BrutalistModal>

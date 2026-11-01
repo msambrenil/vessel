@@ -47,7 +47,6 @@ import { saveFullUserDataToCloud, FullUserDataPayload } from "@/lib/firebase/use
 import { enqueueOfflineMutation } from "@/lib/sync/offlineMutationQueue";
 import { loadFromStorage, saveToStorage, STORAGE_KEYS, getActiveAppMode } from "@/lib/storage/localStorageSync";
 import { checkGenderInterestMatch } from "@/data/genderCatalog";
-import { MOCK_PROFILES } from "@/data/mockProfiles";
 import { isDeletedUserId } from "@/lib/admin/adminService";
 import { fetchPublicProfileById } from "@/lib/firebase/profileService";
 import { useAuth } from "./AuthContext";
@@ -126,58 +125,6 @@ export const DEFAULT_FILTERS: FilterState = {
   onlyMutualKinks: false,
   genderInterests: undefined,
 };
-
-const INITIAL_RECEIVED_PULSES: ReceivedPulse[] = [
-  {
-    id: "pulse-rec-01",
-    fromProfileId: "vessel-01",
-    timestamp: new Date(Date.now() - 1000 * 60 * 12).toISOString(),
-    isRead: false,
-    returned: false,
-  },
-  {
-    id: "pulse-rec-02",
-    fromProfileId: "vessel-02",
-    timestamp: new Date(Date.now() - 1000 * 60 * 45).toISOString(),
-    isRead: false,
-    returned: false,
-  },
-  {
-    id: "pulse-rec-03",
-    fromProfileId: "vessel-03",
-    timestamp: new Date(Date.now() - 1000 * 60 * 150).toISOString(),
-    isRead: true,
-    returned: true,
-  },
-  {
-    id: "pulse-rec-04",
-    fromProfileId: "vessel-05",
-    timestamp: new Date(Date.now() - 1000 * 60 * 60 * 18).toISOString(),
-    isRead: true,
-    returned: false,
-  },
-  {
-    id: "pulse-rec-05",
-    fromProfileId: "vessel-07",
-    timestamp: new Date(Date.now() - 1000 * 60 * 25).toISOString(),
-    isRead: true,
-    returned: true,
-  },
-  {
-    id: "pulse-rec-08",
-    fromProfileId: "vessel-04",
-    timestamp: new Date(Date.now() - 1000 * 60 * 15).toISOString(),
-    isRead: false,
-    returned: false,
-  },
-  {
-    id: "pulse-rec-09",
-    fromProfileId: "vessel-06",
-    timestamp: new Date(Date.now() - 1000 * 60 * 35).toISOString(),
-    isRead: false,
-    returned: false,
-  },
-];
 
 const INITIAL_ON_THE_CLOCK: OnTheClockState = {
   isActive: false,
@@ -314,109 +261,14 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
     isGpsHibernating,
     lastGpsPingAt,
   } = useLogistics();
-  const { language, userAlbums, appMode } = useSettings();
+  const { language, userAlbums } = useSettings();
   const { stealthMode } = useSafety();
 
-  // Helper para cargar y sanitizar perfiles mock de prueba descartando cualquier fantasma
-  const getSanitizedMockProfiles = useCallback((): VesselProfile[] => {
-    const localCustom = loadFromStorage<VesselProfile[]>(STORAGE_KEYS.CUSTOM_PROFILES, [], "test");
-    if (!localCustom || localCustom.length === 0) return MOCK_PROFILES;
-
-    // Mapear exclusivamente sobre MOCK_PROFILES para garantizar que NINGÚN usuario residual se cuele
-    const validProfiles = MOCK_PROFILES.map((mock) => {
-      const custom = localCustom.find((c) => c.id === mock.id);
-      if (!custom) return mock;
-
-      // Sanear coordenadas en caso de que hayan quedado cacheadas coordenadas heredadas de Berlín (>50° lat) o Buenos Aires (~-34.588) o fuera del radio de Río Cuarto
-      const isStaleCoords =
-        !custom.coordinates ||
-        custom.coordinates.lat > 50 ||
-        Math.abs(custom.coordinates.lat + 34.588) < 0.2 ||
-        (custom.coordinates.lat < -35 || custom.coordinates.lat > -31 || custom.coordinates.lng < -66 || custom.coordinates.lng > -62);
-      const coordinates = isStaleCoords ? mock.coordinates : custom.coordinates;
-
-      let onTheClock = custom.onTheClock || mock.onTheClock;
-      if (
-        onTheClock?.isActive &&
-        onTheClock.expiresAt &&
-        new Date(onTheClock.expiresAt).getTime() < Date.now()
-      ) {
-        onTheClock = {
-          ...onTheClock,
-          expiresAt: new Date(Date.now() + 1000 * 60 * 45).toISOString(),
-        };
-      }
-
-      return {
-        ...mock,
-        ...custom,
-        coordinates,
-        substanceAtmosphere: custom.substanceAtmosphere || mock.substanceAtmosphere,
-        exitProtocol: custom.exitProtocol || mock.exitProtocol,
-        ambientVibe: custom.ambientVibe || mock.ambientVibe,
-        kinkMatrix: custom.kinkMatrix || mock.kinkMatrix,
-        onTheClock,
-      };
-    });
-
-    // Sanitizar localStorage automáticamente si contenía perfiles huérfanos o si se agregaron nuevos perfiles
-    const hasGhostProfiles = localCustom.some((c) => !MOCK_PROFILES.some((m) => m.id === c.id));
-    if (hasGhostProfiles || localCustom.length < MOCK_PROFILES.length) {
-      saveToStorage(STORAGE_KEYS.CUSTOM_PROFILES, validProfiles, "test");
-    }
-
-    return validProfiles;
-  }, []);
-
-  const [profiles, setProfiles] = useState<VesselProfile[]>(() => {
-    if (getActiveAppMode() === "real") return [];
-    const localCustom = loadFromStorage<VesselProfile[]>(STORAGE_KEYS.CUSTOM_PROFILES, [], "test");
-    if (!localCustom || localCustom.length === 0) return MOCK_PROFILES;
-    return MOCK_PROFILES.map((mock) => {
-      const custom = localCustom.find((c) => c.id === mock.id);
-      if (!custom) return mock;
-
-      const isStaleCoords =
-        !custom.coordinates ||
-        custom.coordinates.lat > 50 ||
-        Math.abs(custom.coordinates.lat + 34.588) < 0.2;
-      const coordinates = isStaleCoords ? mock.coordinates : custom.coordinates;
-
-      let onTheClock = custom.onTheClock || mock.onTheClock;
-      if (
-        onTheClock?.isActive &&
-        onTheClock.expiresAt &&
-        new Date(onTheClock.expiresAt).getTime() < Date.now()
-      ) {
-        onTheClock = {
-          ...onTheClock,
-          expiresAt: new Date(Date.now() + 1000 * 60 * 45).toISOString(),
-        };
-      }
-
-      return {
-        ...mock,
-        ...custom,
-        coordinates,
-        substanceAtmosphere: custom.substanceAtmosphere || mock.substanceAtmosphere,
-        exitProtocol: custom.exitProtocol || mock.exitProtocol,
-        ambientVibe: custom.ambientVibe || mock.ambientVibe,
-        kinkMatrix: custom.kinkMatrix || mock.kinkMatrix,
-        onTheClock,
-      };
-    });
-  });
+  const [profiles, setProfiles] = useState<VesselProfile[]>([]);
 
   // Registro persistente de todos los perfiles conocidos (para que chats, agenda, fotos y pulsos NUNCA desaparezcan)
   const [knownProfiles, setKnownProfiles] = useState<Record<string, VesselProfile>>(() => {
-    const stored = loadFromStorage<Record<string, VesselProfile>>(STORAGE_KEYS.KNOWN_PROFILES, {});
-    const initialMap: Record<string, VesselProfile> = { ...stored };
-    MOCK_PROFILES.forEach((p) => {
-      if (!initialMap[p.id]) {
-        initialMap[p.id] = p;
-      }
-    });
-    return initialMap;
+    return loadFromStorage<Record<string, VesselProfile>>(STORAGE_KEYS.KNOWN_PROFILES, {}) || {};
   });
 
   const registerKnownProfiles = useCallback((newProfiles: VesselProfile[]) => {
@@ -471,16 +323,8 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
       );
       if (inKnown) return inKnown;
 
-      // 3. Catálogo de perfiles mock (EXCLUSIVO para modo prueba)
-      if (appMode !== "real") {
-        const inMock = MOCK_PROFILES.find(
-          (p) => p.id === idOrCodename || (p.codename && p.codename.toLowerCase() === normalized)
-        );
-        if (inMock) return inMock;
-      }
-
-      // 4. Si es modo real y no está en caché, disparar fetch asíncrono a Firestore
-      if (appMode === "real" && idOrCodename !== "me" && idOrCodename !== "local-user" && idOrCodename !== "system") {
+      // 3. Si no está en caché, disparar fetch asíncrono a Firestore
+      if (idOrCodename !== "me" && idOrCodename !== "local-user" && idOrCodename !== "unauthenticated" && idOrCodename !== "system") {
         fetchPublicProfileById(idOrCodename)
           .then((fetched) => {
             if (fetched) {
@@ -492,7 +336,7 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
 
       return undefined;
     },
-    [profiles, knownProfiles, appMode, registerKnownProfiles]
+    [profiles, knownProfiles, registerKnownProfiles]
   );
 
   const [filters, setFiltersState] = useState<FilterState>(() => {
@@ -591,11 +435,8 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
     Record<string, { lastSentAt: string; syncStatus?: "synced" | "queued_offline" }>
   >({});
   const [receivedPulses, setReceivedPulses] = useState<ReceivedPulse[]>(() => {
-    if (getActiveAppMode() === "real") {
-      const local = loadFromStorage<ReceivedPulse[]>(STORAGE_KEYS.RECEIVED_PULSES, [], "real");
-      return (local || []).filter((p) => !isGhostOrMockProfileId(p.fromProfileId));
-    }
-    return INITIAL_RECEIVED_PULSES;
+    const local = loadFromStorage<ReceivedPulse[]>(STORAGE_KEYS.RECEIVED_PULSES, []);
+    return (local || []).filter((p) => !isGhostOrMockProfileId(p.fromProfileId));
   });
   const receivedPulsesRef = useRef(receivedPulses);
   useEffect(() => {
@@ -604,82 +445,70 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
 
   const [myOnTheClock, setMyOnTheClock] = useState<OnTheClockState>(INITIAL_ON_THE_CLOCK);
   const [isOnTheClockFilterActive, setIsOnTheClockFilterActive] = useState<boolean>(false);
-  const [myKinkMatrix, setMyKinkMatrix] = useState<KinkMatrixMap>(() =>
-    getActiveAppMode() === "real" ? {} : INITIAL_MY_KINK_MATRIX
-  );
+  const [myKinkMatrix, setMyKinkMatrix] = useState<KinkMatrixMap>(() => ({}));
   const [myAmbientVibe, setMyAmbientVibeState] = useState<AmbientSoundVibeType>("subbass_50hz");
   const [isPlayingAmbientTone, setIsPlayingAmbientTone] = useState(false);
   const [mySubstanceAtmosphere, setMySubstanceAtmosphereState] = useState<SubstanceAtmosphere>("sober");
 
-  // Hidratación local-first según el modo
+  // Hidratación local-first unificada
   useEffect(() => {
-    if (appMode === "real") {
-      const localReceivedPulses = loadFromStorage<ReceivedPulse[]>(STORAGE_KEYS.RECEIVED_PULSES, [], "real");
-      const cleanPulses = (localReceivedPulses || []).filter((p) => !isGhostOrMockProfileId(p.fromProfileId));
-      setReceivedPulses(cleanPulses);
-      if (localReceivedPulses && localReceivedPulses.length !== cleanPulses.length) {
-        saveToStorage(STORAGE_KEYS.RECEIVED_PULSES, cleanPulses, "real");
-      }
-    } else {
-      setProfiles(getSanitizedMockProfiles());
-
-      const localReceivedPulses = loadFromStorage<ReceivedPulse[]>(STORAGE_KEYS.RECEIVED_PULSES, INITIAL_RECEIVED_PULSES, "test");
-      if (localReceivedPulses && localReceivedPulses.length > 0) {
-        const hasPending = localReceivedPulses.some((p) => !p.returned);
-        if (!hasPending) {
-          const freshPending = INITIAL_RECEIVED_PULSES.filter((p) => !p.returned);
-          const combined = [
-            ...freshPending,
-            ...localReceivedPulses.filter((p) => !freshPending.some((f) => f.fromProfileId === p.fromProfileId)),
-          ];
-          setReceivedPulses(combined);
-          saveToStorage(STORAGE_KEYS.RECEIVED_PULSES, combined, "test");
-        } else {
-          setReceivedPulses(localReceivedPulses);
-        }
-      }
+    const localReceivedPulses = loadFromStorage<ReceivedPulse[]>(STORAGE_KEYS.RECEIVED_PULSES, []);
+    const cleanPulses = (localReceivedPulses || []).filter((p) => !isGhostOrMockProfileId(p.fromProfileId));
+    setReceivedPulses(cleanPulses);
+    if (localReceivedPulses && localReceivedPulses.length !== cleanPulses.length) {
+      saveToStorage(STORAGE_KEYS.RECEIVED_PULSES, cleanPulses);
     }
 
-    const localOnTheClock = loadFromStorage<OnTheClockState>(STORAGE_KEYS.ON_THE_CLOCK, INITIAL_ON_THE_CLOCK, appMode);
+    const localOnTheClock = loadFromStorage<OnTheClockState>(STORAGE_KEYS.ON_THE_CLOCK, INITIAL_ON_THE_CLOCK);
     if (localOnTheClock && localOnTheClock.expiresAt && new Date(localOnTheClock.expiresAt).getTime() > Date.now()) {
       setMyOnTheClock(localOnTheClock);
     }
 
-    const fallbackKinks = appMode === "real" ? {} : INITIAL_MY_KINK_MATRIX;
-    const localKinkMatrix = loadFromStorage<KinkMatrixMap>(STORAGE_KEYS.KINK_MATRIX, fallbackKinks, appMode);
+    const localKinkMatrix = loadFromStorage<KinkMatrixMap>(STORAGE_KEYS.KINK_MATRIX, {});
     if (localKinkMatrix) {
-      // Si en Modo Real quedaron guardados en localStorage los 3 morbos de muestra por defecto, limpiarlos a {}
       const keys = Object.keys(localKinkMatrix);
       const isLegacyMockKinks =
-        appMode === "real" &&
         keys.length === 3 &&
         localKinkMatrix.leather === "love" &&
         localKinkMatrix.darkroom === "love" &&
         localKinkMatrix["raw-carnal"] === "curious";
       if (isLegacyMockKinks) {
         setMyKinkMatrix({});
-        saveToStorage(STORAGE_KEYS.KINK_MATRIX, {}, "real");
+        saveToStorage(STORAGE_KEYS.KINK_MATRIX, {});
       } else {
         setMyKinkMatrix(localKinkMatrix);
       }
     } else {
-      setMyKinkMatrix(fallbackKinks);
+      setMyKinkMatrix({});
     }
 
-    const localAmbientVibe = loadFromStorage<AmbientSoundVibeType>(STORAGE_KEYS.AMBIENT_VIBE, "subbass_50hz", appMode);
+    const localAmbientVibe = loadFromStorage<AmbientSoundVibeType>(STORAGE_KEYS.AMBIENT_VIBE, "subbass_50hz");
     if (localAmbientVibe) setMyAmbientVibeState(localAmbientVibe);
 
-    const localAtmosphere = loadFromStorage<SubstanceAtmosphere>(STORAGE_KEYS.SUBSTANCE_ATMOSPHERE, "sober", appMode);
+    const localAtmosphere = loadFromStorage<SubstanceAtmosphere>(STORAGE_KEYS.SUBSTANCE_ATMOSPHERE, "sober");
     setMySubstanceAtmosphereState(localAtmosphere);
 
-    const localFavorites = loadFromStorage<string[]>(STORAGE_KEYS.FAVORITES, [], appMode);
+    const localFavorites = loadFromStorage<string[]>(STORAGE_KEYS.FAVORITES, []);
     setFavoriteProfileIds(localFavorites || []);
 
     const localFilters = loadFromStorage<Partial<FilterState> | null>(STORAGE_KEYS.FILTERS, null);
     if (localFilters && Object.keys(localFilters).length > 0) {
       setFiltersState({ ...DEFAULT_FILTERS, ...localFilters });
     }
-  }, [appMode, getSanitizedMockProfiles]);
+
+    // Sincronización reactiva con sembrado o purga de demos
+    const handleDemoSync = () => {
+      const refreshedPulses = loadFromStorage<ReceivedPulse[]>(STORAGE_KEYS.RECEIVED_PULSES, []);
+      const clean = (refreshedPulses || []).filter((p) => !isGhostOrMockProfileId(p.fromProfileId));
+      setReceivedPulses(clean);
+      const refreshedTrans = loadFromStorage<Record<string, number>>("vessel_transmissions_v1", {});
+      if (refreshedTrans) setTransmissions(refreshedTrans);
+    };
+    window.addEventListener("vessel:demo-sync", handleDemoSync);
+    return () => {
+      window.removeEventListener("vessel:demo-sync", handleDemoSync);
+    };
+  }, []);
 
   // Sincronización reactiva desde Firestore cuando el usuario inicia sesión o cambia de cuenta
   useEffect(() => {
@@ -689,24 +518,42 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
       const { cloudData } = detail;
 
       const userKinks = cloudData.kinkMatrix || {};
-      setMyKinkMatrix(userKinks);
-      saveToStorage(STORAGE_KEYS.KINK_MATRIX, userKinks, appMode);
+      setMyKinkMatrix((prev) => {
+        const prevKeys = Object.keys(prev);
+        const nextKeys = Object.keys(userKinks);
+        if (
+          prevKeys.length === nextKeys.length &&
+          prevKeys.every((k) => prev[k] === userKinks[k])
+        ) {
+          return prev;
+        }
+        saveToStorage(STORAGE_KEYS.KINK_MATRIX, userKinks);
+        return userKinks;
+      });
 
       if (cloudData.ambientVibe) {
         setMyAmbientVibeState(cloudData.ambientVibe);
-        saveToStorage(STORAGE_KEYS.AMBIENT_VIBE, cloudData.ambientVibe, appMode);
+        saveToStorage(STORAGE_KEYS.AMBIENT_VIBE, cloudData.ambientVibe);
       }
 
       if (cloudData.substanceAtmosphere) {
         setMySubstanceAtmosphereState(cloudData.substanceAtmosphere);
-        saveToStorage(STORAGE_KEYS.SUBSTANCE_ATMOSPHERE, cloudData.substanceAtmosphere, appMode);
+        saveToStorage(STORAGE_KEYS.SUBSTANCE_ATMOSPHERE, cloudData.substanceAtmosphere);
       }
 
       if (cloudData.favoriteProfileIds) {
-        setFavoriteProfileIds(cloudData.favoriteProfileIds);
-        saveToStorage(STORAGE_KEYS.FAVORITES, cloudData.favoriteProfileIds, appMode);
-      } else if (appMode === "real") {
-        setFavoriteProfileIds([]);
+        setFavoriteProfileIds((prev) => {
+          if (
+            prev.length === cloudData.favoriteProfileIds!.length &&
+            prev.every((id, i) => id === cloudData.favoriteProfileIds![i])
+          ) {
+            return prev;
+          }
+          saveToStorage(STORAGE_KEYS.FAVORITES, cloudData.favoriteProfileIds!);
+          return cloudData.favoriteProfileIds!;
+        });
+      } else {
+        setFavoriteProfileIds((prev) => (prev.length === 0 ? prev : []));
       }
 
       // Solo aplicar seekingRoles desde la nube si el usuario JAMÁS ha configurado filtros en este cliente (existingFilters es null o no define roles)
@@ -730,7 +577,7 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
     };
 
     const handleUserSwitched = () => {
-      const defaultKinks = appMode === "real" ? {} : INITIAL_MY_KINK_MATRIX;
+      const defaultKinks = {};
       setMyKinkMatrix(defaultKinks);
       setFavoriteProfileIds([]);
       const saved = loadFromStorage<Partial<FilterState> | null>(STORAGE_KEYS.FILTERS, null);
@@ -763,21 +610,12 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
       window.removeEventListener("vessel:user-switched", handleUserSwitched);
       window.removeEventListener("vessel:offline-queue-flushed", handleOfflineQueueFlushed);
     };
-  }, [appMode]);
+  }, []);
 
-  const [rawBaseProfiles, setRawBaseProfiles] = useState<VesselProfile[]>(() => profiles);
+  const [rawBaseProfiles, setRawBaseProfiles] = useState<VesselProfile[]>([]);
 
   // 1. Suscripción a perfiles públicos de la matriz en Firestore (Desacoplada de myCoordinates / GPS)
   useEffect(() => {
-    if (appMode !== "real") {
-      // En Modo Prueba: Entorno sandbox 100% aislado en memoria/storage local, sin contaminación de Firestore
-      const mocks = getSanitizedMockProfiles();
-      registerKnownProfiles(mocks);
-      setRawBaseProfiles(mocks);
-      return;
-    }
-
-    // En Modo Real: Suscripción en tiempo real a perfiles de usuarios reales en Firestore con TTL de 30m
     const unsubMatrix = subscribeToMatrixProfiles((cloudProfiles) => {
       const now = Date.now();
       const validCloudProfiles = cloudProfiles.filter(
@@ -785,34 +623,51 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
           cp.id !== currentUserUid &&
           cp.id !== "me" &&
           cp.id !== "unauthenticated" &&
-          !isDeletedUserId(cp.id, "real")
+          !isDeletedUserId(cp.id)
       );
-      // Registrar TODOS los perfiles reales en la caché persistente para que chats, fotos, agenda y pulsos NUNCA desaparezcan
+      // Registrar perfiles en la caché persistente para que chats, fotos, agenda y pulsos NUNCA desaparezcan
       registerKnownProfiles(validCloudProfiles);
 
       const activeOthers = validCloudProfiles.filter((cp) => isProfileActiveInMatrix(cp, now));
-      setRawBaseProfiles(activeOthers);
-    }, "real");
+      setRawBaseProfiles((prev) => {
+        if (
+          prev.length === activeOthers.length &&
+          prev.every(
+            (p, i) =>
+              p.id === activeOthers[i].id &&
+              p.lastActiveAt === activeOthers[i].lastActiveAt &&
+              p.bodyState === activeOthers[i].bodyState &&
+              p.avatarUrl === activeOthers[i].avatarUrl &&
+              p.mobility === activeOthers[i].mobility
+          )
+        ) {
+          return prev;
+        }
+        return activeOthers;
+      });
+    });
 
     // Barrido periódico cada 30s para expulsar de la Matrix radar perfiles cuyo TTL de 30 minutos haya expirado o hayan sido eliminados
     const ttlSweepInterval = setInterval(() => {
       if (typeof document !== "undefined" && document.hidden) return;
       const now = Date.now();
-      setRawBaseProfiles((prev) =>
-        prev.filter((cp) => !isDeletedUserId(cp.id, "real") && isProfileActiveInMatrix(cp, now))
-      );
+      setRawBaseProfiles((prev) => {
+        const next = prev.filter((cp) => !isDeletedUserId(cp.id) && isProfileActiveInMatrix(cp, now));
+        if (next.length === prev.length) return prev;
+        return next;
+      });
     }, 30000);
 
     return () => {
       unsubMatrix();
       clearInterval(ttlSweepInterval);
     };
-  }, [currentUserUid, appMode, getSanitizedMockProfiles, registerKnownProfiles]);
+  }, [currentUserUid, registerKnownProfiles]);
 
   // 2. Cómputo geoespacial en segundo plano (Web Worker fuera del Main Thread) reactivo a coordenadas o perfiles
   useEffect(() => {
     let isCancelled = false;
-    const currentBase = rawBaseProfiles.length > 0 ? rawBaseProfiles : (appMode !== "real" ? getSanitizedMockProfiles() : []);
+    const currentBase = rawBaseProfiles;
 
     if (currentBase.length === 0) {
       setProfiles([]);
@@ -836,21 +691,50 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
           if (antiGhostA !== antiGhostB) return antiGhostB - antiGhostA;
           return (a.distanceMeters ?? 999999) - (b.distanceMeters ?? 999999);
         });
-        setProfiles(enriched);
+        setProfiles((prev) => {
+          if (
+            prev.length === enriched.length &&
+            prev.every(
+              (p, i) =>
+                p.id === enriched[i].id &&
+                p.distanceMeters === enriched[i].distanceMeters &&
+                p.bodyState === enriched[i].bodyState &&
+                p.avatarUrl === enriched[i].avatarUrl &&
+                p.codename === enriched[i].codename
+            )
+          ) {
+            return prev;
+          }
+          return enriched;
+        });
       })
       .catch(() => {
         if (isCancelled) return;
-        setProfiles(sortAndEnrichProfilesByProximity(currentBase, myCoordinates));
+        setProfiles((prev) => {
+          const fallback = sortAndEnrichProfilesByProximity(currentBase, myCoordinates);
+          if (
+            prev.length === fallback.length &&
+            prev.every(
+              (p, i) =>
+                p.id === fallback[i].id &&
+                p.distanceMeters === fallback[i].distanceMeters &&
+                p.bodyState === fallback[i].bodyState
+            )
+          ) {
+            return prev;
+          }
+          return fallback;
+        });
       });
 
     return () => {
       isCancelled = true;
     };
-  }, [rawBaseProfiles, myCoordinates, appMode, getSanitizedMockProfiles]);
+  }, [rawBaseProfiles, myCoordinates]);
 
   // Suscripción en tiempo real a pulsos entrantes en Firestore
   useEffect(() => {
-    if (!currentUserUid || currentUserUid === "local-user" || !authUser) return;
+    if (!currentUserUid || currentUserUid === "local-user" || currentUserUid === "unauthenticated" || !authUser) return;
 
     const unsubPulses = subscribeToIncomingPulses(currentUserUid, (cloudPulses) => {
       if (!cloudPulses || cloudPulses.length === 0) return;
@@ -877,9 +761,8 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
     };
   }, [currentUserUid, authUser]);
 
-  // Publicar presencia en la nube cuando el usuario abre la app o confirma Modo Fiesta (TTL 30m o 4h en Fiesta)
+  // Publicar presencia en la nube cuando el usuario abre la app o confirma Modo Fiesta (Debounceado para evitar saturación de Firestore)
   useEffect(() => {
-    if (appMode !== "real") return;
     if (!currentUserUid || currentUserUid === "local-user" || currentUserUid === "unauthenticated" || !authUser) return;
     if (authUser.isAnonymous || authUser.email?.endsWith("@vessel.dev")) return;
     const cleanCodename = (myProfile.codename || "").trim().toUpperCase();
@@ -889,42 +772,51 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
     const isPartyAnchored = Boolean(activeCheckin) || isGpsHibernating;
     const nowMs = lastGpsPingAt || Date.now();
 
-    updateMyMatrixPresence(currentUserUid, {
-      id: currentUserUid,
-      codename: myProfile.codename,
-      age: myProfile.age || 28,
-      role: myProfile.role || "Versátil",
-      yoSoy: myProfile.yoSoy || "tranqui",
-      mobility: myProfile.mobility || "se_desplaza",
-      avatarUrl: myProfile.avatarUrl || "",
-      isStylizedAvatar: !!myProfile.isStylizedAvatar,
-      isFogMode: !!myProfile.isFogMode,
-      bodyState: myBodyState,
-      coordinates: myCoordinates,
-      intensity: 3,
-      statement: myProfile.intentions?.join(" · ") || "Disponible",
-      verification: myProfile.verification,
-      isAntiGhost: !!myProfile.isAntiGhost,
-      hostCard: myHostCard,
-      energyVibes: myProfile.energyVibes || [],
-      desires: myProfile.desires || [],
-      intentions: myProfile.intentions || [],
-      boundaries: myProfile.boundaries || [],
-      galleryUrls: myFullProfile.galleryUrls || [],
-      lastActiveAt: nowMs,
-      presenceExpiresAt: computePresenceExpiry(isPartyAnchored, nowMs),
-      isPartyAnchored,
-      partyVenueName: activeCheckin?.venueName,
-    });
+    const timer = setTimeout(() => {
+      updateMyMatrixPresence(currentUserUid, {
+        id: currentUserUid,
+        codename: myProfile.codename,
+        age: myProfile.age || 28,
+        role: myProfile.role || "Versátil",
+        yoSoy: myProfile.yoSoy || "tranqui",
+        mobility: myProfile.mobility || "se_desplaza",
+        avatarUrl: myProfile.avatarUrl || "",
+        isStylizedAvatar: !!myProfile.isStylizedAvatar,
+        isFogMode: !!myProfile.isFogMode,
+        bodyState: myBodyState,
+        coordinates: myCoordinates,
+        intensity: 3,
+        statement: myProfile.intentions?.join(" · ") || "Disponible",
+        verification: myProfile.verification,
+        isAntiGhost: !!myProfile.isAntiGhost,
+        hostCard: myHostCard,
+        energyVibes: myProfile.energyVibes || [],
+        desires: myProfile.desires || [],
+        intentions: myProfile.intentions || [],
+        boundaries: myProfile.boundaries || [],
+        galleryUrls: myFullProfile.galleryUrls || [],
+        lastActiveAt: nowMs,
+        presenceExpiresAt: computePresenceExpiry(isPartyAnchored, nowMs),
+        isPartyAnchored,
+        partyVenueName: activeCheckin?.venueName,
+      });
+    }, 1200);
+
+    return () => clearTimeout(timer);
   }, [
-    appMode,
     currentUserUid,
     authUser,
-    myProfile,
+    myProfile.codename,
+    myProfile.age,
+    myProfile.role,
+    myProfile.yoSoy,
+    myProfile.mobility,
+    myProfile.avatarUrl,
     myBodyState,
-    myCoordinates,
+    myCoordinates.lat,
+    myCoordinates.lng,
     myHostCard.hasPlace,
-    activeCheckin,
+    activeCheckin?.venueName,
     isGpsHibernating,
     lastGpsPingAt,
   ]);
@@ -941,15 +833,10 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
   }, []);
 
   const resetProfilesToDefault = useCallback(() => {
-    if (appMode === "real") {
-      setProfiles([]);
-      saveToStorage(STORAGE_KEYS.CUSTOM_PROFILES, [], "real");
-    } else {
-      setProfiles(MOCK_PROFILES);
-      saveToStorage(STORAGE_KEYS.CUSTOM_PROFILES, MOCK_PROFILES, "test");
-    }
+    setProfiles([]);
+    saveToStorage(STORAGE_KEYS.CUSTOM_PROFILES, []);
     audioEngine.playSignalSent();
-  }, [appMode]);
+  }, []);
 
   const resetFilters = useCallback(() => {
     setFilters(DEFAULT_FILTERS);
@@ -1191,7 +1078,7 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
         } else {
           next[kinkId] = level;
         }
-        saveToStorage(STORAGE_KEYS.KINK_MATRIX, next, appMode);
+        saveToStorage(STORAGE_KEYS.KINK_MATRIX, next);
         if (currentUserUid && currentUserUid !== "local-user" && currentUserUid !== "unauthenticated") {
           saveFullUserDataToCloud(currentUserUid, { kinkMatrix: next });
         }
@@ -1199,7 +1086,7 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
       });
       audioEngine.playPulse();
     },
-    [currentUserUid, appMode]
+    [currentUserUid]
   );
 
   const getMutualKinkMatches = useCallback(
@@ -1225,14 +1112,14 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
   const setMyAmbientVibe = useCallback(
     (vibe: AmbientSoundVibeType) => {
       setMyAmbientVibeState(vibe);
-      saveToStorage(STORAGE_KEYS.AMBIENT_VIBE, vibe, appMode);
+      saveToStorage(STORAGE_KEYS.AMBIENT_VIBE, vibe);
       updateMyHostCard({ ambientVibe: vibe });
       if (currentUserUid && currentUserUid !== "local-user" && currentUserUid !== "unauthenticated") {
         saveFullUserDataToCloud(currentUserUid, { ambientVibe: vibe });
       }
       audioEngine.playPulse();
     },
-    [updateMyHostCard, currentUserUid, appMode]
+    [updateMyHostCard, currentUserUid]
   );
 
   const playAmbientTonePreview = useCallback((vibe: AmbientSoundVibeType) => {
@@ -1248,13 +1135,13 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
   const setMySubstanceAtmosphere = useCallback(
     (vibe: SubstanceAtmosphere) => {
       setMySubstanceAtmosphereState(vibe);
-      saveToStorage(STORAGE_KEYS.SUBSTANCE_ATMOSPHERE, vibe, appMode);
+      saveToStorage(STORAGE_KEYS.SUBSTANCE_ATMOSPHERE, vibe);
       updateMyProfile({ substanceAtmosphere: vibe });
       if (currentUserUid && currentUserUid !== "local-user" && currentUserUid !== "unauthenticated") {
         saveFullUserDataToCloud(currentUserUid, { substanceAtmosphere: vibe });
       }
     },
-    [updateMyProfile, currentUserUid, appMode]
+    [updateMyProfile, currentUserUid]
   );
 
   const processedProfiles = useMemo(() => {
@@ -1479,14 +1366,12 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
       return true;
     });
 
-    const hasValidRealSelfCard =
-      appMode === "test" ||
-      Boolean(
-        (authUser && !authUser.isAnonymous && !authUser.email?.endsWith("@vessel.dev")) ||
-        myProfile.isProfileCustomized ||
-        (myProfile.codename && myProfile.codename.trim().toUpperCase() !== "VESSEL_USER") ||
-        (myProfile.avatarUrl && !myProfile.avatarUrl.includes("images.unsplash.com"))
-      );
+    const hasValidRealSelfCard = Boolean(
+      (authUser && !authUser.isAnonymous && !authUser.email?.endsWith("@vessel.dev")) ||
+      myProfile.isProfileCustomized ||
+      (myProfile.codename && myProfile.codename.trim().toUpperCase() !== "VESSEL_USER") ||
+      (myProfile.avatarUrl && !myProfile.avatarUrl.includes("images.unsplash.com"))
+    );
 
     const sortedFiltered = [...otherFilteredProfiles].sort((a, b) => {
       const verifiedA = a.verification?.isVerified ? 1 : 0;
@@ -1501,7 +1386,7 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
     });
 
     return hasValidRealSelfCard ? [myFullProfile, ...sortedFiltered] : sortedFiltered;
-  }, [processedProfiles, filters, profileDossiers, boundaries, myFullProfile, myKinkMatrix, nightlifeEvents, isOnTheClockFilterActive, myProfile, favoriteProfileIds, appMode, authUser]);
+  }, [processedProfiles, filters, profileDossiers, boundaries, myFullProfile, myKinkMatrix, nightlifeEvents, isOnTheClockFilterActive, myProfile, favoriteProfileIds, authUser]);
 
   const intentClusters = useMemo((): IntentClusterGroup[] => {
     const list = filteredProfiles;
@@ -1866,4 +1751,8 @@ export const useRadarMatrix = (): RadarMatrixContextType => {
     throw new Error("useRadarMatrix must be used within a RadarMatrixProvider");
   }
   return context;
+};
+
+export const useRadarMatrixOptional = (): RadarMatrixContextType | null => {
+  return useContext(RadarMatrixContext) || null;
 };

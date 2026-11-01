@@ -1,15 +1,17 @@
 "use client";
 
 import React from "react";
+import { motion } from "framer-motion";
 import { Eye, EyeOff, Lock, Unlock, Bell, BellOff } from "lucide-react";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
+import { VESSEL_TOKENS } from "./design-system/tokens";
 
 export interface BrutalistSwitchProps {
   checked: boolean;
   onChange: (checked: boolean) => void;
   label?: React.ReactNode;
   description?: React.ReactNode;
-  variant?: "violet" | "emerald" | "blood";
+  variant?: "violet" | "emerald" | "blood" | "amber";
   icon?: "eye" | "lock" | "bell" | "none";
   disabled?: boolean;
   size?: "sm" | "md";
@@ -47,19 +49,24 @@ export const BrutalistSwitch: React.FC<BrutalistSwitchProps> = ({
 
   const variantColors = {
     violet: {
-      activeBg: "bg-electricViolet shadow-violet-soft",
+      activeBg: "bg-electricViolet shadow-[inset_0_1px_0_0_rgba(255,255,255,0.32),0_0_14px_rgba(139,92,246,0.55)]",
       ring: "focus-visible:ring-electricViolet",
-      dot: "bg-white text-electricViolet",
+      dot: "bg-white text-electricViolet shadow-[0_2px_8px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.95)]",
     },
     emerald: {
-      activeBg: "bg-emerald-500 shadow-[0_0_12px_rgba(16,185,129,0.5)]",
+      activeBg: "bg-emerald-600 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.32),0_0_14px_rgba(16,185,129,0.55)]",
       ring: "focus-visible:ring-emerald-400",
-      dot: "bg-white text-emerald-600",
+      dot: "bg-white text-emerald-600 shadow-[0_2px_8px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.95)]",
     },
     blood: {
-      activeBg: "bg-bloodNeon shadow-blood-glow",
+      activeBg: "bg-bloodNeon shadow-[inset_0_1px_0_0_rgba(255,255,255,0.32),0_0_14px_rgba(244,63,94,0.55)]",
       ring: "focus-visible:ring-bloodNeon",
-      dot: "bg-white text-bloodNeon",
+      dot: "bg-white text-bloodNeon shadow-[0_2px_8px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.95)]",
+    },
+    amber: {
+      activeBg: "bg-amber-600 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.32),0_0_14px_rgba(245,158,11,0.55)]",
+      ring: "focus-visible:ring-amber-400",
+      dot: "bg-white text-amber-600 shadow-[0_2px_8px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.95)]",
     },
   };
 
@@ -67,33 +74,54 @@ export const BrutalistSwitch: React.FC<BrutalistSwitchProps> = ({
 
   const isSmall = size === "sm";
   const pillDimensions = isSmall ? "w-10 h-6 p-0.5" : "w-12 h-7 p-1";
-  const dotDimensions = isSmall ? "w-5 h-5" : "w-5 h-5";
-  const translateActive = isSmall ? "translate-x-4" : "translate-x-5";
+  const dotDimensions = "w-5 h-5 group-active/switch:w-6 transition-[width] duration-150";
 
-  // Microinteracción de icono de estado (Morphing State Icon) en el pulgar
   const renderThumbIcon = () => {
     if (icon === "eye") {
       return checked ? (
-        <Eye className="w-3 h-3 stroke-[2.5] transition-all duration-400 scale-100 rotate-0" />
+        <Eye
+          aria-hidden="true"
+          className="w-3 h-3 stroke-[2.5] transition-all duration-300 scale-100 rotate-0"
+        />
       ) : (
-        <EyeOff className="w-3 h-3 stroke-[2.5] text-neutral-500 transition-all duration-400 scale-90 -rotate-12" />
+        <EyeOff
+          aria-hidden="true"
+          className="w-3 h-3 stroke-[2.5] text-neutral-500 transition-all duration-300 scale-90 -rotate-12"
+        />
       );
     }
     if (icon === "lock") {
       return checked ? (
-        <Lock className="w-3 h-3 stroke-[2.5] transition-all duration-400 scale-100 rotate-0" />
+        <Lock
+          aria-hidden="true"
+          className="w-3 h-3 stroke-[2.5] transition-all duration-300 scale-100 rotate-0"
+        />
       ) : (
-        <Unlock className="w-3 h-3 stroke-[2.5] text-neutral-500 transition-all duration-400 scale-90 12" />
+        <Unlock
+          aria-hidden="true"
+          className="w-3 h-3 stroke-[2.5] text-neutral-500 transition-all duration-300 scale-90 -rotate-12"
+        />
       );
     }
     if (icon === "bell") {
       return checked ? (
-        <Bell className="w-3 h-3 stroke-[2.5] transition-all duration-400 scale-100 rotate-0" />
+        <Bell
+          aria-hidden="true"
+          className="w-3 h-3 stroke-[2.5] transition-all duration-300 scale-100 rotate-0"
+        />
       ) : (
-        <BellOff className="w-3 h-3 stroke-[2.5] text-neutral-500 transition-all duration-400 scale-90 -rotate-12" />
+        <BellOff
+          aria-hidden="true"
+          className="w-3 h-3 stroke-[2.5] text-neutral-500 transition-all duration-300 scale-90 -rotate-12"
+        />
       );
     }
     return null;
+  };
+
+  const handleButtonClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    handleToggle();
   };
 
   const switchButton = (
@@ -105,27 +133,35 @@ export const BrutalistSwitch: React.FC<BrutalistSwitchProps> = ({
       aria-label={ariaLabel || (typeof label === "string" ? label : undefined)}
       disabled={disabled}
       aria-disabled={disabled}
-      onClick={handleToggle}
+      onClick={handleButtonClick}
       onKeyDown={handleKeyDown}
-      className={`relative inline-flex items-center rounded-full transition-all duration-400 cursor-pointer flex-shrink-0 select-none focus-visible:outline-none focus-visible:ring-2 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed ${pillDimensions} ${selectedVariant.ring} ${
-        checked ? selectedVariant.activeBg : "bg-neutral-800 border border-white/10"
+      className={`group/switch relative inline-flex items-center ${
+        checked ? "justify-end" : "justify-start"
+      } rounded-full border-0 transition-colors duration-300 cursor-pointer flex-shrink-0 select-none touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-obsidian active:scale-[0.97] disabled:opacity-40 disabled:cursor-not-allowed ${
+        VESSEL_TOKENS.touch.hitSlop
+      } ${pillDimensions} ${selectedVariant.ring} ${
+        checked
+          ? selectedVariant.activeBg
+          : `bg-concrete ${VESSEL_TOKENS.materials.satinWell} ring-1 ring-inset ring-glass-rim`
       }`}
     >
-      <span
+      <motion.span
+        layout
+        transition={VESSEL_TOKENS.motion.morphDropletSpring}
         aria-hidden="true"
-        className={`pointer-events-none rounded-full shadow-md transition-all duration-400 ease-out flex items-center justify-center ${dotDimensions} ${selectedVariant.dot} ${
-          checked ? translateActive : "translate-x-0"
-        }`}
+        className={`pointer-events-none rounded-full flex items-center justify-center ${dotDimensions} ${selectedVariant.dot}`}
       >
         {renderThumbIcon()}
-      </span>
+      </motion.span>
     </button>
   );
 
-
   if (!label && !description) {
     return (
-      <div className={`min-w-[44px] min-h-[44px] flex items-center justify-center ${className}`}>
+      <div
+        onClick={handleToggle}
+        className={`min-w-[44px] min-h-[44px] flex items-center justify-center cursor-pointer ${className}`.trim()}
+      >
         {switchButton}
       </div>
     );
@@ -136,16 +172,16 @@ export const BrutalistSwitch: React.FC<BrutalistSwitchProps> = ({
       onClick={handleToggle}
       className={`flex items-center justify-between gap-3 min-h-[44px] cursor-pointer select-none group ${
         disabled ? "opacity-50 cursor-not-allowed" : ""
-      } ${className}`}
+      } ${className}`.trim()}
     >
       <div className="flex flex-col min-w-0 pr-1">
         {label && (
-          <span className="text-xs font-mono font-bold text-white group-hover:text-neutral-100 transition-colors">
+          <span className="text-sm font-sans font-medium tracking-[-0.01em] text-glass-primary transition-colors">
             {label}
           </span>
         )}
         {description && (
-          <span className="text-[10px] font-mono text-neutral-400 group-hover:text-neutral-300 transition-colors">
+          <span className="text-xs font-sans text-glass-muted group-hover:text-glass-secondary transition-colors">
             {description}
           </span>
         )}
@@ -156,3 +192,8 @@ export const BrutalistSwitch: React.FC<BrutalistSwitchProps> = ({
     </div>
   );
 };
+
+export type StealthSwitchProps = BrutalistSwitchProps;
+export type SwitchProps = BrutalistSwitchProps;
+export const StealthSwitch = BrutalistSwitch;
+export const Switch = BrutalistSwitch;

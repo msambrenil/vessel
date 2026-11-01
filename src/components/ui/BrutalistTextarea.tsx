@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { VESSEL_TOKENS } from "./design-system/tokens";
 
 export interface BrutalistTextareaProps
   extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {
@@ -8,6 +9,8 @@ export interface BrutalistTextareaProps
   error?: string;
   hint?: string;
   showCount?: boolean;
+  variant?: "default" | "bare";
+  containerClassName?: string;
 }
 
 export const BrutalistTextarea = React.forwardRef<
@@ -22,7 +25,9 @@ export const BrutalistTextarea = React.forwardRef<
       showCount = false,
       maxLength,
       className = "",
+      containerClassName = "",
       disabled = false,
+      variant = "default",
       id,
       value,
       defaultValue,
@@ -43,18 +48,33 @@ export const BrutalistTextarea = React.forwardRef<
         ? defaultValue.length
         : 0;
 
+    const isBare = variant === "bare";
+    const surfaceClasses = isBare
+      ? "bg-transparent p-2"
+      : `${VESSEL_TOKENS.materials.satinWell} bg-obsidian-card/80 hover:bg-obsidian-hover/80 p-3`;
+
+    const stateRingClasses = error
+      ? "ring-2 ring-bloodNeon/60 focus-visible:ring-2 focus-visible:ring-bloodNeon"
+      : isBare
+      ? "focus-visible:ring-1 focus-visible:ring-primary/50"
+      : "focus-visible:ring-2 focus-visible:ring-primary/80 focus-visible:ring-offset-2 focus-visible:ring-offset-obsidian";
+
+    const showBottomRow = Boolean(
+      error || hint || (!label && showCount && maxLength)
+    );
+
     return (
-      <div className="w-full space-y-1.5 text-left">
+      <div className={`w-full space-y-1.5 text-left ${containerClassName}`.trim()}>
         {label && (
           <div className="flex items-center justify-between gap-2">
             <label
               htmlFor={textareaId}
-              className="block text-[11px] font-mono font-bold uppercase tracking-wider text-neutral-300"
+              className="block text-xs font-sans font-medium tracking-[-0.01em] text-glass-secondary"
             >
               {label}
             </label>
             {showCount && maxLength && (
-              <span className="text-[10px] font-mono text-neutral-500">
+              <span className="text-[11px] font-mono text-glass-muted">
                 {currentLength}/{maxLength}
               </span>
             )}
@@ -72,40 +92,44 @@ export const BrutalistTextarea = React.forwardRef<
             defaultValue={defaultValue}
             aria-invalid={Boolean(error)}
             aria-describedby={error ? errorId : hint ? hintId : undefined}
-            className={`
-              w-full bg-obsidian-card text-neutral-100 placeholder:text-neutral-500 font-sans text-base sm:text-xs
-              border rounded-xl transition-all duration-150 p-3 leading-relaxed resize-none
-              ${
-                error
-                  ? "border-bloodNeon focus-visible:ring-2 focus-visible:ring-bloodNeon"
-                  : "border-white/10 hover:border-white/20 focus-visible:ring-2 focus-visible:ring-electricViolet focus-visible:border-electricViolet"
-              }
-              focus-visible:outline-none
-              disabled:opacity-40 disabled:cursor-not-allowed disabled:pointer-events-none
-              ${className}
-            `}
+            className={`w-full ${surfaceClasses} text-glass-primary placeholder:text-glass-muted font-sans text-base sm:text-sm tracking-[-0.01em] border-0 ${VESSEL_TOKENS.radii.control} transition-all duration-150 leading-relaxed resize-none touch-manipulation ${stateRingClasses} focus-visible:outline-none disabled:opacity-40 disabled:cursor-not-allowed disabled:pointer-events-none ${className}`.trim()}
             {...props}
           />
         </div>
 
-        <div className="flex items-center justify-between gap-2 min-h-[16px]">
-          {error ? (
-            <p id={errorId} role="alert" className="text-[10px] font-mono text-bloodNeon">{error}</p>
-          ) : hint ? (
-            <p id={hintId} className="text-[10px] text-neutral-400">{hint}</p>
-          ) : (
-            <span />
-          )}
+        {showBottomRow && (
+          <div className="flex items-center justify-between gap-2 min-h-[16px]">
+            {error ? (
+              <p
+                id={errorId}
+                role="alert"
+                className="text-xs font-sans font-medium text-bloodNeon"
+              >
+                {error}
+              </p>
+            ) : hint ? (
+              <p id={hintId} className="text-xs font-sans text-glass-muted">
+                {hint}
+              </p>
+            ) : (
+              <span />
+            )}
 
-          {!label && showCount && maxLength && (
-            <span className="text-[10px] font-mono text-neutral-500 ml-auto">
-              {currentLength}/{maxLength}
-            </span>
-          )}
-        </div>
+            {!label && showCount && maxLength && (
+              <span className="text-[11px] font-mono text-glass-muted ml-auto">
+                {currentLength}/{maxLength}
+              </span>
+            )}
+          </div>
+        )}
       </div>
     );
   }
 );
 
 BrutalistTextarea.displayName = "BrutalistTextarea";
+
+export type StealthTextareaProps = BrutalistTextareaProps;
+export type TextareaProps = BrutalistTextareaProps;
+export const StealthTextarea = BrutalistTextarea;
+export const Textarea = BrutalistTextarea;

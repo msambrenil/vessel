@@ -114,8 +114,10 @@ vi.mock("@/context/VesselContext", () => {
     useAuth: mockCtx,
     useSettings: mockCtx,
     useRadarMatrix: mockCtx,
+    useRadarMatrixOptional: mockCtx,
     useChat: mockCtx,
     useLogistics: mockCtx,
+    useLogisticsOptional: mockCtx,
     useDiary: mockCtx,
     useSafety: mockCtx,
     usePact: mockCtx,
@@ -199,16 +201,17 @@ describe("DarkroomChatModal — Pinned Pre-Flight Agreement Banner (Fase 4)", ()
     expect(within(banner).getByText(/PrEP \+ Doxy-PEP/i)).toBeInTheDocument();
   });
 
-  it("abre la Ficha del chongo al hacer click en el botón 'Ficha' de la cabecera", () => {
+  it("abre el Detalle de Perfil completo al hacer click en el botón 'Ver Perfil' de la cabecera", () => {
     render(<DarkroomChatModal profileId="partner-99" onClose={onClose} />);
 
-    const dossierBtn = screen.getByRole("button", { name: /Ver ficha y datos/i });
-    expect(dossierBtn).toBeInTheDocument();
-    fireEvent.click(dossierBtn);
+    const profileBtn = screen.getByRole("button", { name: "Ver Perfil" });
+    expect(profileBtn).toBeInTheDocument();
+    fireEvent.click(profileBtn);
 
-    // ChatProfileDrawer debe abrirse mostrando su encabezado
-    expect(screen.getByText(/Ficha del chongo/i)).toBeInTheDocument();
-    expect(mockAudioEngine.playPulse).toHaveBeenCalled();
+    // ProfileDetailModal debe abrirse mostrando la región del perfil
+    expect(
+      screen.getByRole("region", { name: /Detalle del perfil de/i })
+    ).toBeInTheDocument();
   });
 
   it("renderiza la pastilla compacta inline para álbumes revocados", () => {
@@ -237,5 +240,28 @@ describe("DarkroomChatModal — Pinned Pre-Flight Agreement Banner (Fase 4)", ()
     // Verifica que se muestre el aviso compacto y la acción de re-compartir
     expect(screen.getByText(/Dejaste de compartir tu álbum acá/i)).toBeInTheDocument();
     expect(screen.getByText(/Compartir de nuevo/i)).toBeInTheDocument();
+  });
+
+  it("mantiene el header y footer inmutables (shrink-0) con el stream confinado (min-h-0 flex-1 overflow-y-auto) incluso con 35+ mensajes", () => {
+    mockTestState.messages = Array.from({ length: 36 }, (_, idx) => ({
+      id: `msg-bulk-${idx}`,
+      senderId: idx % 2 === 0 ? "me" : "partner-99",
+      text: `Mensaje de prueba #${idx + 1} para verificar confinamiento del scroll en /chat/[id]`,
+      timestamp: "23:15",
+      isRead: true,
+    }));
+
+    render(<DarkroomChatModal profileId="partner-99" onClose={onClose} />);
+
+    const header = screen.getByTestId("chat-sticky-header");
+    const scroller = screen.getByTestId("chat-message-stream-scroller");
+    const footer = screen.getByTestId("chat-sticky-footer");
+
+    expect(header.className).toContain("shrink-0");
+    expect(scroller.className).toContain("flex-1");
+    expect(scroller.className).toContain("min-h-0");
+    expect(scroller.className).toContain("overflow-y-auto");
+    expect(footer.className).toContain("shrink-0");
+    expect(footer.className).toContain("liquid-glass-sticky-bar");
   });
 });

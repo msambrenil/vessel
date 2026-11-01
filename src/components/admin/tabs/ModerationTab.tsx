@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { ModerationReport, StaffMember, ManagedUserProfile } from "@/types/admin";
+import { BrutalistButton } from "@/components/ui/BrutalistButton";
 import {
   ShieldAlert,
   CheckCircle2,
@@ -87,7 +88,7 @@ export const ModerationTab: React.FC<ModerationTabProps> = ({
         );
       case "dismissed":
         return (
-          <span className="px-2.5 py-0.5 rounded-md bg-neutral-800 text-neutral-400 border border-white/10 font-bold text-[10px]">
+          <span className="px-2.5 py-0.5 rounded-md satin-well-input text-glass-muted font-bold text-[10px] border-0">
             DESESTIMADO
           </span>
         );
@@ -99,11 +100,11 @@ export const ModerationTab: React.FC<ModerationTabProps> = ({
       {/* CABECERA Y FILTROS DE ESTADO */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-base font-bold text-white uppercase tracking-wider flex items-center gap-2">
+          <h2 className="text-base font-bold text-glass-primary uppercase tracking-wider flex items-center gap-2">
             <ShieldAlert className="w-5 h-5 text-bloodNeon" />
             Cola de Denuncias & Moderación Táctica
           </h2>
-          <p className="text-xs text-neutral-400 mt-0.5">
+          <p className="text-xs text-glass-muted mt-0.5">
             Gestión de incidentes, protección anti-catfish y cumplimiento de consentimiento mutuo.
           </p>
         </div>
@@ -119,18 +120,18 @@ export const ModerationTab: React.FC<ModerationTabProps> = ({
               { id: "all", label: "Todos" },
             ] as const
           ).map((tab) => (
-            <button
+            <BrutalistButton
               key={tab.id}
-              type="button"
+              variant="ghost"
               onClick={() => setActiveStatusFilter(tab.id)}
-              className={`px-3 py-2 min-h-[40px] rounded-xl font-bold transition-all whitespace-nowrap cursor-pointer touch-manipulation ${
+              className={`px-3 py-2 min-h-[44px] rounded-xl font-bold transition-all whitespace-nowrap cursor-pointer touch-manipulation ${
                 activeStatusFilter === tab.id
                   ? "bg-bloodNeon text-white shadow-lg shadow-bloodNeon/25 border border-bloodNeon"
-                  : "bg-white/5 hover:bg-white/10 text-neutral-300 border border-white/10"
+                  : "satin-well-input hover:bg-white/10 dark:hover:bg-neutral-800/60 text-glass-secondary border-0"
               }`}
             >
               {tab.label}
-            </button>
+            </BrutalistButton>
           ))}
         </div>
       </div>
@@ -138,10 +139,10 @@ export const ModerationTab: React.FC<ModerationTabProps> = ({
       {/* LISTA DE REPORTES */}
       <div className="space-y-4">
         {filteredReports.length === 0 ? (
-          <div className="bg-obsidian-surface border border-white/10 rounded-2xl p-12 text-center text-neutral-500">
+          <div className="satin-surface-card border-0 rounded-2xl p-12 text-center text-glass-muted">
             <CheckCircle2 className="w-10 h-10 mx-auto text-emerald-400/50 mb-3" />
-            <div className="text-sm font-bold text-white">Cola de moderación al día</div>
-            <p className="text-xs text-neutral-400 mt-1">
+            <div className="text-sm font-bold text-glass-primary">Cola de moderación al día</div>
+            <p className="text-xs text-glass-muted mt-1">
               No hay reportes con estado '{activeStatusFilter}' en este momento.
             </p>
           </div>
@@ -153,18 +154,18 @@ export const ModerationTab: React.FC<ModerationTabProps> = ({
             return (
               <div
                 key={report.id}
-                className="bg-obsidian-surface border border-white/10 rounded-2xl p-5 space-y-4 shadow-card-elevation"
+                className="satin-surface-card border-0 rounded-2xl p-5 space-y-4 shadow-card-elevation"
               >
                 {/* Encabezado del Reporte */}
-                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-b border-white/5 pb-3">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-b border-glass-rim pb-3">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-xs font-black text-white font-mono">{report.id}</span>
+                    <span className="text-xs font-black text-glass-primary font-mono">{report.id}</span>
                     <span className="text-xs font-bold text-bloodNeon">
                       [{getReasonLabel(report.reason)}]
                     </span>
                     {getStatusBadge(report.status)}
                   </div>
-                  <div className="flex items-center gap-2 text-[10px] text-neutral-500">
+                  <div className="flex items-center gap-2 text-[10px] text-glass-muted">
                     <Clock className="w-3.5 h-3.5" />
                     <span>{report.createdAt}</span>
                   </div>
@@ -173,8 +174,8 @@ export const ModerationTab: React.FC<ModerationTabProps> = ({
                 {/* Partes Involucradas: Denunciante vs Denunciado */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                   {/* Denunciante */}
-                  <div className="p-3 rounded-xl bg-white/[0.02] border border-white/5 space-y-1.5">
-                    <span className="text-[10px] text-neutral-500 uppercase tracking-wider block">
+                  <div className="p-3 rounded-xl satin-well-input border-0 space-y-1.5">
+                    <span className="text-[10px] text-glass-muted uppercase tracking-wider block">
                       Usuario Denunciante
                     </span>
                     <div className="flex items-center gap-3">
@@ -189,19 +190,19 @@ export const ModerationTab: React.FC<ModerationTabProps> = ({
                             const fallback = e.currentTarget.parentElement?.querySelector(".moderation-reporter-fallback");
                             if (fallback) (fallback as HTMLElement).style.display = "flex";
                           }}
-                          className="w-8 h-8 rounded-full object-cover border border-white/20 flex-shrink-0"
+                          className="w-8 h-8 rounded-full object-cover border border-glass-rim flex-shrink-0"
                         />
                       ) : null}
                       <div
-                        className={`moderation-reporter-fallback w-8 h-8 rounded-full bg-zinc-800 border border-white/20 items-center justify-center text-xs font-bold text-neutral-400 flex-shrink-0 ${
+                        className={`moderation-reporter-fallback w-8 h-8 rounded-full bg-zinc-800 border border-glass-rim items-center justify-center text-xs font-bold text-glass-muted flex-shrink-0 ${
                           report.reporterAvatar ? "hidden" : "flex"
                         }`}
                       >
                         {report.reporterCodename[0]}
                       </div>
                       <div>
-                        <div className="font-bold text-white">{report.reporterCodename}</div>
-                        <div className="text-[10px] text-neutral-500">ID: {report.reporterId}</div>
+                        <div className="font-bold text-glass-primary">{report.reporterCodename}</div>
+                        <div className="text-[10px] text-glass-muted">ID: {report.reporterId}</div>
                       </div>
                     </div>
                   </div>
@@ -213,16 +214,16 @@ export const ModerationTab: React.FC<ModerationTabProps> = ({
                         Usuario Denunciado
                       </span>
                       {reportedUser && (
-                        <button
-                          type="button"
+                        <BrutalistButton
+                          variant="ghost"
                           onClick={() => onSelectUserForInspection(reportedUser)}
-                          className="px-2.5 py-1 min-h-[36px] rounded-lg bg-electricViolet/20 hover:bg-electricViolet/30 text-electricViolet-glow hover:text-white border border-electricViolet/40 text-[11px] font-bold font-mono flex items-center gap-1.5 transition-colors cursor-pointer touch-manipulation"
+                          className="px-2.5 py-1 min-h-[36px] rounded-lg bg-electricViolet/20 hover:bg-electricViolet/30 text-electricViolet-glow hover:text-glass-primary border border-electricViolet/40 text-[11px] font-bold font-mono flex items-center gap-1.5 transition-colors cursor-pointer touch-manipulation"
                           title={`Abrir ficha 360° de ${report.reportedUserCodename}`}
                         >
                           <User className="w-3.5 h-3.5" />
                           <span>Ficha 360°</span>
                           <ExternalLink className="w-3 h-3" />
-                        </button>
+                        </BrutalistButton>
                       )}
                     </div>
                     <div className="flex items-center gap-3">
@@ -248,22 +249,22 @@ export const ModerationTab: React.FC<ModerationTabProps> = ({
                         {report.reportedUserCodename[0]}
                       </div>
                       <div>
-                        <div className="font-bold text-white">{report.reportedUserCodename}</div>
-                        <div className="text-[10px] text-neutral-400">ID: {report.reportedUserId}</div>
+                        <div className="font-bold text-glass-primary">{report.reportedUserCodename}</div>
+                        <div className="text-[10px] text-glass-muted">ID: {report.reportedUserId}</div>
                       </div>
                     </div>
                   </div>
                 </div>
 
                 {/* Detalle de la Denuncia */}
-                <div className="p-3.5 rounded-xl bg-white/5 border border-white/10 space-y-2 text-xs">
-                  <span className="text-[10px] text-neutral-400 uppercase tracking-wider block">
+                <div className="p-3.5 rounded-xl satin-well-input border-0 space-y-2 text-xs">
+                  <span className="text-[10px] text-glass-muted uppercase tracking-wider block">
                     Declaración del Denunciante:
                   </span>
-                  <p className="text-neutral-200 leading-relaxed font-sans">{report.details}</p>
+                  <p className="text-glass-secondary leading-relaxed font-sans">{report.details}</p>
 
                   {report.chatSnippet && (
-                    <div className="mt-2 pt-2 border-t border-white/5 text-[11px] text-neutral-400 italic">
+                    <div className="mt-2 pt-2 border-t border-glass-rim text-[11px] text-glass-muted italic">
                       <MessageSquare className="w-3.5 h-3.5 inline mr-1 text-electricViolet-glow" />
                       Snippet de Darkroom Chat: "{report.chatSnippet}"
                     </div>
@@ -272,7 +273,7 @@ export const ModerationTab: React.FC<ModerationTabProps> = ({
 
                 {/* Acciones de Resolución Táctica */}
                 {report.status !== "resolved" && report.status !== "dismissed" ? (
-                  <div className="space-y-3 pt-2 border-t border-white/5">
+                  <div className="space-y-3 pt-2 border-t border-glass-rim">
                     <input
                       type="text"
                       value={notes}
@@ -280,12 +281,12 @@ export const ModerationTab: React.FC<ModerationTabProps> = ({
                         setResolutionNotes({ ...resolutionNotes, [report.id]: e.target.value })
                       }
                       placeholder="Escribí las notas de resolución del operador (se guardarán en el expediente)..."
-                      className="w-full bg-obsidian-deep border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-neutral-500 focus:outline-none focus:ring-1 focus:ring-bloodNeon"
+                      className="w-full satin-well-input rounded-xl px-3.5 py-2.5 text-base sm:text-xs text-glass-primary placeholder-glass-muted focus:outline-none focus:ring-1 focus:ring-bloodNeon border-0"
                     />
 
                     <div className="flex flex-wrap items-center gap-2">
-                      <button
-                        type="button"
+                      <BrutalistButton
+                        variant="ghost"
                         onClick={() =>
                           onResolveReport(
                             report.id,
@@ -297,10 +298,10 @@ export const ModerationTab: React.FC<ModerationTabProps> = ({
                         className="px-3.5 py-2 min-h-[44px] rounded-xl bg-amber-500/20 text-amber-300 border border-amber-500/40 hover:bg-amber-500/30 text-xs font-bold transition-colors cursor-pointer touch-manipulation flex items-center gap-1"
                       >
                         Penalizar -25 Karma
-                      </button>
+                      </BrutalistButton>
 
-                      <button
-                        type="button"
+                      <BrutalistButton
+                        variant="ghost"
                         onClick={() =>
                           onResolveReport(
                             report.id,
@@ -312,10 +313,10 @@ export const ModerationTab: React.FC<ModerationTabProps> = ({
                         className="px-3.5 py-2 min-h-[44px] rounded-xl bg-purple-500/20 text-purple-300 border border-purple-500/40 hover:bg-purple-500/30 text-xs font-bold transition-colors cursor-pointer touch-manipulation flex items-center gap-1"
                       >
                         Suspender 48h
-                      </button>
+                      </BrutalistButton>
 
-                      <button
-                        type="button"
+                      <BrutalistButton
+                        variant="danger"
                         onClick={() =>
                           onResolveReport(
                             report.id,
@@ -327,10 +328,10 @@ export const ModerationTab: React.FC<ModerationTabProps> = ({
                         className="px-3.5 py-2 min-h-[44px] rounded-xl bg-bloodNeon text-white text-xs font-bold hover:bg-red-700 transition-colors cursor-pointer touch-manipulation flex items-center gap-1 shadow-md shadow-bloodNeon/20"
                       >
                         Baneo Definitivo
-                      </button>
+                      </BrutalistButton>
 
-                      <button
-                        type="button"
+                      <BrutalistButton
+                        variant="ghost"
                         onClick={() =>
                           onResolveReport(
                             report.id,
@@ -339,19 +340,19 @@ export const ModerationTab: React.FC<ModerationTabProps> = ({
                             notes || "Sin evidencia suficiente"
                           )
                         }
-                        className="px-3.5 py-2 min-h-[44px] rounded-xl bg-white/5 text-neutral-400 border border-white/10 hover:bg-white/10 text-xs font-bold transition-colors cursor-pointer touch-manipulation ml-auto"
+                        className="px-3.5 py-2 min-h-[44px] rounded-xl satin-well-input text-glass-muted hover:bg-white/10 text-xs font-bold transition-colors cursor-pointer touch-manipulation ml-auto border-0"
                       >
                         Desestimar
-                      </button>
+                      </BrutalistButton>
                     </div>
                   </div>
                 ) : (
-                  <div className="p-3.5 rounded-xl bg-white/[0.02] border border-white/5 text-xs text-neutral-400 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+                  <div className="p-3.5 rounded-xl satin-well-input border-0 text-xs text-glass-muted flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
                     <div>
                       <span className="text-emerald-400 font-bold">Resuelto por:</span>{" "}
                       {report.resolvedByStaffName || "Operador"} ({report.resolvedAt})
-                      <div className="text-[11px] text-neutral-400 mt-0.5">
-                        Acción tomada: <span className="text-white font-bold">{report.actionTaken}</span> · Notas: {report.resolutionNotes}
+                      <div className="text-[11px] text-glass-muted mt-0.5">
+                        Acción tomada: <span className="text-glass-primary font-bold">{report.actionTaken}</span> · Notas: {report.resolutionNotes}
                       </div>
                     </div>
                   </div>

@@ -4,6 +4,7 @@ import React from "react";
 import { Activity, Flame, MessageCircle, Zap, ShieldCheck } from "lucide-react";
 import { TacticalAvatar } from "@/components/ui/TacticalAvatar";
 import { TacticalBadge } from "@/components/ui/TacticalBadge";
+import { BrutalistButton } from "@/components/ui/BrutalistButton";
 import { VesselProfile } from "@/types/vessel";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 
@@ -41,15 +42,15 @@ export const PulsesHorizontalRail: React.FC<PulsesHorizontalRailProps> = ({
   return (
     <section
       aria-label={language === "es" ? "Carril de toques recibidos" : "Incoming taps rail"}
-      className="space-y-2 pt-1 pb-2 border-b border-white/10"
+      className="space-y-2 pt-1 pb-2 border-b border-glass-rim"
     >
       <div className="flex items-center justify-between px-1">
         <div className="flex items-center gap-2">
           <Activity className="w-3.5 h-3.5 text-electricViolet animate-pulse" />
-          <span className="text-[10px] font-mono font-black uppercase tracking-wider text-neutral-300">
+          <span className="text-[10px] font-mono font-black uppercase tracking-wider text-glass-secondary">
             {language === "es" ? "Toques Entrantes" : "Incoming Taps"}
           </span>
-          <span className="text-[9px] font-mono px-1.5 py-0.2 rounded-full bg-white/10 text-neutral-300 font-bold">
+          <span className="text-[9px] font-mono px-1.5 py-0.2 rounded-full satin-well-input text-glass-secondary font-bold">
             {pulses.length}
           </span>
           {unreadCount > 0 && (
@@ -58,7 +59,7 @@ export const PulsesHorizontalRail: React.FC<PulsesHorizontalRailProps> = ({
             </span>
           )}
         </div>
-        <span className="text-[9px] font-mono text-neutral-500">
+        <span className="text-[9px] font-mono text-glass-muted">
           {language === "es" ? "Deslizá para responder" : "Swipe to respond"}
         </span>
       </div>
@@ -73,18 +74,20 @@ export const PulsesHorizontalRail: React.FC<PulsesHorizontalRailProps> = ({
             <div
               key={item.id}
               data-testid={`pulse-rail-card-${profile.id}`}
-              className="flex-shrink-0 w-36 sm:w-40 p-2.5 rounded-2xl bg-obsidian-surface/90 border border-white/15 hover:border-electricViolet/50 transition-all flex flex-col justify-between shadow-xs select-none"
+              className="flex-shrink-0 w-36 sm:w-40 p-2.5 rounded-2xl satin-surface-card border-none hover:brightness-105 transition-all flex flex-col justify-between shadow-card select-none text-glass-primary"
             >
               {/* Header de la micro-tarjeta: Avatar + Indicador de Onda Mutua */}
               <div className="flex items-start justify-between gap-1 mb-2">
-                <button
+                <BrutalistButton
                   type="button"
+                  variant="ghost"
+                  size="icon"
                   onClick={() => {
                     audioEngine.playPulse();
                     if (onSelectProfile) onSelectProfile(profile);
                   }}
-                  className="cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-electricViolet rounded-full"
-                  title={language === "es" ? `Ver ficha de ${profile.codename}` : `View ${profile.codename}'s profile`}
+                  className="cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-electricViolet rounded-full p-0 h-auto w-auto"
+                  title={language === "es" ? `Ver perfil de ${profile.codename}` : `View profile of ${profile.codename}`}
                 >
                   <TacticalAvatar
                     src={profile.avatarUrl}
@@ -95,7 +98,7 @@ export const PulsesHorizontalRail: React.FC<PulsesHorizontalRailProps> = ({
                     hasUnreadPing={!item.isRead}
                     pingVariant={isMutual ? "emerald" : "blood"}
                   />
-                </button>
+                </BrutalistButton>
 
                 {isMutual ? (
                   <span className="px-1.5 py-0.2 rounded-md bg-mintNeon/20 border border-mintNeon/50 text-mintNeon text-[8px] font-mono font-black uppercase tracking-wider flex items-center gap-0.5">
@@ -110,56 +113,60 @@ export const PulsesHorizontalRail: React.FC<PulsesHorizontalRailProps> = ({
               {/* Datos de Identidad & Proximidad */}
               <div className="min-w-0 mb-2.5">
                 <div className="flex items-center gap-1">
-                  <span className="text-xs font-mono font-bold text-white truncate">
+                  <span className="text-xs font-mono font-bold text-glass-primary truncate">
                     {profile.codename}
                   </span>
                   {profile.verification?.isVerified && (
                     <ShieldCheck className="w-3 h-3 text-amber-400 flex-shrink-0" />
                   )}
                 </div>
-                <div className="flex items-center gap-1.5 text-[10px] font-mono text-neutral-400 mt-0.5 truncate">
+                <div className="flex items-center gap-1.5 text-[10px] font-mono text-glass-secondary mt-0.5 truncate">
                   <span>{profile.discretizedDistance?.displayLabel || "~200m"}</span>
                   {profile.role && (
                     <>
                       <span>•</span>
-                      <span className="text-neutral-300 font-bold">{profile.role}</span>
+                      <span className="text-glass-primary font-bold">{profile.role}</span>
                     </>
                   )}
                 </div>
               </div>
 
               {/* Botonera Táctica en 1 Tap */}
-              <div className="grid grid-cols-2 gap-1.5 pt-1 border-t border-white/10">
-                <button
+              <div className="grid grid-cols-2 gap-1.5 pt-1.5 border-t border-glass-rim">
+                <BrutalistButton
                   type="button"
+                  variant="glass"
+                  size="sm"
                   onClick={() => {
                     audioEngine.playPulse();
                     onOpenChat(profile.id);
                   }}
-                  className="h-7 rounded-lg bg-white/10 hover:bg-white/20 text-white font-mono text-[10px] font-bold flex items-center justify-center gap-1 cursor-pointer transition-colors"
+                  className="relative h-9 min-h-[36px] !rounded-xl font-mono text-xs font-bold flex items-center justify-center gap-1 cursor-pointer transition-colors"
                   aria-label={`Abrir chat con ${profile.codename}`}
                 >
-                  <MessageCircle className="w-3 h-3 text-cyan-400" />
+                  <MessageCircle className="w-3.5 h-3.5 text-cyan-400" />
                   <span>Chat</span>
-                </button>
+                </BrutalistButton>
 
-                <button
+                <BrutalistButton
                   type="button"
+                  variant="ghost"
+                  size="sm"
                   onClick={() => {
                     audioEngine.playSubBass(70, 0.15);
                     onReturnPulse(profile.id);
                   }}
                   disabled={item.returned || isMutual}
-                  className={`h-7 rounded-lg font-mono text-[10px] font-bold flex items-center justify-center gap-1 transition-colors cursor-pointer ${
+                  className={`relative h-9 min-h-[36px] rounded-xl font-mono text-xs font-bold flex items-center justify-center gap-1 transition-colors cursor-pointer ${
                     item.returned || isMutual
                       ? "bg-mintNeon/20 text-mintNeon border border-mintNeon/40 cursor-default"
                       : "bg-electricViolet/25 hover:bg-electricViolet/35 text-electricViolet-glow border border-electricViolet/40"
                   }`}
                   aria-label={`Responder toque a ${profile.codename}`}
                 >
-                  <Zap className="w-3 h-3" />
+                  <Zap className="w-3.5 h-3.5" />
                   <span>{item.returned || isMutual ? "Onda" : "Toque"}</span>
-                </button>
+                </BrutalistButton>
               </div>
             </div>
           );

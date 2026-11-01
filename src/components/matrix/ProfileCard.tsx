@@ -6,7 +6,7 @@ import {
   useRadarMatrix,
   useSettings,
 } from "@/context/VesselContext";
-import { Lock, Star, Zap } from "lucide-react";
+import { Lock, Star, Zap, Flame, MessageCircle, Home, Car, Sparkles, AlertTriangle, Users } from "lucide-react";
 import Image from "next/image";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import { getRoleDisplayLabel, getRoleActionMeta } from "@/data/roleActionCatalog";
@@ -36,6 +36,7 @@ export interface ProfileCardProps {
   isUnlimited?: boolean;
   openUnlimitedModal?: () => void;
   activeSignal?: UserSignal | null;
+  hasMutualPulse?: boolean;
 }
 
 interface PureProfileCardProps extends ProfileCardProps {
@@ -51,6 +52,7 @@ interface PureProfileCardProps extends ProfileCardProps {
   isUnlimited: boolean;
   openUnlimitedModal?: () => void;
   activeSignal?: UserSignal | null;
+  hasMutualPulse?: boolean;
 }
 
 const BLUR_PLACEHOLDER_DATA_URL =
@@ -59,7 +61,6 @@ const BLUR_PLACEHOLDER_DATA_URL =
 import { isOptimizableImageUrl } from "@/lib/images/imageUtils";
 import { TRANSLATIONS } from "@/lib/i18n/translations";
 import { hasHostingCapability, canTravel } from "@/lib/geo/mobility";
-import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
 
 const PureProfileCardComponent: React.FC<PureProfileCardProps> = ({
   profile,
@@ -80,6 +81,7 @@ const PureProfileCardComponent: React.FC<PureProfileCardProps> = ({
   isUnlimited = false,
   openUnlimitedModal,
   activeSignal,
+  hasMutualPulse = false,
 }) => {
   const t = TRANSLATIONS[language] || TRANSLATIONS.es;
 
@@ -142,7 +144,7 @@ const PureProfileCardComponent: React.FC<PureProfileCardProps> = ({
           icon: "🏠",
           shower: Boolean(profile.hostCard.amenities?.showerReady),
           badgeVariant: "emerald" as TacticalBadgeVariant,
-          className: "bg-emerald-500/25 border-emerald-400/50 text-emerald-300",
+          className: "bg-emerald-500/20 text-emerald-300 border-0",
         };
       }
       return {
@@ -151,7 +153,7 @@ const PureProfileCardComponent: React.FC<PureProfileCardProps> = ({
         icon: "🏠",
         shower: Boolean(profile.hostCard.amenities?.showerReady),
         badgeVariant: "amber" as TacticalBadgeVariant,
-        className: "bg-amber-500/25 border-amber-400/40 text-amber-300",
+        className: "bg-amber-500/20 text-amber-300 border-0",
       };
     }
 
@@ -163,7 +165,7 @@ const PureProfileCardComponent: React.FC<PureProfileCardProps> = ({
         icon: "🚗",
         shower: false,
         badgeVariant: "cyan" as TacticalBadgeVariant,
-        className: "bg-cyan-500/25 border-cyan-400/40 text-cyan-300",
+        className: "bg-cyan-500/20 text-cyan-300 border-0",
       };
     }
 
@@ -174,7 +176,7 @@ const PureProfileCardComponent: React.FC<PureProfileCardProps> = ({
         icon: "🏠",
         shower: false,
         badgeVariant: "amber" as TacticalBadgeVariant,
-        className: "bg-amber-500/25 border-amber-400/40 text-amber-300",
+        className: "bg-amber-500/20 text-amber-300 border-0",
       };
     }
 
@@ -184,7 +186,7 @@ const PureProfileCardComponent: React.FC<PureProfileCardProps> = ({
       icon: "📍",
       shower: false,
       badgeVariant: "neutral" as TacticalBadgeVariant,
-      className: "bg-white/10 border-white/15 text-neutral-400",
+      className: "bg-white/[0.06] text-neutral-400 border-0",
     };
   }, [profile.hostCard, profile.mobility, profile.hosting, language]);
 
@@ -204,9 +206,7 @@ const PureProfileCardComponent: React.FC<PureProfileCardProps> = ({
       openUnlimitedModal?.();
       return;
     }
-    safeStartViewTransition(() => {
-      onSelect(profile);
-    });
+    onSelect(profile);
   };
 
   const distanceLabel =
@@ -218,30 +218,42 @@ const PureProfileCardComponent: React.FC<PureProfileCardProps> = ({
   return (
     <article
       data-testid={`profile-card-${profile.id}`}
+      data-cinema-surface="true"
       onClick={handleCardClick}
-      aria-label={`${profile.codename}, ${roleDisplay}${profile.showAge ? `, ${profile.age} años` : ""}${isQuotaLocked ? " (Requiere Membresía)" : ""}`}
-      className={`group relative aspect-[2/3] bg-obsidian-surface rounded-2xl overflow-hidden cursor-pointer select-none border transition-all duration-300 transform active:scale-[0.98] shadow-lg ${
+      className={`group relative aspect-[4/5] bg-obsidian-surface rounded-[20px] overflow-hidden cursor-pointer select-none border-0 border-transparent outline-none ring-0 contain-[layout_paint] transition-all duration-300 transform active:scale-[0.98] shadow-[0_8px_24px_rgba(0,0,0,0.85)] ${
         isPaidMember
-          ? "border-fuchsia-500/50 shadow-[0_0_25px_rgba(255,0,127,0.3)] ring-1 ring-fuchsia-500/50"
+          ? "border-fuchsia-500/50 shadow-[0_0_25px_rgba(255,0,127,0.4)]"
           : profile.isCurrentUser
-          ? "border-electricViolet shadow-violet-glow ring-1 ring-electricViolet/60"
+          ? "shadow-violet-glow"
+          : (profile.onTheClock?.isActive || (activeSignal && activeSignal.isActive))
+          ? "ring-1 ring-electricViolet/60 shadow-violet-soft"
           : isQuotaLocked
-          ? "border-purple-500/40 opacity-90 hover:border-electricViolet hover:shadow-violet-soft"
+          ? "opacity-90 hover:shadow-violet-soft"
           : isAttenuated
-          ? "border-purple-500/30 opacity-80 hover:opacity-100"
-          : "border-white/10 hover:border-electricViolet/70 hover:shadow-violet-soft"
+          ? "opacity-80 hover:opacity-100"
+          : "hover:shadow-[0_12px_32px_rgba(139,92,246,0.3)]"
       }`}
     >
       {/* Botón Base de Apertura de Dossier */}
-      <button
+      <BrutalistButton
         type="button"
+        variant="ghost"
         onClick={(e) => {
           e.stopPropagation();
           handleCardClick();
         }}
         aria-label={`${language === "es" ? "Ver perfil de" : "View profile of"} ${profile.codename}, ${roleDisplay}${profile.showAge ? `, ${profile.age}` : ""}`}
-        className="absolute inset-0 z-10 w-full h-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet focus-visible:ring-inset rounded-2xl bg-transparent"
+        className="!absolute inset-0 z-10 w-full h-full cursor-pointer focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet focus-visible:ring-inset border-0 border-none rounded-[20px] bg-transparent p-0"
       />
+
+      {/* Aura ambiental reactiva para Listo Ya / Marea Activa (Nightlife Liquid) */}
+      {(profile.onTheClock?.isActive || (activeSignal && activeSignal.isActive)) && (
+        <div
+          data-testid="nightlife-card-aura"
+          className="absolute inset-0 bg-gradient-to-t from-rose-600/25 to-purple-600/20 animate-aura pointer-events-none z-10"
+          aria-hidden="true"
+        />
+      )}
 
       {/* Borde Animado Neón Fucsia Giratorio para Miembros Pagos */}
       {isPaidMember && (
@@ -254,7 +266,7 @@ const PureProfileCardComponent: React.FC<PureProfileCardProps> = ({
 
       {/* Foto de Perfil Full Bleed con Fallback Seguro */}
       {!imgError && resolvedAvatarUrl ? (
-        <div className="relative w-full h-full overflow-hidden">
+        <div className="absolute inset-0 w-full h-full overflow-hidden">
           <Image
             src={resolvedAvatarUrl}
             alt={profile.codename}
@@ -266,7 +278,6 @@ const PureProfileCardComponent: React.FC<PureProfileCardProps> = ({
             referrerPolicy="no-referrer"
             crossOrigin="anonymous"
             onError={handleImageError}
-            style={isPriority ? { viewTransitionName: `profile-avatar-${profile.id}` } : undefined}
             className={`w-full h-full object-cover transition-transform duration-500 ${
               profile.isFogMode
                 ? "filter blur-[6px] scale-105"
@@ -292,25 +303,25 @@ const PureProfileCardComponent: React.FC<PureProfileCardProps> = ({
               className="absolute inset-0 bg-black/45 pointer-events-none flex flex-col items-center justify-center p-2 text-center z-10"
               aria-hidden="true"
             >
-              <div className="w-8 h-8 rounded-full bg-black/75 border border-electricViolet/60 flex items-center justify-center text-electricViolet-glow shadow-violet-soft backdrop-blur-xs mb-1">
+              <div className="w-8 h-8 rounded-full cinema-satin-pill border-0 flex items-center justify-center text-electricViolet-glow shadow-violet-soft mb-1">
                 <Lock className="w-4 h-4" />
               </div>
-              <span className="text-[9px] font-mono font-black text-purple-200 uppercase tracking-wider bg-black/90 px-2 py-0.5 rounded border border-purple-500/30">
+              <span className="text-[9px] font-mono font-black text-purple-200 uppercase tracking-wider bg-black/90 px-2 py-0.5 rounded border-0">
                 {t.card?.gridLimitLockedBadge || (language === "es" ? "99+ MEMBRESÍA" : "99+ UNLIMITED")}
               </span>
             </div>
           )}
         </div>
       ) : (
-        <div className="w-full h-full bg-gradient-to-b from-[#13111C] via-[#0D0B12] to-[#07060A] flex flex-col items-center justify-center relative overflow-hidden select-none border border-white/5">
+        <div className="absolute inset-0 w-full h-full bg-gradient-to-b from-[#13111C] via-[#0D0B12] to-[#07060A] flex flex-col items-center justify-center relative overflow-hidden select-none border-0">
           <div className="absolute inset-0 bg-[radial-gradient(#8A2BE2_1px,transparent_1px)] [background-size:16px_16px] opacity-15 pointer-events-none" />
           <div className="relative z-10 flex flex-col items-center justify-center p-4 text-center">
-            <div className="w-14 h-14 rounded-2xl bg-electricViolet/15 border border-electricViolet/40 flex items-center justify-center shadow-[0_0_20px_rgba(138,43,226,0.25)] mb-2 backdrop-blur-xs">
+            <div className="w-14 h-14 rounded-2xl bg-electricViolet/15 border-0 flex items-center justify-center shadow-[0_0_20px_rgba(138,43,226,0.25)] mb-2">
               <span className="text-xl font-mono font-black text-electricViolet-glow">
                 {(profile.codename || "V").slice(0, 2).toUpperCase()}
               </span>
             </div>
-            <span className="text-[8px] font-mono font-bold uppercase tracking-widest text-neutral-400 bg-black/60 px-2 py-0.5 rounded-full border border-white/10">
+            <span className="text-[8px] font-mono font-bold uppercase tracking-widest text-neutral-400 bg-black/60 px-2 py-0.5 rounded-full border-0">
               {profile.verification?.hasFacialPrivacy ? "FACIAL PRIVACY" : "DISCRECIÓN TOTAL"}
             </span>
           </div>
@@ -331,7 +342,7 @@ const PureProfileCardComponent: React.FC<PureProfileCardProps> = ({
               variant="violet"
               size="xs"
               pulse
-              className="!px-2 !py-0.5 shadow-violet-soft font-bold whitespace-nowrap !bg-electricViolet !text-white border-transparent"
+              className="!px-2 !py-0.5 shadow-violet-soft font-bold whitespace-nowrap !bg-electricViolet !text-white border-0"
             >
               <span className="text-[9px] font-black font-mono uppercase tracking-wider">
                 {t.card?.youBadge || (language === "es" ? "⭐ VOS" : "⭐ YOU")}
@@ -343,7 +354,7 @@ const PureProfileCardComponent: React.FC<PureProfileCardProps> = ({
                 variant="purple"
                 size="xs"
                 icon={<Lock className="w-2.5 h-2.5 text-electricViolet-glow" />}
-                className="!px-2 !py-0.5 bg-black/85 border-purple-500/60 text-purple-300 shadow-lg backdrop-blur-md"
+                className="!px-2 !py-0.5 cinema-satin-pill border-0 text-purple-300 shadow-lg"
               >
                 <span>{t.card?.gridLimitLockedBadge || (language === "es" ? "99+ MEMBRESÍA" : "99+ UNLIMITED")}</span>
               </TacticalBadge>
@@ -353,7 +364,7 @@ const PureProfileCardComponent: React.FC<PureProfileCardProps> = ({
               {/* Badge de Señal Activa en Marea */}
               {activeSignal && activeSignal.isActive && (
                 <div data-testid="active-signal-badge">
-                  <span className="px-2 py-0.5 rounded-full bg-bloodNeon/90 border border-bloodNeon text-white text-[9px] font-mono font-black uppercase tracking-wider flex items-center gap-1 shadow-blood-glow backdrop-blur-md truncate max-w-[85px]">
+                  <span className="px-2 py-0.5 rounded-full bg-bloodNeon/95 border-0 text-white text-[9px] font-mono font-black uppercase tracking-wider flex items-center gap-1 shadow-blood-glow truncate max-w-[85px]">
                     <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse flex-shrink-0" />
                     <span className="truncate">
                       {activeSignal.intent === "encounter"
@@ -370,13 +381,13 @@ const PureProfileCardComponent: React.FC<PureProfileCardProps> = ({
                 </div>
               )}
 
-              {/* Badge Listo YA / On The Clock */}
+              {/* Badge Listo YA / On The Clock (Nightlife Crimson Pulse) */}
               {profile.onTheClock?.isActive && (
                 <TacticalBadge
-                  variant="amber"
+                  variant="danger"
                   size="xs"
                   pulse
-                  className="!px-1.5 !py-0.5 text-[8px] font-mono font-black shadow-[0_0_10px_rgba(251,191,36,0.3)] uppercase tracking-wider backdrop-blur-md"
+                  className="!px-2 !py-0.5 text-[8.5px] font-mono font-black shadow-[0_0_12px_rgba(255,23,68,0.75)] uppercase tracking-wider !bg-bloodNeon !text-white !border-0"
                 >
                   <span className="hidden sm:inline">⚡ {language === "es" ? (readinessMinutes ? `LISTO ${readinessMinutes}m` : "LISTO YA") : (readinessMinutes ? `READY ${readinessMinutes}m` : "READY NOW")}</span>
                   <span className="sm:hidden font-black">⚡ {readinessMinutes ? `${readinessMinutes}m` : (language === "es" ? "YA" : "NOW")}</span>
@@ -401,10 +412,10 @@ const PureProfileCardComponent: React.FC<PureProfileCardProps> = ({
               }}
               aria-pressed={isFavorite}
               aria-label={isFavorite ? (t.card?.favoriteActive || "Quitar de favoritos") : (t.card?.favoriteBtn || "Marcar favorito")}
-              className={`relative !w-6 !h-6 sm:!w-7 sm:!h-7 !min-w-0 !min-h-0 !p-0 !rounded-full transition-all duration-300 flex items-center justify-center ${
+              className={`relative !w-7 !h-7 sm:!w-8 sm:!h-8 !min-w-0 !min-h-0 !p-0 !rounded-full transition-all duration-300 flex items-center justify-center after:absolute after:-inset-2.5 after:content-[''] border-0 ${
                 isFavorite
-                  ? "!bg-amber-950/90 !border-amber-400 !text-amber-400 shadow-[0_0_12px_rgba(251,191,36,0.6)]"
-                  : "!bg-black/70 !border-white/20 !text-neutral-400 hover:!text-amber-300 hover:!border-amber-400/50 opacity-0 group-hover:opacity-100 sm:opacity-80 focus:opacity-100 backdrop-blur-xs"
+                  ? "!bg-amber-950/90 !border-0 !text-amber-400 shadow-[0_0_12px_rgba(251,191,36,0.6)]"
+                  : "cinema-satin-pill !border-0 !text-neutral-300 hover:!text-amber-300 hover:!bg-black/90 opacity-75 group-hover:opacity-100 sm:opacity-85 focus:opacity-100"
               }`}
             >
               <span
@@ -425,237 +436,250 @@ const PureProfileCardComponent: React.FC<PureProfileCardProps> = ({
               bodyState={profile.bodyState}
               distanceLabel={distanceLabel}
               isRemote={isLockedByDistance}
+              noBlur
               title={isLockedByDistance ? (t.card?.remoteSignal || "Señal Remota") : undefined}
             />
 
             {profile.hasSafetyAlert && (
-              <div className="flex items-center gap-1 bg-red-950/95 border border-red-500 text-red-300 px-1 py-0.5 rounded-full text-[8px] font-mono font-bold uppercase tracking-wider shadow-sm pointer-events-none">
-                <span>⚠️</span>
+              <div className="flex items-center gap-1 bg-red-950/95 border-0 text-red-300 px-1.5 py-0.5 rounded-full text-[8px] font-mono font-bold uppercase tracking-wider shadow-sm pointer-events-none">
+                <AlertTriangle className="w-2.5 h-2.5 text-red-300" aria-hidden="true" />
               </div>
             )}
           </div>
         )}
       </div>
 
-      {/* Pie de Foto Impeccable: Jerarquía Táctica */}
-      <div className="absolute bottom-2 inset-x-2 z-10 flex flex-col gap-1 pointer-events-none">
-        {/* Badge de Doble Avatar para Modo Dúo */}
-        {profile.isDuo && profile.duoInfo?.partnerAvatarUrl && (
-          <div
-            data-testid={`duo-avatars-${profile.id}`}
-            className="flex items-center gap-1.5 mb-0.5 pointer-events-auto"
-            title={profile.duoInfo?.jointTitle || `Modo Dúo: ${profile.codename} & ${profile.duoInfo.partnerCodename}`}
-          >
-            <div className="flex items-center -space-x-1.5 flex-shrink-0">
-              <div className="w-4.5 h-4.5 sm:w-5 sm:h-5 rounded-full border border-electricViolet overflow-hidden shadow-sm bg-black">
-                <img
-                  src={resolvedAvatarUrl || profile.avatarUrl}
-                  alt={profile.codename}
-                  className="w-full h-full object-cover"
-                />
+      {/* =========================================================
+          PIE DE FOTO: GLASSMORPHIc FLOATING HUD (CONCENTRIC: 20px - 8px = 12px)
+          ========================================================= */}
+      <div className="absolute bottom-2 inset-x-2 z-20 pointer-events-none">
+        <div className="liquid-glass-hud rounded-[12px] p-2.5 sm:p-3 space-y-1.5 shadow-[0_12px_32px_rgba(0,0,0,0.85)] border-0 transition-all duration-300 pointer-events-auto">
+          {/* Badge de Doble Avatar para Modo Dúo */}
+          {profile.isDuo && profile.duoInfo?.partnerAvatarUrl && (
+            <div
+              data-testid={`duo-avatars-${profile.id}`}
+              className="flex items-center gap-1.5 mb-0.5"
+              title={profile.duoInfo?.jointTitle || `Modo Dúo: ${profile.codename} & ${profile.duoInfo.partnerCodename}`}
+            >
+              <div className="flex items-center -space-x-1.5 flex-shrink-0">
+                <div className="w-4.5 h-4.5 sm:w-5 sm:h-5 rounded-full ring-1 ring-electricViolet/60 border-0 overflow-hidden shadow-sm bg-black">
+                  <img
+                    src={resolvedAvatarUrl || profile.avatarUrl}
+                    alt={profile.codename}
+                    decoding="async"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <div className="w-4.5 h-4.5 sm:w-5 sm:h-5 rounded-full ring-1 ring-purple-500/40 border-0 overflow-hidden shadow-sm bg-black">
+                  <img
+                    src={profile.duoInfo.partnerAvatarUrl}
+                    alt={profile.duoInfo.partnerCodename || "Pareja"}
+                    decoding="async"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
               </div>
-              <div className="w-4.5 h-4.5 sm:w-5 sm:h-5 rounded-full border border-white/80 overflow-hidden shadow-sm bg-black">
-                <img
-                  src={profile.duoInfo.partnerAvatarUrl}
-                  alt={profile.duoInfo.partnerCodename || "Pareja"}
-                  className="w-full h-full object-cover"
-                />
-              </div>
+              <span className="text-[10px] font-mono font-bold text-electricViolet-glow tracking-tight truncate drop-shadow">
+                {profile.duoInfo?.jointTitle || `${profile.codename} & ${profile.duoInfo.partnerCodename}`}
+              </span>
             </div>
-            <span className="text-[10px] font-mono font-bold text-electricViolet-glow tracking-tight truncate drop-shadow">
-              {profile.duoInfo?.jointTitle || `${profile.codename} & ${profile.duoInfo.partnerCodename}`}
-            </span>
-          </div>
-        )}
-
-        {/* Fila 1: Nombre, Edad, Química & Dúo */}
-        <div className="flex items-center gap-1.5 w-full min-w-0 pointer-events-auto">
-          <h3
-            title={customAlias || profile.codename}
-            className={`text-xs sm:text-sm font-extrabold tracking-tight drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] truncate m-0 p-0 inline font-inherit ${
-              customAlias ? "text-electricViolet-glow font-black" : "text-white"
-            }`}
-          >
-            {customAlias || profile.codename}
-          </h3>
-          {profile.showAge && (
-            <span className="text-[11px] sm:text-xs text-neutral-300 font-bold flex-shrink-0 drop-shadow-sm font-mono">
-              {profile.age}
-            </span>
           )}
-          {verdictMeta && (
-            <span
-              title={`${verdictMeta.icon} ${verdictMeta.title[language]}`}
-              className="text-xs flex-shrink-0 leading-none select-none"
-            >
-              {verdictMeta.icon}
-            </span>
-          )}
-          {profile.isDuo && (
-            <span
-              title={
-                profile.duoInfo?.jointTitle ||
-                (language === "es"
-                  ? `Modo Dúo con @${profile.duoInfo?.partnerCodename || "pareja"}`
-                  : `Duo Mode with @${profile.duoInfo?.partnerCodename || "partner"}`)
-              }
-              className="text-[9px] font-mono font-black px-1.5 py-0.5 rounded-md bg-electricViolet/30 text-electricViolet-glow border border-electricViolet/50 flex-shrink-0 leading-none select-none flex items-center gap-0.5"
-            >
-              <span>👥</span>
-              <span>DÚO</span>
-            </span>
-          )}
-        </div>
 
-        {/* Fila 2: Rol Táctico + Hospedaje + Micro-chips */}
-        <div className="flex items-center gap-1 w-full min-w-0 pointer-events-auto overflow-hidden">
-          <span className="text-[11px] sm:text-xs text-electricViolet-glow font-black tracking-tight drop-shadow-sm truncate min-w-0 max-w-[80px] sm:max-w-none">
-            {roleDisplay}
-          </span>
-
-          {hostBadge.isCar ? (
-            <div className="relative inline-flex items-center flex-shrink-0">
-              <TacticalBadge
-                role="button"
-                tabIndex={0}
-                data-testid={`host-badge-${profile.id}`}
-                variant="cyan"
-                size="xs"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setShowTransportLegend((prev) => !prev);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    setShowTransportLegend((prev) => !prev);
-                  }
-                }}
-                title={language === "es" ? "Tiene transporte" : "Has transport"}
-                aria-label={language === "es" ? "Tiene transporte" : "Has transport"}
-                className={`cursor-pointer active:scale-95 transition-all flex-shrink-0 shadow-xs border ${hostBadge.className}`}
-                icon={<span className="text-xs leading-none">🚗</span>}
-              >
-                {showTransportLegend && (
-                  <span className="text-[8px] font-mono whitespace-nowrap animate-in fade-in">
-                    {language === "es" ? "Tiene transporte" : "Has transport"}
+          {/* Fila 1: Nombre, Edad, Rol & Micro-acciones Rápidas */}
+          <div className="flex items-center justify-between gap-1.5">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5 w-full min-w-0">
+                <h3
+                  title={customAlias || profile.codename}
+                  className={`text-xs sm:text-sm font-bold tracking-tight truncate m-0 p-0 inline font-sans uppercase ${
+                    customAlias ? "text-electricViolet-glow font-black" : "text-white"
+                  }`}
+                >
+                  {customAlias || profile.codename}
+                </h3>
+                {profile.showAge && (
+                  <span className="text-[11px] sm:text-xs text-neutral-300 font-bold flex-shrink-0 font-mono">
+                    {profile.age}
                   </span>
                 )}
-              </TacticalBadge>
-              {showTransportLegend && (
-                <div
-                  role="tooltip"
-                  className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1 px-2 py-0.5 rounded-md bg-black/95 border border-cyan-400/60 text-cyan-300 text-[9px] font-mono font-bold whitespace-nowrap shadow-xl pointer-events-none z-30 animate-in fade-in zoom-in-95"
-                >
-                  🚗 {language === "es" ? "Tiene transporte" : "Has transport"}
-                  <div className="absolute top-full left-1/2 -translate-x-1/2 -mt-0.5 border-4 border-transparent border-t-black/95" />
-                </div>
-              )}
-            </div>
-          ) : (
-            <TacticalBadge
-              data-testid={`host-badge-${profile.id}`}
-              variant={hostBadge.badgeVariant}
-              size="xs"
-              title={hostBadge.shower ? (language === "es" ? `${hostBadge.label} + Ducha lista` : `${hostBadge.label} + Shower ready`) : hostBadge.label}
-              icon={<span>{hostBadge.icon}</span>}
-              className={`flex-shrink-0 shadow-xs border ${hostBadge.className}`}
-            >
-              <span className="text-[8px] font-mono">{hostBadge.label}</span>
-              {hostBadge.shower && <span className="text-[7.5px] ml-0.5">🚿</span>}
-            </TacticalBadge>
-          )}
-
-          {mutualMatches.length > 0 ? (
-            <TacticalBadge
-              data-testid={`kinks-badge-${profile.id}`}
-              variant="pink"
-              size="xs"
-              className="flex-shrink-0 truncate max-w-[65px] min-[380px]:max-w-[85px]"
-              title={language === "es" ? `${mutualMatches.length} morbos mutuos` : `${mutualMatches.length} mutual kinks`}
-              icon={<span>✨</span>}
-            >
-              <span>{mutualMatches.length} {language === "es" ? "morbos" : "mutual"}</span>
-            </TacticalBadge>
-          ) : profile.kinks && profile.kinks.length > 0 ? (
-            <TacticalBadge
-              variant="neutral"
-              size="xs"
-              className="hidden min-[400px]:inline-flex flex-shrink-0 truncate max-w-[75px]"
-              title={profile.kinks[0]}
-            >
-              #{profile.kinks[0]}
-            </TacticalBadge>
-          ) : null}
-
-        </div>
-
-        {/* Fila 3: Micro-acciones Directas 1-Tap (Alternativa A) */}
-        {!profile.isCurrentUser && (
-          <div className="grid grid-cols-2 gap-1.5 w-full pt-1 pointer-events-auto relative z-20">
-            <BrutalistButton
-              type="button"
-              data-testid={`quick-toque-btn-${profile.id}`}
-              variant="ghost"
-              soundEffect="none"
-              onClick={(e) => {
-                e.stopPropagation();
-                if (isLockedByDistance && !isUnlimited) {
-                  audioEngine.playSubBass(60);
-                  openUnlimitedModal?.();
-                  return;
-                }
-                audioEngine.playSubBass(65, 0.15);
-                onTransmitSignal(profile.id);
-              }}
-              title={language === "es" ? "Tirar toque directo" : "Send quick tap"}
-              aria-label={language === "es" ? `Tirar toque a ${profile.codename}` : `Send tap to ${profile.codename}`}
-              className={`!h-8.5 sm:!h-7.5 !min-h-[34px] sm:!min-h-[30px] !px-2 !rounded-xl !gap-1.5 !text-[11px] sm:!text-[10px] font-bold transition-all duration-300 after:absolute after:-inset-1 after:content-[''] ${
-                signalCount > 0
-                  ? "!bg-electricViolet !text-white shadow-violet-soft !border-electricViolet-glow"
-                  : "!bg-black/85 hover:!bg-electricViolet/30 !text-neutral-200 hover:!text-white !border-white/20 backdrop-blur-xs"
-              }`}
-            >
-              <span
-                className={`text-xs leading-none inline-block transition-transform duration-300 ${
-                  signalCount > 0 ? "scale-115 rotate-6" : "scale-100"
-                }`}
-              >
-                🔥
+                {verdictMeta && (
+                  <span
+                    title={`${verdictMeta.icon} ${verdictMeta.title[language]}`}
+                    className="text-xs flex-shrink-0 leading-none select-none"
+                  >
+                    {verdictMeta.icon}
+                  </span>
+                )}
+                {profile.isDuo && (
+                  <span
+                    title={
+                      profile.duoInfo?.jointTitle ||
+                      (language === "es"
+                        ? `Modo Dúo con @${profile.duoInfo?.partnerCodename || "pareja"}`
+                        : `Duo Mode with @${profile.duoInfo?.partnerCodename || "partner"}`)
+                    }
+                    className="text-[9px] font-mono font-black px-1.5 py-0.5 rounded-md bg-electricViolet/30 text-electricViolet-glow border-0 flex-shrink-0 leading-none select-none flex items-center gap-0.5"
+                  >
+                    <Users className="w-2.5 h-2.5" aria-hidden="true" />
+                    <span>DÚO</span>
+                  </span>
+                )}
+              </div>
+              <span className="text-[11px] sm:text-xs text-purple-300/90 font-semibold tracking-tight truncate block uppercase font-sans">
+                {roleDisplay}
               </span>
-              <span>{language === "es" ? "Toque" : "Tap"}</span>
-              {signalCount > 0 && <span className="font-mono text-[9px] text-electricViolet-glow">+{signalCount}</span>}
-            </BrutalistButton>
+            </div>
 
-            <BrutalistButton
-              type="button"
-              data-testid={`quick-chat-btn-${profile.id}`}
-              variant="ghost"
-              soundEffect="none"
-              onClick={(e) => {
-                e.stopPropagation();
-                if (isLockedByDistance && !isUnlimited) {
-                  audioEngine.playSubBass(60);
-                  openUnlimitedModal?.();
-                  return;
-                }
-                audioEngine.playPulse();
-                if (onOpenChat) {
-                  onOpenChat(profile.id);
-                } else {
-                  onSelect(profile);
-                }
-              }}
-              title={language === "es" ? "Abrir chat directo" : "Open direct chat"}
-              aria-label={language === "es" ? `Abrir chat con ${profile.codename}` : `Open chat with ${profile.codename}`}
-              className="!h-8.5 sm:!h-7.5 !min-h-[34px] sm:!min-h-[30px] !px-2 !rounded-xl !gap-1.5 !text-[11px] sm:!text-[10px] font-bold !bg-black/85 hover:!bg-white/20 !text-neutral-200 hover:!text-white !border-white/20 backdrop-blur-xs after:absolute after:-inset-1 after:content-['']"
-            >
-              <span className="text-xs leading-none">💬</span>
-              <span>{language === "es" ? "Chat" : "Chat"}</span>
-            </BrutalistButton>
+            {/* Micro-acciones Directas 1-Tap dentro del HUD (Hit-Slop >= 44x44px, gap-2 sin colisión) */}
+            {!profile.isCurrentUser && (
+              <div className="flex items-center gap-2 flex-shrink-0">
+                <BrutalistButton
+                  type="button"
+                  data-testid={`quick-toque-btn-${profile.id}`}
+                  variant="ghost"
+                  soundEffect="none"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    audioEngine.playSubBass(65, 0.15);
+                    onTransmitSignal(profile.id);
+                  }}
+                  title={language === "es" ? "Tirar toque directo" : "Send quick tap"}
+                  aria-label={language === "es" ? `Tirar toque a ${profile.codename}` : `Send tap to ${profile.codename}`}
+                  className={`relative !w-9 !h-9 sm:!w-8 sm:!h-8 !min-h-0 !min-w-0 !p-0 !rounded-[9px] after:absolute after:-inset-1 sm:after:-inset-1.5 after:content-[''] font-bold transition-all duration-200 flex items-center justify-center border-0 ${
+                    signalCount > 0
+                      ? "!bg-electricViolet !text-white shadow-violet-soft"
+                      : "!bg-white/[0.08] hover:!bg-white/[0.16] !text-neutral-200 hover:text-white"
+                  }`}
+                >
+                  <Flame
+                    aria-hidden="true"
+                    className={`w-3.5 h-3.5 transition-transform duration-300 ${
+                      signalCount > 0 ? "scale-115 rotate-6 fill-current" : "scale-100"
+                    }`}
+                  />
+                  {signalCount > 0 && <span className="font-mono text-[9px] text-electricViolet-glow ml-0.5">+{signalCount}</span>}
+                </BrutalistButton>
+
+                <BrutalistButton
+                  type="button"
+                  data-testid={`quick-chat-btn-${profile.id}`}
+                  variant="ghost"
+                  soundEffect="none"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (isLockedByDistance && !isUnlimited && !hasMutualPulse) {
+                      audioEngine.playSubBass(60);
+                      openUnlimitedModal?.();
+                      return;
+                    }
+                    audioEngine.playPulse();
+                    if (onOpenChat) {
+                      onOpenChat(profile.id);
+                    } else {
+                      onSelect(profile);
+                    }
+                  }}
+                  title={language === "es" ? "Abrir chat directo" : "Open direct chat"}
+                  aria-label={language === "es" ? `Abrir chat con ${profile.codename}` : `Open chat with ${profile.codename}`}
+                  className="relative !w-9 !h-9 sm:!w-8 sm:!h-8 !min-h-0 !min-w-0 !p-0 !rounded-[9px] after:absolute after:-inset-1 sm:after:-inset-1.5 after:content-[''] !bg-purple-600/80 hover:!bg-purple-500 !text-white !border-0 flex items-center justify-center transition-all shadow-sm"
+                >
+                  <MessageCircle aria-hidden="true" className="w-3.5 h-3.5 fill-current" />
+                </BrutalistButton>
+              </div>
+            )}
           </div>
-        )}
+
+          {/* Fila 2: Chips de Hospedaje, Morbos & Audio en Barra Translúcida */}
+          <div className="flex items-center gap-1 w-full min-w-0 overflow-hidden pt-1.5 border-0">
+            {hostBadge.isCar ? (
+              <div className="relative inline-flex items-center flex-shrink-0">
+                <TacticalBadge
+                  role="button"
+                  tabIndex={0}
+                  data-testid={`host-badge-${profile.id}`}
+                  variant="cyan"
+                  size="xs"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setShowTransportLegend((prev) => !prev);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setShowTransportLegend((prev) => !prev);
+                    }
+                  }}
+                  title={language === "es" ? "Tiene transporte" : "Has transport"}
+                  aria-label={language === "es" ? "Tiene transporte" : "Has transport"}
+                  className={`cursor-pointer active:scale-95 transition-all flex-shrink-0 shadow-xs border-0 ${hostBadge.className}`}
+                  icon={<span className="text-xs leading-none">🚗</span>}
+                >
+                  {showTransportLegend && (
+                    <span className="text-[8px] font-mono whitespace-nowrap animate-in fade-in">
+                      {language === "es" ? "Tiene transporte" : "Has transport"}
+                    </span>
+                  )}
+                </TacticalBadge>
+                {showTransportLegend && (
+                  <div
+                    role="tooltip"
+                    className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1 px-2 py-0.5 rounded-md bg-black/95 border-0 text-cyan-300 text-[9px] font-mono font-bold whitespace-nowrap shadow-xl pointer-events-none z-30 animate-in fade-in zoom-in-95"
+                  >
+                    🚗 {language === "es" ? "Tiene transporte" : "Has transport"}
+                    <div className="absolute top-full left-1/2 -translate-x-1/2 -mt-0.5 border-4 border-transparent border-t-black/95" />
+                  </div>
+                )}
+              </div>
+            ) : (
+              <TacticalBadge
+                data-testid={`host-badge-${profile.id}`}
+                variant={hostBadge.badgeVariant}
+                size="xs"
+                title={hostBadge.shower ? (language === "es" ? `${hostBadge.label} + Ducha lista` : `${hostBadge.label} + Shower ready`) : hostBadge.label}
+                icon={<span>{hostBadge.icon}</span>}
+                className={`flex-shrink-0 shadow-xs border-0 ${hostBadge.className}`}
+              >
+                <span className="text-[8px] font-mono">{hostBadge.label}</span>
+                {hostBadge.shower && <span className="text-[7.5px] ml-0.5">🚿</span>}
+              </TacticalBadge>
+            )}
+
+            {mutualMatches.length > 0 ? (
+              <TacticalBadge
+                data-testid={`kinks-badge-${profile.id}`}
+                variant="pink"
+                size="xs"
+                className="flex-shrink-0 truncate max-w-[65px] min-[380px]:max-w-[85px] border-0"
+                title={language === "es" ? `${mutualMatches.length} morbos mutuos` : `${mutualMatches.length} mutual kinks`}
+                icon={<span>✨</span>}
+              >
+                <span>{mutualMatches.length} {language === "es" ? "morbos" : "mutual"}</span>
+              </TacticalBadge>
+            ) : profile.kinks && profile.kinks.length > 0 ? (
+              <TacticalBadge
+                variant="neutral"
+                size="xs"
+                className="hidden min-[400px]:inline-flex flex-shrink-0 truncate max-w-[75px] border-0"
+                title={profile.kinks[0]}
+              >
+                #{profile.kinks[0]}
+              </TacticalBadge>
+            ) : null}
+
+            {/* Audio Waveform Vibe (Zero nested backdrop-filter inside .liquid-glass-hud) */}
+            {Boolean(profile.voiceVibe) && (
+              <div className="flex items-center gap-1 ml-auto bg-white/[0.10] px-1.5 py-0.5 rounded-full border-0">
+                <span className="text-[9px] text-purple-300 font-mono font-bold">VIBE</span>
+                <div className="flex items-center gap-0.5 h-2">
+                  <span className="w-0.5 h-1 bg-purple-400 rounded-full" />
+                  <span className="w-0.5 h-2 bg-purple-300 rounded-full" />
+                  <span className="w-0.5 h-1 bg-purple-400 rounded-full" />
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
       </div>
     </article>
   );
@@ -678,6 +702,7 @@ const PureProfileCard = React.memo(PureProfileCardComponent, (prevProps, nextPro
     prevProps.onOpenRendezvous === nextProps.onOpenRendezvous &&
     prevProps.activeSignal?.id === nextProps.activeSignal?.id &&
     prevProps.activeSignal?.isActive === nextProps.activeSignal?.isActive &&
+    prevProps.hasMutualPulse === nextProps.hasMutualPulse &&
     (prevProps.mutualMatches?.length ?? 0) === (nextProps.mutualMatches?.length ?? 0)
   ) {
     return true;
@@ -701,6 +726,7 @@ const ConnectedProfileCardComponent: React.FC<ProfileCardProps> = (props) => {
     ? props.dossierRating
     : (dossier?.rating || null);
   const mutualMatches = props.mutualMatches ?? (radar.getMutualKinkMatches ? radar.getMutualKinkMatches(props.profile.kinkMatrix) : []);
+  const hasMutualPulse = props.hasMutualPulse ?? (radar.hasMutualPulse ? radar.hasMutualPulse(props.profile.id) : false);
   const language = props.language ?? settings.language;
   const isUnlimited = props.isUnlimited ?? settings.isUnlimited;
   const openUnlimitedModal = props.openUnlimitedModal ?? settings.openUnlimitedModal;
@@ -716,6 +742,7 @@ const ConnectedProfileCardComponent: React.FC<ProfileCardProps> = (props) => {
       dossierRating={dossierRating}
       customAlias={customAlias}
       mutualMatches={mutualMatches}
+      hasMutualPulse={hasMutualPulse}
       language={language}
       isUnlimited={isUnlimited}
       openUnlimitedModal={openUnlimitedModal}

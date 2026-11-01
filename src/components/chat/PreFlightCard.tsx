@@ -32,8 +32,8 @@ export const PreFlightCard: React.FC<PreFlightCardProps> = ({ data, isCurrentUse
   };
 
   return (
-    <div className="w-full max-w-sm rounded-xl border border-electricViolet/40 bg-gradient-to-b from-[#14101e] to-[#09090b] p-3 shadow-lg shadow-purple-950/30 text-left">
-      <div className="flex items-center justify-between border-b border-electricViolet/20 pb-2 mb-2.5">
+    <div className="w-full max-w-sm rounded-xl liquid-glass-sheet border-none p-3 shadow-card text-left text-glass-primary">
+      <div className="flex items-center justify-between border-b border-glass-edge pb-2 mb-2.5">
         <div className="flex items-center gap-1.5">
           <span className="text-sm">📋</span>
           <span className="font-mono text-xs font-bold uppercase tracking-wider text-electricViolet-glow">
@@ -47,25 +47,25 @@ export const PreFlightCard: React.FC<PreFlightCardProps> = ({ data, isCurrentUse
 
       <div className="space-y-2 text-xs">
         {/* Ritmo */}
-        <div className="flex items-center justify-between text-neutral-300">
-          <span className="font-mono text-[10px] text-neutral-500 uppercase">{language === "es" ? "Ritmo:" : "Tempo:"}</span>
-          <span className="font-mono font-bold text-neutral-200">
+        <div className="flex items-center justify-between text-glass-primary">
+          <span className="font-mono text-[10px] text-glass-secondary uppercase">{language === "es" ? "Ritmo:" : "Tempo:"}</span>
+          <span className="font-mono font-bold text-glass-primary">
             {tempoLabels[data.tempo] || data.tempo}
           </span>
         </div>
 
         {/* Protección */}
-        <div className="flex items-center justify-between text-neutral-300">
-          <span className="font-mono text-[10px] text-neutral-500 uppercase">{language === "es" ? "Salud / Barrera:" : "Health / Barrier:"}</span>
-          <span className="font-mono text-purple-300 font-bold">
+        <div className="flex items-center justify-between text-glass-primary">
+          <span className="font-mono text-[10px] text-glass-secondary uppercase">{language === "es" ? "Salud / Barrera:" : "Health / Barrier:"}</span>
+          <span className="font-mono text-purple-400 font-bold">
             {protectionLabels[data.protection] || data.protection}
           </span>
         </div>
 
         {/* Vibe */}
-        <div className="flex items-center justify-between text-neutral-300">
-          <span className="font-mono text-[10px] text-neutral-500 uppercase">{language === "es" ? "Sustancias:" : "Substances:"}</span>
-          <span className="font-mono text-neutral-300">
+        <div className="flex items-center justify-between text-glass-primary">
+          <span className="font-mono text-[10px] text-glass-secondary uppercase">{language === "es" ? "Sustancias:" : "Substances:"}</span>
+          <span className="font-mono text-glass-primary">
             {vibeLabels[data.vibe] || data.vibe}
           </span>
         </div>

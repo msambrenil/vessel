@@ -232,6 +232,9 @@ export interface VesselProfile {
   isStylizedAvatar?: boolean; // True si usa un avatar estilizado para proteger privacidad facial
   isFogMode?: boolean; // True si la foto de perfil está en Modo Niebla (difuminada para privacidad)
   isCurrentUser?: boolean; // True si corresponde al usuario activo de la app
+  isDemo?: boolean; // True si corresponde a un perfil de prueba sembrado en Firestore
+  isMock?: boolean; // Indicador de dataset mock
+  seededAt?: number; // Timestamp de sembrado en base de datos
   verification: IdentityVerification; // Sistema de Verificación de Identidad Digital
   totalEncountersVerified: number; // Contador total público de verificaciones de encuentros físicos
   galleryUrls?: string[];
@@ -604,10 +607,13 @@ export interface UserBoundarySetting {
 export type SupportedLanguage = "es" | "en";
 export type UnitSystem = "metric" | "imperial";
 export type ContextPreset = "home" | "street" | "work" | "party";
+export type GlassAppearanceMode = "dark" | "light" | "system";
+export type ResolvedGlassTheme = "dark" | "light";
 
 export interface AppSettings {
   language: SupportedLanguage;
   unitSystem: UnitSystem;
+  glassAppearance?: GlassAppearanceMode;
   cloudSyncEnabled: boolean;
   lastCloudSyncAt?: string;
   autoBackupEnabled: boolean;
@@ -648,7 +654,7 @@ export interface ProfileDossier {
 // SISTEMA DE PULSOS & NAVEGACIÓN
 // ==========================================
 
-export type ActiveNavView = "grid" | "pulses" | "chat" | "diary" | "account";
+export type ActiveNavView = "grid" | "pulses" | "chat" | "diary" | "account" | "nightlife";
 
 export interface ReceivedPulse {
   id: string;

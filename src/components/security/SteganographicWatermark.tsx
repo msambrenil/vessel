@@ -41,7 +41,7 @@ export const SteganographicWatermark: React.FC<SteganographicWatermarkProps> = (
             {Array.from({ length: 4 }).map((_, cIdx) => (
               <span
                 key={cIdx}
-                className="font-mono font-medium text-[11px] sm:text-xs uppercase tracking-[0.25em] text-white"
+                className="font-mono font-medium text-[11px] sm:text-xs tracking-[0.2em] text-white"
               >
                 {watermarkText}
               </span>

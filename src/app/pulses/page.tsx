@@ -1,25 +1,14 @@
 "use client";
 
-import React from "react";
-import dynamic from "next/dynamic";
-import { useChat } from "@/context/VesselContext";
-import { PulsesListSkeleton } from "@/components/pulses/PulsesListSkeleton";
-
-const PulsesView = dynamic(
-  () => import("@/components/pulses/PulsesView").then((m) => m.PulsesView),
-  {
-    ssr: false,
-    loading: () => <PulsesListSkeleton />,
-  }
-);
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 
 export default function PulsesPage() {
-  const { setActiveChatProfileId } = useChat();
+  const router = useRouter();
 
-  const handleOpenChat = React.useCallback(
-    (profileId: string) => setActiveChatProfileId(profileId),
-    [setActiveChatProfileId]
-  );
+  useEffect(() => {
+    router.replace("/chat");
+  }, [router]);
 
-  return <PulsesView onOpenChat={handleOpenChat} />;
+  return null;
 }

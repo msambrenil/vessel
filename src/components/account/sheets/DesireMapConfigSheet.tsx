@@ -5,6 +5,7 @@ import { useResonance } from "@/context/VesselContext";
 import { DESIRE_CATALOG } from "@/lib/resonance/resonanceService";
 import { DesirePreference } from "@/types/vessel";
 import { BrutalistModal } from "@/components/ui/BrutalistModal";
+import { BrutalistButton } from "@/components/ui/BrutalistButton";
 import {
   Sparkles,
   ShieldCheck,
@@ -58,19 +59,20 @@ export const DesireMapConfigSheet: React.FC = () => {
           <span className="text-[11px] font-mono text-neutral-400">
             Cambios guardados al instante
           </span>
-          <button
-            type="button"
+          <BrutalistButton
+            variant="primary"
+            size="default"
             onClick={closeDesireMap}
-            className="px-5 py-2.5 rounded-xl bg-electricViolet text-white font-mono font-bold text-xs shadow-violet-soft hover:bg-electricViolet-hover transition-all min-h-[44px] cursor-pointer"
+            className="rounded-[14px]"
           >
             Listo
-          </button>
+          </BrutalistButton>
         </div>
       }
     >
       <div className="flex flex-col space-y-3">
         {/* Banner de Privacidad Ciega */}
-        <div className="px-4 py-2.5 bg-electricViolet/10 border-b border-electricViolet/20 flex items-center gap-2 text-[11px] font-mono text-neutral-300 shrink-0">
+        <div className="px-4 py-2.5 bg-electricViolet/10 border-0 rounded-[14px] flex items-center gap-2 text-[11px] font-mono text-neutral-300 shrink-0">
           <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
           <span>
             Nadie ve tu catálogo completo. Solo se revelan coincidencias donde ambos marcaron Sí o Puede ser.
@@ -78,32 +80,30 @@ export const DesireMapConfigSheet: React.FC = () => {
         </div>
 
         {/* Selector de Categorías Horizontal con botón de reset */}
-        <div className="p-3 border-b border-white/10 flex items-center justify-between gap-2 overflow-x-auto custom-scrollbar bg-obsidian-deep shrink-0">
+        <div className="p-3 border-0 flex items-center justify-between gap-2 overflow-x-auto custom-scrollbar bg-obsidian-deep shrink-0">
           <div className="flex items-center gap-1.5 min-w-0">
             {categories.map((cat) => (
-              <button
+              <BrutalistButton
                 key={cat.id}
-                type="button"
+                variant={activeCategory === cat.id ? "primary" : "secondary"}
+                size="compact"
                 onClick={() => setActiveCategory(cat.id)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-mono font-bold transition-all shrink-0 cursor-pointer min-h-[36px] ${
-                  activeCategory === cat.id
-                    ? "bg-electricViolet text-white shadow-violet-soft"
-                    : "bg-white/5 text-neutral-400 hover:text-white border border-white/5"
-                }`}
+                className="rounded-[14px]"
               >
                 {cat.label}
-              </button>
+              </BrutalistButton>
             ))}
           </div>
-          <button
-            type="button"
+          <BrutalistButton
+            variant="ghost"
+            size="compact-icon"
             onClick={resetDesireMap}
-            className="p-2 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 text-neutral-400 hover:text-white transition-colors shrink-0 cursor-pointer min-h-[36px] min-w-[36px] flex items-center justify-center"
             title="Restablecer mapa de deseo"
             aria-label="Restablecer mapa de deseo"
+            className="rounded-[14px]"
           >
             <RotateCcw className="w-3.5 h-3.5" />
-          </button>
+          </BrutalistButton>
         </div>
 
         {/* Lista de Items con Selector de 3 Estados */}
@@ -114,63 +114,54 @@ export const DesireMapConfigSheet: React.FC = () => {
             return (
               <div
                 key={item.id}
-                className="p-3.5 rounded-2xl bg-obsidian-deep/70 border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-white/20 transition-colors"
+                className="p-3.5 rounded-[20px] satin-surface-card border-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm"
               >
                 <div className="min-w-0">
-                  <h4 className="text-sm font-bold font-mono text-white">
+                  <h4 className="text-sm font-bold font-mono text-glass-primary">
                     {item.label}
                   </h4>
-                  <p className="text-xs font-mono text-neutral-400 mt-0.5">
+                  <p className="text-xs font-mono text-glass-muted mt-0.5">
                     {item.description}
                   </p>
                 </div>
 
                 {/* Switcher Táctico 3 Estados */}
-                <div className="flex items-center gap-1 bg-black/60 p-1 rounded-xl border border-white/10 shrink-0 self-start sm:self-auto">
+                <div className="flex items-center gap-1 satin-well-input p-1 rounded-[14px] border-0 shrink-0 self-start sm:self-auto">
                   {/* SÍ */}
-                  <button
-                    type="button"
+                  <BrutalistButton
+                    variant={currentPref === "yes" ? "mint" : "ghost"}
+                    size="compact"
                     onClick={() => updateDesirePreference(item.id, "yes")}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-mono font-bold flex items-center gap-1 transition-all min-h-[36px] cursor-pointer ${
-                      currentPref === "yes"
-                        ? "bg-emerald-600 text-white shadow-sm"
-                        : "text-neutral-400 hover:text-white"
-                    }`}
+                    className="rounded-[10px]"
                     title="Re va / Me copa"
                   >
                     <Check className="w-3.5 h-3.5" />
                     <span>Sí</span>
-                  </button>
+                  </BrutalistButton>
 
                   {/* PUEDE SER */}
-                  <button
-                    type="button"
+                  <BrutalistButton
+                    variant={currentPref === "maybe" ? "primary" : "ghost"}
+                    size="compact"
                     onClick={() => updateDesirePreference(item.id, "maybe")}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-mono font-bold flex items-center gap-1 transition-all min-h-[36px] cursor-pointer ${
-                      currentPref === "maybe"
-                        ? "bg-purple-600 text-white shadow-sm"
-                        : "text-neutral-400 hover:text-white"
-                    }`}
+                    className="rounded-[10px]"
                     title="Charlable / Depende la vibra"
                   >
                     <HelpCircle className="w-3.5 h-3.5" />
                     <span>Quizás</span>
-                  </button>
+                  </BrutalistButton>
 
                   {/* NO */}
-                  <button
-                    type="button"
+                  <BrutalistButton
+                    variant={currentPref === "no" ? "danger" : "ghost"}
+                    size="compact"
                     onClick={() => updateDesirePreference(item.id, "no")}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-mono font-bold flex items-center gap-1 transition-all min-h-[36px] cursor-pointer ${
-                      currentPref === "no"
-                        ? "bg-bloodNeon text-white shadow-sm"
-                        : "text-neutral-400 hover:text-white"
-                    }`}
+                    className="rounded-[10px]"
                     title="Límite / Paso"
                   >
                     <Ban className="w-3.5 h-3.5" />
                     <span>No</span>
-                  </button>
+                  </BrutalistButton>
                 </div>
               </div>
             );

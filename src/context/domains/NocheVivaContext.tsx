@@ -121,6 +121,18 @@ export const NocheVivaProvider: React.FC<{ children: React.ReactNode }> = ({
     };
   }, []);
 
+  // Sincronización reactiva con sembrado o purga de demos
+  useEffect(() => {
+    const handleDemoSync = () => {
+      setUserPlans(loadUserSpontaneousPlans());
+      setVenueReports(loadVenueCrowdReports());
+    };
+    window.addEventListener("vessel:demo-sync", handleDemoSync);
+    return () => {
+      window.removeEventListener("vessel:demo-sync", handleDemoSync);
+    };
+  }, []);
+
   // Calcular zonas barriales con k-anonimato
   const heatZones = useMemo(() => {
     const activeSignals = mySignal ? [mySignal] : [];

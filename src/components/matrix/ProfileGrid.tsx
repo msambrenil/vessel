@@ -2,6 +2,8 @@
 
 import React from "react";
 import dynamic from "next/dynamic";
+import { useRouter } from "next/navigation";
+import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
 import {
   useRadarMatrix,
   useSettings,
@@ -12,18 +14,12 @@ import {
 import { useSignalOptional } from "@/context/domains/SignalContext";
 import { VesselProfile, HotspotCategory, KinkMutualMatch, UserSignal } from "@/types/vessel";
 import { ProfileCard } from "./ProfileCard";
-import { PlacesGrid } from "./PlacesGrid";
 import { MatrixUnlimitedPromoCard } from "./MatrixUnlimitedPromoCard";
 import { RadarBottomCommandBar } from "./RadarBottomCommandBar";
 import { FREE_TIER_LIMITS } from "@/lib/business/freeTierLimits";
 
-const ProfileBentoQuickPeek = dynamic(
-  () => import("./ProfileBentoQuickPeek").then((m) => m.ProfileBentoQuickPeek),
-  { ssr: false }
-);
 import {
   Search,
-  X,
   SlidersHorizontal,
   RotateCcw,
   Zap,
@@ -36,6 +32,8 @@ import {
   Plus,
   Star,
   LayoutGrid,
+  Sparkles,
+  Ghost,
 } from "lucide-react";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import {
@@ -43,6 +41,9 @@ import {
   FilterPill,
   SortSegmentedControl,
   BrutalistButton,
+  GlassEffectContainer,
+  LiquidMorphTransition,
+  VESSEL_TOKENS,
 } from "@/components/ui";
 
 const EMPTY_MUTUAL_MATCHES: readonly KinkMutualMatch[] = Object.freeze([]);
@@ -56,6 +57,7 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
   onSelectProfile,
   onOpenChat,
 }) => {
+  const router = useRouter();
   const {
     filteredProfiles,
     filters,
@@ -78,14 +80,13 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
     getMutualKinkMatches,
   } = useRadarMatrix();
   const favoriteProfileIds = favIdsProp || [];
-  const { language, t, appMode, setAppMode, isUnlimited, openUnlimitedModal } = useSettings();
+  const { language, t, isUnlimited, openUnlimitedModal } = useSettings();
   const { openAuthModal, currentUserUid } = useAuth();
   const {
-    openNightlifeModal,
     travelMode,
     openTravelModal,
     tacticalHotspots,
-    nightlifeEvents,
+    geoError,
   } = useLogistics();
 
   const { openPactSheet } = usePact();
@@ -100,10 +101,9 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
   const signalContext = useSignalOptional();
   const viewMode = signalContext?.viewMode ?? "grid";
   const setViewMode = signalContext?.setViewMode;
-
-  // Estado desacoplado de Quick Peek Bento (Singleton para toda la Grilla)
-  const [quickPeekProfile, setQuickPeekProfile] = React.useState<VesselProfile | null>(null);
-  const [isBillboardVisible, setIsBillboardVisible] = React.useState<boolean>(false);
+  const isSignalActive = signalContext?.isSignalActive ?? false;
+  const mySignal = signalContext?.mySignal;
+  const remainingMinutes = signalContext?.remainingMinutes ?? 0;
 
   // Estados locales para la pestaña Lugares & Fiestas
   const [placesSearchQuery, setPlacesSearchQuery] = React.useState("");
@@ -233,8 +233,23 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
 
   // Jerarquía de visualización táctica y comercial:
   // Tier 4: Miembro Unlimited CON Listo YA activo (Máxima visibilidad de todo el sistema)
-  // Tier 3: Miembro Unlimited (Sin Listo YA) -> Los usuarios con membresía se ven antes que los que tienen boost
-  // Tier 2: Usuario Estándar (Free) CON Listo YA activo -> Aparece destacado sobre los usuarios estándar
+  // Mapa O(1) de señales activas de la Marea por ID de perfil
+  const activeSignalsMap = React.useMemo(() => {
+    const map = new Map<string, UserSignal>();
+    if (!signalContext?.tideCards) return map;
+    for (const card of signalContext.tideCards) {
+      if (card.signal?.isActive) {
+        map.set(card.profile.id, card.signal);
+      }
+    }
+    return map;
+  }, [signalContext?.tideCards]);
+
+  // Prioridades de visibilidad táctica (La Marea Viva & Jerarquía de Presencia):
+  // Tier 5: Miembro Unlimited CON Listo YA o Señal en Marea activa
+  // Tier 4: Miembro Unlimited
+  // Tier 3: Usuario con Listo YA activo
+  // Tier 2: Usuario con Señal Viva en Marea activa (gravitación gravitacional)
   // Tier 1: Usuario Estándar normal
   const getPriorityTier = React.useCallback(
     (p: VesselProfile): number => {
@@ -245,13 +260,15 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
         (p.isCurrentUser && isUnlimited)
       );
       const isReadyNow = Boolean(p.onTheClock?.isActive);
+      const hasActiveSignal = Boolean(activeSignalsMap.get(p.id));
 
-      if (isMember && isReadyNow) return 4;
-      if (isMember) return 3;
-      if (isReadyNow) return 2;
+      if (isMember && (isReadyNow || hasActiveSignal)) return 5;
+      if (isMember) return 4;
+      if (isReadyNow) return 3;
+      if (hasActiveSignal) return 2;
       return 1;
     },
-    [isUnlimited]
+    [isUnlimited, activeSignalsMap]
   );
 
   // Mapa de mutualMatches O(1) con referencias estables de array para blindar React.memo(ProfileCard)
@@ -264,18 +281,6 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
     }
     return map;
   }, [filteredProfiles, getMutualKinkMatches]);
-
-  // Mapa O(1) de señales activas de la Marea por ID de perfil
-  const activeSignalsMap = React.useMemo(() => {
-    const map = new Map<string, UserSignal>();
-    if (!signalContext?.tideCards) return map;
-    for (const card of signalContext.tideCards) {
-      if (card.signal?.isActive) {
-        map.set(card.profile.id, card.signal);
-      }
-    }
-    return map;
-  }, [signalContext?.tideCards]);
 
   // Ordenamiento reactivo según criterio táctico y jerarquía comercial (Resonancia Recíproca como filtro primario)
   const sortedProfiles = React.useMemo(() => {
@@ -388,8 +393,6 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
     setIsOnTheClockFilterActive(false);
   };
 
-  const totalPlacesCount = (tacticalHotspots?.length || 0) + (nightlifeEvents?.length || 0);
-
   return (
     <div className="flex flex-col flex-1 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] sm:pb-28 select-none">
       {/* =========================================================
@@ -397,292 +400,214 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
           SWITCHER 1-TAP (GENTE vs BOLICHES)
           ========================================================= */}
       <div className="flex flex-col gap-2 p-2 sm:p-3 pb-1">
-        {/* Switch Superior: Marea vs Grilla Densa */}
-        {setViewMode && (
-          <div className="flex items-center justify-between pb-0.5 z-20">
-            <div className="flex items-center gap-1 bg-black/60 p-1 rounded-xl border border-white/10 backdrop-blur-md">
-              <button
-                type="button"
-                onClick={() => {
-                  audioEngine.playSubBass(60, 0.1);
-                  setViewMode("tide");
-                }}
-                className={`px-3 py-1 rounded-lg text-xs font-mono font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
-                  viewMode === "tide"
-                    ? "bg-electricViolet text-white shadow-violet-soft"
-                    : "text-neutral-400 hover:text-white"
-                }`}
-              >
-                <span>🌊</span>
-                <span>{language === "es" ? "La Marea" : "The Tide"}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  audioEngine.playSubBass(60, 0.1);
-                  setViewMode("grid");
-                }}
-                className={`px-3 py-1 rounded-lg text-xs font-mono font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
-                  viewMode === "grid"
-                    ? "bg-electricViolet text-white shadow-violet-soft"
-                    : "text-neutral-400 hover:text-white"
-                }`}
-              >
-                <LayoutGrid className="w-3.5 h-3.5" />
-                <span>{language === "es" ? "Matriz" : "Matrix"}</span>
-              </button>
+        {/* Banner Táctico de Aviso Geoespacial / GPS denegado */}
+        {geoError && (
+          <div
+            role="alert"
+            data-testid="radar-geo-error-banner"
+            className="p-3 mb-1 rounded-2xl satin-surface-card bg-amber-500/12 border-0 ring-1 ring-amber-500/30 flex items-center justify-between gap-3 text-xs text-glass-primary shadow-[0_4px_20px_rgba(245,158,11,0.12)]"
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <Plane className="w-4 h-4 text-amber-500 flex-shrink-0" aria-hidden="true" />
+              <div className="min-w-0">
+                <span className="font-bold block text-glass-primary font-mono text-[11px] uppercase tracking-wider">
+                  {language === "es" ? "GPS No Disponible / Denegado" : "GPS Denied / Unavailable"}
+                </span>
+                <span className="text-[10px] text-glass-secondary truncate block">
+                  {geoError}
+                </span>
+              </div>
             </div>
-
-            <span className="text-[10px] font-mono text-neutral-400 px-2.5 py-1 rounded-lg bg-black/40 border border-white/10">
-              {sortedProfiles.length} {language === "es" ? "perfiles" : "profiles"}
-            </span>
+            <BrutalistButton
+              variant="outline"
+              size="compact"
+              soundEffect="pulse"
+              onClick={() => {
+                audioEngine.playPulse();
+                safeStartViewTransition(() => {
+                  router.push("/radar/travel");
+                });
+              }}
+              className="flex-shrink-0 text-[10px] font-mono font-bold uppercase !border-amber-500/40 !text-amber-500 hover:!bg-amber-500/20"
+            >
+              <span>{language === "es" ? "Activar Viajero" : "Travel Mode"}</span>
+            </BrutalistButton>
           </div>
         )}
 
-        {/* Fila 1: Switcher 1-Tap Unificado (Full Width) */}
-        <div
-          role="tablist"
-          aria-label={language === "es" ? "Cambiar vista del radar" : "Switch radar view"}
-          className="grid grid-cols-2 w-full p-1 bg-obsidian-surface/90 border border-white/10 rounded-2xl backdrop-blur-md shadow-sm"
+        {/* Controles del Radar: Botón Compacto ECO + Carrusel de Filtros + Filtros Completos agrupados con GlassEffectContainer */}
+        <GlassEffectContainer
+          namespace="radar-toolbar"
+          spacing={8}
+          morphMode="layout"
+          className="flex items-center gap-2 w-full py-1"
         >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={matrixTab === "people"}
-            data-testid="radar-tab-people"
-            onClick={() => {
-              if (matrixTab !== "people") {
-                audioEngine.playSubBass(60, 0.1);
-                setMatrixTab("people");
-              }
-            }}
-            className={`w-full py-2 rounded-xl font-mono text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 transition-all cursor-pointer ${
-              matrixTab === "people"
-                ? "bg-electricViolet text-white shadow-violet-soft border border-electricViolet-glow"
-                : "text-neutral-400 hover:text-white"
-            }`}
-          >
-            <span>👥</span>
-            <span>{language === "es" ? "Gente" : "People"}</span>
-            <span
-              className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
-                matrixTab === "people" ? "bg-white/20 text-white" : "bg-white/5 text-neutral-400"
+          {/* Botón Táctico Compacto de ECO con Liquid Morph (Thumb-First) */}
+          <LiquidMorphTransition morphId="radar-echo-btn" springPreset="droplet">
+            <BrutalistButton
+              type="button"
+              variant={isSignalActive ? "glass-prominent" : "glass"}
+              size="compact"
+              soundEffect="pulse"
+              onClick={() => {
+                audioEngine.playPulse();
+                safeStartViewTransition(() => {
+                  router.push("/radar/echo");
+                });
+              }}
+              data-testid="radar-send-echo-btn"
+              className={`relative !px-3 !py-1.5 min-h-[40px] sm:min-h-[34px] !rounded-full text-xs font-semibold flex items-center gap-1.5 flex-shrink-0 transition-all active:scale-95 cursor-pointer border-0 ${VESSEL_TOKENS.touch.hitSlopY} ${
+                isSignalActive
+                  ? "!bg-electricViolet/30 !text-electricViolet-glow shadow-violet-glow ring-1 ring-electricViolet/60"
+                  : "liquid-glass-pill hover:bg-glass-hover text-glass-primary"
               }`}
-            >
-              {sortedProfiles.length}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            aria-selected={matrixTab === "places"}
-            data-testid="radar-tab-places"
-            onClick={() => {
-              if (matrixTab !== "places") {
-                audioEngine.playSubBass(60, 0.1);
-                setMatrixTab("places");
-                if (setOperatingIntent) setOperatingIntent("nightlife");
+              aria-label={
+                isSignalActive
+                  ? (language === "es" ? "Eco activo, editar" : "Echo active, edit")
+                  : (language === "es" ? "Enviar ECO al Radar" : "Broadcast ECHO to Radar")
               }
-            }}
-            className={`w-full py-2 rounded-xl font-mono text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 transition-all cursor-pointer ${
-              matrixTab === "places"
-                ? "bg-gradient-to-r from-pink-600 to-purple-600 text-white shadow-[0_0_15px_rgba(236,72,153,0.4)] border border-pink-400"
-                : "text-neutral-400 hover:text-white"
-            }`}
-          >
-            <span>🍸</span>
-            <span>{language === "es" ? "Boliches & Joda" : "Spots & Parties"}</span>
-            <span
-              className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
-                matrixTab === "places" ? "bg-white/20 text-white" : "bg-white/5 text-neutral-400"
-              }`}
             >
-              {totalPlacesCount}
-            </span>
-          </button>
-        </div>
+              <Zap
+                aria-hidden="true"
+                className={`w-3.5 h-3.5 text-electricViolet ${isSignalActive ? "animate-pulse fill-current" : ""}`}
+              />
+              <span className="font-sans font-semibold tracking-[-0.01em]">
+                {isSignalActive
+                  ? (language === "es" ? `ECO (${remainingMinutes}m)` : `ECHO (${remainingMinutes}m)`)
+                  : (language === "es" ? "Enviar ECO" : "Broadcast ECO")}
+              </span>
+            </BrutalistButton>
+          </LiquidMorphTransition>
 
-        {/* Fila 2: Carrusel Ergonómico de Filtros 1-Tap (Thumb Zone) con Acciones Pinned en Desktop */}
-        {matrixTab === "people" && (
-          <div className="flex items-center gap-2 w-full py-1">
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 -mx-2 px-2 sm:mx-0 sm:px-0 flex-1 min-w-0">
-              <FilterPill
-                label={language === "es" ? "⚡ Pinta ya" : "⚡ Ready Now"}
-                active={isOnTheClockFilterActive}
-                variant="violet"
-                onClick={() => {
-                  audioEngine.playPulse();
-                  setIsOnTheClockFilterActive(!isOnTheClockFilterActive);
-                }}
-              />
-              <FilterPill
-                label={language === "es" ? "🏠 Pone casa" : "🏠 Has Place"}
-                active={isHostOnlyActive}
-                variant="emerald"
-                onClick={() => toggleQuickFilter("host")}
-              />
-              <FilterPill
-                label={language === "es" ? "✨ Morbos mutuos" : "✨ Mutual Kinks"}
-                active={isMutualKinksActive}
-                variant="blood"
-                onClick={() => toggleQuickFilter("mutualKinks")}
-              />
-              <FilterPill
-                label={language === "es" ? "⭐ Favoritos" : "⭐ Favorites"}
-                active={isFavoritesActive}
-                count={favoriteProfileIds.length}
-                variant="amber"
-                onClick={() => toggleQuickFilter("favorites")}
-              />
-              <FilterPill
-                label={language === "es" ? "🛡️ Verificados" : "🛡️ Verified"}
-                active={isVerifiedActive}
-                variant="cyan"
-                onClick={() => toggleQuickFilter("verified")}
-              />
-              <FilterPill
-                label={language === "es" ? "👻 Cero plantones" : "👻 Anti-Ghost"}
-                active={isAntiGhostActive}
-                variant="emerald"
-                onClick={() => toggleQuickFilter("antiGhost")}
-              />
-            </div>
+          {/* Carrusel Ergonómico de Filtros 1-Tap (Thumb Zone) con Acciones Pinned en Desktop */}
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 -mx-1 px-1 sm:mx-0 sm:px-0 flex-1 min-w-0">
+            <FilterPill
+              icon={<Zap className="w-3.5 h-3.5" />}
+              label={language === "es" ? "Pinta ya" : "Ready Now"}
+              active={isOnTheClockFilterActive}
+              variant="violet"
+              onClick={() => {
+                audioEngine.playPulse();
+                setIsOnTheClockFilterActive(!isOnTheClockFilterActive);
+              }}
+            />
+            <FilterPill
+              icon={<Home className="w-3.5 h-3.5" />}
+              label={language === "es" ? "Pone casa" : "Has Place"}
+              active={isHostOnlyActive}
+              variant="emerald"
+              onClick={() => toggleQuickFilter("host")}
+            />
+            <FilterPill
+              icon={<Sparkles className="w-3.5 h-3.5" />}
+              label={language === "es" ? "Morbos mutuos" : "Mutual Kinks"}
+              active={isMutualKinksActive}
+              variant="blood"
+              onClick={() => toggleQuickFilter("mutualKinks")}
+            />
+            <FilterPill
+              testId="filter-pill-favorites"
+              icon={<Star className="w-3.5 h-3.5" />}
+              label={language === "es" ? "Favoritos" : "Favorites"}
+              active={isFavoritesActive}
+              count={favoriteProfileIds.length}
+              variant="amber"
+              onClick={() => toggleQuickFilter("favorites")}
+            />
+            <FilterPill
+              icon={<ShieldCheck className="w-3.5 h-3.5" />}
+              label={language === "es" ? "Verificados" : "Verified"}
+              active={isVerifiedActive}
+              variant="cyan"
+              onClick={() => toggleQuickFilter("verified")}
+            />
+            <FilterPill
+              icon={<Ghost className="w-3.5 h-3.5" />}
+              label={language === "es" ? "Cero plantones" : "Anti-Ghost"}
+              active={isAntiGhostActive}
+              variant="emerald"
+              onClick={() => toggleQuickFilter("antiGhost")}
+            />
+          </div>
 
-            {/* Acciones de Filtro: Botón de Drawer + Link Limpiar (Siempre visibles, sin recorte en desktop) */}
-            <div className="flex items-center gap-1.5 flex-shrink-0">
+          {/* Acciones de Filtro: Botón de Drawer + Link Limpiar (Siempre visibles, sin recorte en desktop, >=44px touch) */}
+          <div className="flex items-center gap-1.5 flex-shrink-0">
+            <LiquidMorphTransition morphId="radar-filters-btn" springPreset="droplet">
               <BrutalistButton
                 type="button"
-                variant="tactical"
+                variant="glass"
                 size="compact"
                 soundEffect="pulse"
-                onClick={() => setIsFilterDrawerOpen(true)}
+                onClick={() => {
+                  audioEngine.playPulse();
+                  safeStartViewTransition(() => {
+                    router.push("/radar/filters");
+                  });
+                }}
                 data-testid="bento-radar-top-filters-btn"
-                className="!px-3 !py-1.5 min-h-[38px] sm:min-h-[34px] !rounded-xl !bg-white/5 hover:!bg-white/10 border !border-white/15 hover:!border-electricViolet text-xs font-mono font-bold flex items-center gap-1.5 flex-shrink-0 transition-all active:scale-95 relative after:absolute after:-inset-1 after:content-['']"
+                className={`relative !px-3 !py-1.5 min-h-[40px] sm:min-h-[34px] !rounded-full border-0 liquid-glass-pill hover:bg-glass-hover text-glass-primary text-xs font-sans font-semibold tracking-[-0.01em] flex items-center gap-1.5 flex-shrink-0 transition-all active:scale-95 cursor-pointer ${VESSEL_TOKENS.touch.hitSlopY}`}
                 aria-label={language === "es" ? "Abrir panel completo de filtros" : "Open all filters"}
               >
                 <SlidersHorizontal className="w-3.5 h-3.5 text-electricViolet" />
                 <span>{language === "es" ? "Filtros" : "Filters"}</span>
                 {activeFiltersCount > 0 && (
-                  <span className="w-4 h-4 rounded-full bg-bloodNeon text-white text-[9px] font-mono font-black flex items-center justify-center shadow-blood-glow">
+                  <span className="w-4 h-4 rounded-full bg-rose-600 text-white text-[9px] font-mono font-black flex items-center justify-center shadow-xs">
                     {activeFiltersCount}
                   </span>
                 )}
               </BrutalistButton>
+            </LiquidMorphTransition>
 
-              {/* Chip de Limpieza 1-Tap */}
-              {hasActiveFilters && (
-                <button
-                  type="button"
-                  onClick={handleResetAllFilters}
-                  className="text-[11px] font-mono text-neutral-400 hover:text-bloodNeon underline underline-offset-2 flex-shrink-0 whitespace-nowrap cursor-pointer transition-colors px-1"
-                >
-                  {language === "es" ? "✕ Limpiar" : "✕ Clear"}
-                </button>
-              )}
-            </div>
+            {/* Chip de Limpieza 1-Tap (>=44px touch target) */}
+            {hasActiveFilters && (
+              <BrutalistButton
+                type="button"
+                variant="ghost"
+                size="compact"
+                onClick={handleResetAllFilters}
+                className={`relative text-[11px] font-mono text-glass-secondary hover:text-bloodNeon satin-well-input !rounded-full flex-shrink-0 whitespace-nowrap cursor-pointer transition-colors !px-2.5 min-h-[40px] sm:min-h-[34px] border-0 ${VESSEL_TOKENS.touch.hitSlopY}`}
+              >
+                {language === "es" ? "✕ Limpiar" : "✕ Clear"}
+              </BrutalistButton>
+            )}
           </div>
-        )}
+        </GlassEffectContainer>
       </div>
 
       {/* =========================================================
-          CONTENIDO SEGÚN PESTAÑA ACTIVA: PERSONAS vs LUGARES
+          CONTENIDO: GRILLA DE PERFILES DEL RADAR
           ========================================================= */}
-      {matrixTab === "places" ? (
-        <PlacesGrid
-          hideStickyHeader={true}
-          searchQuery={placesSearchQuery}
-          selectedCategory={placesCategory}
-          sortBy={placesSortBy}
-          isProposeOpen={isProposeOpen}
-          setIsProposeOpen={setIsProposeOpen}
-          onOpenNightlifeModal={openNightlifeModal}
-        />
-      ) : sortedProfiles.length > 0 ? (
+      {sortedProfiles.length > 0 ? (
         <div className="flex flex-col flex-1 p-2 sm:p-3 pt-1 space-y-3">
-
-          {/* =========================================================
-              BENTO BILLBOARD COLAPSABLE: SALIDAS & JODA HOY
-             ========================================================= */}
-          {isBillboardVisible && (
-            <div
-              data-testid="bento-billboard-card"
-              className="p-2.5 sm:p-3 bg-gradient-to-r from-pink-950/40 via-purple-950/30 to-obsidian-surface border border-pink-500/30 rounded-2xl flex items-center justify-between gap-2.5 shadow-[0_0_20px_rgba(236,72,153,0.15)] animate-in fade-in transition-all"
-            >
-              <div
-                className="flex items-center gap-2.5 min-w-0 cursor-pointer flex-1"
-                onClick={() => {
-                  audioEngine.playSubBass(60);
-                  openNightlifeModal();
-                }}
-              >
-                <span className="text-base sm:text-lg flex-shrink-0">🍸</span>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-                    <span className="text-[10px] sm:text-[11px] font-mono font-bold text-pink-300 uppercase tracking-wider">
-                      {language === "es" ? "SALIDAS & JODA HOY:" : "NIGHTLIFE TONIGHT:"}
-                    </span>
-                    <span className="text-xs font-mono font-black text-white truncate">
-                      {nightlifeEvents && nightlifeEvents.length > 0 ? nightlifeEvents[0].name : "Crobar"}
-                    </span>
-                    {(nightlifeEvents && nightlifeEvents.length > 0 ? nightlifeEvents[0].hasDarkroom : true) && (
-                      <span className="text-[8.5px] px-1.5 py-0.2 bg-purple-900/70 text-purple-200 rounded border border-purple-500/50 font-mono font-bold">
-                        ⚡ Darkroom activo
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-[10px] text-neutral-400 font-sans truncate">
-                    📍 {nightlifeEvents && nightlifeEvents.length > 0 ? `${nightlifeEvents[0].venueName} • ${nightlifeEvents[0].activeAttendeesCount} presentes hoy` : "Palermo • Lista abierta"}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-1.5 flex-shrink-0">
-                <BrutalistButton
-                  variant="ghost"
-                  size="compact"
-                  soundEffect="pulse"
-                  onClick={() => {
-                    audioEngine.playSubBass(60);
-                    openNightlifeModal();
-                  }}
-                  className="!px-2.5 !py-1 !rounded-xl !bg-pink-500/20 hover:!bg-pink-500/30 !text-pink-300 !border !border-pink-500/40 !text-[10px] !font-mono font-bold flex items-center gap-1"
-                >
-                  <span>{language === "es" ? "Ver Agenda" : "Agenda"}</span>
-                  <span>→</span>
-                </BrutalistButton>
-
-                <button
-                  type="button"
-                  onClick={() => setIsBillboardVisible(false)}
-                  className="relative p-2 min-w-[36px] min-h-[36px] sm:min-w-[40px] sm:min-h-[40px] flex items-center justify-center text-neutral-400 hover:text-white rounded-xl bg-white/5 hover:bg-white/10 transition-colors cursor-pointer after:absolute after:-inset-1.5 after:content-['']"
-                  title={language === "es" ? "Ocultar cartel" : "Hide billboard"}
-                  aria-label={language === "es" ? "Ocultar cartel" : "Hide billboard"}
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-          )}
+          {/* Header de Frecuencias Activas (Nightlife Liquid Redesign) */}
+          <div className="flex items-center justify-between px-1 pt-0.5 text-xs text-glass-muted">
+            <span className="text-rose-400 font-bold uppercase tracking-wider text-[10px] flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" />
+              {language === "es" ? "FRECUENCIAS ACTIVAS" : "ACTIVE FREQUENCIES"}
+            </span>
+            <span className="text-[10px] font-mono text-purple-400 font-bold uppercase tracking-wider">
+              {language === "es" ? "ORDEN: ENERGÍA" : "ORDER: ENERGY"}
+            </span>
+          </div>
 
           {/* Racimos de Intención Operativa (De-grindrización del radar) */}
           {intentClusters && intentClusters.length > 0 ? (
             <div className="space-y-6">
               {intentClusters.map((cluster) => (
                 <section key={cluster.id} className="space-y-2.5">
-                  <div className="flex items-center justify-between px-1 py-1 border-b border-white/10">
+                  <div className="flex items-center justify-between px-1 py-1 border-0">
                     <div className="flex items-center gap-2">
                       <span className="text-base">{cluster.icon}</span>
                       <div>
                         <div className="flex items-center gap-2">
-                          <h3 className="text-xs sm:text-sm font-mono font-black text-white uppercase tracking-wider">
+                          <h3 className="text-xs sm:text-sm font-mono font-black text-glass-primary uppercase tracking-wider">
                             {cluster.title}
                           </h3>
-                          <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-white/10 text-neutral-300 font-bold border border-white/10">
+                          <span className="text-[10px] font-mono px-2 py-0.5 rounded-full satin-well-input text-glass-secondary font-bold border-0">
                             {cluster.profiles.length}
                           </span>
                         </div>
-                        <p className="text-xs text-neutral-400 font-sans leading-relaxed">
+                        <p className="text-xs text-glass-muted font-sans leading-relaxed">
                           {cluster.subtitle}
                         </p>
                       </div>
@@ -706,7 +631,7 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
                           <div className="[content-visibility:auto] [contain-intrinsic-size:0_260px]">
                             <ProfileCard
                               profile={profile}
-                              onSelect={setQuickPeekProfile}
+                              onSelect={onSelectProfile}
                               onOpenChat={onOpenChat}
                               onOpenRendezvous={handleOpenRendezvous}
                               isPriority={idx < 2}
@@ -756,7 +681,7 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
                     <div className="[content-visibility:auto] [contain-intrinsic-size:0_260px]">
                       <ProfileCard
                         profile={profile}
-                        onSelect={setQuickPeekProfile}
+                        onSelect={onSelectProfile}
                         onOpenChat={onOpenChat}
                         onOpenRendezvous={handleOpenRendezvous}
                         isPriority={index < 4}
@@ -788,17 +713,17 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
           )}
 
           {sortedProfiles.length === 1 && sortedProfiles[0].isCurrentUser && hasActiveFilters && (
-            <div className="p-5 rounded-2xl bg-electricViolet/10 border border-electricViolet/30 text-center space-y-3 my-2 flex flex-col items-center justify-center">
-              <div className="w-10 h-10 rounded-full bg-electricViolet/20 border border-electricViolet/40 flex items-center justify-center text-electricViolet-glow">
+            <div className="p-5 rounded-2xl satin-surface-card border-0 text-center space-y-3 my-2 flex flex-col items-center justify-center">
+              <div className="w-10 h-10 rounded-full bg-electricViolet/20 border-0 flex items-center justify-center text-electricViolet-glow">
                 <SlidersHorizontal className="w-5 h-5 stroke-[2]" />
               </div>
               <div className="space-y-1">
-                <p className="text-xs font-mono font-bold text-white uppercase tracking-wider">
+                <p className="text-xs font-mono font-bold text-glass-primary uppercase tracking-wider">
                   {language === "es"
                     ? "Filtros activos sin coincidencias"
                     : "Active filters with no matches"}
                 </p>
-                <p className="text-[11px] text-neutral-400 font-sans max-w-xs mx-auto">
+                <p className="text-[11px] text-glass-muted font-sans max-w-xs mx-auto">
                   {language === "es"
                     ? "Los filtros aplicados excluyen al resto de los perfiles disponibles en el radar."
                     : "Your active filters exclude all other profiles available on the radar."}
@@ -817,29 +742,29 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
             </div>
           )}
         </div>
-      ) : !hasActiveFilters && appMode === "real" ? (
-        /* Estado Vacío Táctico: Modo Real Limpio */
+      ) : !hasActiveFilters ? (
+        /* Estado Vacío Táctico: Sin Perfiles en Radio */
         <div className="flex flex-col items-center justify-center p-6 sm:p-8 text-center my-auto space-y-4 max-w-md mx-auto">
           <div className="relative">
-            <div className="w-16 h-16 rounded-3xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shadow-[0_0_30px_rgba(16,185,129,0.2)]">
+            <div className="w-16 h-16 rounded-3xl bg-emerald-500/10 border-0 flex items-center justify-center text-emerald-400 shadow-[0_0_30px_rgba(16,185,129,0.2)]">
               <Radio className="w-8 h-8 stroke-[2.2] animate-pulse" />
             </div>
-            <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-emerald-500 border-2 border-black animate-ping" />
+            <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-emerald-500 ring-2 ring-black border-0 animate-ping" />
           </div>
 
           <div className="space-y-1.5">
             <div className="flex items-center justify-center gap-2">
-              <h3 className="text-sm sm:text-base font-black text-white tracking-wider uppercase font-mono">
+              <h3 className="text-sm sm:text-base font-black text-glass-primary tracking-wider uppercase font-mono">
                 {language === "es" ? "RADAR EN ESPERA - ZONA LIMPIA" : "RADAR STANDBY - CLEAN ZONE"}
               </h3>
-              <span className="text-[9px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 font-bold border border-emerald-500/40">
+              <span className="text-[9px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 font-bold border-0">
                 ⚡ REAL
               </span>
             </div>
-            <p className="text-xs text-neutral-400 leading-relaxed font-sans max-w-sm">
+            <p className="text-xs text-glass-muted leading-relaxed font-sans max-w-sm">
               {language === "es"
-                ? "Estás en Modo Real, sin datos ficticios. Registrá tu perfil o iniciá sesión para aparecer en el radar."
-                : "Operating in Real Mode with clean production data. Register or log in to broadcast your presence on Firestore."}
+                ? "Estás en la Matrix de VESSEL. Registrá tu perfil o iniciá sesión para aparecer en el radar."
+                : "Operating in Real Mode on Firestore. Register or log in to broadcast your presence."}
             </p>
           </div>
 
@@ -861,43 +786,20 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
                   : (language === "es" ? "Registrar Mi Perfil" : "Register My Profile")}
               </span>
             </BrutalistButton>
-
-            <BrutalistButton
-              variant="outline"
-              size="compact"
-              soundEffect="none"
-              onClick={() => {
-                audioEngine.playPulse();
-                setAppMode("test");
-              }}
-              className="w-full min-h-[42px] !rounded-2xl text-xs uppercase tracking-wider font-mono !border-electricViolet/30 !text-electricViolet-glow hover:!bg-white/10 flex items-center justify-center gap-2"
-            >
-              <FlaskConical className="w-3.5 h-3.5" />
-              <span>{language === "es" ? "Cargar Modo de Prueba (Mock)" : "Switch to Test Mode (Mock)"}</span>
-            </BrutalistButton>
-
-            {process.env.NODE_ENV === "development" && (
-              <div className="p-3 rounded-xl bg-white/5 border border-white/5 text-left text-[11px] text-neutral-400 font-mono space-y-1">
-                <span className="text-white font-bold block">💡 Multi-Usuario Local:</span>
-                <p className="text-[10px] leading-relaxed text-neutral-400">
-                  Abre otra ventana de navegador en <code className="text-electricViolet-glow">localhost:3001?mode=real</code> (modo incógnito) para registrar un 2º usuario y probar perfiles y chat en tiempo real.
-                </p>
-              </div>
-            )}
           </div>
         </div>
       ) : (
         /* Estado Vacío Impeccable Brutalist con Chips de Filtros Removibles (1-Tap) */
         <div className="flex flex-col items-center justify-center p-6 sm:p-8 text-center my-auto space-y-4 max-w-md mx-auto">
-          <div className="w-16 h-16 rounded-3xl bg-electricViolet/10 border border-electricViolet/30 flex items-center justify-center text-electricViolet-glow shadow-violet-glow animate-pulse">
+          <div className="w-16 h-16 rounded-3xl bg-electricViolet/10 border-0 flex items-center justify-center text-electricViolet-glow shadow-violet-glow animate-pulse">
             <Search className="w-8 h-8 stroke-[2.2]" />
           </div>
 
           <div className="space-y-1.5">
-            <h3 className="text-base font-extrabold text-white tracking-tight uppercase font-mono">
+            <h3 className="text-base font-extrabold text-glass-primary tracking-tight uppercase font-mono">
               {t.filters.noResultsTitle}
             </h3>
-            <p className="text-xs text-neutral-400 leading-relaxed font-sans">
+            <p className="text-xs text-glass-muted leading-relaxed font-sans">
               {t.filters.noResultsDesc}
             </p>
           </div>
@@ -985,27 +887,6 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
             </BrutalistButton>
           </div>
         </div>
-      )}
-
-      {/* Quick Peek Bento Sheet (Singleton dinámico para toda la Grilla) */}
-      {quickPeekProfile && (
-        <ProfileBentoQuickPeek
-          isOpen={Boolean(quickPeekProfile)}
-          profile={quickPeekProfile}
-          onClose={() => setQuickPeekProfile(null)}
-          onOpenChat={(profileId) => {
-            setQuickPeekProfile(null);
-            onOpenChat(profileId);
-          }}
-          onOpenRendezvous={(p) => {
-            setQuickPeekProfile(null);
-            handleOpenRendezvous(p);
-          }}
-          onViewFullProfile={(p) => {
-            setQuickPeekProfile(null);
-            onSelectProfile(p);
-          }}
-        />
       )}
 
       {/* RendezvousSheet consolidado en El Pacto global (PactModalHost) */}

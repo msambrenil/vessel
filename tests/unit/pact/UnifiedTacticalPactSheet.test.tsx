@@ -146,23 +146,17 @@ describe("Paso 5 · El Pacto Táctico Unificado & Hold-to-Reveal", () => {
       expect(screen.getByText(/Avisar que salí \(En Camino\)/i)).toBeInTheDocument();
     });
 
-    it("permite alternar snap points con la barra táctil ergonómica", () => {
+    it("renderiza la barra táctil limpia y el botón ergonómico de cerrar a la izquierda", () => {
       render(<TacticalPactSheet />);
 
       const dragHandle = screen.getByTestId("pact-sheet-drag-handle");
       expect(dragHandle).toBeInTheDocument();
 
-      // Clic en píldora de 50%
-      const halfPill = screen.getByText("50%");
-      fireEvent.click(halfPill);
-
-      expect(screen.getByTestId("tactical-pact-sheet").firstChild).toHaveClass("h-[56vh]");
-
-      // Clic en píldora de 25%
-      const peekPill = screen.getByText("25%");
-      fireEvent.click(peekPill);
-
-      expect(screen.getByTestId("tactical-pact-sheet").firstChild).toHaveClass("h-[26vh]");
+      // Botón cerrar a la izquierda (44x44px target)
+      const closeBtn = screen.getByRole("button", { name: /Cerrar El Pacto/i });
+      expect(closeBtn).toBeInTheDocument();
+      fireEvent.click(closeBtn);
+      expect(mockVesselState.closePactSheet).toHaveBeenCalled();
     });
 
     it("permite firmar mediante SwipeToAcceptButton y desencadena la aceptación", async () => {

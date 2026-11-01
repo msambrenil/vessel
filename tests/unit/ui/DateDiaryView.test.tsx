@@ -238,17 +238,25 @@ describe("DateDiaryView — Dashboard Táctico de Encuentros (Alternativa D)", (
     expect(screen.getByText(/Anotar Cita|Documentar Encuentro/i)).toBeInTheDocument();
   });
 
-  it("debe renderizar la navegación bipolar superior: 'Próximas & Mi Día' y 'Mi Agenda'", () => {
+  it("debe renderizar la navegación superior con las 4 pestañas: Historial, Próximas, Salud & Doxy y Métricas", () => {
     render(<DateDiaryView />);
 
-    expect(screen.getByTestId("diary-tab-schedule")).toBeInTheDocument();
     expect(screen.getByTestId("diary-tab-my-agenda")).toBeInTheDocument();
+    expect(screen.getByTestId("diary-tab-schedule")).toBeInTheDocument();
+    expect(screen.getByTestId("diary-tab-health")).toBeInTheDocument();
+    expect(screen.getByTestId("diary-tab-insights")).toBeInTheDocument();
   });
 
-  it("debe renderizar la solapa 'Próximas & Mi Día' por defecto con citas agendadas futuras", () => {
+  it("debe renderizar la solapa 'Historial' por defecto y permitir conmutar a 'Próximas'", () => {
     render(<DateDiaryView />);
 
-    // En Próximas & Mi Día, muestra la cita futura de VOID_MONOLITH
+    // Por defecto en Historial (primer pestaña)
+    expect(screen.getAllByText("KLAUS_030").length).toBeGreaterThanOrEqual(1);
+
+    // Conmutar a Próximas
+    const scheduleTabBtn = screen.getByTestId("diary-tab-schedule");
+    fireEvent.click(scheduleTabBtn);
+
     expect(screen.getByText("VOID_MONOLITH")).toBeInTheDocument();
     expect(screen.getByText("Basement Darkroom")).toBeInTheDocument();
   });
@@ -304,6 +312,9 @@ describe("DateDiaryView — Dashboard Táctico de Encuentros (Alternativa D)", (
   it("debe invocar openLoverDossierModal al hacer clic en el avatar de un encuentro en Mi Día", () => {
     render(<DateDiaryView />);
 
+    const scheduleTabBtn = screen.getByTestId("diary-tab-schedule");
+    fireEvent.click(scheduleTabBtn);
+
     const voidAvatars = screen.getAllByAltText("VOID_MONOLITH");
     fireEvent.click(voidAvatars[0]);
 
@@ -328,6 +339,6 @@ describe("DateDiaryView — Dashboard Táctico de Encuentros (Alternativa D)", (
 
     fireEvent.click(favFilterBtn);
     expect(favFilterBtn).toHaveAttribute("aria-pressed", "true");
-    expect(favFilterBtn).toHaveClass("bg-amber-500/25");
+    expect(favFilterBtn).toHaveClass("bg-amber-600");
   });
 });

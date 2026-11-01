@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useTransition } from "react";
+import { motion } from "framer-motion";
 import {
   useRadarMatrix,
   useSettings,
@@ -12,6 +13,7 @@ import {
   FilterPill,
   SortSegmentedControl,
   BrutalistButton,
+  VESSEL_TOKENS,
 } from "@/components/ui";
 import { IntentHubSelector } from "./IntentHubSelector";
 import {
@@ -27,6 +29,17 @@ import {
   Ghost,
   Flame,
   Sparkles,
+  Zap,
+  Users,
+  Ruler,
+  MapPin,
+  Link2,
+  Building2,
+  Globe,
+  Trees,
+  PartyPopper,
+  Waves,
+  Martini,
 } from "lucide-react";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import {
@@ -111,13 +124,17 @@ export const RadarBottomCommandBar: React.FC<RadarBottomCommandBarProps> = ({
     }
   };
 
-  const placesCategories: { id: "all" | HotspotCategory | "nightlife"; label: string; icon: string }[] = [
-    { id: "all", label: language === "es" ? "Todos" : "All", icon: "🌐" },
-    { id: "cruising_area", label: language === "es" ? "Cruising" : "Cruising", icon: "🌲" },
-    { id: "nightlife", label: language === "es" ? "Fiestas" : "Nightlife", icon: "🎉" },
-    { id: "darkroom_club", label: language === "es" ? "Darkrooms" : "Darkrooms", icon: "⚡" },
-    { id: "sauna", label: language === "es" ? "Saunas" : "Saunas", icon: "🧖" },
-    { id: "queer_bar", label: language === "es" ? "Bares" : "Bars", icon: "🍸" },
+  const placesCategories: {
+    id: "all" | HotspotCategory | "nightlife";
+    label: string;
+    icon: React.ReactNode;
+  }[] = [
+    { id: "all", label: language === "es" ? "Todos" : "All", icon: <Globe className="w-3.5 h-3.5 text-electricViolet-glow" /> },
+    { id: "cruising_area", label: language === "es" ? "Cruising" : "Cruising", icon: <Trees className="w-3.5 h-3.5 text-emerald-400" /> },
+    { id: "nightlife", label: language === "es" ? "Fiestas" : "Nightlife", icon: <PartyPopper className="w-3.5 h-3.5 text-electricViolet-glow" /> },
+    { id: "darkroom_club", label: language === "es" ? "Darkrooms" : "Darkrooms", icon: <Zap className="w-3.5 h-3.5 text-amber-400" /> },
+    { id: "sauna", label: language === "es" ? "Saunas" : "Saunas", icon: <Waves className="w-3.5 h-3.5 text-cyan-400" /> },
+    { id: "queer_bar", label: language === "es" ? "Bares" : "Bars", icon: <Martini className="w-3.5 h-3.5 text-rose-400" /> },
   ];
 
   React.useEffect(() => {
@@ -255,7 +272,7 @@ export const RadarBottomCommandBar: React.FC<RadarBottomCommandBarProps> = ({
       peekContent={
         <div className="flex items-center justify-between gap-2 w-full">
           {/* Lado Izquierdo: Estado de Sintonía Actual con Contador de Filtros */}
-          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-electricViolet/15 border border-electricViolet/30 text-white min-w-0 flex-shrink-0">
+          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-electricViolet/15 border-0 text-glass-primary min-w-0 flex-shrink-0">
             <span className="w-2 h-2 rounded-full bg-electricViolet animate-ping flex-shrink-0" />
             <span className="text-[11px] font-mono font-black uppercase tracking-wider truncate max-w-[130px] sm:max-w-[200px]">
               {getIntentTitle()}
@@ -268,7 +285,7 @@ export const RadarBottomCommandBar: React.FC<RadarBottomCommandBarProps> = ({
           </div>
 
           {/* Lado Derecho: Único Botón de Acción Táctica 'Filtrar' */}
-          <div className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-electricViolet/20 group-hover:bg-electricViolet/30 border border-electricViolet/40 text-[11px] font-mono font-bold text-electricViolet-glow flex-shrink-0 transition-colors">
+          <div className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-electricViolet/18 group-hover:bg-electricViolet/26 border-0 text-[11px] font-mono font-bold text-electricViolet-glow flex-shrink-0 transition-colors">
             <span>{language === "es" ? "Filtrar" : "Filter"}</span>
             <ChevronUp className="w-3.5 h-3.5 group-hover:-translate-y-0.5 transition-transform" />
           </div>
@@ -277,7 +294,7 @@ export const RadarBottomCommandBar: React.FC<RadarBottomCommandBarProps> = ({
       footer={
         <div className="space-y-2 w-full">
           <BrutalistButton
-            variant="primary"
+            variant="glass-prominent"
             size="default"
             onClick={() => {
               audioEngine.playPulse();
@@ -293,7 +310,7 @@ export const RadarBottomCommandBar: React.FC<RadarBottomCommandBarProps> = ({
               variant="ghost"
               size="sm"
               onClick={handleResetAllFilters}
-              className="w-full text-xs text-neutral-400 hover:text-bloodNeon"
+              className="w-full text-xs text-glass-muted hover:text-bloodNeon"
             >
               <RotateCcw className="w-3.5 h-3.5 mr-1.5" />
               <span>{t.filters?.reset || (language === "es" ? "Restablecer todos los filtros" : "Reset all filters")}</span>
@@ -308,14 +325,14 @@ export const RadarBottomCommandBar: React.FC<RadarBottomCommandBarProps> = ({
             ========================================================= */}
         <section
           aria-label="Sintonía e Intención"
-          className="bg-obsidian-surface/60 border border-white/10 rounded-2xl p-3.5 sm:p-4 space-y-3"
+          className="satin-surface-card border-0 rounded-2xl p-3.5 sm:p-4 space-y-3"
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs sm:text-sm font-mono font-bold uppercase tracking-wider text-neutral-100 flex items-center gap-2">
-              <span className="text-sm">⚡</span>
+            <span className="text-xs sm:text-sm font-mono font-bold uppercase tracking-wider text-glass-primary flex items-center gap-2">
+              <Zap className="w-3.5 h-3.5 text-electricViolet-glow" />
               <span>{language === "es" ? "Sintonía // ¿Qué pinta hoy?" : "Operating Intent"}</span>
             </span>
-            <span className="text-[10px] sm:text-xs font-mono text-neutral-400">
+            <span className="text-[10px] sm:text-xs font-mono text-glass-muted">
               {language === "es" ? "Modo del radar" : "Radar mode"}
             </span>
           </div>
@@ -348,14 +365,14 @@ export const RadarBottomCommandBar: React.FC<RadarBottomCommandBarProps> = ({
                 ========================================================= */}
             <section
               aria-label="Rol Táctico"
-              className="bg-obsidian-surface/60 border border-white/10 rounded-2xl p-3.5 sm:p-4 space-y-3"
+              className="satin-surface-card border-0 rounded-2xl p-3.5 sm:p-4 space-y-3"
             >
               <div className="flex items-center justify-between">
-                <span className="text-xs sm:text-sm font-mono font-bold uppercase tracking-wider text-neutral-100 flex items-center gap-2">
-                  <span>👥</span>
+                <span className="text-xs sm:text-sm font-mono font-bold uppercase tracking-wider text-glass-primary flex items-center gap-2">
+                  <Users className="w-3.5 h-3.5 text-electricViolet-glow" />
                   <span>{language === "es" ? "1. Rol y posición" : "1. Role & Position"}</span>
                 </span>
-                <span className="text-[10px] sm:text-xs font-mono text-neutral-400">
+                <span className="text-[10px] sm:text-xs font-mono text-glass-muted">
                   {language === "es" ? "Dinámica sexual" : "Sexual dynamic"}
                 </span>
               </div>
@@ -379,19 +396,19 @@ export const RadarBottomCommandBar: React.FC<RadarBottomCommandBarProps> = ({
                 ========================================================= */}
             <section
               aria-label="Distancia y Modo Viajero"
-              className="bg-obsidian-surface/60 border border-white/10 rounded-2xl p-3.5 sm:p-4 space-y-3"
+              className="satin-surface-card border-0 rounded-2xl p-3.5 sm:p-4 space-y-3"
             >
               <div className="flex items-center justify-between">
-                <span className="text-xs sm:text-sm font-mono font-bold uppercase tracking-wider text-neutral-100 flex items-center gap-2">
-                  <span>📏</span>
+                <span className="text-xs sm:text-sm font-mono font-bold uppercase tracking-wider text-glass-primary flex items-center gap-2">
+                  <Ruler className="w-3.5 h-3.5 text-electricViolet-glow" />
                   <span>{language === "es" ? "2. Distancia y viaje" : "2. Distance & Travel"}</span>
                 </span>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold text-electricViolet-glow font-mono px-2 py-0.5 rounded-full bg-electricViolet/15 border border-electricViolet/30">
+                  <span className="text-xs font-bold text-electricViolet-glow font-mono px-2 py-0.5 rounded-full bg-electricViolet/15 border-0">
                     {filters.maxDistanceKm} km
                   </span>
                   <BrutalistButton
-                    variant={travelMode.isActive ? "primary" : "ghost"}
+                    variant={travelMode.isActive ? "glass-prominent" : "glass"}
                     size="compact"
                     soundEffect="none"
                     data-testid="people-travel-mode-button"
@@ -406,9 +423,7 @@ export const RadarBottomCommandBar: React.FC<RadarBottomCommandBarProps> = ({
                         : "Simular ubicación en otra ciudad"
                     }
                     className={`min-h-[36px] flex-shrink-0 !rounded-xl !text-xs !font-bold ${
-                      travelMode.isActive
-                        ? "!bg-electricViolet !text-white !border-electricViolet-glow shadow-violet-glow animate-pulse font-black"
-                        : "!bg-white/5 !border-white/10 text-neutral-300 hover:text-white hover:!bg-white/10"
+                      travelMode.isActive ? "font-black" : ""
                     }`}
                   >
                     <Plane className={`w-3.5 h-3.5 ${travelMode.isActive ? "text-white" : "text-electricViolet-glow"}`} />
@@ -431,9 +446,9 @@ export const RadarBottomCommandBar: React.FC<RadarBottomCommandBarProps> = ({
                     maxDistanceKm: parseFloat(e.target.value),
                   }))
                 }
-                className="w-full accent-electricViolet bg-neutral-800 h-2 rounded-lg cursor-pointer"
+                className="w-full accent-electricViolet bg-concrete/70 h-2 rounded-lg cursor-pointer"
               />
-              <div className="flex justify-between text-[10px] text-neutral-500 font-mono">
+              <div className="flex justify-between text-[10px] text-glass-muted font-mono">
                 <span>0.5 km</span>
                 <span>10 km</span>
                 <span>20 km</span>
@@ -445,14 +460,14 @@ export const RadarBottomCommandBar: React.FC<RadarBottomCommandBarProps> = ({
                 ========================================================= */}
             <section
               aria-label="Preferencias y Logística"
-              className="bg-obsidian-surface/60 border border-white/10 rounded-2xl p-3.5 sm:p-4 space-y-3"
+              className="satin-surface-card border-0 rounded-2xl p-3.5 sm:p-4 space-y-3"
             >
               <div className="flex items-center justify-between">
-                <span className="text-xs sm:text-sm font-mono font-bold uppercase tracking-wider text-neutral-100 flex items-center gap-2">
+                <span className="text-xs sm:text-sm font-mono font-bold uppercase tracking-wider text-glass-primary flex items-center gap-2">
                   <ShieldCheck className="w-3.5 h-3.5 text-cyan-400" />
                   <span>{language === "es" ? "3. Preferencias y logística" : "3. Quick Logistics"}</span>
                 </span>
-                <span className="text-[10px] sm:text-xs font-mono text-neutral-400">
+                <span className="text-[10px] sm:text-xs font-mono text-glass-muted">
                   {language === "es" ? "Filtros directos" : "Direct filters"}
                 </span>
               </div>
@@ -532,14 +547,14 @@ export const RadarBottomCommandBar: React.FC<RadarBottomCommandBarProps> = ({
                 ========================================================= */}
             <section
               aria-label="Criterio de Ordenamiento"
-              className="bg-obsidian-surface/60 border border-white/10 rounded-2xl p-3.5 sm:p-4 space-y-3"
+              className="satin-surface-card border-0 rounded-2xl p-3.5 sm:p-4 space-y-3"
             >
               <div className="flex items-center justify-between">
-                <span className="text-xs sm:text-sm font-mono font-bold uppercase tracking-wider text-neutral-100 flex items-center gap-2">
-                  <span>📍</span>
+                <span className="text-xs sm:text-sm font-mono font-bold uppercase tracking-wider text-glass-primary flex items-center gap-2">
+                  <MapPin className="w-3.5 h-3.5 text-electricViolet-glow" />
                   <span>{language === "es" ? "4. Ordenar perfiles por" : "4. Sort Profiles"}</span>
                 </span>
-                <span className="text-[10px] sm:text-xs font-mono text-neutral-400">
+                <span className="text-[10px] sm:text-xs font-mono text-glass-muted">
                   {language === "es" ? "Prioridad de visualización" : "List priority"}
                 </span>
               </div>
@@ -549,9 +564,9 @@ export const RadarBottomCommandBar: React.FC<RadarBottomCommandBarProps> = ({
                   onChange={setSortBy}
                   className="w-full"
                   options={[
-                    { id: "distance", label: language === "es" ? "Cerca" : "Nearby", icon: "📍" },
-                    { id: "recent", label: language === "es" ? "Activos" : "Online", icon: "⚡" },
-                    { id: "affinity", label: language === "es" ? "Afinidad" : "Match", icon: "🔥" },
+                    { id: "distance", label: language === "es" ? "Cerca" : "Nearby", icon: <MapPin className="w-3.5 h-3.5" /> },
+                    { id: "recent", label: language === "es" ? "Activos" : "Online", icon: <Zap className="w-3.5 h-3.5" /> },
+                    { id: "affinity", label: language === "es" ? "Afinidad" : "Match", icon: <Flame className="w-3.5 h-3.5" /> },
                   ]}
                 />
               </div>
@@ -562,7 +577,7 @@ export const RadarBottomCommandBar: React.FC<RadarBottomCommandBarProps> = ({
                 ========================================================= */}
             <section
               aria-label="Fetiches y Morbos"
-              className="bg-obsidian-surface/60 border border-white/10 rounded-2xl p-3.5 sm:p-4 space-y-3"
+              className="satin-surface-card border-0 rounded-2xl p-3.5 sm:p-4 space-y-3"
             >
               <div
                 role="button"
@@ -579,17 +594,17 @@ export const RadarBottomCommandBar: React.FC<RadarBottomCommandBarProps> = ({
                 }}
                 className="flex items-center justify-between cursor-pointer select-none"
               >
-                <span className="text-xs sm:text-sm font-mono font-bold uppercase tracking-wider text-neutral-100 flex items-center gap-2">
-                  <span>⛓️</span>
+                <span className="text-xs sm:text-sm font-mono font-bold uppercase tracking-wider text-glass-primary flex items-center gap-2">
+                  <Link2 className="w-3.5 h-3.5 text-bloodNeon" />
                   <span>{language === "es" ? "5. Fetiches y morbos" : "5. Kinks & Fetishes"}</span>
                 </span>
                 <div className="flex items-center gap-2">
                   {filters.selectedKinks.length > 0 && (
-                    <span className="text-[10px] sm:text-xs font-mono text-bloodNeon font-bold px-2 py-0.5 rounded-full bg-bloodNeon/15 border border-bloodNeon/30">
+                    <span className="text-[10px] sm:text-xs font-mono text-bloodNeon font-bold px-2 py-0.5 rounded-full bg-bloodNeon/15 border-0">
                       {filters.selectedKinks.length} {t.filters?.selectedCount || "sel."}
                     </span>
                   )}
-                  <div className="p-1 rounded-lg bg-white/5 border border-white/10 text-neutral-400">
+                  <div className="p-1 rounded-lg liquid-glass-pill border-0 text-glass-muted">
                     {isKinksExpanded ? (
                       <ChevronUp className="w-4 h-4" />
                     ) : (
@@ -600,7 +615,7 @@ export const RadarBottomCommandBar: React.FC<RadarBottomCommandBarProps> = ({
               </div>
 
               {!isKinksExpanded && filters.selectedKinks.length === 0 && (
-                <p className="text-[11px] text-neutral-400 font-sans">
+                <p className="text-[11px] text-glass-muted font-sans">
                   {language === "es"
                     ? "Tocar para explorar cuero, dynamic, BDSM y prácticas..."
                     : "Tap to explore leather, power dynamics, BDSM & practices..."}
@@ -609,7 +624,12 @@ export const RadarBottomCommandBar: React.FC<RadarBottomCommandBarProps> = ({
 
               {/* Si está expandido o hay filtros activos de morbos, mostrar buscador y tribus */}
               {isKinksExpanded && (
-                <div className="space-y-3 pt-1 border-t border-white/5 animate-fadeIn">
+                <motion.div
+                  initial={{ opacity: 0, y: -6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={VESSEL_TOKENS.motion.morphDropletSpring}
+                  className="space-y-3 pt-1 border-0"
+                >
                   <TacticalSearchInput
                     value={kinkSearchQuery}
                     onChange={setKinkSearchQuery}
@@ -621,8 +641,8 @@ export const RadarBottomCommandBar: React.FC<RadarBottomCommandBarProps> = ({
 
                   {/* Tribu 1: Cuero & Gear */}
                   <div className="space-y-1.5">
-                    <span className="text-[10px] sm:text-xs font-semibold text-neutral-400 flex items-center gap-1">
-                      <span>⛓️</span>
+                    <span className="text-[10px] sm:text-xs font-semibold text-glass-muted flex items-center gap-1.5">
+                      <Link2 className="w-3 h-3 text-bloodNeon" />
                       <span>{t.filters?.kinkCategoryGear || (language === "es" ? "Cuero & Gear" : "Leather & Gear")}</span>
                     </span>
                     <div className="flex flex-wrap gap-1.5">
@@ -648,9 +668,9 @@ export const RadarBottomCommandBar: React.FC<RadarBottomCommandBarProps> = ({
                   </div>
 
                   {/* Tribu 2: Dinámicas de Poder */}
-                  <div className="space-y-1.5 pt-2 border-t border-white/5">
-                    <span className="text-[10px] sm:text-xs font-semibold text-neutral-400 flex items-center gap-1">
-                      <span>⚡</span>
+                  <div className="space-y-1.5 pt-2 border-0">
+                    <span className="text-[10px] sm:text-xs font-semibold text-glass-muted flex items-center gap-1.5">
+                      <Zap className="w-3 h-3 text-electricViolet-glow" />
                       <span>{t.filters?.kinkCategoryDynamic || (language === "es" ? "Dinámicas de Poder" : "Power Dynamics")}</span>
                     </span>
                     <div className="flex flex-wrap gap-1.5">
@@ -676,9 +696,9 @@ export const RadarBottomCommandBar: React.FC<RadarBottomCommandBarProps> = ({
                   </div>
 
                   {/* Tribu 3: Morbos & Prácticas */}
-                  <div className="space-y-1.5 pt-2 border-t border-white/5">
-                    <span className="text-[10px] sm:text-xs font-semibold text-neutral-400 flex items-center gap-1">
-                      <span>🔥</span>
+                  <div className="space-y-1.5 pt-2 border-0">
+                    <span className="text-[10px] sm:text-xs font-semibold text-glass-muted flex items-center gap-1.5">
+                      <Flame className="w-3 h-3 text-bloodNeon" />
                       <span>{t.filters?.kinkCategoryPractices || (language === "es" ? "Morbos & Prácticas" : "Practices & Kinks")}</span>
                     </span>
                     <div className="flex flex-wrap gap-1.5">
@@ -702,7 +722,7 @@ export const RadarBottomCommandBar: React.FC<RadarBottomCommandBarProps> = ({
                         ))}
                     </div>
                   </div>
-                </div>
+                </motion.div>
               )}
             </section>
 
@@ -711,10 +731,10 @@ export const RadarBottomCommandBar: React.FC<RadarBottomCommandBarProps> = ({
                 ========================================================= */}
             <section
               aria-label="Onda y Sustancias"
-              className="bg-obsidian-surface/60 border border-white/10 rounded-2xl p-3.5 sm:p-4 space-y-3"
+              className="satin-surface-card border-0 rounded-2xl p-3.5 sm:p-4 space-y-3"
             >
               <div className="flex items-center justify-between">
-                <span className="text-xs sm:text-sm font-mono font-bold uppercase tracking-wider text-neutral-100 flex items-center gap-2">
+                <span className="text-xs sm:text-sm font-mono font-bold uppercase tracking-wider text-glass-primary flex items-center gap-2">
                   <Flame className="w-3.5 h-3.5 text-electricViolet" />
                   <span>{language === "es" ? "6. Onda y sustancias" : "6. Vibe & Atmosphere"}</span>
                 </span>
@@ -727,7 +747,7 @@ export const RadarBottomCommandBar: React.FC<RadarBottomCommandBarProps> = ({
 
               {/* 6.1 ¿Qué onda buscás hoy? */}
               <div className="space-y-2">
-                <span className="text-[10px] sm:text-xs font-semibold text-neutral-400 block">
+                <span className="text-[10px] sm:text-xs font-semibold text-glass-muted block">
                   {language === "es" ? "¿Qué onda buscás hoy?" : "Desired Vibe"}
                 </span>
                 <div className="grid grid-cols-2 gap-2">
@@ -736,20 +756,20 @@ export const RadarBottomCommandBar: React.FC<RadarBottomCommandBarProps> = ({
                     return (
                       <BrutalistButton
                         key={vibe.id}
-                        variant="ghost"
+                        variant={isSelected ? "tactical" : "glass"}
                         soundEffect="none"
                         aria-pressed={isSelected}
                         onClick={() => toggleEnergyVibe(vibe.id)}
                         className={`p-2.5 min-h-[48px] !rounded-xl !justify-start !font-normal !normal-case text-left flex items-center gap-2.5 transition-all cursor-pointer ${
                           isSelected
-                            ? `${vibe.tagColor} !border-current font-bold shadow-sm ring-1 ring-white/20`
-                            : "!bg-white/5 !border-white/10 text-neutral-300 hover:!bg-white/10 hover:text-white"
+                            ? `${vibe.tagColor} !border-0 font-bold shadow-sm`
+                            : "text-glass-secondary hover:text-glass-primary"
                         }`}
                       >
                         <span className="text-base shrink-0">{vibe.emoji}</span>
                         <div className="min-w-0">
                           <span className="text-xs font-bold block truncate">{vibe.label}</span>
-                          <span className="text-[9px] text-neutral-400 block truncate leading-tight opacity-80">
+                          <span className="text-[9px] text-glass-muted block truncate leading-tight opacity-85">
                             {vibe.description.split(",")[0]}
                           </span>
                         </div>
@@ -760,8 +780,8 @@ export const RadarBottomCommandBar: React.FC<RadarBottomCommandBarProps> = ({
               </div>
 
               {/* 6.2 Clima y Sustancias */}
-              <div className="space-y-2 pt-2 border-t border-white/5">
-                <span className="text-[10px] sm:text-xs font-semibold text-neutral-400 block">
+              <div className="space-y-2 pt-2 border-0">
+                <span className="text-[10px] sm:text-xs font-semibold text-glass-muted block">
                   {language === "es" ? "Ambiente y sustancias" : "Substance Atmosphere"}
                 </span>
                 <div className="grid grid-cols-2 gap-2">
@@ -775,14 +795,14 @@ export const RadarBottomCommandBar: React.FC<RadarBottomCommandBarProps> = ({
                     return (
                       <BrutalistButton
                         key={key}
-                        variant="ghost"
+                        variant={isSelected ? "tactical" : "glass"}
                         soundEffect="none"
                         aria-pressed={!!isSelected}
                         onClick={() => toggleSubstanceAtmosphere(key)}
-                        className={`p-2.5 min-h-[44px] !rounded-xl !justify-start !font-normal !normal-case border text-left text-xs transition-all flex items-center gap-2 cursor-pointer ${
+                        className={`p-2.5 min-h-[44px] !rounded-xl !justify-start !font-normal !normal-case border-0 text-left text-xs transition-all flex items-center gap-2 cursor-pointer ${
                           isSelected
-                            ? `${item.badgeClass} ring-1 ring-white/30 font-bold shadow-md`
-                            : "!bg-white/5 !border-white/10 text-neutral-300 hover:!bg-white/10 hover:text-white"
+                            ? `${item.badgeClass} font-bold shadow-md`
+                            : "text-glass-secondary hover:text-glass-primary"
                         }`}
                       >
                         <span className="text-base shrink-0">{item.icon}</span>
@@ -801,14 +821,14 @@ export const RadarBottomCommandBar: React.FC<RadarBottomCommandBarProps> = ({
             {/* BLOQUE 2: BÚSQUEDA DE LUGARES & ACCIONES */}
             <section
               aria-label="Búsqueda de Lugares"
-              className="bg-obsidian-surface/60 border border-white/10 rounded-2xl p-3.5 sm:p-4 space-y-2.5"
+              className="satin-surface-card border-0 rounded-2xl p-3.5 sm:p-4 space-y-2.5"
             >
               <div className="flex items-center justify-between">
-                <span className="text-xs sm:text-sm font-mono font-bold uppercase tracking-wider text-neutral-100 flex items-center gap-2">
+                <span className="text-xs sm:text-sm font-mono font-bold uppercase tracking-wider text-glass-primary flex items-center gap-2">
                   <Search className="w-3.5 h-3.5 text-electricViolet" />
                   <span>{language === "es" ? "2. Buscar lugares o eventos" : "2. Search Spots"}</span>
                 </span>
-                <span className="text-[10px] sm:text-xs font-mono text-neutral-400">
+                <span className="text-[10px] sm:text-xs font-mono text-glass-muted">
                   {language === "es" ? "Saunas, boliches, cruising" : "Spots & parties"}
                 </span>
               </div>
@@ -827,7 +847,7 @@ export const RadarBottomCommandBar: React.FC<RadarBottomCommandBarProps> = ({
 
                 {/* Modo Viajero para Lugares */}
                 <BrutalistButton
-                  variant={travelMode.isActive ? "primary" : "ghost"}
+                  variant={travelMode.isActive ? "glass-prominent" : "glass"}
                   size="compact"
                   soundEffect="none"
                   data-testid="places-travel-mode-button"
@@ -837,9 +857,7 @@ export const RadarBottomCommandBar: React.FC<RadarBottomCommandBarProps> = ({
                   }}
                   aria-label={travelMode.isActive ? `Modo Viajero: ${travelMode.cityName}` : "Modo Viajero"}
                   className={`min-h-[44px] flex-shrink-0 !rounded-xl !text-xs !font-bold ${
-                    travelMode.isActive
-                      ? "!bg-electricViolet !text-white !border-electricViolet-glow shadow-violet-glow animate-pulse font-black"
-                      : "!bg-white/5 !border-white/10 text-neutral-300 hover:text-white hover:!bg-white/10"
+                    travelMode.isActive ? "font-black" : ""
                   }`}
                 >
                   <Plane className={`w-3.5 h-3.5 ${travelMode.isActive ? "text-white" : "text-electricViolet-glow"}`} />
@@ -850,7 +868,7 @@ export const RadarBottomCommandBar: React.FC<RadarBottomCommandBarProps> = ({
 
                 {/* Botón Proponer Lugar */}
                 <BrutalistButton
-                  variant="primary"
+                  variant="glass-prominent"
                   size="compact"
                   soundEffect="none"
                   data-testid="propose-place-header-button"
@@ -872,14 +890,14 @@ export const RadarBottomCommandBar: React.FC<RadarBottomCommandBarProps> = ({
             {/* BLOQUE 3: ORDEN DE LUGARES */}
             <section
               aria-label="Criterio de Orden de Lugares"
-              className="bg-obsidian-surface/60 border border-white/10 rounded-2xl p-3.5 sm:p-4 space-y-2.5"
+              className="satin-surface-card border-0 rounded-2xl p-3.5 sm:p-4 space-y-2.5"
             >
               <div className="flex items-center justify-between">
-                <span className="text-xs sm:text-sm font-mono font-bold uppercase tracking-wider text-neutral-100 flex items-center gap-2">
-                  <span>📍</span>
+                <span className="text-xs sm:text-sm font-mono font-bold uppercase tracking-wider text-glass-primary flex items-center gap-2">
+                  <MapPin className="w-3.5 h-3.5 text-electricViolet-glow" />
                   <span>{language === "es" ? "3. Ordenar lugares por" : "3. Sort Spots"}</span>
                 </span>
-                <span className="text-[10px] sm:text-xs font-mono text-neutral-400">
+                <span className="text-[10px] sm:text-xs font-mono text-glass-muted">
                   {language === "es" ? "Cerca, calificados o concurrencia" : "Distance, rating, activity"}
                 </span>
               </div>
@@ -889,9 +907,9 @@ export const RadarBottomCommandBar: React.FC<RadarBottomCommandBarProps> = ({
                   onChange={(val) => onPlacesSortByChange && onPlacesSortByChange(val as "distance" | "rating" | "activity")}
                   className="w-full"
                   options={[
-                    { id: "distance", label: language === "es" ? "Cerca" : "Dist", icon: "📍" },
-                    { id: "rating", label: language === "es" ? "Calificados" : "Rating", icon: "⭐" },
-                    { id: "activity", label: language === "es" ? "Concurrencia" : "Active", icon: "👥" },
+                    { id: "distance", label: language === "es" ? "Cerca" : "Dist", icon: <MapPin className="w-3.5 h-3.5" /> },
+                    { id: "rating", label: language === "es" ? "Calificados" : "Rating", icon: <Star className="w-3.5 h-3.5" /> },
+                    { id: "activity", label: language === "es" ? "Concurrencia" : "Active", icon: <Users className="w-3.5 h-3.5" /> },
                   ]}
                 />
               </div>
@@ -900,14 +918,14 @@ export const RadarBottomCommandBar: React.FC<RadarBottomCommandBarProps> = ({
             {/* BLOQUE 4: CATEGORÍAS DE LUGARES */}
             <section
               aria-label="Categorías de Lugares"
-              className="bg-obsidian-surface/60 border border-white/10 rounded-2xl p-3.5 sm:p-4 space-y-2.5"
+              className="satin-surface-card border-0 rounded-2xl p-3.5 sm:p-4 space-y-2.5"
             >
               <div className="flex items-center justify-between">
-                <span className="text-xs sm:text-sm font-mono font-bold uppercase tracking-wider text-neutral-100 flex items-center gap-2">
-                  <span>🏙️</span>
+                <span className="text-xs sm:text-sm font-mono font-bold uppercase tracking-wider text-glass-primary flex items-center gap-2">
+                  <Building2 className="w-3.5 h-3.5 text-electricViolet-glow" />
                   <span>{language === "es" ? "4. Tipo de espacio" : "4. Space Type"}</span>
                 </span>
-                <span className="text-[10px] sm:text-xs font-mono text-neutral-400">
+                <span className="text-[10px] sm:text-xs font-mono text-glass-muted">
                   {language === "es" ? "Filtrar por rubro" : "By category"}
                 </span>
               </div>
@@ -917,7 +935,7 @@ export const RadarBottomCommandBar: React.FC<RadarBottomCommandBarProps> = ({
                   <FilterPill
                     key={cat.id}
                     label={cat.label}
-                    icon={<span>{cat.icon}</span>}
+                    icon={cat.icon}
                     active={propPlacesCategory === cat.id}
                     variant="violet"
                     onClick={() => onPlacesCategoryChange && onPlacesCategoryChange(cat.id)}

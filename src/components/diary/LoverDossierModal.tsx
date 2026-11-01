@@ -26,7 +26,7 @@ import {
   Loader2,
   ShieldCheck,
 } from "lucide-react";
-import { BrutalistModal, BrutalistTextarea } from "@/components/ui";
+import { BrutalistModal, BrutalistTextarea, BrutalistButton } from "@/components/ui";
 
 const INTIMATE_BADGES = [
   { id: "chem_nuclear", label: "🔥 Química Nuclear", desc: "Atracción animal fuera de serie" },
@@ -38,11 +38,21 @@ const INTIMATE_BADGES = [
   { id: "post_cuddle", label: "🫂 Sobremesa y Mimos", desc: "Charla, ducha y trato digno" },
 ];
 
-export const LoverDossierModal: React.FC = () => {
+interface LoverDossierModalProps {
+  profileId?: string;
+  onClose?: () => void;
+  embedded?: boolean;
+}
+
+export const LoverDossierModal: React.FC<LoverDossierModalProps> = ({
+  profileId: propProfileId,
+  onClose: propOnClose,
+  embedded = false,
+}) => {
   const {
     isDossierModalOpen,
     closeLoverDossierModal,
-    selectedDossierProfileId,
+    selectedDossierProfileId: contextProfileId,
     getProfileDossier,
     saveProfileDossier,
     archivePhotosToDossier,
@@ -51,6 +61,8 @@ export const LoverDossierModal: React.FC = () => {
     openCreateDiaryModal,
     diaryEntries,
   } = useDiary();
+  const selectedDossierProfileId = propProfileId || contextProfileId;
+  const handleClose = propOnClose || closeLoverDossierModal;
   const { profiles, getProfileById } = useRadarMatrix();
   const { myProfile } = useAuth();
   const { chatMessages, setActiveChatProfileId } = useChat();
@@ -244,12 +256,13 @@ export const LoverDossierModal: React.FC = () => {
     }
   };
 
-  if (!isDossierModalOpen || !selectedDossierProfileId) return null;
+  if ((!isDossierModalOpen && !propProfileId) || !selectedDossierProfileId) return null;
 
   return (
     <BrutalistModal
-      isOpen={isDossierModalOpen}
-      onClose={closeLoverDossierModal}
+      isOpen={propProfileId ? true : isDossierModalOpen}
+      onClose={handleClose}
+      embedded={embedded}
       title={codename}
       subtitle={`${loverEncounters.length} encuentros registrados · Química ${chemistryLevel}/5`}
       icon={
@@ -257,7 +270,7 @@ export const LoverDossierModal: React.FC = () => {
           <VaultEncryptedImage
             src={avatarUrl}
             alt={codename}
-            className="w-10 h-10 rounded-xl object-cover border border-electricViolet/50 shadow-md"
+            className="w-10 h-10 rounded-xl object-cover border-0 shadow-md"
           />
           <div className="absolute -bottom-1 -right-1 p-0.5 rounded bg-electricViolet text-white shadow-sm">
             <Flame className="w-2.5 h-2.5" />
@@ -270,22 +283,22 @@ export const LoverDossierModal: React.FC = () => {
     >
       <div className="space-y-6">
           {/* 1. BÓVEDA VISUAL DEL AMANTE (CIFRADA EN SERVIDOR AES-GCM 256) */}
-          <div className="bg-black/50 border border-white/10 rounded-3xl p-4 sm:p-5 space-y-3">
+          <div className="satin-surface-card border-0 rounded-3xl p-4 sm:p-5 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <div className="p-1.5 rounded-xl bg-purple-950/40 text-electricViolet-glow border border-purple-500/30">
+                <div className="p-1.5 rounded-xl bg-electricViolet/15 text-electricViolet border-0 shadow-sm">
                   <Lock className="w-4 h-4" />
                 </div>
                 <div>
                   <div className="flex items-center gap-2 flex-wrap">
-                    <h3 className="text-xs sm:text-sm font-bold font-mono text-white uppercase tracking-wider">
+                    <h3 className="text-xs sm:text-sm font-bold font-mono text-glass-primary uppercase tracking-wider">
                       {t.diary?.loverVaultTitle || "Bóveda Visual del Amante"}
                     </h3>
-                    <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-mintNeon/15 text-mintNeon border border-mintNeon/30 font-bold">
+                    <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-mintNeon/15 text-emerald-500 border-0 font-bold shadow-sm">
                       ☁️🔒 AES-256 SERVER
                     </span>
                   </div>
-                  <p className="text-[10px] text-neutral-400">
+                  <p className="text-[10px] text-glass-muted">
                     {language === "es"
                       ? "Fotos cifradas en el servidor y protegidas (mantené presionado para ver)"
                       : "Server-encrypted photos protected with Hold to Reveal"}
@@ -293,35 +306,39 @@ export const LoverDossierModal: React.FC = () => {
                 </div>
               </div>
 
-              <button
+              <BrutalistButton
                 type="button"
+                variant="glass"
+                size="compact"
                 onClick={() => {
                   audioEngine.playPulse();
                   setIsAddingPhoto(!isAddingPhoto);
                 }}
-                className="px-3 py-1.5 min-h-[44px] rounded-xl bg-electricViolet/20 hover:bg-electricViolet/30 text-electricViolet-glow border border-electricViolet/40 font-mono text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+                className="px-3 py-1.5 min-h-[44px] rounded-xl bg-electricViolet/15 hover:bg-electricViolet/25 text-electricViolet border-0 font-mono text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Agregar</span>
-              </button>
+              </BrutalistButton>
             </div>
 
             {/* Panel para subir fotos cifradas al servidor o archivar desde el chat */}
             {isAddingPhoto && (
-              <div className="p-3.5 rounded-2xl bg-obsidian border border-electricViolet/30 space-y-3 animate-fade-in">
+              <div className="p-3.5 rounded-2xl satin-well-input border-0 space-y-3 animate-fade-in">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-[11px] font-mono text-neutral-300 flex items-center gap-1.5">
-                    <ShieldCheck className="w-4 h-4 text-mintNeon shrink-0" />
+                  <p className="text-[11px] font-mono text-glass-secondary flex items-center gap-1.5">
+                    <ShieldCheck className="w-4 h-4 text-emerald-500 shrink-0" />
                     <span>Cifrado extremo a extremo (AES-GCM 256 bits) en el servidor de VESSEL:</span>
                   </p>
                 </div>
 
                 <div className="flex items-center gap-2 flex-wrap">
-                  <button
+                  <BrutalistButton
                     type="button"
+                    variant="glass-prominent"
+                    size="compact"
                     disabled={isEncryptingPhoto}
                     onClick={() => fileInputRef.current?.click()}
-                    className="px-3.5 py-2 min-h-[44px] rounded-xl bg-electricViolet hover:bg-electricViolet-glow text-white font-mono text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all disabled:opacity-50"
+                    className="px-3.5 py-2 min-h-[44px] rounded-xl text-white font-mono text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all disabled:opacity-50"
                   >
                     {isEncryptingPhoto ? (
                       <>
@@ -334,7 +351,7 @@ export const LoverDossierModal: React.FC = () => {
                         <span>Subir Foto Cifrada desde Dispositivo</span>
                       </>
                     )}
-                  </button>
+                  </BrutalistButton>
                   <input
                     ref={fileInputRef}
                     type="file"
@@ -346,9 +363,9 @@ export const LoverDossierModal: React.FC = () => {
 
                 {/* 1. Fotos enviadas en el Chat (comunes y álbumes compartidos en chat) */}
                 {availableChatPhotos.length > 0 && (
-                  <div className="space-y-2 pt-2.5 border-t border-white/10">
+                  <div className="space-y-2 pt-2.5 border-0">
                     <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <span className="text-[11px] font-mono font-bold text-electricViolet-glow flex items-center gap-1.5">
+                      <span className="text-[11px] font-mono font-bold text-electricViolet flex items-center gap-1.5">
                         <MessageCircle className="w-3.5 h-3.5" />
                         <span>
                           {language === "es"
@@ -356,8 +373,10 @@ export const LoverDossierModal: React.FC = () => {
                             : `Photos & albums sent in chat (${availableChatPhotos.length}):`}
                         </span>
                       </span>
-                      <button
+                      <BrutalistButton
                         type="button"
+                        variant="ghost"
+                        size="xs"
                         onClick={() => {
                           const unsaved = availableChatPhotos
                             .map((item) => item.url)
@@ -367,18 +386,20 @@ export const LoverDossierModal: React.FC = () => {
                             audioEngine.playSubBass(65);
                           }
                         }}
-                        className="text-[10px] font-mono font-bold px-2.5 py-1 rounded-lg bg-electricViolet/20 hover:bg-electricViolet text-electricViolet-glow hover:text-white border border-electricViolet/40 transition-all cursor-pointer"
+                        className="text-[10px] font-mono font-bold px-2.5 py-1 rounded-lg bg-electricViolet/15 hover:bg-electricViolet text-electricViolet hover:text-white border-0 transition-all cursor-pointer shadow-sm"
                       >
                         {language === "es" ? "+ Archivar todas del chat" : "+ Archive all chat photos"}
-                      </button>
+                      </BrutalistButton>
                     </div>
-                    <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5">
+                    <div data-cinema-surface="true" className="grid grid-cols-3 sm:grid-cols-4 gap-2.5">
                       {availableChatPhotos.map((item, i) => {
                         const alreadySaved = sharedPhotos.includes(item.url);
                         return (
-                          <button
+                          <BrutalistButton
                             key={`chat-photo-${i}`}
                             type="button"
+                            variant="ghost"
+                            size="compact"
                             onClick={() => {
                               if (!selectedDossierProfileId) return;
                               if (alreadySaved) {
@@ -388,10 +409,10 @@ export const LoverDossierModal: React.FC = () => {
                               }
                               audioEngine.playPulse();
                             }}
-                            className={`relative aspect-square rounded-2xl overflow-hidden border-2 cursor-pointer transition-all group ${
+                            className={`relative aspect-square rounded-2xl overflow-hidden border-0 cursor-pointer transition-all group shadow-sm p-0 ${
                               alreadySaved
-                                ? "border-mintNeon shadow-[0_0_12px_rgba(16,185,129,0.3)]"
-                                : "border-white/15 hover:border-electricViolet"
+                                ? "ring-2 ring-mintNeon shadow-[0_0_12px_rgba(16,185,129,0.3)]"
+                                : "hover:scale-[1.02]"
                             }`}
                           >
                             <VaultEncryptedImage
@@ -399,14 +420,14 @@ export const LoverDossierModal: React.FC = () => {
                               alt={item.label}
                               className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                             />
-                            <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/80 text-[8px] font-mono font-bold text-white uppercase">
+                            <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/80 text-[8px] font-mono font-bold text-white uppercase shadow-sm">
                               {item.label}
                             </span>
                             <div
-                              className={`absolute bottom-1.5 right-1.5 px-2 py-0.5 rounded-lg text-[9px] font-mono font-bold flex items-center gap-1 ${
+                              className={`absolute bottom-1.5 right-1.5 px-2 py-0.5 rounded-lg text-[9px] font-mono font-bold flex items-center gap-1 shadow-sm ${
                                 alreadySaved
                                   ? "bg-mintNeon text-obsidian-deep"
-                                  : "bg-black/80 text-white border border-white/20"
+                                  : "bg-black/80 text-white border-0"
                               }`}
                             >
                               {alreadySaved ? (
@@ -421,7 +442,7 @@ export const LoverDossierModal: React.FC = () => {
                                 </>
                               )}
                             </div>
-                          </button>
+                          </BrutalistButton>
                         );
                       })}
                     </div>
@@ -430,18 +451,20 @@ export const LoverDossierModal: React.FC = () => {
 
                 {/* 2. Fotos de Álbumes Públicos y Galería del Perfil */}
                 {availablePublicAlbumPhotos.length > 0 && (
-                  <div className="space-y-2 pt-2.5 border-t border-white/10">
+                  <div className="space-y-2 pt-2.5 border-0">
                     <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <span className="text-[11px] font-mono font-bold text-amber-300 flex items-center gap-1.5">
-                        <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                      <span className="text-[11px] font-mono font-bold text-amber-500 flex items-center gap-1.5">
+                        <Sparkles className="w-3.5 h-3.5 text-amber-500" />
                         <span>
                           {language === "es"
                             ? `Fotos de sus Álbumes Públicos y Perfil (${availablePublicAlbumPhotos.length}):`
                             : `Public Albums & Profile Photos (${availablePublicAlbumPhotos.length}):`}
                         </span>
                       </span>
-                      <button
+                      <BrutalistButton
                         type="button"
+                        variant="ghost"
+                        size="xs"
                         onClick={() => {
                           const unsaved = availablePublicAlbumPhotos
                             .map((item) => item.url)
@@ -451,18 +474,20 @@ export const LoverDossierModal: React.FC = () => {
                             audioEngine.playSubBass(65);
                           }
                         }}
-                        className="text-[10px] font-mono font-bold px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500 text-amber-300 hover:text-black border border-amber-500/40 transition-all cursor-pointer"
+                        className="text-[10px] font-mono font-bold px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500 text-amber-600 hover:text-white border-0 transition-all cursor-pointer shadow-sm"
                       >
                         {language === "es" ? "+ Archivar álbum público" : "+ Archive public album"}
-                      </button>
+                      </BrutalistButton>
                     </div>
-                    <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5">
+                    <div data-cinema-surface="true" className="grid grid-cols-3 sm:grid-cols-4 gap-2.5">
                       {availablePublicAlbumPhotos.map((item, i) => {
                         const alreadySaved = sharedPhotos.includes(item.url);
                         return (
-                          <button
+                          <BrutalistButton
                             key={`public-photo-${i}`}
                             type="button"
+                            variant="ghost"
+                            size="compact"
                             onClick={() => {
                               if (!selectedDossierProfileId) return;
                               if (alreadySaved) {
@@ -472,10 +497,10 @@ export const LoverDossierModal: React.FC = () => {
                               }
                               audioEngine.playPulse();
                             }}
-                            className={`relative aspect-square rounded-2xl overflow-hidden border-2 cursor-pointer transition-all group ${
+                            className={`relative aspect-square rounded-2xl overflow-hidden border-0 cursor-pointer transition-all group shadow-sm p-0 ${
                               alreadySaved
-                                ? "border-mintNeon shadow-[0_0_12px_rgba(16,185,129,0.3)]"
-                                : "border-white/15 hover:border-amber-400"
+                                ? "ring-2 ring-mintNeon shadow-[0_0_12px_rgba(16,185,129,0.3)]"
+                                : "hover:scale-[1.02]"
                             }`}
                           >
                             <VaultEncryptedImage
@@ -483,14 +508,14 @@ export const LoverDossierModal: React.FC = () => {
                               alt={item.label}
                               className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                             />
-                            <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/80 text-[8px] font-mono font-bold text-amber-200 uppercase">
+                            <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/80 text-[8px] font-mono font-bold text-amber-200 uppercase shadow-sm">
                               {item.label}
                             </span>
                             <div
-                              className={`absolute bottom-1.5 right-1.5 px-2 py-0.5 rounded-lg text-[9px] font-mono font-bold flex items-center gap-1 ${
+                              className={`absolute bottom-1.5 right-1.5 px-2 py-0.5 rounded-lg text-[9px] font-mono font-bold flex items-center gap-1 shadow-sm ${
                                 alreadySaved
                                   ? "bg-mintNeon text-obsidian-deep"
-                                  : "bg-black/80 text-white border border-white/20"
+                                  : "bg-black/80 text-white border-0"
                               }`}
                             >
                               {alreadySaved ? (
@@ -505,7 +530,7 @@ export const LoverDossierModal: React.FC = () => {
                                 </>
                               )}
                             </div>
-                          </button>
+                          </BrutalistButton>
                         );
                       })}
                     </div>
@@ -516,24 +541,24 @@ export const LoverDossierModal: React.FC = () => {
 
             {/* Cuadrícula de fotos con Hold to Reveal */}
             {sharedPhotos.length === 0 ? (
-              <div className="p-6 rounded-2xl bg-black/30 border border-dashed border-white/10 text-center space-y-1">
-                <p className="text-xs font-mono text-neutral-400">
+              <div className="p-6 rounded-2xl satin-well-input border-0 text-center space-y-1">
+                <p className="text-xs font-mono text-glass-secondary">
                   Sin fotos archivadas en esta ficha aún.
                 </p>
-                <p className="text-[10px] text-neutral-500">
+                <p className="text-[10px] text-glass-muted">
                   Las fotos se cifran con AES-GCM 256 bits antes de guardarse en el servidor de la app.
                 </p>
               </div>
             ) : (
               <div className="space-y-2">
-                <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5">
+                <div data-cinema-surface="true" className="grid grid-cols-3 sm:grid-cols-4 gap-2.5">
                   {sharedPhotos.map((photoUrl, idx) => {
                     const isRevealed = revealedPhotoUrl === photoUrl;
                     const isConfirmingDelete = photoToDelete === photoUrl;
                     return (
                       <div
                         key={idx}
-                        className="group relative aspect-square rounded-2xl overflow-hidden border border-white/10 bg-black cursor-pointer select-none"
+                        className="group relative aspect-square rounded-2xl overflow-hidden border-0 bg-[#040406] cursor-pointer select-none shadow-sm"
                         onMouseDown={() => {
                           setRevealedPhotoUrl(photoUrl);
                           audioEngine.playSubBass(65);
@@ -573,8 +598,10 @@ export const LoverDossierModal: React.FC = () => {
                               {language === "es" ? "¿Borrar foto?" : "Delete?"}
                             </span>
                             <div className="flex items-center gap-1.5">
-                              <button
+                              <BrutalistButton
                                 type="button"
+                                variant="crimson"
+                                size="xs"
                                 onClick={() => {
                                   removePhotoFromDossier(selectedDossierProfileId, photoUrl);
                                   setPhotoToDelete(null);
@@ -583,19 +610,23 @@ export const LoverDossierModal: React.FC = () => {
                                 className="px-2 py-1 rounded bg-red-500 text-white font-mono text-[10px] font-black cursor-pointer"
                               >
                                 {language === "es" ? "Sí" : "Yes"}
-                              </button>
-                              <button
+                              </BrutalistButton>
+                              <BrutalistButton
                                 type="button"
+                                variant="ghost"
+                                size="xs"
                                 onClick={() => setPhotoToDelete(null)}
                                 className="px-2 py-1 rounded bg-white/15 text-neutral-200 font-mono text-[10px] font-bold cursor-pointer"
                               >
                                 No
-                              </button>
+                              </BrutalistButton>
                             </div>
                           </div>
                         ) : (
-                          <button
+                          <BrutalistButton
                             type="button"
+                            variant="ghost"
+                            size="compact-icon"
                             onClick={(e) => {
                               e.stopPropagation();
                               setPhotoToDelete(photoUrl);
@@ -607,13 +638,13 @@ export const LoverDossierModal: React.FC = () => {
                             aria-label="Eliminar foto"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
-                          </button>
+                          </BrutalistButton>
                         )}
                       </div>
                     );
                   })}
                 </div>
-                <p className="text-center text-[10px] font-mono text-neutral-400 tracking-wider">
+                <p className="text-center text-[10px] font-mono text-glass-muted tracking-wider">
                   👆 {t.diary?.holdToRevealHint || (language === "es" ? "MANTENÉ PRESIONADO PARA REVELAR" : "HOLD TO REVEAL")}
                 </p>
               </div>
@@ -621,8 +652,8 @@ export const LoverDossierModal: React.FC = () => {
           </div>
 
           {/* 2. TELEMETRÍA DE QUÍMICA & DESEMPEÑO (ESCALA UNIFICADA 1 A 5) */}
-          <div className="bg-black/50 border border-white/10 rounded-3xl p-4 sm:p-5 space-y-4">
-            <h3 className="text-xs sm:text-sm font-bold font-mono text-white uppercase tracking-wider flex items-center gap-2">
+          <div className="satin-surface-card border-0 rounded-3xl p-4 sm:p-5 space-y-4">
+            <h3 className="text-xs sm:text-sm font-bold font-mono text-glass-primary uppercase tracking-wider flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-champagneGold" />
               <span>Dossier de Química Corporal & Satisfacción</span>
             </h3>
@@ -630,11 +661,11 @@ export const LoverDossierModal: React.FC = () => {
             {/* Slider de Química (1 a 5) */}
             <div className="space-y-1.5">
               <div className="flex justify-between items-center text-xs font-mono">
-                <span className="text-neutral-300 flex items-center gap-1">
-                  <Flame className="w-3.5 h-3.5 text-amber-400" />
+                <span className="text-glass-secondary flex items-center gap-1">
+                  <Flame className="w-3.5 h-3.5 text-amber-500" />
                   <span>Química & Intensidad Carnal</span>
                 </span>
-                <span className="font-bold text-amber-400">{chemistryLevel} / 5</span>
+                <span className="font-bold text-amber-500">{chemistryLevel} / 5</span>
               </div>
               <input
                 type="range"
@@ -643,58 +674,62 @@ export const LoverDossierModal: React.FC = () => {
                 step="1"
                 value={chemistryLevel}
                 onChange={(e) => handleChemistryChange(Number(e.target.value))}
-                className="w-full h-2 bg-neutral-800 rounded-lg appearance-none cursor-pointer accent-amber-400"
+                className="w-full h-2 satin-well-input rounded-lg appearance-none cursor-pointer accent-amber-500"
               />
             </div>
 
             {/* Calificación en Estrellas */}
             <div className="space-y-1.5">
               <div className="flex justify-between items-center text-xs font-mono">
-                <span className="text-neutral-300 flex items-center gap-1">
-                  <Star className="w-3.5 h-3.5 text-amber-400" />
+                <span className="text-glass-secondary flex items-center gap-1">
+                  <Star className="w-3.5 h-3.5 text-amber-500" />
                   <span>Valoración General</span>
                 </span>
-                <span className="font-bold text-amber-400">{rating} ★</span>
+                <span className="font-bold text-amber-500">{rating} ★</span>
               </div>
               <div className="flex items-center gap-2">
                 {[1, 2, 3, 4, 5].map((val) => (
-                  <button
+                  <BrutalistButton
                     key={val}
                     type="button"
+                    variant="ghost"
+                    size="compact"
                     onClick={() => handleRatingChange(val)}
-                    className={`p-2 rounded-xl border transition-all cursor-pointer flex-1 flex justify-center ${
+                    className={`p-2 rounded-xl border-0 transition-all cursor-pointer flex-1 flex justify-center shadow-sm ${
                       val <= rating
-                        ? "bg-amber-400/20 border-amber-400/60 text-amber-400"
-                        : "bg-white/5 border-white/10 text-neutral-500"
+                        ? "bg-amber-500/20 text-amber-500"
+                        : "satin-well-input text-glass-muted"
                     }`}
                   >
                     <Star className="w-4 h-4 fill-current" />
-                  </button>
+                  </BrutalistButton>
                 ))}
               </div>
             </div>
 
             {/* Medallas de desempeño íntimo */}
             <div className="space-y-2 pt-1">
-              <span className="text-xs font-mono font-bold text-neutral-300 block">
+              <span className="text-xs font-mono font-bold text-glass-secondary block">
                 {t.diary?.topBadges || "Medallas de Desempeño Íntimo"}:
               </span>
               <div className="flex flex-wrap gap-2">
                 {INTIMATE_BADGES.map((b) => {
                   const isSelected = selectedBadges.includes(b.label);
                   return (
-                    <button
+                    <BrutalistButton
                       key={b.id}
                       type="button"
+                      variant="ghost"
+                      size="compact"
                       onClick={() => handleToggleBadge(b.label)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-mono font-bold border transition-all cursor-pointer flex items-center gap-1.5 ${
+                      className={`px-3 py-1.5 rounded-xl text-xs font-mono font-bold border-0 transition-all cursor-pointer flex items-center gap-1.5 shadow-sm ${
                         isSelected
-                          ? "bg-electricViolet text-white border-electricViolet shadow-violet-soft"
-                          : "bg-white/5 border-white/10 text-neutral-400 hover:text-white"
+                          ? "bg-electricViolet text-white shadow-violet-soft"
+                          : "satin-well-input text-glass-muted hover:text-glass-primary"
                       }`}
                     >
                       <span>{b.label}</span>
-                    </button>
+                    </BrutalistButton>
                   );
                 })}
               </div>
@@ -702,7 +737,7 @@ export const LoverDossierModal: React.FC = () => {
           </div>
 
           {/* 3. NOTAS PRIVADAS CONFIDENCIALES */}
-          <div className="bg-black/50 border border-white/10 rounded-3xl p-4 sm:p-5 space-y-3">
+          <div className="satin-surface-card border-0 rounded-3xl p-4 sm:p-5 space-y-3">
             <BrutalistTextarea
               label="Notas Tácticas Secretas (Solo para vos)"
               rows={3}
@@ -716,46 +751,50 @@ export const LoverDossierModal: React.FC = () => {
           </div>
 
           {/* 4. BOTONERA DE REVANCHA */}
-          <div className="p-4 rounded-3xl bg-gradient-to-r from-electricViolet/15 to-purple-950/40 border border-electricViolet/30 space-y-2.5">
+          <div className="p-4 rounded-3xl liquid-glass-lens-violet border-0 space-y-2.5">
             <div className="flex items-center gap-2">
-              <Zap className="w-4 h-4 text-electricViolet-glow animate-pulse" />
-              <h4 className="text-xs font-mono font-bold text-white uppercase tracking-wider">
+              <Zap className="w-4 h-4 text-electricViolet animate-pulse" />
+              <h4 className="text-xs font-mono font-bold text-glass-primary uppercase tracking-wider">
                 {t.diary?.revanchaTactical || "Quiero la Revancha"}
               </h4>
             </div>
-            <p className="text-[11px] font-mono text-neutral-300">
+            <p className="text-[11px] font-mono text-glass-secondary">
               {language === "es"
                 ? "Coordiná un nuevo encuentro con este amante sin perder tiempo en el radar."
                 : "Coordinate a new encounter with this lover without losing time on radar."}
             </p>
             <div className="grid grid-cols-2 gap-2 pt-1">
-              <button
+              <BrutalistButton
                 type="button"
+                variant="glass"
+                size="compact"
                 onClick={() => {
                   audioEngine.playPulse();
-                  closeLoverDossierModal();
+                  handleClose();
                   if (linkedProfile) {
                     setActiveChatProfileId(linkedProfile.id);
                   }
                 }}
-                className="py-2.5 px-3 min-h-[44px] rounded-2xl bg-white/10 hover:bg-white/20 border border-white/15 text-white font-mono text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+                className="py-2.5 px-3 min-h-[44px] rounded-2xl text-glass-primary font-mono text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer"
               >
                 <MessageCircle className="w-3.5 h-3.5" />
                 <span>{language === "es" ? "Abrir Chat" : "Open Chat"}</span>
-              </button>
+              </BrutalistButton>
 
-              <button
+              <BrutalistButton
                 type="button"
+                variant="glass-prominent"
+                size="compact"
                 onClick={() => {
                   audioEngine.playSubBass(70);
-                  closeLoverDossierModal();
+                  handleClose();
                   openCreateDiaryModal(selectedDossierProfileId);
                 }}
-                className="py-2.5 px-3 min-h-[44px] rounded-2xl bg-electricViolet hover:bg-electricViolet-glow text-white font-mono text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-violet-soft"
+                className="py-2.5 px-3 min-h-[44px] rounded-2xl text-white font-mono text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer"
               >
                 <Calendar className="w-3.5 h-3.5" />
                 <span>{t.diary?.revanchaBtn || "Quiero la Revancha"}</span>
-              </button>
+              </BrutalistButton>
             </div>
           </div>
         </div>

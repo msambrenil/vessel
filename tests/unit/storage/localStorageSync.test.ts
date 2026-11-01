@@ -79,15 +79,22 @@ describe("localStorageSync — Persistencia Local y Tareas Diferidas", () => {
     expect(loadFromStorage(STORAGE_KEYS.BETA_SIMULATED_LOCATION, true, "test")).toBe(false);
   });
 
-  it("debe aislar datos entre Modo de Prueba y Modo Real (namespacing)", () => {
-    const testProfile = { codename: "TEST_USER" };
-    const realProfile = { codename: "REAL_USER" };
+  it("debe utilizar almacenamiento unificado sin prefijos particionados", () => {
+    const profile = { codename: "VESSEL_USER" };
 
-    saveToStorage(STORAGE_KEYS.PROFILE, testProfile, "test");
-    saveToStorage(STORAGE_KEYS.PROFILE, realProfile, "real");
+    saveToStorage(STORAGE_KEYS.PROFILE, profile);
+    expect(window.localStorage.getItem(STORAGE_KEYS.PROFILE)).toBeTruthy();
+    expect(loadFromStorage(STORAGE_KEYS.PROFILE, null)).toEqual(profile);
+  });
 
-    expect(loadFromStorage(STORAGE_KEYS.PROFILE, null, "test")).toEqual(testProfile);
-    expect(loadFromStorage(STORAGE_KEYS.PROFILE, null, "real")).toEqual(realProfile);
+  it("debe migrar automáticamente claves legadas con prefijo real_ o test_", () => {
+    window.localStorage.setItem("real_" + STORAGE_KEYS.SETTINGS, JSON.stringify({ theme: "obsidian" }));
+
+    const loaded = loadFromStorage(STORAGE_KEYS.SETTINGS, null);
+    expect(loaded).toEqual({ theme: "obsidian" });
+    // Debe haber migrado a la clave unificada y limpiado la clave prefijada
+    expect(window.localStorage.getItem(STORAGE_KEYS.SETTINGS)).toBeTruthy();
+    expect(window.localStorage.getItem("real_" + STORAGE_KEYS.SETTINGS)).toBeNull();
   });
 
   it("debe guardar y cargar colecciones pesadas con loadHeavyCollection y saveHeavyCollection", async () => {

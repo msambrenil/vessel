@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import {
   useSettings,
   useAuth,
@@ -28,18 +28,19 @@ import {
   CheckCircle2,
   LayoutDashboard,
   Terminal,
+  Sun,
+  Moon,
+  Laptop,
+  Palette,
 } from "lucide-react";
 import Link from "next/link";
-import { AppModeModal } from "@/components/settings/AppModeModal";
 import { isLocalEnvironment } from "@/lib/storage/localStorageSync";
 import { checkIsAdminAuthorized } from "@/lib/admin/adminService";
-import { BrutalistButton, BrutalistSwitch } from "@/components/ui";
+import { BrutalistButton, BrutalistSwitch, SegmentedTabGroup } from "@/components/ui";
 import { createVipInviteCode } from "@/lib/firebase/inviteService";
 
 export const AppSettingsSection: React.FC = () => {
   const {
-    appMode,
-    setAppMode,
     appSettings,
     updateAppSettings,
     language,
@@ -50,6 +51,10 @@ export const AppSettingsSection: React.FC = () => {
     isSyncingCloud,
     syncCloudNow,
     exportBackupData,
+    cleanupUserSessionData,
+    glassAppearance,
+    resolvedGlassTheme,
+    setGlassAppearance,
   } = useSettings();
   const {
     logout,
@@ -69,10 +74,10 @@ export const AppSettingsSection: React.FC = () => {
   const { profiles } = useRadarMatrix();
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const [isAppModeModalOpen, setIsAppModeModalOpen] = useState(false);
   const [isPurgeConfirmOpen, setIsPurgeConfirmOpen] = useState(false);
   const [customVipCode, setCustomVipCode] = useState("VESSEL-VIP-01");
   const [isCreatingVip, setIsCreatingVip] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -124,12 +129,42 @@ export const AppSettingsSection: React.FC = () => {
 
   const handleConfirmPurge = () => {
     audioEngine.playPulse();
+    cleanupUserSessionData();
     setIsPurgeConfirmOpen(false);
     showToast(t.settings.purgedSuccess);
   };
 
+  const handleImportBackupFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      try {
+        const content = event.target?.result as string;
+        const parsed = JSON.parse(content);
+        if (parsed.settings) {
+          updateAppSettings(parsed.settings);
+        }
+        audioEngine.playSignalSent();
+        showToast(
+          language === "es"
+            ? "Copia de seguridad restaurada con éxito"
+            : "Backup restored successfully"
+        );
+      } catch {
+        showToast(
+          language === "es"
+            ? "Error: el archivo JSON no es válido"
+            : "Error: Invalid JSON backup file"
+        );
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = "";
+  };
+
   return (
-    <div className="bg-obsidian-surface rounded-2xl p-4 border border-white/10 space-y-6 shadow-card-elevation">
+    <div className="satin-surface-card rounded-2xl border-none p-4 space-y-6 shadow-card text-glass-primary">
       {/* Toast Notification */}
       {toastMessage && (
         <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-electricViolet text-white font-bold text-xs px-4 py-2 rounded-full shadow-violet-soft animate-in fade-in zoom-in-95">
@@ -137,89 +172,34 @@ export const AppSettingsSection: React.FC = () => {
         </div>
       )}
 
-      {/* 0. PANEL DE CONTROL ADMIN: CONMUTADOR DE MODO + PASES VIP + GPS 30M / FIESTA */}
-      <div className="bg-electricViolet/10 rounded-2xl p-3.5 border border-electricViolet/35 space-y-4">
+      {/* 0. PANEL DE CONTROL ADMIN: CONMUTADOR DE MODO + PASES VIP + GPS 30M / FIESTA (Solo Admin / Local Dev) */}
+      {(isLocalEnvironment() || (authUser?.email && checkIsAdminAuthorized(authUser.email))) && (
+        <div className="satin-surface-card rounded-2xl p-3.5 border-0 space-y-4 shadow-card-elevation text-glass-primary">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Sparkles className="w-4 h-4 text-electricViolet" />
-            <span className="text-xs font-bold text-white uppercase tracking-wider">
+            <span className="text-xs font-bold text-glass-primary uppercase tracking-wider">
               {language === "es" ? "Consola Admin & Control de Entorno" : "Admin Console & Mode Control"}
             </span>
           </div>
-          <span className="text-[9px] font-mono px-2 py-0.5 rounded bg-electricViolet/25 text-white border border-electricViolet/40">
+          <span className="text-[9px] font-mono px-2 py-0.5 rounded bg-electricViolet/20 text-electricViolet-glow border-0 shadow-sm font-bold">
             ADMIN
           </span>
         </div>
 
-        {/* 1-Tap Switch: Modo Real vs Modo Prueba (Solo en desarrollo local) */}
-        {isLocalEnvironment() ? (
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-wider text-neutral-300">
-              <span>{language === "es" ? "Entorno de Ejecución" : "Runtime Environment"}</span>
-              <span className={appMode === "real" ? "text-emerald-400 font-bold" : "text-amber-400 font-bold"}>
-                {appMode === "real"
-                  ? `LIVE MATRIX (${profiles.length} ACTIVOS <30M)`
-                  : "SANDBOX LOCAL (DEMO)"}
-              </span>
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setAppMode("real");
-                  audioEngine.playVesselCrescendoAlert();
-                  showToast(
-                    language === "es"
-                      ? "Modo Real Activado (Firestore + TTL 30m)"
-                      : "Real Mode Activated (Firestore + 30m TTL)"
-                  );
-                }}
-                className={`h-11 rounded-xl border font-mono text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-                  appMode === "real"
-                    ? "bg-emerald-500/25 border-emerald-400 text-white shadow-sm"
-                    : "bg-black/50 border-white/15 text-neutral-400 hover:text-white"
-                }`}
-              >
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                <span>{language === "es" ? "Modo Real" : "Real Mode"}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setAppMode("test");
-                  audioEngine.playPulse();
-                  showToast(
-                    language === "es"
-                      ? "Modo Prueba Activado (Sandbox Local)"
-                      : "Test Mode Activated (Local Sandbox)"
-                  );
-                }}
-                className={`h-11 rounded-xl border font-mono text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-                  appMode === "test"
-                    ? "bg-amber-500/25 border-amber-400 text-white shadow-sm"
-                    : "bg-black/50 border-white/15 text-neutral-400 hover:text-white"
-                }`}
-              >
-                <span className="w-2 h-2 rounded-full bg-amber-400" />
-                <span>{language === "es" ? "Modo Prueba" : "Test Mode"}</span>
-              </button>
-            </div>
-          </div>
-        ) : (
-          <div className="flex items-center justify-between p-3 rounded-xl bg-black/40 border border-emerald-500/25 text-[10px] font-mono uppercase tracking-wider">
-            <span className="text-neutral-400">{language === "es" ? "Entorno Operativo" : "Operating Environment"}</span>
-            <span className="text-emerald-400 font-bold flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span>{language === "es" ? "PRODUCCIÓN ONLINE // REAL TIME" : "LIVE PRODUCTION // REAL TIME"}</span>
-            </span>
-          </div>
-        )}
+        {/* Entorno de Ejecución Activo */}
+        <div className="flex items-center justify-between p-3 rounded-xl satin-well-input border-0 text-[10px] font-mono uppercase tracking-wider shadow-sm">
+          <span className="text-glass-secondary">{language === "es" ? "Entorno Operativo" : "Operating Environment"}</span>
+          <span className="text-emerald-500 font-bold flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+            <span>{`FIRESTORE REAL-TIME (${profiles.length} ACTIVOS)`}</span>
+          </span>
+        </div>
 
         {/* Estado de GPS 30m & Modo Fiesta ("Llegué" -> Hibernación de GPS) */}
-        <div className="p-3 rounded-xl bg-black/50 border border-white/10 space-y-2.5">
+        <div className="p-3 rounded-xl satin-well-input border-0 space-y-2.5 shadow-sm">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-neutral-300">
+            <span className="text-[10px] font-mono uppercase tracking-wider text-glass-secondary">
               {language === "es" ? "Estado de Radar & GPS" : "Radar & GPS State"}
             </span>
             <span className="text-[10px] font-mono font-bold text-electricViolet">
@@ -234,8 +214,9 @@ export const AppSettingsSection: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
+            <BrutalistButton
+              variant={isGpsHibernating || activeCheckin ? "primary" : "secondary"}
+              size="sm"
               onClick={() => {
                 if (isGpsHibernating || activeCheckin) {
                   checkOutOfEvent();
@@ -253,11 +234,7 @@ export const AppSettingsSection: React.FC = () => {
                   );
                 }
               }}
-              className={`h-10 px-2.5 rounded-xl border text-[10px] font-mono font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-                isGpsHibernating || activeCheckin
-                  ? "bg-electricViolet text-white border-electricViolet"
-                  : "bg-white/5 border-white/15 text-white hover:bg-white/10"
-              }`}
+              className="h-10 px-2.5 rounded-[14px] text-xs font-sans font-medium flex items-center justify-center gap-1.5 transition-all cursor-pointer border-0"
             >
               <Zap className="w-3.5 h-3.5" />
               <span>
@@ -269,50 +246,183 @@ export const AppSettingsSection: React.FC = () => {
                   ? "📍 Llegué a la Fiesta (Apagar GPS)"
                   : "📍 Arrived at Party (Hibernate GPS)"}
               </span>
-            </button>
+            </BrutalistButton>
 
-            <button
-              type="button"
+            <BrutalistButton
+              variant="secondary"
+              size="sm"
               onClick={handleTestSound}
-              className="h-10 px-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-[10px] font-mono font-bold uppercase tracking-wider text-electricViolet flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+              className="h-10 px-2.5 rounded-[14px] text-xs font-sans font-medium text-electricViolet flex items-center justify-center gap-1.5 transition-all cursor-pointer border-0"
             >
               <Volume2 className="w-3.5 h-3.5" />
               <span>{language === "es" ? "Vibración Crescendo" : "Crescendo Haptic"}</span>
-            </button>
+            </BrutalistButton>
           </div>
         </div>
 
         {/* Generador de Códigos VIP */}
-        <div className="space-y-2 pt-1 border-t border-white/10">
-          <p className="text-[11px] text-neutral-300 leading-relaxed">
+        <div className="space-y-2 pt-1 border-0">
+          <label
+            htmlFor="admin-custom-vip-code-input"
+            className="text-[11px] text-glass-secondary leading-relaxed block"
+          >
             {language === "es"
-              ? "Generar y copiar link VIP (?vip=CODIGO) para asignar testers en Modo Real:"
-              : "Generate and copy VIP link (?vip=CODE) to assign testers in Real Mode:"}
-          </p>
+              ? "Generar y copiar link VIP (?vip=CODIGO) para invitar nuevos usuarios:"
+              : "Generate and copy VIP link (?vip=CODE) to invite new users:"}
+          </label>
           <div className="flex gap-2">
             <input
+              id="admin-custom-vip-code-input"
               type="text"
               value={customVipCode}
               onChange={(e) => setCustomVipCode(e.target.value.toUpperCase())}
               placeholder="VESSEL-VIP-01"
-              className="flex-1 h-11 px-3 rounded-xl bg-black/70 border border-white/20 text-xs font-mono uppercase tracking-wider text-white focus:border-electricViolet focus:outline-none"
+              className="flex-1 h-11 min-h-[44px] px-3 rounded-[14px] satin-well-input border-0 text-base sm:text-xs font-mono uppercase tracking-wider text-glass-primary placeholder:text-glass-muted focus:ring-1 focus:ring-electricViolet focus:outline-none shadow-inner"
             />
-            <button
-              type="button"
+            <BrutalistButton
+              variant="primary"
+              size="default"
               disabled={isCreatingVip}
               onClick={handleCreateAndCopyVipLink}
-              className="px-4 h-11 rounded-xl bg-electricViolet hover:bg-electricViolet/90 text-white text-xs font-mono font-bold uppercase tracking-wider transition-all cursor-pointer shrink-0"
+              className="px-4 h-11 rounded-[14px] text-xs font-sans font-medium transition-all cursor-pointer shrink-0 border-0 shadow-violet-soft"
             >
               {isCreatingVip
                 ? "..."
                 : language === "es"
                 ? "Crear y Copiar Link"
                 : "Create & Copy Link"}
+            </BrutalistButton>
+          </div>
+        </div>
+      </div>
+      )}
+
+
+      {/* SECCIÓN APARIENCIA: APPLE LIQUID GLASS & LIQUID MORPH (DUAL APPEARANCE) */}
+      <div className="space-y-3 pt-1">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2 text-xs font-bold text-electricViolet-glow uppercase tracking-wider font-mono">
+            <Palette className="w-4 h-4" />
+            <span>{language === "es" ? "Apariencia // Apple Liquid Glass" : "Appearance // Apple Liquid Glass"}</span>
+          </div>
+          <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-electricViolet/20 text-electricViolet-glow font-bold border-none">
+            iOS 26 Liquid Morph
+          </span>
+        </div>
+
+        <div className="satin-surface-card rounded-[20px] p-3.5 border-none space-y-3.5 shadow-card text-glass-primary">
+          <div className="flex justify-between items-center">
+            <div>
+              <span className="text-xs font-bold text-glass-primary block">
+                {language === "es" ? "Tema de Superficie y Óptica" : "Surface Theme & Optics"}
+              </span>
+              <p className="text-[10.5px] text-glass-secondary mt-0.5">
+                {language === "es"
+                  ? "Refracción cristalina con física Liquid Morph. Mantiene aislamiento Cinema en visores multimedia."
+                  : "Refractive dynamic glass with Liquid Morph physics. Preserves Cinema isolation in media lightboxes."}
+              </p>
+            </div>
+          </div>
+
+          {/* 3-State SegmentedTabGroup: Oscuro, Claro, Automático */}
+          <SegmentedTabGroup
+            tabs={[
+              {
+                id: "dark",
+                label: language === "es" ? "Oscuro" : "Dark",
+                icon: <Moon className="w-3.5 h-3.5" />,
+              },
+              {
+                id: "light",
+                label: language === "es" ? "Claro" : "Light",
+                icon: <Sun className="w-3.5 h-3.5" />,
+              },
+              {
+                id: "system",
+                label: language === "es" ? "Automático" : "System",
+                icon: <Laptop className="w-3.5 h-3.5" />,
+              },
+            ]}
+            activeTab={glassAppearance}
+            onChange={(id) => setGlassAppearance(id as "dark" | "light" | "system")}
+            variant="obsidian"
+            size="default"
+            className="w-full"
+            ariaLabel={language === "es" ? "Selector de apariencia" : "Appearance mode selector"}
+          />
+
+          {/* Interactive Mini Preview Cards: Liquid Glass Oscuro vs Liquid Glass Claro */}
+          <div className="grid grid-cols-2 gap-2.5 pt-1">
+            {/* Dark Mode Card */}
+            <button
+              type="button"
+              onClick={() => setGlassAppearance("dark")}
+              className={`p-3 rounded-2xl text-left transition-all cursor-pointer relative overflow-hidden flex flex-col justify-between h-28 border-0 ${
+                glassAppearance === "dark" || (glassAppearance === "system" && resolvedGlassTheme === "dark")
+                  ? "ring-2 ring-electricViolet shadow-violet-soft bg-[#070709]"
+                  : "ring-1 ring-white/12 shadow-card bg-[#070709]/85 opacity-80 hover:opacity-100"
+              }`}
+            >
+              <div className="space-y-1">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-mono font-black uppercase text-purple-300 flex items-center gap-1">
+                    <Moon className="w-3 h-3" />
+                    <span>Oscuro</span>
+                  </span>
+                  {(glassAppearance === "dark" || (glassAppearance === "system" && resolvedGlassTheme === "dark")) && (
+                    <span className="text-[9px] font-mono font-bold text-electricViolet-glow bg-electricViolet/20 px-1.5 py-0.2 rounded-full">
+                      ✓ {glassAppearance === "system" ? "Auto" : "Activo"}
+                    </span>
+                  )}
+                </div>
+                <p className="text-[10px] text-neutral-300 font-sans line-clamp-1">
+                  Obsidiana & Cristal Ahumado
+                </p>
+              </div>
+              <div className="flex items-center gap-1.5 pt-1">
+                <div className="w-6 h-6 rounded-lg bg-electricViolet/30 flex items-center justify-center text-white text-[10px]">
+                  <Zap className="w-3.5 h-3.5" />
+                </div>
+                <div className="h-2 w-16 bg-white/20 rounded-full" />
+              </div>
+            </button>
+
+            {/* Light Mode Card */}
+            <button
+              type="button"
+              onClick={() => setGlassAppearance("light")}
+              className={`p-3 rounded-2xl text-left transition-all cursor-pointer relative overflow-hidden flex flex-col justify-between h-28 border-0 ${
+                glassAppearance === "light" || (glassAppearance === "system" && resolvedGlassTheme === "light")
+                  ? "ring-2 ring-electricViolet shadow-violet-soft bg-[#F2F4F8]"
+                  : "ring-1 ring-slate-900/12 shadow-sm bg-[#E8ECF2] opacity-85 hover:opacity-100"
+              }`}
+            >
+              <div className="space-y-1">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-mono font-black uppercase text-purple-700 flex items-center gap-1">
+                    <Sun className="w-3 h-3" />
+                    <span>Claro</span>
+                  </span>
+                  {(glassAppearance === "light" || (glassAppearance === "system" && resolvedGlassTheme === "light")) && (
+                    <span className="text-[9px] font-mono font-bold text-purple-700 bg-purple-200/80 px-1.5 py-0.2 rounded-full">
+                      ✓ {glassAppearance === "system" ? "Auto" : "Activo"}
+                    </span>
+                  )}
+                </div>
+                <p className="text-[10px] text-neutral-700 font-sans line-clamp-1">
+                  Alabastro & Cristal Perlado
+                </p>
+              </div>
+              <div className="flex items-center gap-1.5 pt-1">
+                <div className="w-6 h-6 rounded-lg bg-purple-600 flex items-center justify-center text-white text-[10px]">
+                  <Zap className="w-3.5 h-3.5" />
+                </div>
+                <div className="h-2 w-16 bg-neutral-400 rounded-full" />
+              </div>
             </button>
           </div>
         </div>
       </div>
-
 
       {/* 1. PREFERENCIAS GENERALES: IDIOMA & UNIDADES */}
       <div className="space-y-4">
@@ -322,128 +432,116 @@ export const AppSettingsSection: React.FC = () => {
         </div>
 
         {/* Selector de Idioma */}
-        <div className="bg-white/5 rounded-2xl p-3.5 border border-white/5 space-y-2">
+        <div className="satin-well-input rounded-2xl p-3.5 border-none space-y-2 shadow-sm text-glass-primary">
           <div className="flex justify-between items-center">
-            <span className="text-xs font-bold text-white">
+            <span className="text-xs font-bold text-glass-primary">
               {t.settings.languageLabel}
             </span>
-            <span className="text-[10px] text-neutral-400">
+            <span className="text-[10px] text-glass-secondary">
               {t.settings.languageDesc}
             </span>
           </div>
 
           <div className="grid grid-cols-2 gap-2 pt-1">
-            <button
-              type="button"
+            <BrutalistButton
+              variant={language === "es" ? "primary" : "secondary"}
+              size="default"
               onClick={() => {
                 setLanguage("es");
                 audioEngine.playPulse();
               }}
               aria-pressed={language === "es"}
-              className={`p-3 min-h-[44px] rounded-xl border text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet active:scale-98 ${
-                language === "es"
-                  ? "bg-electricViolet/15 border-electricViolet text-electricViolet-glow shadow-[0_0_10px_rgba(139,92,246,0.2)] font-extrabold"
-                  : "bg-white/5 border-white/10 text-neutral-400 hover:text-white"
-              }`}
+              className="p-3 min-h-[44px] rounded-[14px] border-0 text-xs font-sans font-medium flex items-center justify-center gap-2 transition-all cursor-pointer"
             >
               <span>🇦🇷</span>
               <span>Español (Rioplatense)</span>
-            </button>
+            </BrutalistButton>
 
-            <button
-              type="button"
+            <BrutalistButton
+              variant={language === "en" ? "primary" : "secondary"}
+              size="default"
               onClick={() => {
                 setLanguage("en");
                 audioEngine.playPulse();
               }}
               aria-pressed={language === "en"}
-              className={`p-3 min-h-[44px] rounded-xl border text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet active:scale-98 ${
-                language === "en"
-                  ? "bg-electricViolet/15 border-electricViolet text-electricViolet-glow shadow-[0_0_10px_rgba(139,92,246,0.2)] font-extrabold"
-                  : "bg-white/5 border-white/10 text-neutral-400 hover:text-white"
-              }`}
+              className="p-3 min-h-[44px] rounded-[14px] border-0 text-xs font-sans font-medium flex items-center justify-center gap-2 transition-all cursor-pointer"
             >
               <span>🇬🇧</span>
               <span>English</span>
-            </button>
+            </BrutalistButton>
           </div>
         </div>
 
         {/* Selector de Sistema de Unidad */}
-        <div className="bg-white/5 rounded-2xl p-3.5 border border-white/5 space-y-2">
+        <div className="satin-well-input rounded-[20px] p-3.5 border-none space-y-2 shadow-sm text-glass-primary">
           <div className="flex justify-between items-center">
             <div className="flex items-center gap-1.5">
-              <Ruler className="w-3.5 h-3.5 text-neutral-400" />
-              <span className="text-xs font-bold text-white">
+              <Ruler className="w-3.5 h-3.5 text-glass-secondary" />
+              <span className="text-xs font-bold text-glass-primary">
                 {t.settings.unitSystemLabel}
               </span>
             </div>
-            <span className="text-[10px] text-neutral-400">
+            <span className="text-[10px] text-glass-secondary">
               {t.settings.unitSystemDesc}
             </span>
           </div>
 
           <div className="grid grid-cols-2 gap-2 pt-1">
-            <button
-              type="button"
+            <BrutalistButton
+              variant={unitSystem === "metric" ? "primary" : "secondary"}
+              size="default"
               onClick={() => {
                 setUnitSystem("metric");
                 audioEngine.playPulse();
               }}
               aria-pressed={unitSystem === "metric"}
-              className={`p-2.5 min-h-[44px] rounded-xl border text-xs font-medium flex items-center justify-center gap-1.5 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet active:scale-98 ${
-                unitSystem === "metric"
-                  ? "bg-electricViolet/15 border-electricViolet text-electricViolet-glow font-bold shadow-violet-soft"
-                  : "bg-white/5 border-white/10 text-neutral-400 hover:text-white"
-              }`}
+              className="p-2.5 min-h-[44px] rounded-[14px] border-0 text-xs font-sans font-medium flex items-center justify-center gap-1.5 transition-all cursor-pointer"
             >
               <span>📏 {t.settings.metricOption}</span>
-            </button>
+            </BrutalistButton>
 
-            <button
-              type="button"
+            <BrutalistButton
+              variant={unitSystem === "imperial" ? "primary" : "secondary"}
+              size="default"
               onClick={() => {
                 setUnitSystem("imperial");
                 audioEngine.playPulse();
               }}
               aria-pressed={unitSystem === "imperial"}
-              className={`p-2.5 min-h-[44px] rounded-xl border text-xs font-medium flex items-center justify-center gap-1.5 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet active:scale-98 ${
-                unitSystem === "imperial"
-                  ? "bg-electricViolet/15 border-electricViolet text-electricViolet-glow font-bold shadow-violet-soft"
-                  : "bg-white/5 border-white/10 text-neutral-400 hover:text-white"
-              }`}
+              className="p-2.5 min-h-[44px] rounded-[14px] border-0 text-xs font-sans font-medium flex items-center justify-center gap-1.5 transition-all cursor-pointer"
             >
               <span>📐 {t.settings.imperialOption}</span>
-            </button>
+            </BrutalistButton>
           </div>
         </div>
       </div>
 
       {/* 2. ALMACENAMIENTO & SINCRONIZACIÓN */}
-      <div className="space-y-3 pt-2 border-t border-white/5">
+      <div className="space-y-3 pt-2 border-0">
         <div className="flex items-center gap-2 text-xs font-bold text-electricViolet-glow uppercase tracking-wider font-mono">
           <Cloud className="w-4 h-4" />
           <span>{t.settings.sectionStorage}</span>
         </div>
 
         {/* Cloud Sync */}
-        <div className="bg-white/5 rounded-2xl p-3.5 border border-white/5 space-y-3">
+        <div className="satin-well-input rounded-2xl p-3.5 border-none space-y-3 shadow-sm text-glass-primary">
           <div className="flex items-center justify-between">
             <div>
-              <div className="text-xs font-bold text-white flex items-center gap-1.5">
+              <div className="text-xs font-bold text-glass-primary flex items-center gap-1.5">
                 <Lock className="w-3.5 h-3.5 text-emerald-400" />
                 <span>{t.settings.cloudSyncLabel}</span>
-                <span className={`text-[9px] font-mono px-2 py-0.5 rounded-full font-bold ${isCloudConnected ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30" : "bg-purple-950/40 text-purple-300 border border-purple-800/40"}`}>
+                <span className={`text-[9px] font-mono px-2 py-0.5 rounded-full font-bold border-0 ${isCloudConnected ? "bg-emerald-500/20 text-emerald-400" : "bg-purple-950/40 text-purple-300"}`}>
                   {isCloudConnected
                     ? (language === "es" ? "NUBE CONECTADA" : "CLOUD ONLINE")
                     : (language === "es" ? "MEMORIA LOCAL" : "LOCAL CACHE")}
                 </span>
               </div>
-              <p className="text-[10px] text-neutral-400 mt-0.5">
+              <p className="text-[10px] text-glass-secondary mt-0.5">
                 {t.settings.cloudSyncDesc}
               </p>
               {currentUserUid && currentUserUid !== "local-user" && (
-                <p className="text-[9px] text-neutral-500 font-mono mt-0.5 truncate">
+                <p className="text-[9px] text-glass-muted font-mono mt-0.5 truncate">
                   UID: {currentUserUid}
                 </p>
               )}
@@ -461,36 +559,37 @@ export const AppSettingsSection: React.FC = () => {
             />
           </div>
 
-          <div className="flex items-center justify-between pt-1 border-t border-white/5 text-[10px]">
-            <span className="text-neutral-400">
+          <div className="flex items-center justify-between pt-1 border-0 text-[10px]">
+            <span className="text-glass-secondary">
               {t.settings.lastSyncLabel}{" "}
-              <strong className="text-neutral-200">
+              <strong className="text-glass-primary">
                 {appSettings.lastCloudSyncAt || t.settings.neverSynced}
               </strong>
             </span>
 
-            <button
-              type="button"
+            <BrutalistButton
+              variant="secondary"
+              size="sm"
               disabled={isSyncingCloud}
               onClick={syncCloudNow}
-              className="bg-white/10 hover:bg-white/20 text-white px-3 py-2 min-h-[40px] rounded-lg flex items-center gap-1.5 font-bold transition-all disabled:opacity-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet"
+              className="px-3 py-2 min-h-[40px] rounded-[14px] flex items-center gap-1.5 font-medium transition-all disabled:opacity-50 cursor-pointer border-0 shadow-sm text-xs font-sans"
             >
               <RefreshCw
                 className={`w-3.5 h-3.5 ${isSyncingCloud ? "animate-spin text-electricViolet-glow" : ""}`}
               />
               <span>{isSyncingCloud ? t.settings.syncing : t.settings.syncNowBtn}</span>
-            </button>
+            </BrutalistButton>
           </div>
         </div>
 
         {/* Backup Local */}
-        <div className="bg-white/5 rounded-2xl p-3.5 border border-white/5 space-y-2.5">
+        <div className="satin-well-input rounded-[20px] p-3.5 border-none space-y-2.5 shadow-sm text-glass-primary">
           <div className="flex items-center justify-between">
             <div>
-              <span className="text-xs font-bold text-white">
+              <span className="text-xs font-bold text-glass-primary">
                 {t.settings.autoBackupLabel}
               </span>
-              <p className="text-[10px] text-neutral-400">
+              <p className="text-[10px] text-glass-secondary">
                 {t.settings.autoBackupDesc}
               </p>
             </div>
@@ -508,41 +607,50 @@ export const AppSettingsSection: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-2 gap-2 pt-1">
-            <button
-              type="button"
+            <BrutalistButton
+              variant="secondary"
+              size="default"
               onClick={handleExportBackup}
-              className="p-2.5 min-h-[44px] bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-[11px] font-bold text-neutral-200 flex items-center justify-center gap-1.5 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet active:scale-98"
+              className="p-2.5 min-h-[44px] border-0 rounded-[14px] text-[11px] font-sans font-medium text-glass-primary flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-sm"
             >
               <Download className="w-3.5 h-3.5 text-electricViolet-glow" />
               <span>{t.settings.exportBackupBtn}</span>
-            </button>
+            </BrutalistButton>
 
-            <button
-              type="button"
-              onClick={() => showToast("Restauración de backup lista para importar")}
-              className="p-2.5 min-h-[44px] bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-[11px] font-medium text-neutral-400 hover:text-white flex items-center justify-center gap-1.5 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet active:scale-98"
+            <BrutalistButton
+              variant="secondary"
+              size="default"
+              onClick={() => fileInputRef.current?.click()}
+              className="p-2.5 min-h-[44px] border-0 rounded-[14px] text-[11px] font-sans font-medium text-glass-secondary hover:text-glass-primary flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-sm"
             >
               <Upload className="w-3.5 h-3.5" />
               <span>{t.settings.importBackupBtn}</span>
-            </button>
+            </BrutalistButton>
+            <input
+              type="file"
+              ref={fileInputRef}
+              onChange={handleImportBackupFile}
+              accept=".json"
+              className="hidden"
+            />
           </div>
         </div>
       </div>
 
       {/* 3. EXPERIENCIA SENSORIAL */}
-      <div className="space-y-3 pt-2 border-t border-white/5">
+      <div className="space-y-3 pt-2 border-0">
         <div className="flex items-center gap-2 text-xs font-bold text-electricViolet-glow uppercase tracking-wider font-mono">
           <Volume2 className="w-4 h-4" />
           <span>{t.settings.sectionSensory}</span>
         </div>
 
-        <div className="bg-white/5 rounded-2xl p-3.5 border border-white/5 space-y-3">
+        <div className="satin-well-input rounded-[20px] p-3.5 border-none space-y-3 shadow-sm text-glass-primary">
           <div className="flex items-center justify-between">
             <div>
-              <span className="text-xs font-bold text-white">
+              <span className="text-xs font-bold text-glass-primary">
                 {t.settings.soundLabel}
               </span>
-              <p className="text-[10px] text-neutral-400">
+              <p className="text-[10px] text-glass-secondary">
                 {t.settings.soundDesc}
               </p>
             </div>
@@ -559,12 +667,12 @@ export const AppSettingsSection: React.FC = () => {
           </div>
 
           {/* Toggle Háptico Táctil */}
-          <div className="flex items-center justify-between pt-2 border-t border-white/5">
+          <div className="flex items-center justify-between pt-2 border-0">
             <div>
-              <span className="text-xs font-bold text-white">
+              <span className="text-xs font-bold text-glass-primary">
                 {t.settings.hapticLabel}
               </span>
-              <p className="text-[10px] text-neutral-400">
+              <p className="text-[10px] text-glass-secondary">
                 {t.settings.hapticDesc}
               </p>
             </div>
@@ -582,33 +690,34 @@ export const AppSettingsSection: React.FC = () => {
             />
           </div>
 
-          <div className="flex items-center justify-between pt-2 border-t border-white/5">
-            <button
-              type="button"
+          <div className="flex items-center justify-between pt-2 border-0">
+            <BrutalistButton
+              variant="secondary"
+              size="default"
               onClick={handleTestSound}
-              className="py-1 px-2.5 min-h-[36px] text-xs font-bold text-electricViolet-glow hover:text-white bg-electricViolet/10 hover:bg-electricViolet/20 rounded-xl border border-electricViolet/30 flex items-center gap-1.5 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet active:scale-95"
+              className="py-2 px-3 min-h-[44px] text-xs font-sans font-medium text-electricViolet-glow hover:text-white bg-electricViolet/15 hover:bg-electricViolet/25 rounded-[14px] border-0 flex items-center gap-1.5 transition-all cursor-pointer shadow-sm"
             >
               <Sparkles className="w-3.5 h-3.5" />
               <span>{t.settings.testToneBtn}</span>
-            </button>
+            </BrutalistButton>
           </div>
         </div>
       </div>
 
       {/* 4. PRIVACIDAD & PURGA */}
-      <div className="space-y-3 pt-2 border-t border-white/5">
+      <div className="space-y-3 pt-2 border-0">
         <div className="flex items-center gap-2 text-xs font-bold text-bloodNeon uppercase tracking-wider font-mono">
           <Shield className="w-4 h-4" />
           <span>{t.settings.sectionPrivacy}</span>
         </div>
 
-        <div className="bg-white/5 rounded-2xl p-3.5 border border-white/5 space-y-3">
+        <div className="satin-well-input rounded-2xl p-3.5 border-none space-y-3 shadow-sm text-glass-primary">
           <div className="flex items-center justify-between">
             <div>
-              <span className="text-xs font-bold text-white">
+              <span className="text-xs font-bold text-glass-primary">
                 {t.settings.strictAntiTriangulationLabel}
               </span>
-              <p className="text-[10px] text-neutral-400">
+              <p className="text-[10px] text-glass-secondary">
                 {t.settings.strictAntiTriangulationDesc}
               </p>
             </div>
@@ -626,13 +735,12 @@ export const AppSettingsSection: React.FC = () => {
             />
           </div>
 
-
-          <div className="pt-2 border-t border-white/5 flex items-center justify-between gap-3">
+          <div className="pt-2 border-0 flex items-center justify-between gap-3">
             <div>
               <span className="text-xs font-bold text-bloodNeon">
                 {t.settings.purgeTitle}
               </span>
-              <p className="text-[10px] text-neutral-400">
+              <p className="text-[10px] text-glass-secondary">
                 {t.settings.purgeDesc}
               </p>
             </div>
@@ -659,7 +767,7 @@ export const AppSettingsSection: React.FC = () => {
                 variant="danger"
                 size="sm"
                 onClick={() => setIsPurgeConfirmOpen(true)}
-                className="flex-shrink-0 !bg-bloodNeon/15 !border-bloodNeon/40 !text-bloodNeon hover:!bg-bloodNeon hover:!text-white"
+                className="flex-shrink-0 !bg-bloodNeon/15 !border-0 !text-bloodNeon hover:!bg-bloodNeon hover:!text-white shadow-sm"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>{t.settings.purgeBtn}</span>
@@ -670,29 +778,29 @@ export const AppSettingsSection: React.FC = () => {
       </div>
 
       {/* 5. SESIÓN & CUENTA DE LA APP */}
-      <div className="space-y-3 pt-2 border-t border-white/5">
-        <div className="flex items-center gap-2 text-xs font-bold text-neutral-400 uppercase tracking-wider font-mono">
+      <div className="space-y-3 pt-2 border-0">
+        <div className="flex items-center gap-2 text-xs font-bold text-glass-secondary uppercase tracking-wider font-mono">
           <UserCheck className="w-4 h-4 text-electricViolet-glow" />
           <span>{t.settings.sectionSession}</span>
         </div>
 
         {/* Información del Estado de Cuenta */}
-        <div className="bg-white/5 rounded-2xl p-4 border border-white/5 space-y-3">
+        <div className="satin-well-input rounded-2xl p-4 border-none space-y-3 shadow-sm text-glass-primary">
           <div className="flex items-center justify-between">
             <div className="space-y-0.5">
-              <span className="text-xs font-bold text-white block">
+              <span className="text-xs font-bold text-glass-primary block">
                 {isAuthenticated ? (authUser?.email || "Cuenta Permanente") : "Cuenta Temporal (Invitado)"}
               </span>
-              <span className="text-[10px] text-neutral-400 font-mono">
+              <span className="text-[10px] text-glass-secondary font-mono">
                 {isAuthenticated ? `UID: ${currentUserUid}` : "Modo Exploración Anónima"}
               </span>
             </div>
 
             <span
-              className={`text-[9px] font-mono font-bold px-2 py-0.5 rounded-full border ${
+              className={`text-[9px] font-mono font-bold px-2 py-0.5 rounded-full border-0 shadow-sm ${
                 isAuthenticated
-                  ? "bg-emerald-500/20 text-emerald-400 border-emerald-500/30"
-                  : "bg-purple-950/40 text-purple-300 border-purple-800/40"
+                  ? "bg-emerald-500/20 text-emerald-400"
+                  : "bg-purple-950/40 text-purple-300"
               }`}
             >
               {isAuthenticated ? "VERIFICADA" : "TEMPORAL"}
@@ -701,8 +809,8 @@ export const AppSettingsSection: React.FC = () => {
 
           {/* Banner y Botón de Vinculación si no está autenticado */}
           {!isAuthenticated ? (
-            <div className="p-3 bg-purple-950/20 border border-electricViolet/30 rounded-2xl space-y-2.5">
-              <p className="text-xs text-neutral-300 leading-relaxed">
+            <div className="p-3 bg-purple-950/20 border-0 rounded-2xl space-y-2.5 shadow-sm">
+              <p className="text-xs text-glass-secondary leading-relaxed">
                 {t.auth.guestWarning}
               </p>
               <div className="grid grid-cols-2 gap-2 pt-1">
@@ -722,9 +830,9 @@ export const AppSettingsSection: React.FC = () => {
               </div>
             </div>
           ) : (
-            <div className="flex items-center justify-between pt-1 border-t border-white/5">
-              <span className="text-[10px] text-neutral-400">
-                Proveedor: <strong className="text-white uppercase font-mono">{authUser?.providerData[0]?.providerId.split(".")[0] || "Email"}</strong>
+            <div className="flex items-center justify-between pt-1 border-0">
+              <span className="text-[10px] text-glass-secondary">
+                Proveedor: <strong className="text-glass-primary uppercase font-mono">{authUser?.providerData[0]?.providerId.split(".")[0] || "Email"}</strong>
               </span>
               <BrutalistButton
                 variant="danger"
@@ -746,22 +854,22 @@ export const AppSettingsSection: React.FC = () => {
 
       {/* 6. CONSOLA OPERATIVA & PERSONAL (ADMIN / STAFF) */}
       {(isLocalEnvironment() || (authUser?.email && checkIsAdminAuthorized(authUser.email))) && (
-        <div className="space-y-3 pt-2 border-t border-white/5">
-        <div className="flex items-center gap-2 text-xs font-bold text-neutral-400 uppercase tracking-wider font-mono">
+        <div className="space-y-3 pt-2 border-0">
+        <div className="flex items-center gap-2 text-xs font-bold text-glass-secondary uppercase tracking-wider font-mono">
           <Terminal className="w-4 h-4 text-electricViolet-glow" />
           <span>Acceso Operativo // Staff & Admin</span>
         </div>
 
-        <div className="bg-obsidian-deep/80 rounded-2xl p-4 border border-electricViolet/30 space-y-3">
+        <div className="satin-well-input rounded-2xl p-4 border-none space-y-3 shadow-card text-glass-primary">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <div className="text-xs font-bold text-white font-mono flex items-center gap-2">
+              <div className="text-xs font-bold text-glass-primary font-mono flex items-center gap-2">
                 <span>VESSEL OPS // COMMAND CENTER</span>
-                <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-electricViolet/20 text-electricViolet-glow font-bold border border-electricViolet/40">
+                <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-electricViolet/20 text-electricViolet-glow font-bold border-0 shadow-sm">
                   STAFF
                 </span>
               </div>
-              <p className="text-[11px] text-neutral-400 mt-1 leading-relaxed">
+              <p className="text-[11px] text-glass-secondary mt-1 leading-relaxed">
                 Portal de administración con telemetría en vivo, gestión 360° de usuarios, asignación de membresías y resolución de denuncias.
               </p>
             </div>
@@ -770,24 +878,11 @@ export const AppSettingsSection: React.FC = () => {
           <div className="flex flex-col sm:flex-row gap-2">
             <Link
               href="/admin"
-              className="flex-1 py-2.5 px-4 rounded-xl bg-electricViolet hover:bg-electricViolet-glow text-white font-extrabold text-xs font-mono tracking-wider flex items-center justify-center gap-2 transition-all shadow-violet-soft cursor-pointer"
+              className="flex-1 py-2.5 px-4 rounded-xl bg-electricViolet hover:bg-electricViolet-glow text-white font-extrabold text-xs font-mono tracking-wider flex items-center justify-center gap-2 transition-all shadow-violet-soft cursor-pointer border-0"
             >
               <LayoutDashboard className="w-4 h-4" />
               <span>CONSOLA ADMIN (/admin)</span>
             </Link>
-
-            {isLocalEnvironment() && (
-              <BrutalistButton
-                variant="secondary"
-                onClick={() => {
-                  setIsAppModeModalOpen(true);
-                  audioEngine.playPulse();
-                }}
-              >
-                <Sliders className="w-4 h-4 text-electricViolet-glow" />
-                <span>{language === "es" ? "MODO DE ENTORNO (REAL / TEST)" : "ENVIRONMENT (REAL / TEST)"}</span>
-              </BrutalistButton>
-            )}
           </div>
         </div>
       </div>
@@ -797,12 +892,6 @@ export const AppSettingsSection: React.FC = () => {
       <div className="pt-2 text-center text-[10px] font-mono text-neutral-500">
         <span>{t.settings.systemStatus}</span>
       </div>
-
-      {/* Modal de Selector de Entorno Operativo */}
-      <AppModeModal
-        isOpen={isAppModeModalOpen}
-        onClose={() => setIsAppModeModalOpen(false)}
-      />
     </div>
   );
 };

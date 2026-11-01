@@ -5,6 +5,7 @@ import { StaffMember } from "@/types/admin";
 import { TacticalHotspot, HotspotStatus, HotspotReport } from "@/types/vessel";
 import { useLogistics, useSettings } from "@/context/VesselContext";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
+import { BrutalistButton } from "@/components/ui/BrutalistButton";
 import {
   Compass,
   MapPin,
@@ -97,9 +98,9 @@ export const HotspotsManagementTab: React.FC<HotspotsManagementTabProps> = ({
     <div className="space-y-6 font-mono select-none">
       {/* 1. Métricas Rápidas */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-        <div className="p-3.5 rounded-2xl bg-obsidian-surface border border-white/10 space-y-1 shadow-card-elevation">
-          <span className="text-[10px] text-neutral-400 uppercase tracking-wider block">Total Puntos</span>
-          <div className="text-xl font-black text-white flex items-center gap-1.5">
+        <div className="p-3.5 rounded-2xl satin-surface-card border-0 space-y-1 shadow-card-elevation text-glass-primary">
+          <span className="text-[10px] text-glass-muted uppercase tracking-wider block">Total Puntos</span>
+          <div className="text-xl font-black text-glass-primary flex items-center gap-1.5">
             <Compass className="w-5 h-5 text-electricViolet" />
             <span>{totalSpots}</span>
           </div>
@@ -120,9 +121,9 @@ export const HotspotsManagementTab: React.FC<HotspotsManagementTabProps> = ({
           <div className="text-xl font-black text-bloodNeon">{flaggedCount}</div>
         </div>
 
-        <div className="p-3.5 rounded-2xl bg-neutral-900 border border-white/10 space-y-1 col-span-2 sm:col-span-1">
-          <span className="text-[10px] text-neutral-400 uppercase tracking-wider block">Denuncias Totales</span>
-          <div className="text-xl font-black text-white flex items-center gap-1">
+        <div className="p-3.5 rounded-2xl satin-surface-card border-0 space-y-1 col-span-2 sm:col-span-1 text-glass-primary">
+          <span className="text-[10px] text-glass-muted uppercase tracking-wider block">Denuncias Totales</span>
+          <div className="text-xl font-black text-glass-primary flex items-center gap-1">
             <AlertTriangle className="w-4 h-4 text-amber-400" />
             <span>{totalReportsCount}</span>
           </div>
@@ -130,11 +131,11 @@ export const HotspotsManagementTab: React.FC<HotspotsManagementTabProps> = ({
       </div>
 
       {/* 2. Barra de Filtros y Búsqueda */}
-      <div className="p-4 rounded-2xl bg-obsidian-surface border border-white/10 flex flex-col md:flex-row items-center justify-between gap-3 shadow-card-elevation">
+      <div className="p-4 rounded-2xl satin-surface-card border-0 flex flex-col md:flex-row items-center justify-between gap-3 shadow-card-elevation text-glass-primary">
         {/* Filtro por estado */}
         <div className="flex items-center gap-1.5 overflow-x-auto w-full md:w-auto pb-1 md:pb-0">
-          <button
-            type="button"
+          <BrutalistButton
+            variant="ghost"
             onClick={() => setStatusFilter("all")}
             className={`px-3 py-2 min-h-[40px] rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap touch-manipulation ${
               statusFilter === "all"
@@ -143,9 +144,9 @@ export const HotspotsManagementTab: React.FC<HotspotsManagementTabProps> = ({
             }`}
           >
             Todos ({totalSpots})
-          </button>
-          <button
-            type="button"
+          </BrutalistButton>
+          <BrutalistButton
+            variant="ghost"
             onClick={() => setStatusFilter("proposed")}
             className={`px-3 py-2 min-h-[40px] rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap touch-manipulation ${
               statusFilter === "proposed"
@@ -154,9 +155,9 @@ export const HotspotsManagementTab: React.FC<HotspotsManagementTabProps> = ({
             }`}
           >
             Propuestos (A revisar) ({proposedCount})
-          </button>
-          <button
-            type="button"
+          </BrutalistButton>
+          <BrutalistButton
+            variant="ghost"
             onClick={() => setStatusFilter("active")}
             className={`px-3 py-2 min-h-[40px] rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap touch-manipulation ${
               statusFilter === "active"
@@ -165,9 +166,9 @@ export const HotspotsManagementTab: React.FC<HotspotsManagementTabProps> = ({
             }`}
           >
             Activos & Oficiales ({activeCount})
-          </button>
-          <button
-            type="button"
+          </BrutalistButton>
+          <BrutalistButton
+            variant="ghost"
             onClick={() => setStatusFilter("flagged")}
             className={`px-3 py-2 min-h-[40px] rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap touch-manipulation ${
               statusFilter === "flagged"
@@ -176,9 +177,9 @@ export const HotspotsManagementTab: React.FC<HotspotsManagementTabProps> = ({
             }`}
           >
             Denunciados ({flaggedCount})
-          </button>
-          <button
-            type="button"
+          </BrutalistButton>
+          <BrutalistButton
+            variant="ghost"
             onClick={() => setStatusFilter("suspended")}
             className={`px-3 py-2 min-h-[40px] rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap touch-manipulation ${
               statusFilter === "suspended"
@@ -187,18 +188,19 @@ export const HotspotsManagementTab: React.FC<HotspotsManagementTabProps> = ({
             }`}
           >
             Suspendidos ({suspendedCount})
-          </button>
+          </BrutalistButton>
         </div>
 
         {/* Buscador */}
         <div className="relative w-full md:w-72">
-          <Search className="w-4 h-4 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search aria-hidden="true" className="w-4 h-4 text-glass-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
+            aria-label="Buscar puntos tácticos"
             placeholder="Buscar por nombre, zona..."
-            className="w-full pl-9 pr-3 py-1.5 rounded-xl bg-black/50 border border-white/10 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-electricViolet"
+            className="w-full min-h-[44px] pl-9 pr-3 py-2 rounded-xl satin-well-input border-0 text-base sm:text-xs text-glass-primary placeholder:text-glass-muted focus:outline-none focus:ring-1 focus:ring-electricViolet"
           />
         </div>
       </div>
@@ -206,29 +208,29 @@ export const HotspotsManagementTab: React.FC<HotspotsManagementTabProps> = ({
       {/* 3. Lista de Hotspots y Controles de Moderación */}
       <div className="space-y-3">
         {filteredHotspots.length === 0 ? (
-          <div className="p-12 text-center text-neutral-500 bg-obsidian-surface rounded-2xl border border-white/5 text-xs">
+          <div className="p-12 text-center text-glass-muted satin-surface-card rounded-2xl border-0 text-xs">
             No hay puntos tácticos en esta categoría o búsqueda.
           </div>
         ) : (
           filteredHotspots.map((spot) => (
             <div
               key={spot.id}
-              className={`p-4 rounded-2xl border bg-obsidian-surface/90 flex flex-col lg:flex-row lg:items-center justify-between gap-4 transition-all ${
+              className={`p-4 rounded-2xl border flex flex-col lg:flex-row lg:items-center justify-between gap-4 transition-all text-glass-primary ${
                 spot.status === "flagged"
                   ? "border-bloodNeon/40 bg-bloodNeon/5"
                   : spot.status === "proposed"
-                  ? "border-amber-500/30"
-                  : "border-white/10 hover:border-white/20"
+                  ? "border-amber-500/30 satin-surface-card"
+                  : "satin-surface-card border-glass-rim hover:bg-white/10 dark:hover:bg-neutral-800/60"
               }`}
             >
               {/* Información del Lugar */}
               <div className="space-y-2 min-w-0 flex-1">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-sm font-black text-white tracking-wide">
+                  <span className="text-sm font-black text-glass-primary tracking-wide">
                     {spot.name}
                   </span>
                   {getStatusBadge(spot.status)}
-                  <span className="text-[10px] text-neutral-400 bg-black/40 px-2 py-0.5 rounded border border-white/10">
+                  <span className="text-[10px] text-glass-muted satin-well-input px-2 py-0.5 rounded border-0">
                     {spot.category.toUpperCase()}
                   </span>
                   <span className="text-[10px] text-mintNeon bg-mintNeon/10 border border-mintNeon/20 px-2 py-0.5 rounded flex items-center gap-1">
@@ -267,26 +269,26 @@ export const HotspotsManagementTab: React.FC<HotspotsManagementTabProps> = ({
                       <AlertTriangle className="w-3.5 h-3.5" />
                       <span>{spot.reports.length} Denuncias con justificación</span>
                     </span>
-                    <button
-                      type="button"
+                    <BrutalistButton
+                      variant="ghost"
                       onClick={() => {
                         audioEngine.playPulse();
                         setSelectedReportsSpot(spot);
                       }}
-                      className="text-[11px] text-electricViolet-glow underline hover:text-white cursor-pointer font-bold"
+                      className="text-[11px] text-electricViolet-glow underline hover:text-white cursor-pointer font-bold p-0 h-auto"
                     >
                       Ver comentarios de denuncia →
-                    </button>
+                    </BrutalistButton>
                   </div>
                 )}
               </div>
 
               {/* Botones de Acción Administrativa */}
-              <div className="flex items-center gap-1.5 flex-wrap flex-shrink-0 lg:border-l lg:border-white/10 lg:pl-4">
+              <div className="flex items-center gap-1.5 flex-wrap flex-shrink-0 lg:border-l lg:border-glass-rim lg:pl-4">
                 {/* Activar / Aprobar */}
                 {spot.status !== "active" && (
-                  <button
-                    type="button"
+                  <BrutalistButton
+                    variant="ghost"
                     onClick={async () => {
                       await adminUpdateHotspotStatus(spot.id, "active");
                     }}
@@ -295,13 +297,13 @@ export const HotspotsManagementTab: React.FC<HotspotsManagementTabProps> = ({
                   >
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     <span>Aprobar</span>
-                  </button>
+                  </BrutalistButton>
                 )}
 
                 {/* Marcar Alerta */}
                 {spot.status !== "flagged" && (
-                  <button
-                    type="button"
+                  <BrutalistButton
+                    variant="ghost"
                     onClick={async () => {
                       await adminUpdateHotspotStatus(spot.id, "flagged");
                     }}
@@ -310,13 +312,13 @@ export const HotspotsManagementTab: React.FC<HotspotsManagementTabProps> = ({
                   >
                     <AlertTriangle className="w-3.5 h-3.5" />
                     <span>Alerta</span>
-                  </button>
+                  </BrutalistButton>
                 )}
 
                 {/* Suspender */}
                 {spot.status !== "suspended" && (
-                  <button
-                    type="button"
+                  <BrutalistButton
+                    variant="ghost"
                     onClick={async () => {
                       await adminUpdateHotspotStatus(spot.id, "suspended");
                     }}
@@ -325,37 +327,37 @@ export const HotspotsManagementTab: React.FC<HotspotsManagementTabProps> = ({
                   >
                     <XCircle className="w-3.5 h-3.5" />
                     <span>Suspender</span>
-                  </button>
+                  </BrutalistButton>
                 )}
 
                 {/* Limpiar denuncias */}
                 {spot.reports && spot.reports.length > 0 && (
-                  <button
-                    type="button"
+                  <BrutalistButton
+                    variant="ghost"
                     onClick={async () => {
                       await adminDismissReports(spot.id);
                     }}
-                    className="px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-neutral-300 border border-white/10 text-[11px] font-bold flex items-center gap-1 cursor-pointer transition-all active:scale-95"
+                    className="px-2.5 py-1.5 rounded-xl satin-well-input text-glass-secondary border-0 text-[11px] font-bold flex items-center gap-1 cursor-pointer transition-all active:scale-95"
                     title="Desestimar denuncias y dejar en limpio"
                   >
                     <ShieldCheck className="w-3.5 h-3.5 text-mintNeon" />
                     <span>Limpiar</span>
-                  </button>
+                  </BrutalistButton>
                 )}
 
                 {/* Eliminar definitivo */}
-                <button
-                  type="button"
+                <BrutalistButton
+                  variant="ghost"
                   onClick={async () => {
                     if (confirm(`¿Seguro que querés eliminar definitivamente el punto "${spot.name}"?`)) {
                       await adminDeleteHotspot(spot.id);
                     }
                   }}
-                  className="p-2 min-h-[36px] min-w-[36px] rounded-xl bg-white/5 hover:bg-bloodNeon/20 text-neutral-500 hover:text-bloodNeon border border-white/5 hover:border-bloodNeon/30 transition-all cursor-pointer flex items-center justify-center touch-manipulation"
+                  className="p-2 min-h-[36px] min-w-[36px] rounded-xl satin-well-input hover:bg-bloodNeon/20 text-glass-muted hover:text-bloodNeon border-0 transition-all cursor-pointer flex items-center justify-center touch-manipulation"
                   title="Eliminar punto de la base de datos"
                 >
                   <Trash2 className="w-4 h-4" />
-                </button>
+                </BrutalistButton>
               </div>
             </div>
           ))
@@ -367,26 +369,26 @@ export const HotspotsManagementTab: React.FC<HotspotsManagementTabProps> = ({
           ========================================================= */}
       {selectedReportsSpot && (
         <div className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in select-none">
-          <div className="w-full max-w-lg bg-obsidian-deep border border-bloodNeon/40 rounded-3xl p-5 shadow-2xl space-y-4 max-h-[85vh] overflow-y-auto">
+          <div className="w-full max-w-lg liquid-glass-sheet border-0 rounded-3xl p-5 shadow-2xl space-y-4 max-h-[85dvh] overflow-y-auto text-glass-primary">
             <div className="flex items-center justify-between border-b border-bloodNeon/20 pb-3">
               <div className="flex items-center gap-2 text-bloodNeon">
                 <AlertTriangle className="w-5 h-5" />
                 <div>
-                  <h3 className="text-sm font-black uppercase text-white">
+                  <h3 className="text-sm font-black uppercase text-glass-primary">
                     Denuncias Recibidas
                   </h3>
-                  <span className="text-[11px] text-neutral-400 font-mono">
+                  <span className="text-[11px] text-glass-muted font-mono">
                     {selectedReportsSpot.name}
                   </span>
                 </div>
               </div>
-              <button
-                type="button"
+              <BrutalistButton
+                variant="ghost"
                 onClick={() => setSelectedReportsSpot(null)}
                 className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-neutral-400 hover:text-white"
               >
                 <X className="w-4 h-4" />
-              </button>
+              </BrutalistButton>
             </div>
 
             <div className="space-y-3">
@@ -411,7 +413,7 @@ export const HotspotsManagementTab: React.FC<HotspotsManagementTabProps> = ({
                       Usuario denunciante: <span className="text-white font-mono">{report.userAlias || report.userId}</span>
                     </div>
 
-                    <div className="p-2.5 rounded-lg bg-white/[0.03] text-neutral-200 font-sans leading-relaxed border border-white/5 mt-1">
+                    <div className="p-2.5 rounded-lg satin-well-input text-glass-primary font-sans leading-relaxed border-0 mt-1">
                       "{report.comment}"
                     </div>
                   </div>
@@ -419,9 +421,9 @@ export const HotspotsManagementTab: React.FC<HotspotsManagementTabProps> = ({
               )}
             </div>
 
-            <div className="flex items-center justify-between pt-3 border-t border-white/10">
-              <button
-                type="button"
+            <div className="flex items-center justify-between pt-3 border-t border-glass-rim">
+              <BrutalistButton
+                variant="ghost"
                 onClick={async () => {
                   await adminDismissReports(selectedReportsSpot.id);
                   setSelectedReportsSpot(null);
@@ -429,15 +431,15 @@ export const HotspotsManagementTab: React.FC<HotspotsManagementTabProps> = ({
                 className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold cursor-pointer"
               >
                 Desestimar Todas y Limpiar
-              </button>
+              </BrutalistButton>
 
-              <button
-                type="button"
+              <BrutalistButton
+                variant="primary"
                 onClick={() => setSelectedReportsSpot(null)}
                 className="px-4 py-1.5 rounded-xl bg-electricViolet text-white text-xs font-bold hover:bg-electricViolet-glow cursor-pointer"
               >
                 Cerrar
-              </button>
+              </BrutalistButton>
             </div>
           </div>
         </div>

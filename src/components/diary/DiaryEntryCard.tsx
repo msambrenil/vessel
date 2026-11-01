@@ -269,10 +269,10 @@ export const DiaryEntryCard: React.FC<DiaryEntryCardProps> = ({
 
   return (
     <div
-      className={`bg-obsidian-surface/95 rounded-2xl border transition-all duration-200 backdrop-blur-md overflow-hidden flex flex-col p-3 sm:p-4 gap-3 ${
+      className={`satin-surface-card rounded-2xl border-0 transition-all duration-200 overflow-hidden flex flex-col p-3 sm:p-4 gap-3 text-glass-primary ${
         entry.isUpcoming
-          ? "border-electricViolet/50 shadow-violet-soft"
-          : "border-white/10 hover:border-white/20"
+          ? "shadow-violet-soft ring-1 ring-electricViolet/30"
+          : "shadow-card-elevation hover:bg-white/10 dark:hover:bg-neutral-800/60"
       }`}
     >
       {/* SECCIÓN PRINCIPAL: AVATAR + DETALLES IDENTITARIOS + LOGÍSTICA (~100px) */}
@@ -292,7 +292,7 @@ export const DiaryEntryCard: React.FC<DiaryEntryCardProps> = ({
             className="cursor-pointer hover:scale-105"
           />
           {photosCount > 0 && (
-            <span className="absolute -bottom-1 -right-1 px-1.5 py-0.2 rounded-md bg-black/90 border border-amber-400/50 text-[9px] font-mono text-amber-300 font-bold whitespace-nowrap">
+            <span className="absolute -bottom-1 -right-1 px-1.5 py-0.2 rounded-md bg-black/90 border-0 text-[9px] font-mono text-amber-300 font-bold whitespace-nowrap shadow-sm">
               {photosCount} {language === "es" ? "fotos" : "photos"}
             </span>
           )}
@@ -302,16 +302,18 @@ export const DiaryEntryCard: React.FC<DiaryEntryCardProps> = ({
         <div className="flex-1 min-w-0 space-y-1">
           {/* Fila 1: Nombre, Edad, Rol, Badges, Ticket status */}
           <div className="flex items-center gap-1.5 flex-wrap min-w-0">
-            <button
+            <BrutalistButton
               type="button"
+              variant="ghost"
+              size="xs"
               onClick={handleOpenProfileOrExternal}
-              className="font-mono font-black text-sm sm:text-base text-white hover:text-electricViolet-glow cursor-pointer transition-colors truncate text-left"
+              className="p-0 font-mono font-black text-sm sm:text-base text-glass-primary hover:text-electricViolet-glow cursor-pointer transition-colors truncate text-left"
             >
               {entry.person.codename}
-            </button>
+            </BrutalistButton>
 
             {entry.person.age && (
-              <span className="text-[11px] font-mono text-neutral-400 font-bold">
+              <span className="text-[11px] font-mono text-glass-secondary font-bold">
                 {entry.person.age} {language === "es" ? "años" : "yo"}
               </span>
             )}
@@ -348,18 +350,18 @@ export const DiaryEntryCard: React.FC<DiaryEntryCardProps> = ({
           </div>
 
           {/* Fila 2: Fecha, Hora, Lugar */}
-          <div className="flex items-center gap-2 text-[11px] font-mono text-neutral-400 flex-wrap">
-            <span className="flex items-center gap-1 text-white font-bold" title={entry.date}>
+          <div className="flex items-center gap-2 text-[11px] font-mono text-glass-secondary flex-wrap">
+            <span className="flex items-center gap-1 text-glass-primary font-bold" title={entry.date}>
               <Calendar className="w-3 h-3 text-electricViolet-glow shrink-0" />
               <span>{formatDiaryDateDisplay(entry.date, language)}</span>
             </span>
-            <span className="text-neutral-600">//</span>
-            <span className="flex items-center gap-1 text-neutral-300">
-              <Clock className="w-3 h-3 text-neutral-400 shrink-0" />
+            <span className="text-neutral-500">//</span>
+            <span className="flex items-center gap-1 text-glass-secondary">
+              <Clock className="w-3 h-3 text-glass-secondary shrink-0" />
               <span>{entry.time} hs</span>
             </span>
-            <span className="text-neutral-600">//</span>
-            <span className="flex items-center gap-1 text-neutral-300 truncate max-w-[180px] sm:max-w-[240px]">
+            <span className="text-neutral-500">//</span>
+            <span className="flex items-center gap-1 text-glass-secondary truncate max-w-[180px] sm:max-w-[240px]">
               <span>{locData.icon}</span>
               <span className="truncate">{entry.location?.name || locData.label}</span>
             </span>
@@ -374,7 +376,7 @@ export const DiaryEntryCard: React.FC<DiaryEntryCardProps> = ({
               </TacticalBadge>
             ))}
             {encounterCount > 1 && (
-              <span className="text-[10px] font-mono text-neutral-400 font-bold px-1.5 py-0.2 rounded bg-white/5 border border-white/10">
+              <span className="text-[10px] font-mono text-neutral-400 font-bold px-1.5 py-0.2 rounded bg-white/5 border-0">
                 {encounterCount} {language === "es" ? "sesiones" : "sessions"}
               </span>
             )}
@@ -383,7 +385,7 @@ export const DiaryEntryCard: React.FC<DiaryEntryCardProps> = ({
       </div>
 
       {/* SECCIÓN TÁCTICA 2: ACCIÓN PRINCIPAL ERGONÓMICA EN 1 TOQUE (~40px) */}
-      <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/5 flex-wrap">
+      <div className="flex items-center justify-between gap-2 pt-2 border-0 flex-wrap">
         {/* Caso A: CITA PROGRAMADA A FUTURO -> Barra Anti-Ghost Compacta */}
         {entry.isUpcoming ? (
           <div className="flex items-center gap-1.5 flex-wrap w-full sm:w-auto">
@@ -453,11 +455,11 @@ export const DiaryEntryCard: React.FC<DiaryEntryCardProps> = ({
           <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
             {entry.satisfaction ? (
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="flex items-center gap-1 font-mono text-xs text-white font-bold bg-purple-950/40 border border-purple-500/30 px-2 py-0.5 rounded-lg">
+                <span className="flex items-center gap-1 font-mono text-xs text-glass-primary font-bold satin-well-input border-0 px-2 py-0.5 rounded-lg shadow-sm">
                   <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
                   <span>{entry.satisfaction.expectationsRating}.0</span>
                 </span>
-                <span className="flex items-center gap-1 font-mono text-xs text-amber-300 font-bold bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 rounded-lg">
+                <span className="flex items-center gap-1 font-mono text-xs text-amber-300 font-bold bg-amber-500/15 border-0 px-2 py-0.5 rounded-lg shadow-sm">
                   <Flame className="w-3 h-3 text-amber-400" />
                   <span>{entry.satisfaction.chemistryLevel}/5</span>
                 </span>
@@ -489,36 +491,42 @@ export const DiaryEntryCard: React.FC<DiaryEntryCardProps> = ({
                 <span className="text-[10px] font-mono text-neutral-400 font-bold">
                   {t.diary.quickReviewPrompt || (language === "es" ? "Calificar:" : "Rate:")}
                 </span>
-                <button
+                <BrutalistButton
                   type="button"
+                  variant="ghost"
+                  size="compact"
                   data-testid="diary-quick-review-fire"
                   onClick={() => handleQuickReview(5, 5, "yes")}
                   title={t.diary.quickReviewFire || (language === "es" ? "🔥 Tremenda química" : "🔥 Great chemistry")}
-                  className="min-h-[44px] px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-500/40 text-xs font-mono font-bold text-amber-300 flex items-center gap-1.5 cursor-pointer transition-all active:scale-95 shadow-[0_0_10px_rgba(245,158,11,0.2)]"
+                  className="min-h-[44px] px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border-0 text-xs font-mono font-bold text-amber-300 flex items-center gap-1.5 cursor-pointer transition-all active:scale-95 shadow-[0_0_10px_rgba(245,158,11,0.2)]"
                 >
                   <span>🔥</span>
                   <span>{language === "es" ? "Tremenda" : "Fire"}</span>
-                </button>
-                <button
+                </BrutalistButton>
+                <BrutalistButton
                   type="button"
+                  variant="ghost"
+                  size="compact"
                   data-testid="diary-quick-review-good"
                   onClick={() => handleQuickReview(3, 3, "maybe")}
                   title={t.diary.quickReviewGood || (language === "es" ? "👍 Buena onda" : "👍 Good vibe")}
-                  className="min-h-[44px] px-3 py-1.5 rounded-xl bg-electricViolet/20 hover:bg-electricViolet/35 border border-electricViolet/40 text-xs font-mono font-bold text-electricViolet-glow flex items-center gap-1.5 cursor-pointer transition-all active:scale-95 shadow-violet-soft/20"
+                  className="min-h-[44px] px-3 py-1.5 rounded-xl bg-electricViolet/20 hover:bg-electricViolet/35 border-0 text-xs font-mono font-bold text-electricViolet-glow flex items-center gap-1.5 cursor-pointer transition-all active:scale-95 shadow-violet-soft/20"
                 >
                   <span>👍</span>
                   <span>{language === "es" ? "Buena" : "Good"}</span>
-                </button>
-                <button
+                </BrutalistButton>
+                <BrutalistButton
                   type="button"
+                  variant="ghost"
+                  size="compact"
                   data-testid="diary-quick-review-bad"
                   onClick={() => handleQuickReview(1, 1, "never")}
                   title={t.diary.quickReviewBad || (language === "es" ? "👎 Sin conexión" : "👎 No chemistry")}
-                  className="min-h-[44px] px-3 py-1.5 rounded-xl bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-xs font-mono font-bold text-neutral-400 flex items-center gap-1.5 cursor-pointer transition-all active:scale-95"
+                  className="min-h-[44px] px-3 py-1.5 rounded-xl bg-neutral-800 hover:bg-neutral-700 border-0 text-xs font-mono font-bold text-neutral-400 flex items-center gap-1.5 cursor-pointer transition-all active:scale-95 shadow-sm"
                 >
                   <span>👎</span>
                   <span>{language === "es" ? "Sin onda" : "Cold"}</span>
-                </button>
+                </BrutalistButton>
 
                 {onSendRevancha && (
                   <BrutalistButton
@@ -601,12 +609,14 @@ export const DiaryEntryCard: React.FC<DiaryEntryCardProps> = ({
           </BrutalistButton>
 
           {confirmDelete ? (
-            <div className="flex items-center gap-1 bg-red-950/80 border border-red-500/50 px-2 py-0.5 rounded-xl">
+            <div className="flex items-center gap-1 bg-red-950/80 border-0 px-2 py-0.5 rounded-xl shadow-sm">
               <span className="text-[10px] font-mono text-red-300">
                 {language === "es" ? "¿Borrar?" : "Delete?"}
               </span>
-              <button
+              <BrutalistButton
                 type="button"
+                variant="crimson"
+                size="xs"
                 onClick={() => {
                   onDelete(entry.id);
                   setConfirmDelete(false);
@@ -615,14 +625,16 @@ export const DiaryEntryCard: React.FC<DiaryEntryCardProps> = ({
                 className="px-1.5 py-0.5 rounded bg-red-500 text-white font-mono text-[10px] font-black cursor-pointer"
               >
                 {language === "es" ? "Sí" : "Yes"}
-              </button>
-              <button
+              </BrutalistButton>
+              <BrutalistButton
                 type="button"
+                variant="ghost"
+                size="xs"
                 onClick={() => setConfirmDelete(false)}
                 className="px-1.5 py-0.5 rounded bg-white/10 text-neutral-300 font-mono text-[10px] cursor-pointer"
               >
                 No
-              </button>
+              </BrutalistButton>
             </div>
           ) : (
             <BrutalistButton
@@ -656,12 +668,12 @@ export const DiaryEntryCard: React.FC<DiaryEntryCardProps> = ({
 
       {/* NOTA PRIVADA CIFRADA REVELADA */}
       {entry.privateNotes && isRevealed && (
-        <div className="rounded-xl bg-black/70 border border-white/5 p-2.5 space-y-1 animate-in fade-in">
-          <div className="flex items-center gap-1 text-[10px] font-mono uppercase text-neutral-400 font-bold">
+        <div className="rounded-xl satin-well-input border-0 p-2.5 space-y-1 animate-in fade-in shadow-inner">
+          <div className="flex items-center gap-1 text-[10px] font-mono uppercase text-glass-muted font-bold">
             <Lock className="w-3 h-3 text-mintNeon" />
             <span>{t.diary.cardPrivateNote}</span>
           </div>
-          <p className="text-xs text-neutral-200 font-mono leading-relaxed break-words">
+          <p className="text-xs text-glass-primary font-mono leading-relaxed break-words">
             {entry.privateNotes}
           </p>
         </div>

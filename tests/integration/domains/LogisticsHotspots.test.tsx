@@ -20,7 +20,7 @@ vi.mock("@/context/domains/AuthContext", () => ({
 vi.mock("@/context/domains/SettingsContext", () => ({
   useSettings: () => ({
     language: "es",
-    appMode: "test",
+    appMode: "real",
   }),
 }));
 

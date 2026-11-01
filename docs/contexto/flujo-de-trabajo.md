@@ -95,7 +95,7 @@ Para garantizar la robustez del sistema, evitar degradación silenciosa y proteg
 Antes de dar por concluida cualquier entrega:
 
 1. [ ] **Justificación de Producto y Arquetipos**: Explicar el **POR QUÉ (Why)** antes del **CÓMO (How)** y validar explícitamente a qué arquetipos de usuario (`docs/contexto/arquetipos.md`) beneficia o impacta el cambio.
-2. [ ] **Fidelidad UX/UI y Evidencia Visual (Antes y Después)**: Correspondencia con Impeccable UI. En cambios de interfaz o flujos visuales, captura obligatoria de pantalla previa (**ANTES**) y posterior (**DESPUÉS**) documentada en el walkthrough y registro de entrega.
+2. [ ] **Fidelidad UX/UI**: Correspondencia con el Sistema de Diseño Brutalist Dark Luxury ([DESIGN.md](../../DESIGN.md)). En cambios de interfaz o flujos visuales, validar ergonomía móvil (Thumb-First 44×44px) y contraste WCAG AA. (Nota: Por regla de proyecto, no se toman capturas de pantalla obligatorias).
 3. [ ] **Integridad de Código**: Verificación estricta de tipos (`npm run typecheck`), ejecución de suite de pruebas (`npm run test`) y linting (`npm run lint`). **Prohibido correr `next build` en caliente con `next dev` activo**.
 4. [ ] **Prueba de Responsive**: Comportamiento verificado en viewport móvil (320px-430px) y desktop sin desborde horizontal (`overflow-x` limpio).
 5. [ ] **Accesibilidad & 5 Estados UI**: Contraste WCAG AA (4.5:1 / 3:1), áreas táctiles mínimas de 44×44px y estados *Default, Hover, Active, Focus, Disabled*.

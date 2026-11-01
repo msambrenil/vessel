@@ -138,13 +138,13 @@ export const CoverPhotoSelectorModal: React.FC<CoverPhotoSelectorModalProps> = (
       subtitle="Esta es la foto que todos verán en tu tarjeta de la matriz y el radar"
       icon={<Camera className="w-5 h-5 text-electricViolet" />}
       maxWidth="2xl"
-      className="border-electricViolet/40 shadow-[0_0_40px_rgba(139,92,246,0.15)]"
+      className="border-0 shadow-card-elevation"
       testId="cover-photo-selector-modal"
       closeButtonAriaLabel="Cerrar selector de portada"
     >
       <div className="space-y-4 text-xs">
           {successToast && (
-            <div className="p-3 bg-emerald-950/40 border border-emerald-500/50 rounded-2xl flex items-center gap-2 text-emerald-200 text-xs font-bold animate-in fade-in">
+            <div className="p-3 bg-emerald-500/14 ring-1 ring-emerald-500/30 rounded-2xl flex items-center gap-2 text-emerald-300 text-xs font-bold animate-in fade-in">
               <Check className="w-4 h-4 text-emerald-400 stroke-[3]" />
               <span>{successToast}</span>
             </div>
@@ -192,7 +192,7 @@ export const CoverPhotoSelectorModal: React.FC<CoverPhotoSelectorModalProps> = (
               </BrutalistButton>
 
               <BrutalistButton
-                variant="tactical"
+                variant="glass"
                 size="default"
                 disabled={isUploading}
                 onClick={() => fileInputRef.current?.click()}
@@ -206,12 +206,12 @@ export const CoverPhotoSelectorModal: React.FC<CoverPhotoSelectorModalProps> = (
                   )}
                 </div>
                 <div className="min-w-0">
-                  <span className="block font-bold text-xs uppercase font-mono truncate text-white">
+                  <span className="block font-bold text-xs uppercase font-mono truncate text-glass-primary">
                     {isUploading
                       ? language === "es" ? "Optimizando..." : "Optimizing..."
                       : language === "es" ? "Elegir de Galería" : "Choose from Gallery"}
                   </span>
-                  <span className="block text-[10px] text-neutral-400 font-normal truncate">
+                  <span className="block text-[10px] text-glass-muted font-normal truncate">
                     {language === "es" ? "JPG, PNG o WebP en HD" : "JPG, PNG or WebP in HD"}
                   </span>
                 </div>
@@ -224,7 +224,7 @@ export const CoverPhotoSelectorModal: React.FC<CoverPhotoSelectorModalProps> = (
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5">
                 <FolderLock className="w-3.5 h-3.5 text-electricViolet-glow" />
-                <span className="text-xs font-bold text-white uppercase font-mono tracking-wider">
+                <span className="text-xs font-bold text-glass-primary uppercase font-mono tracking-wider">
                   {language === "es"
                     ? `Fotos de tus Álbumes (${albumPhotos.length})`
                     : `Photos in Albums (${albumPhotos.length})`}
@@ -244,14 +244,14 @@ export const CoverPhotoSelectorModal: React.FC<CoverPhotoSelectorModalProps> = (
             </div>
 
             {albumPhotos.length === 0 ? (
-              <div className="p-4 bg-white/5 border border-white/10 rounded-2xl text-center space-y-1">
-                <ImageIcon className="w-6 h-6 text-neutral-400 mx-auto" />
-                <p className="text-[11px] text-neutral-300">
+              <div className="p-4 satin-surface-card border-0 rounded-2xl text-center space-y-1">
+                <ImageIcon className="w-6 h-6 text-glass-muted mx-auto" />
+                <p className="text-[11px] text-glass-secondary">
                   {language === "es"
                     ? "No tenés fotos en tus álbumes todavía."
                     : "No photos in your albums yet."}
                 </p>
-                <p className="text-[10px] text-neutral-400">
+                <p className="text-[10px] text-glass-muted">
                   {language === "es"
                     ? "Sacate una foto o subí una desde tu galería con los botones de arriba."
                     : "Take a photo or upload from gallery with the buttons above."}
@@ -265,11 +265,12 @@ export const CoverPhotoSelectorModal: React.FC<CoverPhotoSelectorModalProps> = (
                     <button
                       key={photo.id}
                       type="button"
+                      data-cinema-surface="true"
                       onClick={() => handleSelectPhoto(photo.url)}
-                      className={`relative aspect-[3/4] rounded-2xl overflow-hidden border-2 transition-all cursor-pointer group ${
+                      className={`relative aspect-[3/4] rounded-2xl overflow-hidden border-0 bg-[#040406] transition-all cursor-pointer group shadow-card-elevation ${
                         isCurrent
-                          ? "border-electricViolet shadow-violet-soft ring-2 ring-electricViolet/70 scale-102"
-                          : "border-white/15 opacity-75 hover:opacity-100 hover:border-white/40"
+                          ? "ring-2 ring-electricViolet shadow-violet-soft scale-102"
+                          : "opacity-85 hover:opacity-100"
                       }`}
                     >
                       <img
@@ -284,7 +285,7 @@ export const CoverPhotoSelectorModal: React.FC<CoverPhotoSelectorModalProps> = (
                         </div>
                       ) : (
                         <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
-                          <span className="text-[9px] font-mono font-bold text-electricViolet-glow bg-black/80 px-1.5 py-0.5 rounded border border-electricViolet/40">
+                          <span className="text-[9px] font-mono font-bold text-electricViolet-glow bg-black/80 px-1.5 py-0.5 rounded border-0 shadow-sm">
                             Elegir
                           </span>
                         </div>

@@ -41,6 +41,11 @@ vi.mock("@/context/VesselContext", () => ({
   useChat: () => ({
     setActiveChatProfileId: vi.fn(),
   }),
+  useLogistics: () => ({
+    activePlayingVoiceId: null,
+    playVoiceVibe: vi.fn(),
+    stopVoiceVibe: vi.fn(),
+  }),
 }));
 
 vi.mock("@/components/eco/EcoCardInline", () => ({

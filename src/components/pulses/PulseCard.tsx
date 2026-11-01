@@ -103,27 +103,28 @@ export const PulseCard: React.FC<PulseCardProps> = ({
 
   return (
     <article
-      className={`relative p-3 sm:p-3.5 rounded-2xl border transition-all duration-200 bg-obsidian-surface shadow-card-elevation select-none ${
+      className={`relative p-3 sm:p-3.5 rounded-2xl transition-all duration-200 border-none satin-surface-card shadow-card select-none text-glass-primary ${
         !isRead && mode !== "sent"
-          ? "border-electricViolet/80 bg-gradient-to-r from-electricViolet/15 via-obsidian-surface to-obsidian-surface ring-1 ring-electricViolet/40"
+          ? "ring-1 ring-electricViolet/50"
           : isEffectivelyMutual
-          ? "border-emerald-500/40 hover:border-emerald-400/60"
-          : "border-white/10 hover:border-white/20"
+          ? "ring-1 ring-emerald-500/40"
+          : ""
       }`}
     >
       <div className="flex items-start gap-3 min-w-0">
         {/* COLUMNA IZQUIERDA: FOTO 1:1 TÁCTICA PROMINENTE */}
         <div
+          data-cinema-surface="true"
           onClick={() => {
             audioEngine.playPulse();
             onSelectProfile(profile);
           }}
-          className={`relative w-20 h-20 sm:w-24 sm:h-24 aspect-square rounded-2xl overflow-hidden border shrink-0 cursor-pointer group shadow-card-elevation transition-all active:scale-95 ${
+          className={`relative w-20 h-20 sm:w-24 sm:h-24 aspect-square rounded-2xl overflow-hidden border shrink-0 cursor-pointer group shadow-card transition-all active:scale-95 ${
             isEffectivelyMutual
               ? "border-emerald-400/80 ring-2 ring-emerald-500/25"
               : !isRead && mode !== "sent"
               ? "border-electricViolet ring-2 ring-electricViolet/40"
-              : "border-white/15 hover:border-white/30"
+              : "border-transparent"
           }`}
           role="button"
           tabIndex={0}
@@ -163,16 +164,18 @@ export const PulseCard: React.FC<PulseCardProps> = ({
           {/* Fila 1: Nombre, edad, verificado, distancia y tiempo */}
           <div className="flex items-center justify-between gap-1 min-w-0">
             <div className="flex items-center gap-1.5 min-w-0 truncate">
-              <button
+              <BrutalistButton
                 type="button"
+                variant="ghost"
+                size="xs"
                 onClick={() => {
                   audioEngine.playPulse();
                   onSelectProfile(profile);
                 }}
-                className="text-sm font-black text-white hover:text-electricViolet-glow transition-colors truncate font-mono text-left cursor-pointer focus-visible:outline-none focus-visible:underline"
+                className="text-sm font-black text-glass-primary hover:text-electricViolet-glow transition-colors truncate font-mono text-left cursor-pointer focus-visible:outline-none focus-visible:underline p-0 h-auto"
               >
                 {profile.codename}
-              </button>
+              </BrutalistButton>
               {profile.showAge && (
                 <span className="text-[11px] text-neutral-400 font-mono">
                   {profile.age}

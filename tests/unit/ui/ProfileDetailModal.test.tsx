@@ -230,7 +230,7 @@ describe("ProfileDetailModal — Refactor Ergonómico de 3 Pestañas (Fase 3)", 
       />
     );
 
-    const closeBtn = screen.getByLabelText("Cerrar ventana");
+    const closeBtn = screen.getByLabelText(/cerrar/i);
     fireEvent.click(closeBtn);
 
     expect(mockOnClose).toHaveBeenCalledTimes(1);

@@ -23,8 +23,8 @@ Este documento define las reglas de operación, calidad, contexto y arquitectura
 * **Frontend & Framework:** Next.js 16 (App Router, SPA híbrida) + React 19 + HTML5 semántico (Servidor Dev obligatorio en puerto `3001`).
 * **Lenguaje:** TypeScript 7.0+ con tipado estricto, uniones discriminadas y cero `any`.
 * **Estado Global:** Context API centralizada (`src/context/VesselContext.tsx`) con persistencia local y sincronización reactiva.
-* **Estilos & UI:** Tailwind CSS v4.3 con tokens semánticos brutalistas (`obsidian`, `electricViolet`, `bloodNeon`, `concrete`) y los 5 estados obligatorios de componentes (*Default, Hover, Active, Focus, Disabled*).
-* **Motor de Diseño UX/UI (Prioridad 1):** Sistema **Impeccable UI** (`.agents/skills/impeccable`, v4.3.1) como autoridad obligatoria y de máxima jerarquía para todo diseño, maquetación, refinamiento estético y auditoría visual/accesibilidad.
+* **Estilos & UI:** Tailwind CSS v4.3 + Framer Motion 13 con tokens semánticos **Apple Liquid Glass & Liquid Morph v5.0 (Dual Appearance)**: modo **Liquid Glass Oscuro (`dark`) por defecto** (`#060608` obsidiana espacial + cristal ahumado) y modo **Liquid Glass Claro (`light`) + `Automático` (`system`)** (`#F2F4F8` alabastro perlado + cristal esmerilado luminoso + tinta grafito `#0F111A`), con aislamiento `data-cinema-surface="true"` en visores multimedia y HUDs fotográficos, micro-reflejos especulares `.interactive()`, acento `primary` ultravioleta `#8B5CF6` y los 5 estados obligatorios de componentes (*Default, Hover, Active, Focus, Disabled*).
+* **Motor de Diseño UX/UI (Prioridad 1):** **Sistema de Diseño Apple Liquid Glass & Liquid Morph v5.0** ([DESIGN.md](./DESIGN.md)) junto con [`.agents/skills/apple-liquid-glass/SKILL.md`](./.agents/skills/apple-liquid-glass/SKILL.md) como autoridad normativa obligatoria y de máxima jerarquía para todo diseño, maquetación, refinamiento estético y auditoría visual/accesibilidad.
 * **Audio & Háptica:** Web Audio API (`SubBassAudioEngine`) con síntesis analógica sub-bass (45-80Hz).
 * **Geoespacial & Hardware:** Discretización Google S2 / Geohash 7 (~152m) y `BatteryStateEngine` de 4 modos reactivos.
 * **Internacionalización:** Diccionario tipado reactivo (`src/lib/i18n/translations.ts`) para Español Rioplatense (`es`) e Inglés (`en`).
@@ -85,20 +85,29 @@ El contexto vivo del proyecto se mantiene en la carpeta `docs/contexto/`:
 
 ---
 
-## 7. Diseño UX/UI & Sistema Impeccable (PRIORIDAD ABSOLUTA E INELUDIBLE)
+## 7. Diseño UX/UI & Sistema Apple Liquid Glass & Liquid Morph v5.0 (PRIORIDAD ABSOLUTA E INELUDIBLE)
 
-* **Jerarquía de Diseño:** La skill **Impeccable** (`.agents/skills/impeccable`, v4.3.1) tiene **prioridad número 1** sobre cualquier otra regla, skill o convención genérica para TODO diseño, maquetación, refinamiento visual, micro-interacción y auditoría UX/UI en VESSEL.
+* **Jerarquía de Diseño & Física Liquid Morph (iOS 26 → Web):** La especificación normativa de [DESIGN.md](./DESIGN.md), la skill [`.agents/skills/apple-liquid-glass/SKILL.md`](./.agents/skills/apple-liquid-glass/SKILL.md), `.agents/skills/ui-ux-pro-max/SKILL.md` y la biblioteca de 28 primitivas (`src/components/ui/`) tienen **prioridad número 1** sobre cualquier otra regla para TODO diseño, maquetación, refinamiento visual, micro-interacción y auditoría UX/UI en VESSEL. El sistema implementa **Apple Liquid Glass (iOS 26)** con física animada **Liquid Morph** (`GlassEffectContainer`, `GlassEffectUnion`, `LiquidMorphTransition`, `LiquidGlassDropdown`, `LiquidGlassPopoverMenu`, `ScrollEdgeGlassMask`) y **Apariencia Dual**:
+  - **Liquid Glass Oscuro (`dark`) por defecto** (`#060608` + cristal azabache ahumado).
+  - **Liquid Glass Claro (`light`) + `Automático` (`system`)** configurables en `/account/settings` (Opción A: adaptación nativa completa en superficies `Operate`, `Read` y `Persuade`, incluyendo `/chat/[id]`).
+  - **Aislamiento Cinema (`data-cinema-surface="true"`)** en visores multimedia/cámara fullscreen (`ChatMediaViewerModal`, `AlbumDetailModal` lightbox, `LivenessVerificationModal`, `VesselWrappedModal`) y HUDs superpuestos directamente sobre fotografía (`ProfileCard` HUD, `ProfileGlanceHero`, portada de eventos y retratos `4:5`), garantizando contraste fotográfico en ambos temas.
+* **Arquitectura Zero-Modal & Rutas Nativas (Obligatoria):**
+  - Toda interacción compleja, formulario, ficha o flujo secundario DEBE ser una subruta nativa de Next.js 16 App Router (`/radar/[id]`, `/radar/echo`, `/radar/filters`, `/radar/travel`, `/chat/[id]`, `/chat/[id]/pact`, `/chat/[id]/boundaries`, `/nightlife/[id]`, `/diary/new`, `/diary/[id]`, `/diary/exposure`, `/diary/backup`, `/safety`, `/account/*`, `/upgrade`).
+  - Queda prohibido atrapar flujos en ventanas modales secundarias o sheets apilados. En las contadas hojas tácticas transaccionales de 1-tap (`TacticalBottomSheet` o menús de acción), se garantiza contención estricta (`max-height: min(88dvh, ...)`), header fijo con cierre accesible, footer fijo y scroll confinado.
+* **Pantalla Principal de Radar (`/radar`):** CERO carruseles de stories/historias. La Marea se expresa mediante el feed geoespacial ponderado por presencia viva y el botón táctil compacto con Liquid Morph **"Enviar ECO"** ↔ **"ECO (Xm)"** (`/radar/echo`), acompañado por el carrusel 1-tap de filtros rápidos con iconos vectoriales `lucide-react` y acceso a `/radar/filters`.
 * **Modos de Superficie Obligatorios:**
-  - **Modo `Operate`** (App central, Radar/Matrix, Chats, Modales tácticos, Settings, Perfiles): Máxima escaneabilidad visual, targets táctiles mínimos de 44×44px, feedback sonoro/háptico inmediato, cero ornamentación innecesaria, ergonomía para uso con una sola mano (Thumb Zone).
-  - **Modo `Persuade` / `Experience`** (Landing page, pantalla de bienvenida, showcase visual): Atmósfera sensorial inmersiva, Dark Luxury brutalista (`obsidian-deep`, `electricViolet`, `bloodNeon`).
-* **Protocolo de Aplicación:**
-  - Antes de alterar UI: invocar mental o procedimentalmente los playbooks de Impeccable (`shape`, `critique`, `polish`, `audit`, `distill`, `harden`, `colorize`, `typeset`).
-  - Respetar siempre el *Craft Floor* (contraste WCAG AA/AAA, antipatrones de diseño, sin layouts rotos ni bordes genéricos).
+  - **Modo `Operate`** (App central, Radar, Chats, Agenda, Noche, Ajustes, Perfil, Admin): Máxima escaneabilidad visual aplicando la **Jerarquía Óptica de 3 Capas de `DESIGN.md`** (Capa 0 Lienzo Espacial Ambiental `SpatialAmbientCanvas`, Capa 1 Superficies Satinadas de Contenido, Capa 2 Cromo Flotante *Apple Liquid Glass* con `backdrop-blur` + `saturate(190%–200%)`, reflejo especular `.interactive()` y `ScrollEdgeGlassMask`). Prohibidos los bordes de alambre blancos uniformes de 360° (`border-white/25`, `border-gray-*`), los colores oscuros literales sobre superficies adaptativas (`text-white` fuera de acentos sólidos o superficies Cinema) y los emojis estructurales (usar exclusivamente iconos vectoriales `lucide-react`). Geometría concéntrica estricta (`r_inner = r_outer - padding`), targets táctiles mínimos reales de 44×44px sin colisión entre elementos adyacentes, feedback sonoro/háptico inmediato y ergonomía Thumb-First con navegación inferior suspendida de 5 nodos: `[Radar, Hilos, Noche, Agenda, Perfil]`.
+  - **Modo `Experience` / `Cinema` (`data-cinema-surface="true"`)** (MediaVault, carrusel inmersivo, cámara Liveness, HUDs fotográficos): Foco en la imagen y los cuerpos, fondo negro puro azabache (`#040406`) y controles translúcidos ahumados en ambos temas.
+  - **Modo `Persuade`** (Landing page, verificación de identidad, onboarding, upgrades): Atmósfera sensorial inmersiva con auroras espaciales y cristal Dual-Theme (`#8B5CF6`).
+  - **Modo `Read`** (DateDiary, ajustes, guías y políticas): Máximo confort de lectura en Oscuro y Claro, ritmo vertical descansado y medida de línea de 45-75 caracteres.
+* **Protocolo de Calidad UI/UX:**
+  - Diseñar siempre pensando en el uso nocturno y con una sola mano (Thumb-First).
+  - Respetar el contraste WCAG AA/AAA, estados de carga y error pulidos, y los 5 estados obligatorios de componentes (*Default, Hover, Active, Focus, Disabled*).
 ## 8. Biblioteca de Componentes UX & Estandarización Mandatoria (INVARIANTE OBLIGATORIA)
 
 * **Uso Obligatorio Exclusivo:** Todo nuevo elemento, vista, modal, panel, formulario o refactor DEBE construirse utilizando **las primitivas y componentes comunes de la biblioteca** del sistema de diseño (`src/components/ui/` y `src/components/ui/design-system/`).
 * **Cero Elementos Ad-Hoc:** Queda prohibido maquetar elementos interactivos o informativos ad-hoc (como botones HTML nativos sin estilos de sistema o modales con clases sueltas) cuando exista o deba existir un componente equivalente en la biblioteca.
-* **Extensión de la Biblioteca:** Si una tarea requiere una primitiva de UI que no existe aún en la biblioteca, implementarla directamente como un componente reutilizable dentro de `src/components/ui/` siguiendo las reglas de Impeccable UI y documentándola para todo el proyecto.
+* **Extensión de la Biblioteca:** Si una tarea requiere una primitiva de UI que no existe aún en la biblioteca, implementarla directamente como un componente reutilizable dentro de `src/components/ui/` siguiendo los tokens de `DESIGN.md` y las primitivas existentes, documentándola para todo el proyecto.
 * **Propagación Global:** Cualquier ajuste visual, de accesibilidad o de micro-interacción debe aplicarse en la primitiva de la biblioteca para garantizar que si un componente cambia, cambie automáticamente en toda la aplicación.
 
 ---
@@ -122,7 +131,7 @@ Para preservar la salud técnica, la ergonomía y la velocidad operativa del sis
   - Verificación estricta de tipos de TypeScript en caliente (`npm run typecheck`) garantizando 0 errores.
   - Análisis estático de código mediante linter (`npm run lint`).
 
-* **Fase 2: Auditoría UX/UI, Ergonomía Mobile & Accesibilidad (Impeccable & Primitivas)**
+* **Fase 2: Auditoría UX/UI, Ergonomía Mobile & Accesibilidad (Sistema de Diseño & Primitivas)**
   - Verificación de viewport en dispositivos móviles compactos (320px–400px), márgenes seguros (safe-area-insets, notches/Dynamic Island) y desasfixia vertical.
   - Validación de áreas táctiles mínimas de 44×44px y los 5 estados obligatorios de componentes (*Default, Hover, Active, Focus, Disabled*).
   - Cumplimiento estricto de la regla de Cero Elementos Ad-Hoc: asegurar que toda interfaz use exclusivamente componentes de la biblioteca (`@/components/ui/`).
@@ -156,7 +165,7 @@ De ahora en más, **CADA CAMBIO, FEATURE, REFACTOR O BUGFIX** debe cumplir oblig
 * **Componentes Puros Desacoplados:** Componentes de alta densidad (`ProfileCard`, `PulseCard`, `ProfileGrid`) deben mantenerse como componentes puros (`PureProfileCard`) recibiendo props atómicas memorizadas, garantizando que `React.memo` no sea invalidado por hooks internos parásitos.
 
 ### 2. Aprovechamiento Real de Next.js 16 y Web Platform (Rutas App Router & View Transitions)
-* **Cero SPAs Artificiales:** Prohibido atrapar vistas en `useState(activeView)` dentro de `page.tsx`. Toda vista principal o secundaria debe mapearse a rutas reales del App Router (`/radar`, `/pulses`, `/chat`, `/diary`, `/account`), alojadas bajo un layout compartido (`AppShell`).
+* **Cero SPAs Artificiales:** Prohibido atrapar vistas en `useState(activeView)` dentro de `page.tsx`. Toda vista principal o secundaria debe mapearse a rutas reales del App Router (`/radar`, `/chat`, `/nightlife`, `/diary`, `/account`, `/safety`, `/upgrade`), alojadas bajo un layout compartido (`AppShell`).
 * **Navegación de Plataforma:** La navegación debe ejecutarse mediante `useRouter().push(targetPath)` y `usePathname()` de `next/navigation`, integrando de forma nativa la API de `startViewTransition` del navegador (`document.startViewTransition`).
 * **Deep-Linking & Historial Intacto:** El botón "Atrás/Adelante" del navegador móvil y el refresco directo de URLs específicas deben funcionar de forma nativa e inmediata en cualquier ruta sin resetear forzadamente a la pantalla inicial.
 

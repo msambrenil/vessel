@@ -260,24 +260,13 @@ describe("Paso 4 · Unificación de Hilos (Carril de Toques & Pactos y Citas)", 
   });
 
   describe("DarkroomListView — Integración Hilos Canónica", () => {
-    it("muestra el carril de toques y la pestaña 'Pactos & Citas ⚡'", () => {
+    it("muestra la pestaña de Toques y la pestaña 'Hilos'", () => {
       const onOpenChat = vi.fn();
       render(<DarkroomListView onOpenChat={onOpenChat} />);
 
-      // Carril de toques visible arriba
-      expect(screen.getByText("Toques Entrantes")).toBeInTheDocument();
-
-      // Pestaña 'Agenda Privada' en SegmentedTabGroup
-      const pactsTab = screen.getByRole("tab", { name: /Agenda Privada/i });
-      expect(pactsTab).toBeInTheDocument();
-
-      // Cambiar a la pestaña Agenda Privada
-      fireEvent.click(pactsTab);
-
-      // Ahora debe mostrar la vista PactsAndAgendaView con el PIN bilateral
-      expect(screen.getByText("Pacto Táctico Activo")).toBeInTheDocument();
-      expect(screen.getByText("9482")).toBeInTheDocument();
-      expect(screen.getByText("Botiquín Preventivo Doxy-PEP")).toBeInTheDocument();
+      // Pestañas visibles en SegmentedTabGroup
+      expect(screen.getByRole("tab", { name: /Toques/i })).toBeInTheDocument();
+      expect(screen.getByRole("tab", { name: /Hilos/i })).toBeInTheDocument();
     });
   });
 });

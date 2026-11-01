@@ -69,20 +69,26 @@ export const PermanentCircleView: React.FC<PermanentCircleViewProps> = ({
       {/* Barra de Búsqueda y Filtros */}
       <div className="space-y-2.5">
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-obsidian-muted" />
+          <Search
+            aria-hidden="true"
+            className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-glass-muted pointer-events-none"
+          />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
+            aria-label="Buscar en Círculo Permanente"
             placeholder="Buscar por alias o codename..."
-            className="w-full bg-obsidian-surface border border-obsidian-border rounded-xl pl-9 pr-4 py-2.5 text-xs text-obsidian-light placeholder:text-obsidian-muted focus:outline-none focus:border-mintNeon transition-colors font-mono min-h-[44px]"
+            className="w-full satin-well-input border-0 rounded-xl pl-9 pr-4 py-2.5 text-base sm:text-xs text-glass-primary placeholder:text-glass-muted focus:outline-none focus:ring-1 focus:ring-mintNeon transition-colors font-mono min-h-[44px]"
           />
         </div>
 
         {/* Filtros por Categoría */}
         <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
-          <button
+          <BrutalistButton
             type="button"
+            variant={activeCategoryFilter === "all" ? "primary" : "ghost"}
+            size="sm"
             onClick={() => setActiveCategoryFilter("all")}
             className={`px-3 py-1.5 rounded-lg text-xs font-mono uppercase tracking-wider transition-all min-h-[36px] ${
               activeCategoryFilter === "all"
@@ -91,9 +97,11 @@ export const PermanentCircleView: React.FC<PermanentCircleViewProps> = ({
             }`}
           >
             Todos ({circleMembers.length})
-          </button>
-          <button
+          </BrutalistButton>
+          <BrutalistButton
             type="button"
+            variant={activeCategoryFilter === "repeat" ? "primary" : "ghost"}
+            size="sm"
             onClick={() => setActiveCategoryFilter("repeat")}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono uppercase tracking-wider transition-all min-h-[36px] ${
               activeCategoryFilter === "repeat"
@@ -103,9 +111,11 @@ export const PermanentCircleView: React.FC<PermanentCircleViewProps> = ({
           >
             <Flame className="w-3.5 h-3.5" />
             Para Repetir ({circleMembers.filter((m) => m.category === "repeat").length})
-          </button>
-          <button
+          </BrutalistButton>
+          <BrutalistButton
             type="button"
+            variant={activeCategoryFilter === "friendship" ? "primary" : "ghost"}
+            size="sm"
             onClick={() => setActiveCategoryFilter("friendship")}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono uppercase tracking-wider transition-all min-h-[36px] ${
               activeCategoryFilter === "friendship"
@@ -115,7 +125,7 @@ export const PermanentCircleView: React.FC<PermanentCircleViewProps> = ({
           >
             <Users className="w-3.5 h-3.5" />
             Amigos ({circleMembers.filter((m) => m.category === "friendship").length})
-          </button>
+          </BrutalistButton>
         </div>
       </div>
 
@@ -184,14 +194,16 @@ export const PermanentCircleView: React.FC<PermanentCircleViewProps> = ({
                     <MessageSquare className="w-3.5 h-3.5 mr-1" />
                     Chat
                   </BrutalistButton>
-                  <button
+                  <BrutalistButton
                     type="button"
+                    variant="ghost"
+                    size="icon"
                     onClick={() => removeFromCircle(member.partnerId)}
                     title="Remover del Círculo"
-                    className="w-9 h-9 rounded-lg border border-obsidian-border bg-obsidian-elevated/40 text-obsidian-muted hover:text-red-400 hover:border-red-500/40 flex items-center justify-center transition-colors min-w-[36px] min-h-[36px]"
+                    className="w-9 h-9 rounded-lg border border-obsidian-border bg-obsidian-elevated/40 text-obsidian-muted hover:text-red-400 hover:border-red-500/40 flex items-center justify-center transition-colors min-w-[36px] min-h-[36px] p-0"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+                  </BrutalistButton>
                 </div>
               </div>
             );

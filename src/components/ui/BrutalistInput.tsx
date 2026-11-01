@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { VESSEL_TOKENS } from "./design-system/tokens";
 
 export interface BrutalistInputProps
   extends React.InputHTMLAttributes<HTMLInputElement> {
@@ -10,6 +11,8 @@ export interface BrutalistInputProps
   leftIcon?: React.ReactNode;
   rightIcon?: React.ReactNode;
   containerClassName?: string;
+  mono?: boolean;
+  variant?: "default" | "bare";
 }
 
 export const BrutalistInput = React.forwardRef<
@@ -26,6 +29,8 @@ export const BrutalistInput = React.forwardRef<
       className = "",
       containerClassName = "",
       disabled = false,
+      mono = false,
+      variant = "default",
       id,
       ...props
     },
@@ -36,12 +41,23 @@ export const BrutalistInput = React.forwardRef<
     const errorId = `${inputId}-error`;
     const hintId = `${inputId}-hint`;
 
+    const isBare = variant === "bare";
+    const surfaceClasses = isBare
+      ? "bg-transparent"
+      : `${VESSEL_TOKENS.materials.satinWell} bg-obsidian-card/80 hover:bg-obsidian-hover/80`;
+
+    const stateRingClasses = error
+      ? "ring-2 ring-bloodNeon/60 focus-visible:ring-2 focus-visible:ring-bloodNeon"
+      : isBare
+      ? "focus-visible:ring-1 focus-visible:ring-primary/50"
+      : "focus-visible:ring-2 focus-visible:ring-primary/80 focus-visible:ring-offset-2 focus-visible:ring-offset-obsidian";
+
     return (
-      <div className={`w-full space-y-1.5 text-left ${containerClassName}`}>
+      <div className={`w-full space-y-1.5 text-left ${containerClassName}`.trim()}>
         {label && (
           <label
             htmlFor={inputId}
-            className="block text-[11px] font-mono font-bold uppercase tracking-wider text-neutral-300"
+            className="block text-xs font-sans font-medium tracking-[-0.01em] text-glass-secondary"
           >
             {label}
           </label>
@@ -49,7 +65,10 @@ export const BrutalistInput = React.forwardRef<
 
         <div className="relative flex items-center">
           {leftIcon && (
-            <div className="absolute left-3.5 flex items-center justify-center text-neutral-400 pointer-events-none text-sm">
+            <div
+              aria-hidden="true"
+              className="absolute left-3.5 flex items-center justify-center text-glass-muted pointer-events-none text-sm"
+            >
               {leftIcon}
             </div>
           )}
@@ -60,35 +79,37 @@ export const BrutalistInput = React.forwardRef<
             disabled={disabled}
             aria-invalid={Boolean(error)}
             aria-describedby={error ? errorId : hint ? hintId : undefined}
-            className={`
-              w-full min-h-[44px] bg-obsidian-card text-neutral-100 placeholder:text-neutral-500 font-mono text-base sm:text-xs
-              border rounded-xl transition-all duration-150
-              ${leftIcon ? "pl-10" : "pl-3.5"}
-              ${rightIcon ? "pr-10" : "pr-3.5"}
-              py-2.5
-              ${
-                error
-                  ? "border-bloodNeon focus-visible:ring-2 focus-visible:ring-bloodNeon"
-                  : "border-white/10 hover:border-white/20 focus-visible:ring-2 focus-visible:ring-electricViolet focus-visible:border-electricViolet"
-              }
-              focus-visible:outline-none
-              disabled:opacity-40 disabled:cursor-not-allowed disabled:pointer-events-none
-              ${className}
-            `}
+            className={`w-full min-h-[44px] ${surfaceClasses} text-glass-primary placeholder:text-glass-muted ${
+              mono
+                ? "font-mono tracking-[0.02em]"
+                : "font-sans tracking-[-0.01em]"
+            } text-base sm:text-sm border-0 ${
+              VESSEL_TOKENS.radii.control
+            } transition-all duration-150 touch-manipulation ${
+              leftIcon ? "pl-10" : isBare ? "pl-2" : "pl-3.5"
+            } ${rightIcon ? "pr-10" : isBare ? "pr-2" : "pr-3.5"} py-2.5 ${stateRingClasses} focus-visible:outline-none disabled:opacity-40 disabled:cursor-not-allowed disabled:pointer-events-none ${className}`.trim()}
             {...props}
           />
 
           {rightIcon && (
-            <div className="absolute right-3.5 flex items-center justify-center text-neutral-400 text-sm">
+            <div className="absolute right-3.5 flex items-center justify-center text-glass-muted text-sm">
               {rightIcon}
             </div>
           )}
         </div>
 
         {error ? (
-          <p id={errorId} role="alert" className="text-[10px] font-mono text-bloodNeon">{error}</p>
+          <p
+            id={errorId}
+            role="alert"
+            className="text-xs font-sans font-medium text-bloodNeon"
+          >
+            {error}
+          </p>
         ) : hint ? (
-          <p id={hintId} className="text-[10px] text-neutral-400">{hint}</p>
+          <p id={hintId} className="text-xs font-sans text-glass-muted">
+            {hint}
+          </p>
         ) : null}
       </div>
     );
@@ -96,3 +117,8 @@ export const BrutalistInput = React.forwardRef<
 );
 
 BrutalistInput.displayName = "BrutalistInput";
+
+export type StealthInputProps = BrutalistInputProps;
+export type InputProps = BrutalistInputProps;
+export const StealthInput = BrutalistInput;
+export const Input = BrutalistInput;

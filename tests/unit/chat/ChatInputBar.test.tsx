@@ -53,4 +53,13 @@ describe("ChatInputBar — Microinteracciones y Morphing de Estados", () => {
     fireEvent.click(burnBtn);
     expect(mockProps.setIsBurnMode).toHaveBeenCalledWith(true);
   });
+
+  it("debe renderizar el botón de Action Hub (+) para el Pacto Táctico y disparar onOpenActionHub", () => {
+    render(<ChatInputBar {...mockProps} />);
+    const actionBtn = screen.getByRole("button", { name: /herramientas de encuentro|tactical actions/i });
+    expect(actionBtn).toBeInTheDocument();
+
+    fireEvent.click(actionBtn);
+    expect(mockProps.onOpenActionHub).toHaveBeenCalledTimes(1);
+  });
 });

@@ -1,6 +1,9 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback } from "react";
+import { createPortal } from "react-dom";
+import { useRouter } from "next/navigation";
+import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
 import {
   useAuth,
   useRadarMatrix,
@@ -10,6 +13,7 @@ import {
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import {
   QrCode,
+  ChevronLeft,
   X,
   Sun,
   EyeOff,
@@ -38,10 +42,12 @@ import {
 import { VesselProfile } from "@/types/vessel";
 import { TRANSLATIONS } from "@/lib/i18n/translations";
 import { BrutalistSwitch } from "@/components/ui/BrutalistSwitch";
+import { BrutalistButton } from "@/components/ui/BrutalistButton";
 
 interface QuickShareQrModalProps {
   isOpen?: boolean;
   onClose?: () => void;
+  embedded?: boolean;
 }
 
 /**
@@ -51,6 +57,7 @@ interface QuickShareQrModalProps {
 interface QuickShareQrModalContentProps {
   isOpen?: boolean;
   onClose: () => void;
+  embedded?: boolean;
   initialTab?: "show" | "receive";
   initialConnectedPayload?: QuickShareQrPayload | null;
   initialDecodeError?: "empty_input" | "expired_token" | "invalid_token" | null;
@@ -59,6 +66,7 @@ interface QuickShareQrModalContentProps {
 const QuickShareQrModalContent: React.FC<QuickShareQrModalContentProps> = ({
   isOpen = true,
   onClose: handleClose,
+  embedded = false,
   initialTab = "show",
   initialConnectedPayload = null,
   initialDecodeError = null,
@@ -75,6 +83,7 @@ const QuickShareQrModalContent: React.FC<QuickShareQrModalContentProps> = ({
   } = useRadarMatrix();
   const { setActiveChatProfileId } = useChat();
   const { language = "es", t } = useSettings();
+  const router = useRouter();
 
   const [activeTab, setActiveTab] = useState<"show" | "receive">(initialTab);
   const [expiryPreset, setExpiryPreset] = useState<QrExpiryPreset>("2h");
@@ -279,35 +288,60 @@ const QuickShareQrModalContent: React.FC<QuickShareQrModalContentProps> = ({
   };
 
   if (!isOpen) return null;
+  if (typeof document === "undefined" && !embedded) return null;
 
-  return (
+  const content = (
     <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="quick-share-qr-title"
-      className={`fixed inset-0 z-[95] flex items-center justify-center p-3 sm:p-5 transition-colors duration-200 select-none overflow-y-auto ${
+      onClick={(e) => e.stopPropagation()}
+      className={`w-full max-w-md ${
+        embedded
+          ? "flex-1 my-0 rounded-none sm:rounded-3xl"
+          : "rounded-t-3xl sm:rounded-3xl border-0 my-0 sm:my-auto max-h-[85dvh] sm:max-h-[88dvh]"
+      } border-0 flex flex-col overflow-hidden transition-all relative shrink-0 ${
         isHighBrightness
-          ? "bg-white text-black"
-          : "bg-black/90 backdrop-blur-xl text-white"
+          ? "bg-white text-neutral-900 shadow-[0_0_80px_rgba(255,255,255,1)]"
+          : "liquid-glass-sheet text-glass-primary"
       }`}
-      onClick={handleClose}
+      style={
+        embedded
+          ? undefined
+          : {
+              maxHeight:
+                "min(88dvh, calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 2rem))",
+            }
+      }
     >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className={`w-full max-w-md rounded-3xl border p-4 sm:p-6 space-y-4 transition-all shadow-2xl relative my-auto ${
+      {/* Mobile Drag Handle */}
+      {!embedded && (
+        <div
+          onClick={handleClose}
+          className="pt-2.5 pb-1 flex justify-center cursor-pointer sm:hidden shrink-0 touch-none active:opacity-75"
+          aria-label="Cerrar modal"
+        >
+          <div
+            className={`w-12 h-1.5 rounded-full ${
+              isHighBrightness ? "bg-neutral-300" : "bg-glass-muted/35"
+            }`}
+          />
+        </div>
+      )}
+
+      {/* Cabecera del Modal (Sticky / Fija) */}
+      <header
+        className={`px-4 sm:px-6 py-3 flex items-center justify-between gap-3 shrink-0 sticky top-0 z-20 ${
+          embedded ? "pt-[max(env(safe-area-inset-top,0px),0.75rem)]" : ""
+        } ${
           isHighBrightness
-            ? "bg-white border-neutral-300 text-neutral-900 shadow-[0_0_80px_rgba(255,255,255,1)]"
-            : "bg-obsidian-surface/95 border-electricViolet/40 text-white shadow-[0_12px_50px_rgba(139,92,246,0.25)]"
+            ? "bg-white/95 text-neutral-900 border-b border-neutral-200 backdrop-blur-md"
+            : "liquid-glass-sticky-bar text-glass-primary"
         }`}
       >
-        {/* Cabecera del Modal */}
-        <header className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <div
-              className={`p-2.5 rounded-2xl border flex-shrink-0 ${
+              className={`p-2 rounded-[14px] border-0 flex-shrink-0 ${
                 isHighBrightness
-                  ? "bg-electricViolet text-white border-electricViolet"
-                  : "bg-electricViolet/15 border-electricViolet/40 text-electricViolet-glow"
+                  ? "bg-electricViolet text-white"
+                  : "bg-electricViolet/20 text-electricViolet-glow"
               }`}
             >
               <QrCode className="w-5 h-5" />
@@ -315,12 +349,12 @@ const QuickShareQrModalContent: React.FC<QuickShareQrModalContentProps> = ({
             <div className="min-w-0">
               <h2
                 id="quick-share-qr-title"
-                className="text-sm sm:text-base font-mono font-black uppercase tracking-wider truncate"
+                className="text-xs sm:text-sm font-semibold tracking-tight leading-none truncate"
               >
                 {qrStrings.modalTitle}
               </h2>
               <p
-                className={`text-[11px] leading-snug line-clamp-2 ${
+                className={`text-[10px] leading-snug line-clamp-1 ${
                   isHighBrightness ? "text-neutral-600" : "text-neutral-400"
                 }`}
               >
@@ -329,120 +363,130 @@ const QuickShareQrModalContent: React.FC<QuickShareQrModalContentProps> = ({
             </div>
           </div>
 
-          <button
+          <BrutalistButton
             type="button"
+            variant={isHighBrightness ? "surface" : "glass"}
+            size="compact-icon"
             onClick={handleClose}
             aria-label={t.common.close}
-            className={`min-w-[44px] min-h-[44px] rounded-2xl border flex items-center justify-center transition-all cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet ${
+            className={`rounded-[14px] ${
               isHighBrightness
-                ? "bg-neutral-100 border-neutral-300 text-neutral-800 hover:bg-neutral-200"
-                : "bg-white/10 border-white/15 text-neutral-300 hover:text-white hover:bg-white/20"
+                ? "bg-neutral-100 text-neutral-800 hover:bg-neutral-200"
+                : "text-glass-secondary hover:text-glass-primary"
             }`}
           >
             <X className="w-4 h-4" />
-          </button>
+          </BrutalistButton>
         </header>
 
-        {/* Selector de Pestañas (Mostrar Mi QR vs Recibir / Código) */}
+        {/* Selector de Pestañas (Fijo) */}
         <div
           role="tablist"
           aria-label={qrStrings.modalTitle}
-          className={`grid grid-cols-2 gap-1.5 p-1.5 rounded-2xl border ${
+          className={`mx-4 sm:mx-6 my-2 grid grid-cols-2 gap-1.5 p-1 rounded-[14px] border-0 shrink-0 ${
             isHighBrightness
-              ? "bg-neutral-100 border-neutral-300"
-              : "bg-black/60 border-white/10"
+              ? "bg-neutral-100"
+              : "satin-well-input"
           }`}
         >
-          <button
+          <BrutalistButton
             type="button"
+            variant="surface"
             role="tab"
             aria-selected={activeTab === "show"}
             onClick={() => {
               audioEngine.playPulse();
               setActiveTab("show");
             }}
-            className={`min-h-[44px] px-3 py-2 rounded-xl font-mono text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet ${
+            className={`min-h-[44px] px-3 py-2 rounded-[10px] text-xs font-semibold flex items-center justify-center gap-1.5 transition-all ${
               activeTab === "show"
-                ? "bg-electricViolet text-white shadow-violet-soft font-extrabold"
+                ? "bg-electricViolet text-white shadow-violet-soft font-bold"
                 : isHighBrightness
                 ? "text-neutral-600 hover:text-black"
-                : "text-neutral-400 hover:text-white hover:bg-white/5"
+                : "text-glass-muted hover:text-glass-primary"
             }`}
           >
             <QrCode className="w-4 h-4" />
             <span>{qrStrings.tabShowQr}</span>
-          </button>
+          </BrutalistButton>
 
-          <button
+          <BrutalistButton
             type="button"
+            variant="surface"
             role="tab"
             aria-selected={activeTab === "receive"}
             onClick={() => {
               audioEngine.playPulse();
               setActiveTab("receive");
             }}
-            className={`min-h-[44px] px-3 py-2 rounded-xl font-mono text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet ${
+            className={`min-h-[44px] px-3 py-2 rounded-[10px] text-xs font-semibold flex items-center justify-center gap-1.5 transition-all ${
               activeTab === "receive"
-                ? "bg-electricViolet text-white shadow-violet-soft font-extrabold"
+                ? "bg-electricViolet text-white shadow-violet-soft font-bold"
                 : isHighBrightness
                 ? "text-neutral-600 hover:text-black"
-                : "text-neutral-400 hover:text-white hover:bg-white/5"
+                : "text-glass-muted hover:text-glass-primary"
             }`}
           >
             <UserPlus className="w-4 h-4" />
             <span>{qrStrings.tabScanOrCode}</span>
-          </button>
+          </BrutalistButton>
         </div>
 
-        {/* Notificación Optimista (Toast) */}
+        {/* Notificación Optimista (Toast - Fija) */}
         {toastMessage && (
           <div
             role="status"
             aria-live="polite"
-            className="px-3.5 py-2.5 rounded-2xl bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-xs font-mono font-bold flex items-center justify-center gap-2 animate-fade-in"
+            className="px-3.5 py-2.5 rounded-2xl bg-emerald-500/20 border-0 text-emerald-300 text-xs font-mono font-bold flex items-center justify-center gap-2 animate-fade-in shadow-sm shrink-0 mb-2"
           >
             <Check className="w-4 h-4 flex-shrink-0 text-emerald-400" />
             <span>{toastMessage}</span>
           </div>
         )}
 
-        {/* =========================================================
-            PESTAÑA 1: MOSTRAR MI QR GIGANTE DE FIESTA
-            ========================================================= */}
-        {activeTab === "show" && (
+        {/* Contenedor scrolleable único del cuerpo */}
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 sm:px-6 py-2 space-y-3.5 pb-[max(1.5rem,calc(1rem+env(safe-area-inset-bottom,0px)))] sm:pb-6">
+          {/* =========================================================
+              PESTAÑA 1: MOSTRAR MI QR GIGANTE DE FIESTA
+              ========================================================= */}
+          {activeTab === "show" && (
           <>
             {isProfileIncomplete ? (
               /* EMPTY STATE: Alias no configurado */
-              <div className="p-6 rounded-3xl bg-black/50 border border-white/10 text-center space-y-3">
-                <div className="w-12 h-12 rounded-2xl bg-electricViolet/20 border border-electricViolet/40 flex items-center justify-center mx-auto text-electricViolet-glow">
+              <div className="p-6 rounded-[20px] satin-surface-card border-0 text-center space-y-3">
+                <div className="w-12 h-12 rounded-[14px] bg-electricViolet/20 border-0 flex items-center justify-center mx-auto text-electricViolet-glow">
                   <User className="w-6 h-6" />
                 </div>
-                <h3 className="text-sm font-mono font-black uppercase text-white">
+                <h3 className="text-sm font-semibold text-glass-primary">
                   {qrStrings.emptyProfileTitle}
                 </h3>
-                <p className="text-xs text-neutral-400 leading-relaxed">
+                <p className="text-xs text-glass-muted leading-relaxed">
                   {qrStrings.emptyProfileDesc}
                 </p>
-                <button
+                <BrutalistButton
                   type="button"
+                  variant="primary"
                   onClick={() => {
                     handleClose();
                     setActiveView("account");
+                    safeStartViewTransition(() => {
+                      router.push("/account");
+                    });
                     setTimeout(() => {
                       window.dispatchEvent(new CustomEvent("vessel:edit-codename"));
                     }, 120);
                   }}
-                  className="w-full min-h-[44px] px-4 py-2.5 rounded-2xl bg-electricViolet hover:bg-electricViolet-glow text-white font-mono text-xs font-black uppercase tracking-wider cursor-pointer transition-all"
+                  className="w-full rounded-[14px]"
                 >
                   {qrStrings.emptyProfileCta}
-                </button>
+                </BrutalistButton>
               </div>
             ) : (
               <div className="space-y-3.5">
                 {/* Tarjeta Óptica Central del Gran QR */}
-                <div className="flex flex-col items-center justify-center p-4 sm:p-5 rounded-3xl bg-white text-neutral-950 border-4 border-electricViolet shadow-[0_0_45px_rgba(139,92,246,0.35)] relative">
+                <div className="flex flex-col items-center justify-center p-4 sm:p-5 rounded-3xl bg-white text-neutral-950 border-0 shadow-[0_0_45px_rgba(139,92,246,0.35)] relative">
                   {/* Cabecera de Identidad sobre el QR */}
-                  <div className="w-full flex items-center justify-between gap-2 pb-3 mb-2 border-b border-neutral-200">
+                  <div className="w-full flex items-center justify-between gap-2 pb-2 mb-2">
                     <div className="flex items-center gap-2 min-w-0">
                       <span className="font-mono text-base sm:text-lg font-black tracking-tight text-neutral-950 truncate">
                         @{myQrPayload.codename}
@@ -472,7 +516,7 @@ const QuickShareQrModalContent: React.FC<QuickShareQrModalContentProps> = ({
                   </div>
 
                   {/* SVG QR GIGANTE (Alto contraste #09090B sobre #FFFFFF con Quiet Zone de 4 módulos) */}
-                  <div className="w-60 h-60 sm:w-68 sm:h-68 flex items-center justify-center bg-white p-1">
+                  <div className="w-52 h-52 sm:w-60 sm:h-60 flex items-center justify-center bg-white p-1">
                     <svg
                       viewBox="-2 -2 33 33"
                       className="w-full h-full"
@@ -524,7 +568,7 @@ const QuickShareQrModalContent: React.FC<QuickShareQrModalContentProps> = ({
                   </div>
 
                   {/* Código Corto de Fiesta (Fallback de 6 caracteres + Expiración) */}
-                  <div className="w-full pt-3 mt-2 border-t border-neutral-200 flex items-center justify-between gap-2">
+                  <div className="w-full pt-2 mt-2 flex items-center justify-between gap-2">
                     <div>
                       <span className="text-[9px] font-mono font-bold uppercase tracking-wider text-neutral-500 block">
                         {qrStrings.shortCodeLabel}
@@ -574,24 +618,26 @@ const QuickShareQrModalContent: React.FC<QuickShareQrModalContentProps> = ({
                         { id: "24h", label: qrStrings.expiry24h },
                       ] as const
                     ).map((opt) => (
-                      <button
+                      <BrutalistButton
                         key={opt.id}
                         type="button"
+                        variant="surface"
+                        size="sm"
                         onClick={() => {
                           audioEngine.playPulse();
                           setExpiryPreset(opt.id);
                           setNonce(Date.now());
                         }}
-                        className={`min-h-[44px] px-2 py-1.5 rounded-xl font-mono text-[11px] font-bold border transition-all cursor-pointer active:scale-95 ${
+                        className={`min-h-[44px] px-2 py-1.5 rounded-[12px] font-mono text-[11px] font-bold border-0 transition-all ${
                           expiryPreset === opt.id
-                            ? "bg-electricViolet/20 border-electricViolet text-electricViolet-glow font-black"
+                            ? "bg-electricViolet text-white font-black shadow-violet-soft"
                             : isHighBrightness
-                            ? "bg-neutral-100 border-neutral-300 text-neutral-700"
-                            : "bg-black/50 border-white/10 text-neutral-400 hover:text-white"
+                            ? "bg-neutral-100 text-neutral-700 shadow-sm"
+                            : "satin-surface-card text-glass-muted hover:text-glass-primary"
                         }`}
                       >
                         {opt.label}
-                      </button>
+                      </BrutalistButton>
                     ))}
                   </div>
                 </div>
@@ -599,10 +645,10 @@ const QuickShareQrModalContent: React.FC<QuickShareQrModalContentProps> = ({
                 {/* Switches Rápidos Táctiles (Brillo Óptico 100% + Ocultar Datos en Pantalla) */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <div
-                    className={`min-h-[44px] p-2.5 rounded-2xl border text-left flex items-center justify-between gap-2 transition-all ${
+                    className={`min-h-[44px] p-2.5 rounded-2xl border-0 text-left flex items-center justify-between gap-2 transition-all ${
                       isHighBrightness
-                        ? "bg-amber-400/20 border-amber-500 text-neutral-900 font-bold"
-                        : "bg-black/50 border-white/10 text-neutral-300"
+                        ? "bg-amber-400/20 text-neutral-900 font-bold shadow-sm"
+                        : "satin-surface-card text-glass-secondary"
                     }`}
                   >
                     <div className="flex items-center gap-2 min-w-0">
@@ -628,12 +674,12 @@ const QuickShareQrModalContent: React.FC<QuickShareQrModalContentProps> = ({
                   </div>
 
                   <div
-                    className={`min-h-[44px] p-2.5 rounded-2xl border text-left flex items-center justify-between gap-2 transition-all ${
+                    className={`min-h-[44px] p-2.5 rounded-2xl border-0 text-left flex items-center justify-between gap-2 transition-all ${
                       isStealthScreen
-                        ? "bg-electricViolet/20 border-electricViolet text-electricViolet-glow font-bold"
+                        ? "bg-electricViolet/20 text-electricViolet-glow font-bold"
                         : isHighBrightness
-                        ? "bg-neutral-100 border-neutral-300 text-neutral-800"
-                        : "bg-black/50 border-white/10 text-neutral-300"
+                        ? "bg-neutral-100 text-neutral-800 shadow-sm"
+                        : "satin-surface-card text-glass-secondary"
                     }`}
                   >
                     <div className="flex items-center gap-2 min-w-0">
@@ -657,13 +703,14 @@ const QuickShareQrModalContent: React.FC<QuickShareQrModalContentProps> = ({
 
                 {/* Botonera Principal de Acciones (44px Touch Targets) */}
                 <div className="grid grid-cols-3 gap-2 pt-1">
-                  <button
+                  <BrutalistButton
                     type="button"
+                    variant={isHighBrightness ? "surface" : "glass"}
                     onClick={handleCopyLink}
-                    className={`min-h-[44px] px-3 py-2 rounded-2xl border font-mono text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95 ${
+                    className={`min-h-[44px] px-3 py-2 rounded-[14px] font-mono text-xs font-semibold flex items-center justify-center gap-1.5 transition-all ${
                       isHighBrightness
-                        ? "bg-neutral-100 border-neutral-300 text-neutral-900 hover:bg-neutral-200"
-                        : "bg-white/10 border-white/15 text-white hover:bg-white/15"
+                        ? "bg-neutral-100 text-neutral-900 hover:bg-neutral-200 shadow-sm"
+                        : "text-glass-primary"
                     }`}
                   >
                     {copied ? (
@@ -672,44 +719,47 @@ const QuickShareQrModalContent: React.FC<QuickShareQrModalContentProps> = ({
                       <Copy className="w-4 h-4" />
                     )}
                     <span className="truncate">{qrStrings.copyLinkBtn}</span>
-                  </button>
+                  </BrutalistButton>
 
-                  <button
+                  <BrutalistButton
                     type="button"
+                    variant={isHighBrightness ? "surface" : "glass"}
                     onClick={handleRegenerateQr}
-                    className={`min-h-[44px] px-3 py-2 rounded-2xl border font-mono text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95 ${
+                    className={`min-h-[44px] px-3 py-2 rounded-[14px] font-mono text-xs font-semibold flex items-center justify-center gap-1.5 transition-all ${
                       isHighBrightness
-                        ? "bg-neutral-100 border-neutral-300 text-neutral-900 hover:bg-neutral-200"
-                        : "bg-white/10 border-white/15 text-white hover:bg-white/15"
+                        ? "bg-neutral-100 text-neutral-900 hover:bg-neutral-200 shadow-sm"
+                        : "text-glass-primary"
                     }`}
                   >
                     <RefreshCw className="w-4 h-4" />
                     <span className="truncate">{qrStrings.regenerateBtn}</span>
-                  </button>
+                  </BrutalistButton>
 
-                  <button
+                  <BrutalistButton
                     type="button"
+                    variant="primary"
                     onClick={handleNativeShare}
-                    className="min-h-[44px] px-3 py-2 rounded-2xl bg-electricViolet hover:bg-electricViolet-glow text-white font-mono text-xs font-black flex items-center justify-center gap-1.5 shadow-violet-soft transition-all cursor-pointer active:scale-95"
+                    className="min-h-[44px] px-3 py-2 rounded-[14px] font-mono text-xs font-bold flex items-center justify-center gap-1.5 shadow-violet-soft transition-all"
                   >
                     <Share2 className="w-4 h-4" />
                     <span className="truncate">{qrStrings.nativeShareBtn}</span>
-                  </button>
+                  </BrutalistButton>
                 </div>
 
                 {/* Botón de Previsualización de Escaneo */}
-                <button
+                <BrutalistButton
                   type="button"
+                  variant="surface"
                   onClick={handleSimulateScan}
-                  className={`w-full min-h-[44px] px-3 py-2 rounded-xl border font-mono text-[11px] font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                  className={`w-full min-h-[44px] px-3 py-2 rounded-[14px] font-mono text-[11px] font-semibold flex items-center justify-center gap-1.5 transition-all shadow-sm ${
                     isHighBrightness
-                      ? "border-neutral-300 text-neutral-700 hover:bg-neutral-100"
-                      : "border-electricViolet/30 text-electricViolet-glow hover:bg-electricViolet/10"
+                      ? "bg-neutral-100 text-neutral-700 hover:bg-neutral-200"
+                      : "bg-electricViolet/15 text-electricViolet-glow hover:bg-electricViolet/25"
                   }`}
                 >
                   <Sparkles className="w-3.5 h-3.5" />
                   <span>{qrStrings.simulateScanBtn}</span>
-                </button>
+                </BrutalistButton>
               </div>
             )}
           </>
@@ -750,10 +800,10 @@ const QuickShareQrModalContent: React.FC<QuickShareQrModalContentProps> = ({
                     if (decodeError) setDecodeError(null);
                   }}
                   placeholder={qrStrings.codeInputPlaceholder}
-                  className={`w-full min-h-[44px] px-3.5 py-2.5 rounded-2xl border font-mono text-sm uppercase tracking-wider focus:outline-none focus:ring-2 focus:ring-electricViolet ${
+                  className={`w-full min-h-[44px] px-3.5 py-2.5 rounded-2xl border-0 font-mono text-sm uppercase tracking-wider focus:outline-none focus:ring-1 focus:ring-electricViolet ${
                     isHighBrightness
-                      ? "bg-neutral-100 border-neutral-300 text-black placeholder:text-neutral-400"
-                      : "bg-black/60 border-white/15 text-white placeholder:text-neutral-500"
+                      ? "bg-neutral-100 text-black placeholder:text-neutral-400 shadow-inner"
+                      : "satin-well-input text-glass-primary placeholder:text-glass-muted"
                   }`}
                 />
               </div>
@@ -762,7 +812,7 @@ const QuickShareQrModalContent: React.FC<QuickShareQrModalContentProps> = ({
               {decodeError && (
                 <div
                   role="alert"
-                  className="p-3 rounded-2xl bg-bloodNeon/15 border border-bloodNeon/40 text-bloodNeon text-xs font-mono flex items-start gap-2"
+                  className="p-3 rounded-2xl bg-bloodNeon/15 border-0 text-bloodNeon text-xs font-mono flex items-start gap-2 shadow-sm"
                 >
                   <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5" />
                   <span>
@@ -775,23 +825,24 @@ const QuickShareQrModalContent: React.FC<QuickShareQrModalContentProps> = ({
                 </div>
               )}
 
-              <button
+              <BrutalistButton
                 type="submit"
+                variant="primary"
                 disabled={isConnecting}
-                className="w-full min-h-[44px] px-4 py-2.5 rounded-2xl bg-electricViolet hover:bg-electricViolet-glow disabled:opacity-50 text-white font-mono text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 shadow-violet-soft transition-all cursor-pointer active:scale-95"
+                className="w-full min-h-[44px] rounded-[14px] text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 shadow-violet-soft"
               >
                 <Zap className="w-4 h-4" />
                 <span>
                   {isConnecting ? qrStrings.connectingState : qrStrings.connectNowBtn}
                 </span>
-              </button>
+              </BrutalistButton>
             </form>
 
             {/* Tarjeta de Éxito al Capturar Contacto por QR */}
             {connectedPayload && (
               <div
                 data-testid="qr-connected-card"
-                className="p-4 rounded-3xl bg-electricViolet/15 border-2 border-electricViolet space-y-3 animate-fade-in"
+                className="p-4 rounded-[20px] bg-electricViolet/15 border-0 space-y-3 animate-fade-in shadow-violet-soft"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
@@ -800,50 +851,52 @@ const QuickShareQrModalContent: React.FC<QuickShareQrModalContentProps> = ({
                       {qrStrings.connectionSuccessTitle}
                     </span>
                   </div>
-                  <span className="px-2 py-0.5 rounded-full bg-black/50 border border-white/10 font-mono text-[10px] font-bold text-electricViolet-glow">
+                  <span className="px-2 py-0.5 rounded-full satin-well-input border-0 font-mono text-[10px] font-bold text-electricViolet-glow">
                     {connectedPayload.partyCode}
                   </span>
                 </div>
 
-                <div className="flex items-center justify-between gap-2 bg-black/40 p-3 rounded-2xl border border-white/10">
+                <div className="flex items-center justify-between gap-2 satin-surface-card p-3 rounded-[14px] border-0">
                   <div>
-                    <div className="font-mono text-base font-black text-white flex items-center gap-1.5">
+                    <div className="font-mono text-base font-black text-glass-primary flex items-center gap-1.5">
                       <span>@{connectedPayload.codename}</span>
                       {connectedPayload.verified && (
                         <ShieldCheck className="w-4 h-4 text-electricViolet-glow" />
                       )}
                     </div>
-                    <p className="text-[11px] text-neutral-300 mt-0.5">
+                    <p className="text-[11px] text-glass-secondary mt-0.5">
                       {qrStrings.connectionSuccessDesc}
                     </p>
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2">
-                  <button
+                  <BrutalistButton
                     type="button"
+                    variant="glass"
                     onClick={() => {
                       const targetProfile = resolveProfileFromPayload(connectedPayload);
                       handleClose();
                       setSelectedProfile(targetProfile);
                     }}
-                    className="min-h-[44px] px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white font-mono text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="min-h-[44px] px-3 py-2 rounded-[14px] text-glass-primary font-mono text-xs font-bold flex items-center justify-center gap-1.5"
                   >
                     <User className="w-4 h-4" />
                     <span>{qrStrings.viewConnectedProfileCta}</span>
-                  </button>
+                  </BrutalistButton>
 
-                  <button
+                  <BrutalistButton
                     type="button"
+                    variant="primary"
                     onClick={() => {
                       handleClose();
                       setActiveChatProfileId(connectedPayload.uid);
                     }}
-                    className="min-h-[44px] px-3 py-2 rounded-xl bg-electricViolet hover:bg-electricViolet-glow text-white font-mono text-xs font-black flex items-center justify-center gap-1.5 shadow-violet-soft cursor-pointer"
+                    className="min-h-[44px] px-3 py-2 rounded-[14px] font-mono text-xs font-bold flex items-center justify-center gap-1.5 shadow-violet-soft"
                   >
                     <MessageSquare className="w-4 h-4" />
                     <span>{qrStrings.openConnectedChatCta}</span>
-                  </button>
+                  </BrutalistButton>
                 </div>
               </div>
             )}
@@ -851,6 +904,39 @@ const QuickShareQrModalContent: React.FC<QuickShareQrModalContentProps> = ({
         )}
       </div>
     </div>
+  );
+
+  if (embedded) {
+    return (
+      <div
+        role="region"
+        aria-labelledby="quick-share-qr-title"
+        className={`w-full flex-1 flex flex-col min-h-[100dvh] transition-colors duration-200 select-none items-center justify-start ${
+          isHighBrightness
+            ? "bg-white text-black"
+            : "bg-glass-canvas text-glass-primary"
+        }`}
+      >
+        {content}
+      </div>
+    );
+  }
+
+  return createPortal(
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="quick-share-qr-title"
+      className={`fixed inset-0 z-[95] flex flex-col justify-end sm:justify-center items-center p-0 sm:p-4 transition-colors duration-200 select-none overflow-hidden overscroll-none ${
+        isHighBrightness
+          ? "bg-white text-black"
+          : "bg-[var(--vessel-scrim-backdrop)] backdrop-blur-xl text-glass-primary"
+      }`}
+      onClick={handleClose}
+    >
+      {content}
+    </div>,
+    document.body
   );
 };
 
@@ -861,6 +947,7 @@ const QuickShareQrModalContent: React.FC<QuickShareQrModalContentProps> = ({
 export const QuickShareQrModal: React.FC<QuickShareQrModalProps> = ({
   isOpen: controlledOpen,
   onClose: controlledClose,
+  embedded = false,
 }) => {
   const [internalOpen, setInternalOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<"show" | "receive">("show");
@@ -918,6 +1005,7 @@ export const QuickShareQrModal: React.FC<QuickShareQrModalProps> = ({
     <QuickShareQrModalContent
       isOpen={isModalOpen}
       onClose={handleClose}
+      embedded={embedded}
       initialTab={activeTab}
       initialConnectedPayload={connectedPayload}
       initialDecodeError={decodeError}

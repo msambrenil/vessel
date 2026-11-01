@@ -52,10 +52,10 @@ export const VoiceVibePlayer: React.FC<VoiceVibePlayerProps> = ({ voice, compact
       <button
         type="button"
         onClick={handleTogglePlay}
-        className={`inline-flex items-center gap-1.5 px-3 py-2 min-h-[44px] min-w-[44px] rounded-lg text-[10px] font-mono tracking-wider uppercase border transition-all cursor-pointer ${
+        className={`inline-flex items-center gap-1.5 px-3 py-2 min-h-[44px] min-w-[44px] rounded-lg text-[10px] font-mono tracking-wider uppercase border-0 transition-all cursor-pointer shadow-sm ${
           isPlaying
-            ? "bg-electricViolet text-white border-electricViolet font-bold shadow-violet-soft animate-pulse"
-            : "bg-neutral-900 text-purple-200 border-electricViolet/30 hover:border-electricViolet hover:bg-neutral-800"
+            ? "bg-electricViolet text-white font-bold shadow-violet-soft animate-pulse"
+            : "satin-well-input text-glass-primary hover:brightness-110"
         }`}
         title={isPlaying ? t.tacticalSuite.voiceVibe.playing : t.tacticalSuite.voiceVibe.listen}
       >
@@ -90,10 +90,10 @@ export const VoiceVibePlayer: React.FC<VoiceVibePlayerProps> = ({ voice, compact
           handleTogglePlay(e as unknown as React.MouseEvent);
         }
       }}
-      className={`w-full p-2.5 rounded-xl border cursor-pointer transition-all ${
+      className={`w-full p-2.5 rounded-xl border-0 cursor-pointer transition-all shadow-sm ${
         isPlaying
-          ? "bg-gradient-to-r from-purple-950/40 via-neutral-900 to-neutral-950 border-electricViolet shadow-violet-soft"
-          : "bg-neutral-900/60 border-neutral-800 hover:border-neutral-700"
+          ? "bg-gradient-to-r from-purple-950/40 via-purple-900/20 to-transparent shadow-violet-soft text-glass-primary"
+          : "satin-surface-card text-glass-primary"
       }`}
     >
       <div className="flex items-center justify-between gap-3">
@@ -104,21 +104,21 @@ export const VoiceVibePlayer: React.FC<VoiceVibePlayerProps> = ({ voice, compact
             className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center font-mono text-xs transition-all shrink-0 ${
               isPlaying
                 ? "bg-electricViolet text-white shadow-violet-soft"
-                : "bg-neutral-800 text-purple-200 hover:bg-neutral-700"
+                : "satin-well-input text-glass-primary hover:brightness-110"
             }`}
           >
             {isPlaying ? "⏸" : "▶"}
           </button>
           <div>
             <div className="flex items-center gap-1.5">
-              <span className="font-mono text-xs font-bold text-neutral-200 uppercase tracking-wider">
+              <span className="font-mono text-xs font-bold text-glass-primary uppercase tracking-wider">
                 {language === "es" ? "Audio de Presentación" : "Voice Note"}
               </span>
-              <span className="px-1.5 py-0.2 rounded bg-neutral-800 font-mono text-[9px] text-purple-200">
+              <span className="px-1.5 py-0.2 rounded satin-well-input font-mono text-[9px] text-electricViolet-glow">
                 {voice.durationSeconds || 5}s
               </span>
             </div>
-            <p className="text-[11px] text-neutral-400 truncate max-w-[180px]">
+            <p className="text-[11px] text-glass-secondary truncate max-w-[180px]">
               {voice.label || "Nota de voz auténtica"}
             </p>
           </div>
@@ -137,7 +137,7 @@ export const VoiceVibePlayer: React.FC<VoiceVibePlayerProps> = ({ voice, compact
                     ? isPassed 
                       ? "bg-electricViolet shadow-sm shadow-electricViolet" 
                       : "bg-electricViolet/30"
-                    : "bg-neutral-700"
+                    : "bg-glass-card/40"
                 }`}
                 style={{
                   height: `${isPlaying ? (isPassed ? val : Math.max(15, val * 0.6)) : val}%`,

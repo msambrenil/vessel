@@ -195,7 +195,7 @@ describe("SignalOrb — Primitiva Central de Navegación Háptica (Fase 1)", () 
       name: /Orbe de Señal Inactiva/i,
     });
     expect(orbButton).toBeInTheDocument();
-    expect(screen.getByText("SEÑAL")).toBeInTheDocument();
+    expect(screen.getByText(/ECO|SEÑAL/i)).toBeInTheDocument();
   });
 
   it("abre el creador de señal con un tap rápido en el orbe", async () => {

@@ -95,6 +95,21 @@ export const PactProvider: React.FC<{ children: React.ReactNode }> = ({
     saveToStorage(STORAGE_KEYS.ENCOUNTER_PACTS, pacts);
   }, [pacts]);
 
+  // Sincronización reactiva con sembrado o purga de demos
+  useEffect(() => {
+    const handleDemoSync = () => {
+      const refreshedPacts = loadFromStorage<Record<string, EncounterPact>>(
+        STORAGE_KEYS.ENCOUNTER_PACTS,
+        {}
+      );
+      if (refreshedPacts) setPacts(refreshedPacts);
+    };
+    window.addEventListener("vessel:demo-sync", handleDemoSync);
+    return () => {
+      window.removeEventListener("vessel:demo-sync", handleDemoSync);
+    };
+  }, []);
+
   // Encontrar el pacto activo (aceptado o en curso)
   const activePact = useMemo(() => {
     const list = Object.values(pacts);

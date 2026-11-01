@@ -3,6 +3,10 @@
 import React from "react";
 import { TacticalBadge, TacticalBadgeVariant } from "./TacticalBadge";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
+import {
+  VESSEL_TOKENS,
+  updateInteractiveSpecularPointer,
+} from "./design-system/tokens";
 
 export interface TacticalMenuItemProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -14,12 +18,13 @@ export interface TacticalMenuItemProps
   badgeVariant?: TacticalBadgeVariant;
   badgeClassName?: string;
   soundEffect?: "pulse" | "subbass" | "none";
+  destructive?: boolean;
 }
 
 /**
- * TacticalMenuItem — Standard brutalist menu item for dropdown menus and action sheets.
- * Guarantees a minimum touch target of 44px, semantic role="menuitem", accessible keyboard states,
- * and optional integrated sub-bass / haptic audio feedback.
+ * TacticalMenuItem — Canonical Obsidian Stealth Craft menu item for dropdowns and action sheets.
+ * Guarantees a minimum 44x44px touch target, semantic role="menuitem", focus-visible ring,
+ * and integrated SubBassAudioEngine feedback.
  */
 export const TacticalMenuItem = React.forwardRef<
   HTMLButtonElement,
@@ -28,14 +33,16 @@ export const TacticalMenuItem = React.forwardRef<
   (
     {
       icon,
-      iconBgClass = "bg-white/5 border-white/10 text-neutral-400",
+      iconBgClass,
       title,
       subtitle,
       badge,
       badgeVariant,
       badgeClassName = "",
       soundEffect = "pulse",
+      destructive = false,
       onClick,
+      onPointerMove,
       disabled = false,
       className = "",
       type = "button",
@@ -55,6 +62,23 @@ export const TacticalMenuItem = React.forwardRef<
       onClick?.(e);
     };
 
+    const handlePointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+      if (!disabled) {
+        updateInteractiveSpecularPointer(e);
+      }
+      onPointerMove?.(e);
+    };
+
+    const resolvedIconBg =
+      iconBgClass ||
+      (destructive
+        ? "bg-bloodNeon/15 text-bloodNeon ring-1 ring-inset ring-bloodNeon/25"
+        : "bg-obsidian-card text-glass-secondary ring-1 ring-inset ring-glass-rim");
+
+    const colorClasses = destructive
+      ? "hover:bg-bloodNeon/15 active:bg-bloodNeon/25 text-bloodNeon"
+      : "hover:bg-obsidian-hover/65 active:bg-obsidian-hover";
+
     return (
       <button
         ref={ref}
@@ -62,49 +86,60 @@ export const TacticalMenuItem = React.forwardRef<
         role="menuitem"
         disabled={disabled}
         onClick={handleClick}
-        className={`min-h-[44px] w-full flex items-center justify-between px-3 py-2 rounded-xl hover:bg-white/5 active:bg-white/10 transition-colors text-left cursor-pointer select-none group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet disabled:opacity-40 disabled:cursor-not-allowed ${className}`}
+        onPointerMove={handlePointerMove}
+        className={`relative min-h-[44px] w-full flex items-center justify-between px-3 py-2.5 ${VESSEL_TOKENS.radii.control} ${VESSEL_TOKENS.materials.interactive} border-0 bg-transparent ${colorClasses} active:scale-[0.985] transition-all duration-150 text-left cursor-pointer select-none group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-obsidian disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100 ${className}`.trim()}
         {...props}
       >
-        <div className="flex items-center gap-2.5 min-w-0 flex-1 pr-2">
+        <div className="flex items-center gap-3 min-w-0 flex-1 pr-2">
           {icon && (
             <div
-              className={`w-8 h-8 rounded-lg flex items-center justify-center border flex-shrink-0 transition-transform group-active:scale-95 ${iconBgClass}`}
+              className={`w-9 h-9 rounded-[10px] flex items-center justify-center border-0 flex-shrink-0 transition-transform group-active:scale-95 ${resolvedIconBg}`}
             >
               {icon}
             </div>
           )}
           <div className="flex flex-col min-w-0">
-            <span className="text-xs font-bold text-neutral-200 group-hover:text-white truncate">
+            <span
+              className={`text-sm font-sans font-semibold tracking-[-0.01em] truncate ${
+                destructive
+                  ? "text-bloodNeon group-hover:text-bloodNeon-glow"
+                  : "text-glass-primary"
+              }`}
+            >
               {title}
             </span>
             {subtitle && (
-              <span className="text-[10px] text-neutral-400 truncate leading-tight">
+              <span className="text-xs font-sans text-glass-muted truncate leading-snug">
                 {subtitle}
               </span>
             )}
           </div>
         </div>
 
-        {badge && (
-          typeof badge === "string" && badgeVariant ? (
+        {badge &&
+          (typeof badge === "string" && badgeVariant ? (
             <TacticalBadge
               variant={badgeVariant}
               size="xs"
-              className={`flex-shrink-0 font-mono ${badgeClassName}`}
+              className={`flex-shrink-0 ${badgeClassName}`.trim()}
             >
               <span>{badge}</span>
             </TacticalBadge>
           ) : (
             <span
-              className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded flex-shrink-0 ${badgeClassName}`}
+              className={`text-[11px] font-sans font-semibold tracking-[-0.01em] px-2 py-0.5 rounded-full flex-shrink-0 ${badgeClassName}`.trim()}
             >
               {badge}
             </span>
-          )
-        )}
+          ))}
       </button>
     );
   }
 );
 
 TacticalMenuItem.displayName = "TacticalMenuItem";
+
+export type StealthMenuItemProps = TacticalMenuItemProps;
+export type MenuItemProps = TacticalMenuItemProps;
+export const StealthMenuItem = TacticalMenuItem;
+export const MenuItem = TacticalMenuItem;

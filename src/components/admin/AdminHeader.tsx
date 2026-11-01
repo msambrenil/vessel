@@ -2,19 +2,20 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
+import { motion } from "framer-motion";
 import { StaffMember } from "@/types/admin";
 import { VesselLogo } from "@/components/brand/VesselLogo";
-import { useSettings } from "@/context/VesselContext";
-import { isLocalEnvironment } from "@/lib/storage/localStorageSync";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
+import {
+  BrutalistButton,
+  GlassEffectContainer,
+  VESSEL_TOKENS,
+} from "@/components/ui";
 import {
   ShieldAlert,
   ExternalLink,
   ChevronDown,
   Clock,
-  Sparkles,
-  Shield,
-  FlaskConical,
   Check,
   Menu,
 } from "lucide-react";
@@ -53,7 +54,6 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
   activeTab = "dashboard",
   onOpenMobileNav,
 }) => {
-  const { appMode, setAppMode } = useSettings();
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [timeStr, setTimeStr] = useState<string>("");
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -62,6 +62,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
 
   useEffect(() => {
     const update = () => {
+      if (typeof document !== "undefined" && document.hidden) return;
       const now = new Date();
       const hours = now.getHours().toString().padStart(2, "0");
       const minutes = now.getMinutes().toString().padStart(2, "0");
@@ -70,7 +71,18 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
     };
     update();
     const interval = setInterval(update, 1000);
-    return () => clearInterval(interval);
+
+    const handleVisibility = () => {
+      if (typeof document !== "undefined" && document.visibilityState === "visible") {
+        update();
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibility);
+
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
   }, []);
 
   // Cerrar dropdown al hacer click afuera
@@ -112,32 +124,33 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
   };
 
   return (
-    <header className="w-full bg-obsidian-deep/95 backdrop-blur-xl border-b border-white/10 sticky top-0 z-30 select-none shadow-card-elevation">
+    <header className="w-full liquid-glass-sticky-bar sticky top-0 z-30 select-none">
       <div className="w-full px-4 sm:px-6 py-2.5 flex items-center justify-between gap-4">
         {/* Lado Izquierdo: Breadcrumb contextual en Desktop / Botón Hamburger y Brand en Móvil */}
         <div className="flex items-center gap-3">
           {/* Móvil: Botón de abrir menú lateral + logo */}
           <div className="lg:hidden flex items-center gap-2">
             {onOpenMobileNav && (
-              <button
-                type="button"
+              <BrutalistButton
+                variant="glass"
+                size="icon"
                 onClick={onOpenMobileNav}
-                className="p-2 min-h-[44px] min-w-[44px] rounded-xl bg-white/5 border border-white/10 text-white hover:bg-white/10 flex items-center justify-center cursor-pointer touch-manipulation focus:outline-none focus:ring-1 focus:ring-electricViolet"
+                className="p-2 min-h-[44px] min-w-[44px] !rounded-xl text-glass-primary flex items-center justify-center cursor-pointer touch-manipulation"
                 title="Abrir menú de navegación"
                 aria-label="Abrir menú de navegación"
               >
                 <Menu className="w-5 h-5 text-electricViolet-glow" />
-              </button>
+              </BrutalistButton>
             )}
             <Link
               href="/"
               className="flex items-center gap-2 group cursor-pointer focus:outline-none min-h-[44px]"
               title="Volver al Radar de la App"
             >
-              <div className="p-1.5 rounded-lg bg-white/5 border border-white/10">
+              <div className="p-1.5 rounded-lg liquid-glass-pill">
                 <VesselLogo size={18} showWordmark={false} />
               </div>
-              <span className="text-xs font-black tracking-widest text-white uppercase font-mono">
+              <span className="text-xs font-black tracking-widest text-glass-primary uppercase font-mono">
                 VESSEL<span className="text-electricViolet-glow font-normal"> // OPS</span>
               </span>
             </Link>
@@ -145,50 +158,33 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
 
           {/* Desktop: Breadcrumb táctico de la sección activa */}
           <div className="hidden lg:flex items-center gap-2.5">
-            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-white/5 text-neutral-400 font-bold border border-white/10 uppercase tracking-widest">
+            <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full liquid-glass-pill text-glass-muted font-bold uppercase tracking-widest">
               {activeTabInfo.module}
             </span>
-            <span className="text-neutral-600 font-mono text-xs">/</span>
-            <h1 className="text-sm font-bold text-white font-mono tracking-tight">
+            <span className="text-glass-muted font-mono text-xs">/</span>
+            <h1 className="text-sm font-bold text-glass-primary font-mono tracking-tight">
               {activeTabInfo.title}
             </h1>
           </div>
 
           {/* Reloj HUD & Badge de Estado de Matriz */}
-          <div className="hidden md:flex items-center gap-3 pl-4 border-l border-white/10 text-xs font-mono">
-            <div className="flex items-center gap-1.5 text-neutral-400">
+          <div className="hidden md:flex items-center gap-3 pl-4 border-l border-glass-rim text-xs font-mono">
+            <div className="flex items-center gap-1.5 text-glass-muted">
               <Clock className="w-3.5 h-3.5 text-electricViolet-glow" />
               <span>{timeStr || "00:00:00"} LOC</span>
             </div>
 
             {/* Badge de Versión Activa */}
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-mono font-bold uppercase tracking-wider bg-electricViolet/15 text-electricViolet-glow border border-electricViolet/30">
+            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider bg-electricViolet/15 text-electricViolet-glow ring-1 ring-inset ring-electricViolet/30">
               <span className="w-1.5 h-1.5 rounded-full bg-electricViolet-glow animate-pulse" />
               <span>{CURRENT_SYSTEM_VERSION}</span>
             </div>
 
             {/* Badge nítido de Entorno Activo */}
-            {isLocalEnvironment() ? (
-              <div
-                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-mono font-bold uppercase tracking-wider border ${
-                  appMode === "real"
-                    ? "bg-emerald-500/15 text-emerald-300 border-emerald-400/40"
-                    : "bg-amber-500/15 text-amber-300 border-amber-400/40"
-                }`}
-              >
-                <span
-                  className={`w-2 h-2 rounded-full ${
-                    appMode === "real" ? "bg-emerald-400 animate-pulse" : "bg-amber-400 animate-pulse"
-                  }`}
-                />
-                <span>{appMode === "real" ? "MODO REAL ACTIVO" : "MODO PRUEBA ACTIVO"}</span>
-              </div>
-            ) : (
-              <div className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-[10px] font-mono font-bold text-emerald-400">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                <span>PROD REAL-TIME</span>
-              </div>
-            )}
+            <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/12 ring-1 ring-inset ring-emerald-500/30 text-[10px] font-mono font-bold text-emerald-400">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              <span>FIRESTORE REAL-TIME</span>
+            </div>
           </div>
         </div>
 
@@ -196,7 +192,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
         <div className="flex items-center gap-3">
           {/* Indicador de Coacción / Duress Activo */}
           {activeDuressCount > 0 && (
-            <div className="flex items-center gap-1.5 px-3 py-2 min-h-[44px] rounded-xl bg-bloodNeon/20 border border-bloodNeon text-bloodNeon text-xs font-mono font-bold animate-pulse">
+            <div className="flex items-center gap-1.5 px-3 py-2 min-h-[44px] rounded-xl bg-bloodNeon/20 ring-1 ring-inset ring-bloodNeon text-bloodNeon text-xs font-mono font-bold animate-pulse">
               <ShieldAlert className="w-4 h-4 flex-shrink-0" />
               <span>{activeDuressCount} DURESS ACTIVO</span>
             </div>
@@ -204,12 +200,14 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
 
           {/* Selector de Personal (Staff Switcher) con min 44px touch target */}
           <div className="relative" ref={dropdownRef}>
-            <button
-              type="button"
+            <BrutalistButton
+              variant={isDropdownOpen ? "tactical" : "glass"}
               onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-              className="flex items-center gap-2.5 px-3 py-1.5 min-h-[44px] rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-left transition-all cursor-pointer focus:outline-none focus:ring-1 focus:ring-electricViolet"
+              aria-haspopup="menu"
+              aria-expanded={isDropdownOpen}
+              className="flex items-center gap-2.5 px-3 py-1.5 min-h-[44px] !rounded-xl text-left transition-all cursor-pointer"
             >
-              <div className="w-7 h-7 rounded-full overflow-hidden bg-zinc-800 border border-white/20 flex-shrink-0">
+              <div className="w-7 h-7 rounded-full overflow-hidden satin-well-input ring-1 ring-glass-rim flex-shrink-0">
                 {currentStaff.avatarUrl ? (
                   <img
                     src={currentStaff.avatarUrl}
@@ -225,49 +223,73 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                 )}
               </div>
               <div className="hidden sm:block">
-                <div className="text-[10px] text-neutral-400 font-mono uppercase tracking-wider leading-none">
+                <div className="text-[10px] text-glass-muted font-mono uppercase tracking-wider leading-none">
                   Operador conectado
                 </div>
-                <div className="text-xs font-bold text-white font-mono mt-0.5 leading-none">
+                <div className="text-xs font-bold text-glass-primary font-mono mt-0.5 leading-none">
                   {currentStaff.name}
                 </div>
               </div>
               <div className="hidden lg:block ml-1">
                 {getRoleBadge(currentStaff.role)}
               </div>
-              <ChevronDown className="w-3.5 h-3.5 text-neutral-400 ml-0.5" />
-            </button>
+              <ChevronDown
+                className={`w-3.5 h-3.5 text-glass-muted ml-0.5 transition-transform duration-200 ${
+                  isDropdownOpen ? "rotate-180 text-glass-primary" : ""
+                }`}
+              />
+            </BrutalistButton>
 
-            {/* Dropdown de cambio rápido de operador */}
+            {/* Dropdown Liquid Glass de cambio rápido de operador */}
             {isDropdownOpen && (
-              <div className="absolute right-0 mt-2 w-80 bg-obsidian-surface border border-white/15 rounded-2xl shadow-2xl p-2.5 z-50 animate-in fade-in zoom-in-95">
-                <div className="px-3 py-2 border-b border-white/10">
-                  <div className="text-[11px] font-mono font-bold text-white uppercase tracking-wider">
+              <motion.div
+                role="menu"
+                initial={{ opacity: 0, scale: 0.94, y: -6 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                transition={VESSEL_TOKENS.motion.morphDropletSpring}
+                style={{ transformOrigin: "top right" }}
+                className={`absolute right-0 mt-2 w-80 ${VESSEL_TOKENS.materials.sheet} text-glass-primary rounded-2xl p-2.5 z-50`}
+              >
+                <div className="px-3 py-2 border-b border-glass-rim">
+                  <div className="text-[11px] font-mono font-bold text-glass-primary uppercase tracking-wider">
                     Cambiar de operador
                   </div>
-                  <div className="text-[10px] font-mono text-neutral-400 mt-0.5">
+                  <div className="text-[10px] font-mono text-glass-muted mt-0.5">
                     Control de accesos y permisos por rol (RBAC)
                   </div>
                 </div>
-                <div className="space-y-1.5 mt-2 max-h-64 overflow-y-auto">
+                <GlassEffectContainer
+                  namespace="admin-staff-switcher"
+                  spacing={6}
+                  className="w-full flex flex-col gap-1.5 mt-2 max-h-64 overflow-y-auto"
+                >
                   {staffList.map((member) => {
                     const isSelected = currentStaff.id === member.id;
                     return (
-                      <button
+                      <BrutalistButton
                         key={member.id}
-                        type="button"
+                        role="menuitemradio"
+                        aria-checked={isSelected}
+                        variant="ghost"
                         onClick={() => {
                           onSwitchStaff(member.id);
                           setIsDropdownOpen(false);
                           audioEngine.playPulse();
                         }}
-                        className={`w-full min-h-[44px] flex items-center gap-3 p-2.5 rounded-xl text-left transition-colors cursor-pointer ${
+                        className={`relative w-full min-h-[44px] flex items-center gap-3 p-2.5 !rounded-xl text-left transition-colors cursor-pointer ${
                           isSelected
-                            ? "bg-electricViolet/15 border border-electricViolet/50"
-                            : "hover:bg-white/5 border border-transparent"
+                            ? "text-glass-primary"
+                            : "hover:bg-white/10 dark:hover:bg-neutral-800/60 text-glass-secondary"
                         }`}
                       >
-                        <div className="w-8 h-8 rounded-full overflow-hidden bg-zinc-800 border border-white/20 flex-shrink-0">
+                        {isSelected && (
+                          <motion.span
+                            layoutId="admin-staff-active-lens"
+                            transition={VESSEL_TOKENS.motion.lensLiquidSpring}
+                            className={`absolute inset-0 rounded-xl ${VESSEL_TOKENS.materials.lensViolet} pointer-events-none`}
+                          />
+                        )}
+                        <div className="relative z-10 w-8 h-8 rounded-full overflow-hidden satin-well-input ring-1 ring-glass-rim flex-shrink-0">
                           {member.avatarUrl ? (
                             <img
                               src={member.avatarUrl}
@@ -282,8 +304,8 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                             </div>
                           )}
                         </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="text-xs font-bold text-white font-mono truncate">
+                        <div className="relative z-10 flex-1 min-w-0">
+                          <div className="text-xs font-bold text-glass-primary font-mono truncate">
                             {member.name}
                           </div>
                           <div className="flex items-center gap-2 mt-0.5">
@@ -291,20 +313,20 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                           </div>
                         </div>
                         {isSelected && (
-                          <Check className="w-4 h-4 text-electricViolet-glow flex-shrink-0" />
+                          <Check className="relative z-10 w-4 h-4 text-electricViolet-glow flex-shrink-0" />
                         )}
-                      </button>
+                      </BrutalistButton>
                     );
                   })}
-                </div>
-              </div>
+                </GlassEffectContainer>
+              </motion.div>
             )}
           </div>
 
           {/* Enlace directo a la app cliente con min 44px touch target */}
           <Link
             href="/"
-            className="flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] min-w-[44px] rounded-xl bg-electricViolet text-white text-xs font-bold font-mono tracking-wider hover:bg-electricViolet-glow transition-all shadow-violet-soft cursor-pointer touch-manipulation focus:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet"
+            className="flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] min-w-[44px] rounded-full liquid-glass-prominent text-white text-xs font-bold font-mono tracking-wider transition-all cursor-pointer touch-manipulation focus:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet"
             title="Ir al Radar de la aplicación"
           >
             <span>APP RADAR</span>

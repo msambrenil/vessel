@@ -23,16 +23,18 @@ import {
   UserCheck,
   AlertCircle,
 } from "lucide-react";
-import { BrutalistButton, BrutalistModal } from "@/components/ui";
+import { BrutalistButton, BrutalistModal, BrutalistSwitch } from "@/components/ui";
 
 interface IdentityVerificationModalProps {
   onClose: () => void;
+  embedded?: boolean;
 }
 
 type StepType = "oauth" | "liveness" | "avatar" | "success";
 
 export const IdentityVerificationModal: React.FC<IdentityVerificationModalProps> = ({
   onClose,
+  embedded = false,
 }) => {
   const {
     verifyIdentity,
@@ -68,6 +70,25 @@ export const IdentityVerificationModal: React.FC<IdentityVerificationModalProps>
   const [customPhotoUrl, setCustomPhotoUrl] = useState(
     "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=800&auto=format&fit=crop&q=80"
   );
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    try {
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        if (event.target?.result && typeof event.target.result === "string") {
+          setCustomPhotoUrl(event.target.result);
+          audioEngine.playPulse();
+        }
+      };
+      reader.readAsDataURL(file);
+    } catch {
+      // Fallback
+    }
+  };
 
   // Inicializar cámara nativa cuando entra al paso de liveness
   useEffect(() => {
@@ -238,6 +259,7 @@ export const IdentityVerificationModal: React.FC<IdentityVerificationModalProps>
     <BrutalistModal
       isOpen={true}
       onClose={onClose}
+      embedded={embedded}
       icon={
         <div className="p-2.5 rounded-2xl bg-mintNeon text-obsidian-deep shadow-mint-glow">
           <ShieldCheck className="w-5 h-5 stroke-[2.5]" />
@@ -252,41 +274,42 @@ export const IdentityVerificationModal: React.FC<IdentityVerificationModalProps>
       maxWidth="lg"
       ariaLabel={t.auth.modalTitle}
       contentClassName="p-0 flex flex-col"
+      scrollable={false}
     >
       {/* Barra de Pasos */}
-      <div className="px-4 py-2.5 bg-black/60 border-b border-white/5 grid grid-cols-4 gap-1.5 text-[10px] font-mono">
+      <div className="px-4 py-2.5 satin-surface-card border-b border-glass-rim grid grid-cols-4 gap-1.5 text-[10px] font-mono shrink-0">
           <div
-            className={`py-1.5 min-h-[30px] flex items-center justify-center text-center rounded-lg font-bold transition-all ${
+            className={`py-1.5 min-h-[30px] flex items-center justify-center text-center rounded-[10px] font-bold transition-all ${
               step === "oauth"
                 ? "bg-electricViolet text-white shadow-violet-soft font-extrabold"
-                : "bg-white/5 text-neutral-400"
+                : "satin-well-input text-glass-muted"
             }`}
           >
             {t.auth.step1}
           </div>
           <div
-            className={`py-1.5 min-h-[30px] flex items-center justify-center text-center rounded-lg font-bold transition-all ${
+            className={`py-1.5 min-h-[30px] flex items-center justify-center text-center rounded-[10px] font-bold transition-all ${
               step === "liveness"
                 ? "bg-electricViolet text-white shadow-violet-soft font-extrabold"
-                : "bg-white/5 text-neutral-400"
+                : "satin-well-input text-glass-muted"
             }`}
           >
             {t.auth.step2}
           </div>
           <div
-            className={`py-1.5 min-h-[30px] flex items-center justify-center text-center rounded-lg font-bold transition-all ${
+            className={`py-1.5 min-h-[30px] flex items-center justify-center text-center rounded-[10px] font-bold transition-all ${
               step === "avatar"
                 ? "bg-electricViolet text-white shadow-violet-soft font-extrabold"
-                : "bg-white/5 text-neutral-400"
+                : "bg-white/[0.04] text-neutral-400"
             }`}
           >
             {t.auth.step3}
           </div>
           <div
-            className={`py-1.5 min-h-[30px] flex items-center justify-center text-center rounded-lg font-bold transition-all ${
+            className={`py-1.5 min-h-[30px] flex items-center justify-center text-center rounded-[10px] font-bold transition-all ${
               step === "success"
                 ? "bg-electricViolet text-white shadow-violet-soft font-extrabold"
-                : "bg-white/5 text-neutral-400"
+                : "bg-white/[0.04] text-neutral-400"
             }`}
           >
             {t.auth.step4}
@@ -294,52 +317,54 @@ export const IdentityVerificationModal: React.FC<IdentityVerificationModalProps>
         </div>
 
         {/* Contenido Dinámico por Paso */}
-        <div className="p-5 space-y-4 overflow-y-auto flex-1 text-xs">
+        <div className="p-5 space-y-4 overflow-y-auto flex-1 min-h-0 text-xs">
           {/* PASO 1: OAUTH & REGISTRO RÁPIDO */}
           {step === "oauth" && (
             <div className="space-y-4 animate-in fade-in">
               <div className="space-y-1">
-                <h3 className="text-sm font-bold text-white uppercase tracking-wider">
-                  Acceso Rápido & Autenticación Única
+                <h3 className="text-sm font-semibold text-glass-primary">
+                  Acceso rápido y autenticación única
                 </h3>
-                <p className="text-neutral-400 text-[11px] leading-relaxed">
+                <p className="text-glass-muted text-[11px] leading-relaxed">
                   Para erradicar perfiles falsos y bots, vincula tu cuenta a través de Google o valida tu biometría facial directa. Tu información real permanece cifrada y nunca se expone en tu perfil público.
                 </p>
               </div>
 
               {/* Alerta de Error si ocurre en Google OAuth */}
               {authError && (
-                <div className="p-3.5 bg-red-950/40 border border-red-500/50 rounded-2xl flex items-start gap-2.5 text-red-200 animate-in shake">
-                  <AlertCircle className="w-4 h-4 text-red-400 flex-shrink-0 mt-0.5" />
+                <div className="p-3.5 bg-bloodNeon/12 ring-1 ring-bloodNeon/35 rounded-[14px] flex items-start gap-2.5 text-red-300 animate-in shake">
+                  <AlertCircle className="w-4 h-4 text-bloodNeon flex-shrink-0 mt-0.5" />
                   <div className="text-[11px] leading-relaxed">{authError}</div>
                 </div>
               )}
 
               {/* Input de Codename */}
               <div className="space-y-1.5">
-                <label className="text-[11px] font-bold text-neutral-300 uppercase tracking-wider block">
-                  Tu Codename / Alias en VESSEL
+                <label className="text-[11px] font-semibold text-glass-secondary block">
+                  Tu codename o alias en VESSEL
                 </label>
                 <input
                   type="text"
                   value={codenameInput}
                   onChange={(e) => setCodenameInput(e.target.value)}
                   placeholder="Ej. ALEX_01 o SANTI_BA"
-                  className="w-full min-h-[44px] bg-black/60 border border-white/15 rounded-xl text-white text-xs px-3.5 py-2.5 focus:outline-none focus:border-electricViolet focus-visible:ring-2 focus-visible:ring-electricViolet/50 transition-colors font-mono uppercase"
+                  autoComplete="nickname"
+                  className="w-full min-h-[44px] satin-well-input border-0 rounded-[14px] text-glass-primary text-base lg:text-xs px-3.5 py-2.5 focus:outline-none focus:ring-1 focus:ring-electricViolet transition-colors font-mono uppercase"
                 />
               </div>
 
               {/* Botones de Autenticación & Verificación */}
               <div className="space-y-2.5 pt-1">
                 {/* Google OAuth Real */}
-                <button
+                <BrutalistButton
                   type="button"
+                  variant="glass"
                   disabled={isGoogleLoading}
                   onClick={handleGoogleVerification}
-                  className="w-full p-3.5 min-h-[52px] rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-electricViolet/50 flex items-center justify-between text-white transition-all group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet active:scale-98 disabled:opacity-50"
+                  className="w-full p-3.5 min-h-[52px] rounded-[16px] flex items-center justify-between text-glass-primary transition-all group"
                 >
                   <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-xl bg-white text-black flex items-center justify-center font-bold text-sm shadow-sm flex-shrink-0">
+                    <div className="w-8 h-8 rounded-[12px] bg-white text-black flex items-center justify-center font-bold text-sm shadow-sm flex-shrink-0">
                       {isGoogleLoading ? (
                         <RefreshCw className="w-4 h-4 animate-spin text-black" />
                       ) : (
@@ -347,58 +372,60 @@ export const IdentityVerificationModal: React.FC<IdentityVerificationModalProps>
                       )}
                     </div>
                     <div className="text-left">
-                      <div className="font-bold text-xs flex items-center gap-1.5">
+                      <div className="font-semibold text-xs flex items-center gap-1.5 text-glass-primary">
                         <span>Continuar con Google</span>
-                        <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-mintNeon/20 text-mintNeon font-bold border border-mintNeon/30">
-                          1 TOQUE REAL
+                        <span className="text-[9px] font-mono px-1.5 py-0.5 rounded-[6px] bg-mintNeon/20 text-mintNeon font-bold">
+                          1 toque real
                         </span>
                       </div>
-                      <div className="text-[10px] text-neutral-400">
+                      <div className="text-[10px] text-glass-muted">
                         {isGoogleLoading
                           ? "Conectando con Google Identity..."
                           : "Autenticación instantánea y verificación mediante Google ID"}
                       </div>
                     </div>
                   </div>
-                  <ChevronRight className="w-4 h-4 text-neutral-500 group-hover:text-electricViolet-glow transition-colors" />
-                </button>
+                  <ChevronRight className="w-4 h-4 text-glass-muted group-hover:text-electricViolet-glow transition-colors" />
+                </BrutalistButton>
 
                 {/* Verificación Directa VESSEL Liveness */}
-                <button
+                <BrutalistButton
                   type="button"
+                  variant="surface"
                   disabled={isGoogleLoading}
                   onClick={handleDirectLiveness}
-                  className="w-full p-3.5 min-h-[52px] rounded-2xl bg-purple-950/40 hover:bg-purple-950/60 border border-electricViolet/40 flex items-center justify-between text-white transition-all group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet active:scale-98"
+                  className="w-full p-3.5 min-h-[52px] rounded-[16px] bg-electricViolet/14 hover:bg-electricViolet/22 ring-1 ring-electricViolet/30 shadow-violet-soft flex items-center justify-between text-glass-primary transition-all group"
                 >
                   <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-xl bg-electricViolet text-white flex items-center justify-center font-bold text-xs shadow-violet-soft flex-shrink-0">
+                    <div className="w-8 h-8 rounded-[12px] bg-electricViolet text-white flex items-center justify-center font-bold text-xs shadow-violet-soft flex-shrink-0">
                       <Fingerprint className="w-4 h-4" />
                     </div>
                     <div className="text-left">
-                      <div className="font-bold text-xs text-white">
+                      <div className="font-semibold text-xs text-glass-primary">
                         Verificación Directa VESSEL Liveness
                       </div>
-                      <div className="text-[10px] text-purple-200 font-medium">
+                      <div className="text-[10px] text-purple-300 font-medium">
                         Prueba biométrica 3D sin vincular cuentas externas
                       </div>
                     </div>
                   </div>
                   <ChevronRight className="w-4 h-4 text-electricViolet-glow" />
-                </button>
+                </BrutalistButton>
               </div>
 
               {/* Acceso Alternativo con Email & Contraseña */}
               <div className="pt-2 text-center">
-                <button
+                <BrutalistButton
                   type="button"
+                  variant="ghost"
                   onClick={() => {
                     onClose();
                     openAuthModal("login");
                   }}
-                  className="text-[11px] text-neutral-400 hover:text-white font-mono transition-colors hover:underline cursor-pointer"
+                  className="text-[11px] text-glass-muted hover:text-glass-primary"
                 >
-                  ¿Preferís entrar con correo y contraseña? <strong className="text-electricViolet-glow">Entrá o creá tu cuenta</strong>
-                </button>
+                  ¿Preferís entrar con correo y contraseña? <strong className="text-electricViolet-glow ml-1">Entrá o creá tu cuenta</strong>
+                </BrutalistButton>
               </div>
             </div>
           )}
@@ -407,16 +434,19 @@ export const IdentityVerificationModal: React.FC<IdentityVerificationModalProps>
           {step === "liveness" && (
             <div className="space-y-4 animate-in fade-in text-center">
               <div className="space-y-1">
-                <h3 className="text-sm font-bold text-white uppercase tracking-wider">
+                <h3 className="text-sm font-bold text-glass-primary uppercase tracking-wider">
                   Prueba de Vida Biométrica 3D
                 </h3>
-                <p className="text-neutral-400 text-[11px] leading-relaxed">
+                <p className="text-glass-muted text-[11px] leading-relaxed">
                   Garantiza que sos un humano real y único. La biometría se procesa de forma local y se destruye tras generar tu certificado Zero-Knowledge.
                 </p>
               </div>
 
-              {/* Visor de Escaneo con Cámara Frontal en Vivo */}
-              <div className="relative aspect-square max-w-[240px] mx-auto rounded-3xl bg-black border-2 border-white/20 overflow-hidden flex flex-col items-center justify-center p-4 shadow-inner">
+              {/* Visor de Escaneo con Cámara Frontal en Vivo (Cinema Surface) */}
+              <div
+                data-cinema-surface="true"
+                className="relative aspect-square max-w-[240px] mx-auto rounded-[24px] bg-[#040406] border-0 overflow-hidden flex flex-col items-center justify-center p-4 shadow-card-elevation"
+              >
                 {/* Stream nativo de cámara frontal espejado */}
                 <video
                   ref={videoRef}
@@ -447,7 +477,7 @@ export const IdentityVerificationModal: React.FC<IdentityVerificationModalProps>
 
                 {/* Porcentaje en vivo */}
                 {isScanning && (
-                  <div className="absolute bottom-4 bg-black/80 backdrop-blur-md px-3 py-1 rounded-full border border-mintNeon/40 text-mintNeon text-xs font-mono font-bold z-20">
+                  <div className="absolute bottom-4 bg-obsidian-deep/90 backdrop-blur-md px-3 py-1 rounded-full border-0 text-mintNeon text-xs font-mono font-bold z-20 shadow-mint-glow">
                     {scanProgress}%
                   </div>
                 )}
@@ -455,25 +485,27 @@ export const IdentityVerificationModal: React.FC<IdentityVerificationModalProps>
 
               {/* Aviso de error de cámara si lo hubiere */}
               {cameraError && (
-                <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-[10px] font-mono flex items-center justify-between gap-2 text-left">
+                <div className="p-2.5 rounded-[14px] bg-amber-500/10 border-0 text-amber-300 text-[10px] font-mono flex items-center justify-between gap-2 text-left">
                   <div className="flex items-center gap-2">
                     <AlertCircle className="w-4 h-4 flex-shrink-0" />
                     <span>{cameraError}</span>
                   </div>
-                  <button
+                  <BrutalistButton
                     type="button"
+                    variant="amber"
+                    size="compact-icon"
                     onClick={startCamera}
-                    className="p-1 rounded bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 transition-colors flex-shrink-0"
+                    className="p-1 rounded-[8px] text-amber-200"
                     title="Reintentar cámara"
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
-                  </button>
+                  </BrutalistButton>
                 </div>
               )}
 
               {/* Mensaje de Estado del Escáner */}
-              <div className="p-3 bg-black/50 border border-white/10 rounded-2xl">
-                <div className="text-xs font-bold text-mintNeon font-mono">
+              <div className="p-3 satin-surface-card border-0 rounded-[16px] shadow-sm">
+                <div className="text-xs font-semibold text-mintNeon font-mono">
                   {scanMessage}
                 </div>
               </div>
@@ -481,24 +513,26 @@ export const IdentityVerificationModal: React.FC<IdentityVerificationModalProps>
               {/* Botón de Inicio de Escaneo */}
               {!isScanning && scanProgress === 0 && (
                 <div className="space-y-2">
-                  <button
+                  <BrutalistButton
                     type="button"
+                    variant="primary"
                     onClick={handleStartScan}
-                    className="w-full py-3.5 min-h-[48px] bg-electricViolet text-white hover:bg-electricViolet-glow rounded-2xl text-xs font-extrabold uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-violet-soft cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet focus-visible:ring-offset-2 focus-visible:ring-offset-black active:scale-98"
+                    className="w-full min-h-[48px] rounded-[16px] text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 shadow-violet-soft"
                   >
                     <Camera className="w-4 h-4 stroke-[2.5]" />
-                    <span>Iniciar Prueba de Vida Facial</span>
-                  </button>
-                  <button
+                    <span>Iniciar prueba de vida facial</span>
+                  </BrutalistButton>
+                  <BrutalistButton
                     type="button"
+                    variant="ghost"
                     onClick={() => {
                       stopCamera();
                       setStep("oauth");
                     }}
-                    className="w-full py-2 text-xs text-neutral-400 hover:text-white font-mono transition-colors cursor-pointer"
+                    className="w-full py-2 text-xs text-glass-muted hover:text-glass-primary"
                   >
                     ← Volver a opciones de verificación
-                  </button>
+                  </BrutalistButton>
                 </div>
               )}
             </div>
@@ -508,34 +542,58 @@ export const IdentityVerificationModal: React.FC<IdentityVerificationModalProps>
           {step === "avatar" && (
             <div className="space-y-4 animate-in fade-in">
               <div className="space-y-1">
-                <h3 className="text-sm font-bold text-white uppercase tracking-wider">
+                <h3 className="text-sm font-semibold text-glass-primary">
                   Foto de Perfil & Privacidad Facial
                 </h3>
-                <p className="text-neutral-400 text-[11px] leading-relaxed">
+                <p className="text-glass-muted text-[11px] leading-relaxed">
                   VESSEL requiere una foto real obligatoria para garantizar usuarios 100% humanos. Si querés discreción, podés activar el <strong>Modo Niebla</strong> (desenfoque suave calibrado).
                 </p>
               </div>
 
               {/* Entrada de Foto Real */}
-              <div className="space-y-3 pt-2 border-t border-white/10">
-                <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-white uppercase tracking-wider block">
-                    URL de Fotografía Validada (Obligatoria)
+              <div className="space-y-3 pt-2 border-t border-glass-rim">
+                <div className="space-y-2">
+                  <label className="text-xs font-semibold text-glass-primary block">
+                    {language === "es" ? "Fotografía de Identidad" : "Identity Photo"}
                   </label>
-                  <div className="flex gap-2">
+
+                  {/* Input nativo de archivo / cámara */}
+                  <input
+                    type="file"
+                    ref={fileInputRef}
+                    accept="image/*"
+                    className="hidden"
+                    onChange={handleFileSelect}
+                  />
+
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <BrutalistButton
+                      type="button"
+                      variant="primary"
+                      size="sm"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="w-full flex items-center justify-center gap-2 rounded-[14px]"
+                    >
+                      <Upload className="w-4 h-4" />
+                      <span>{language === "es" ? "Subir Foto / Tomar Selfie" : "Upload Photo / Take Selfie"}</span>
+                    </BrutalistButton>
+                  </div>
+
+                  {/* Fallback opcional por si el usuario desea pegar una URL directa */}
+                  <div className="flex gap-2 pt-1">
                     <input
                       type="text"
                       value={customPhotoUrl}
                       onChange={(e) => setCustomPhotoUrl(e.target.value)}
-                      placeholder="https://ejemplo.com/mifoto.jpg"
-                      className="flex-1 min-h-[44px] bg-black/60 border border-white/15 rounded-xl text-white text-xs px-3 py-2.5 focus:outline-none focus:border-electricViolet focus-visible:ring-2 focus-visible:ring-electricViolet/50 font-mono"
+                      placeholder={language === "es" ? "O pegar URL directa de imagen..." : "Or paste image URL..."}
+                      className="flex-1 min-h-[44px] satin-well-input border-0 rounded-[14px] text-glass-primary text-base lg:text-xs px-3 py-2 focus:outline-none focus:ring-1 focus:ring-electricViolet font-mono"
                     />
                   </div>
                 </div>
 
                 {/* Previsualización en Vivo de la Foto */}
-                <div className="flex items-center gap-3 p-3 bg-black/40 border border-white/10 rounded-2xl">
-                  <div className="w-16 h-16 rounded-2xl overflow-hidden border border-white/20 flex-shrink-0 bg-black">
+                <div className="flex items-center gap-3 p-3 satin-surface-card border-0 rounded-[16px]">
+                  <div data-cinema-surface="true" className="w-16 h-16 rounded-[14px] overflow-hidden border-0 flex-shrink-0 bg-[#040406]">
                     <img
                       src={customPhotoUrl}
                       alt="Preview"
@@ -545,10 +603,10 @@ export const IdentityVerificationModal: React.FC<IdentityVerificationModalProps>
                     />
                   </div>
                   <div className="min-w-0">
-                    <div className="text-xs font-bold text-white">
+                    <div className="text-xs font-semibold text-glass-primary">
                       {isFogChoice ? "🌫️ Modo Niebla Activo" : "📸 Foto Pública Nítida"}
                     </div>
-                    <div className="text-[10px] text-neutral-400 mt-0.5">
+                    <div className="text-[10px] text-glass-muted mt-0.5">
                       {isFogChoice
                         ? "Tus facciones quedan protegidas en el radar sin perder la forma de tu cuerpo."
                         : "Tu foto se verá nítida para todos los miembros verificados."}
@@ -557,83 +615,76 @@ export const IdentityVerificationModal: React.FC<IdentityVerificationModalProps>
                 </div>
 
                 {/* Switch Modo Niebla */}
-                <div className="p-3 bg-black/60 border border-white/10 rounded-2xl flex items-center justify-between gap-3">
+                <div className="p-3 satin-surface-card border-0 rounded-[16px] flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-8 h-8 rounded-xl bg-white/10 flex items-center justify-center text-sm flex-shrink-0">
+                    <div className="w-8 h-8 rounded-[10px] satin-well-input flex items-center justify-center text-sm flex-shrink-0">
                       🌫️
                     </div>
                     <div className="min-w-0">
-                      <div className="text-xs font-bold text-white truncate">
+                      <div className="text-xs font-semibold text-glass-primary truncate">
                         {t.auth.fogOptionTitle}
                       </div>
-                      <div className="text-[10px] text-neutral-400 line-clamp-1">
+                      <div className="text-[10px] text-glass-muted line-clamp-1">
                         {t.auth.fogOptionDesc}
                       </div>
                     </div>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => setIsFogChoice(!isFogChoice)}
-                    aria-pressed={isFogChoice}
+                  <BrutalistSwitch
+                    checked={isFogChoice}
+                    onChange={(val) => setIsFogChoice(val)}
+                    variant="violet"
+                    size="sm"
                     aria-label="Activar o desactivar difuminado de rostro"
-                    className={`w-12 h-6 rounded-full transition-colors relative p-0.5 flex-shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet ${
-                      isFogChoice ? "bg-electricViolet" : "bg-neutral-700"
-                    }`}
-                  >
-                    <div
-                      className={`w-5 h-5 rounded-full bg-white shadow-md transition-transform ${
-                        isFogChoice ? "translate-x-6" : "translate-x-0"
-                      }`}
-                    />
-                  </button>
+                  />
                 </div>
               </div>
 
               {/* Botón de Confirmación */}
-              <button
+              <BrutalistButton
                 type="button"
+                variant="primary"
                 onClick={handleFinalize}
-                className="w-full py-3.5 min-h-[48px] bg-electricViolet text-white hover:bg-electricViolet-glow rounded-2xl text-xs font-extrabold uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-violet-soft mt-4 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet focus-visible:ring-offset-2 focus-visible:ring-offset-black active:scale-98"
+                className="w-full min-h-[48px] rounded-[16px] text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 shadow-violet-soft mt-4"
               >
                 <ShieldCheck className="w-4 h-4 stroke-[2.5]" />
-                <span>Emitir Certificado y Activar Perfil</span>
-              </button>
+                <span>Emitir certificado y activar perfil</span>
+              </BrutalistButton>
             </div>
           )}
 
           {/* PASO 4: CREDENCIAL EMITIDA & CONFIRMACIÓN EXITOSA */}
           {step === "success" && (
             <div className="space-y-4 animate-in fade-in text-center py-2">
-              <div className="w-16 h-16 rounded-full bg-mintNeon text-obsidian-deep mx-auto flex items-center justify-center shadow-mint-glow animate-bounce">
+              <div className="w-16 h-16 rounded-full bg-mintNeon text-white mx-auto flex items-center justify-center shadow-mint-glow animate-bounce">
                 <Check className="w-8 h-8 stroke-[3]" />
               </div>
 
               <div className="space-y-1">
-                <h3 className="text-base font-extrabold text-white tracking-tight">
-                  ¡Identidad Verificada con Éxito!
+                <h3 className="text-base font-bold text-glass-primary tracking-tight">
+                  ¡Identidad verificada con éxito!
                 </h3>
-                <p className="text-neutral-400 text-xs">
+                <p className="text-glass-muted text-xs">
                   Tu credencial digital está activa y protegida con criptografía.
                 </p>
               </div>
 
               {/* Tarjeta de Certificado */}
-              <div className="bg-obsidian-surface border border-mintNeon/40 rounded-3xl p-4 text-left space-y-3 shadow-xl">
-                <div className="flex items-center justify-between border-b border-white/10 pb-2">
+              <div className="satin-surface-card border-0 rounded-[20px] p-4 text-left space-y-3">
+                <div className="flex items-center justify-between border-b border-glass-rim pb-2">
                   <div className="flex items-center gap-2">
                     <VesselLogo size={18} showWordmark={true} />
-                    <span className="text-[10px] font-mono uppercase text-neutral-400 font-semibold">
+                    <span className="text-[10px] font-mono uppercase text-glass-muted font-semibold">
                       {language === "es" ? "CREDENCIAL VESSEL" : "ID CREDENTIAL"}
                     </span>
                   </div>
-                  <span className="text-[10px] font-mono font-bold text-mintNeon bg-mintNeon/15 px-2 py-0.5 rounded-full border border-mintNeon/30">
+                  <span className="text-[10px] font-mono font-bold text-mintNeon bg-mintNeon/15 px-2 py-0.5 rounded-full border-0">
                     100% HUMANO REAL
                   </span>
                 </div>
 
                 <div className="flex items-center gap-3">
-                  <div className="w-14 h-14 rounded-2xl overflow-hidden border border-mintNeon/40 flex-shrink-0 bg-black">
+                  <div data-cinema-surface="true" className="w-14 h-14 rounded-[14px] overflow-hidden border-0 flex-shrink-0 bg-[#040406]">
                     <img
                       src={customPhotoUrl}
                       alt="Avatar"
@@ -643,7 +694,7 @@ export const IdentityVerificationModal: React.FC<IdentityVerificationModalProps>
                     />
                   </div>
                   <div>
-                    <div className="text-sm font-bold text-white font-mono">
+                    <div className="text-sm font-bold text-glass-primary font-mono">
                       {codenameInput}
                     </div>
                     <div className="text-[11px] text-mintNeon font-medium flex items-center gap-1 mt-0.5">
@@ -663,9 +714,9 @@ export const IdentityVerificationModal: React.FC<IdentityVerificationModalProps>
               <BrutalistButton
                 variant="primary"
                 onClick={onClose}
-                className="w-full min-h-[48px] text-xs font-extrabold uppercase tracking-wider"
+                className="w-full min-h-[48px] rounded-[16px] text-xs font-bold uppercase tracking-wider"
               >
-                Comenzar a Usar VESSEL
+                Comenzar a usar VESSEL
               </BrutalistButton>
             </div>
           )}

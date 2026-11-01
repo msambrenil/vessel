@@ -317,19 +317,18 @@ export const setActiveStaffSession = (
  * REGISTRO DE AUDITORÍA (AUDIT TRAIL)
  * ------------------------------------------------------------- */
 
-export const getAdminAuditLogs = (mode: "test" | "real" = getActiveAppMode()): AdminAuditLogEntry[] => {
-  if (mode === "real") {
-    const realLogs = loadFromStorage<AdminAuditLogEntry[]>(STORAGE_KEYS.ADMIN_AUDIT, [], "real");
-    return (realLogs || []).filter((l) => l.id !== "aud-001" && l.id !== "aud-002");
+export const getAdminAuditLogs = (_mode?: unknown): AdminAuditLogEntry[] => {
+  const logs = loadFromStorage<AdminAuditLogEntry[]>(STORAGE_KEYS.ADMIN_AUDIT, []);
+  if (!logs || logs.length === 0) {
+    return INITIAL_AUDIT_LOGS;
   }
-  return loadFromStorage<AdminAuditLogEntry[]>(STORAGE_KEYS.ADMIN_AUDIT, INITIAL_AUDIT_LOGS, "test");
+  return logs;
 };
 
 export const logAdminAction = (
   entry: Omit<AdminAuditLogEntry, "id" | "timestamp">
 ): AdminAuditLogEntry => {
-  const mode = getActiveAppMode();
-  const currentLogs = getAdminAuditLogs(mode);
+  const currentLogs = getAdminAuditLogs();
   const now = new Date();
   const timeStr = `${now.getHours().toString().padStart(2, "0")}:${now.getMinutes().toString().padStart(2, "0")}`;
   const newEntry: AdminAuditLogEntry = {
@@ -339,7 +338,7 @@ export const logAdminAction = (
   };
 
   const updated = [newEntry, ...currentLogs.slice(0, 199)];
-  saveToStorage(STORAGE_KEYS.ADMIN_AUDIT, updated, mode);
+  saveToStorage(STORAGE_KEYS.ADMIN_AUDIT, updated);
   return newEntry;
 };
 
@@ -456,6 +455,8 @@ export const isTestOrMockProfile = (
   p?: Partial<VesselProfile | ManagedUserProfile> | null
 ): boolean => {
   if (!p) return true;
+  // Si el perfil fue sembrado en Firestore con flag isDemo, es una demo operativa gestionable
+  if (p.isDemo) return false;
   if (isTestOrMockProfileId(p.id)) return true;
   const code = (p.codename || "").trim().toUpperCase();
   if (

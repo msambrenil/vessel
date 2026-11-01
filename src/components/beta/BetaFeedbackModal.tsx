@@ -11,14 +11,18 @@ import {
   Sparkles,
   Zap,
   Activity,
-  X,
   Send,
   CheckCircle2,
-  AlertTriangle,
-  Smartphone,
   Cpu,
 } from "lucide-react";
-import { BrutalistInput, BrutalistTextarea, BrutalistButton, BrutalistModal } from "@/components/ui";
+import {
+  StealthInput,
+  StealthTextarea,
+  StealthButton,
+  StealthModal,
+  StealthChoiceChip,
+  StealthCard,
+} from "@/components/ui";
 
 interface BetaFeedbackModalProps {
   isOpen: boolean;
@@ -85,10 +89,10 @@ export const BetaFeedbackModal: React.FC<BetaFeedbackModalProps> = ({ isOpen, on
   };
 
   return (
-    <BrutalistModal
+    <StealthModal
       isOpen={isOpen}
       onClose={onClose}
-      title={language === "es" ? "HERRAMIENTAS BETA // REPORTE TÁCTICO" : "BETA TOOLS // TACTICAL REPORT"}
+      title={language === "es" ? "Herramientas Beta · Reporte táctico" : "Beta tools · Tactical report"}
       subtitle={
         language === "es"
           ? "Reportá errores, cuellos de botella o mejoras directamente a ingeniería."
@@ -102,24 +106,24 @@ export const BetaFeedbackModal: React.FC<BetaFeedbackModalProps> = ({ isOpen, on
       <div className="space-y-4">
         {isSuccess ? (
           <div className="p-8 flex flex-col items-center justify-center text-center space-y-3">
-            <div className="p-4 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/40">
+            <div className="p-4 rounded-full bg-emerald-500/15 text-emerald-400 border-0">
               <CheckCircle2 className="w-8 h-8" />
             </div>
-            <h3 className="font-mono text-sm font-bold text-white uppercase tracking-wider">
-              {language === "es" ? "Reporte Recibido en Consola" : "Report Received in Console"}
+            <h3 className="font-sans text-base font-bold tracking-[-0.015em] text-glass-primary">
+              {language === "es" ? "Reporte recibido en consola" : "Report received in console"}
             </h3>
-            <p className="text-xs text-neutral-400 max-w-xs">
+            <p className="text-xs font-sans text-neutral-400 max-w-xs">
               {language === "es"
                 ? "Los metadatos de tu sesión fueron registrados en Firestore para su análisis."
                 : "Session telemetry has been registered in Firestore for triage."}
             </p>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="p-4 sm:p-5 space-y-4 overflow-y-auto text-xs">
-            {/* Selector de Tipo de Reporte */}
-            <div className="space-y-1.5">
-              <label className="text-[10px] font-mono uppercase text-neutral-400 font-bold">
-                {language === "es" ? "Categoría del Reporte" : "Report Category"}
+          <form onSubmit={handleSubmit} className="space-y-4 text-xs font-sans">
+            {/* Report category selector */}
+            <div className="space-y-2">
+              <label className="block text-xs font-sans font-medium tracking-[-0.01em] text-neutral-300">
+                {language === "es" ? "Categoría del reporte" : "Report category"}
               </label>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {[
@@ -131,27 +135,25 @@ export const BetaFeedbackModal: React.FC<BetaFeedbackModalProps> = ({ isOpen, on
                   const Icon = item.icon;
                   const isSelected = reportType === item.id;
                   return (
-                    <button
+                    <StealthChoiceChip
                       key={item.id}
-                      type="button"
+                      selected={isSelected}
+                      variant="violet"
+                      size="sm"
                       onClick={() => setReportType(item.id as BetaReportType)}
-                      className={`p-2.5 rounded-xl border font-mono text-[10px] font-bold uppercase tracking-wider flex flex-col items-center gap-1.5 transition-all cursor-pointer ${
-                        isSelected
-                          ? "bg-electricViolet/20 border-electricViolet text-white shadow-[0_0_12px_rgba(139,92,246,0.3)]"
-                          : "bg-white/5 border-white/10 text-neutral-400 hover:text-white hover:bg-white/8"
-                      }`}
+                      icon={<Icon className="w-3.5 h-3.5" />}
+                      className="w-full"
                     >
-                      <Icon className="w-4 h-4" />
-                      <span>{item.label}</span>
-                    </button>
+                      {item.label}
+                    </StealthChoiceChip>
                   );
                 })}
               </div>
             </div>
 
-            {/* Título opcional */}
-            <BrutalistInput
-              label={language === "es" ? "Título Breve" : "Short Title"}
+            {/* Optional short title */}
+            <StealthInput
+              label={language === "es" ? "Título breve" : "Short title"}
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
@@ -162,8 +164,8 @@ export const BetaFeedbackModal: React.FC<BetaFeedbackModalProps> = ({ isOpen, on
               }
             />
 
-            {/* Descripción detallada */}
-            <BrutalistTextarea
+            {/* Detailed description */}
+            <StealthTextarea
               label={`${language === "es" ? "¿Qué sucedió? (Detalles)" : "What happened? (Details)"} *`}
               required
               rows={4}
@@ -176,54 +178,56 @@ export const BetaFeedbackModal: React.FC<BetaFeedbackModalProps> = ({ isOpen, on
               }
             />
 
-            {/* Metadatos capturados automáticamente */}
-            <div className="p-3 bg-black/40 border border-white/10 rounded-xl space-y-2 text-[10px] font-mono text-neutral-400">
-              <div className="flex items-center gap-1.5 text-neutral-300 font-bold uppercase">
+            {/* Automatically captured telemetry */}
+            <StealthCard tone="card" padding="sm" radius="md" elevated={false} className="space-y-2 text-[11px] text-neutral-400">
+              <div className="flex items-center gap-1.5 text-neutral-300 font-sans font-semibold text-xs">
                 <Cpu className="w-3.5 h-3.5 text-electricViolet-glow" />
-                <span>Telemetría de Sesión Capturada Automáticamente</span>
+                <span>Telemetría de sesión capturada automáticamente</span>
               </div>
-              <div className="grid grid-cols-2 gap-2 text-[9px]">
+              <div className="grid grid-cols-2 gap-2 text-[10px]">
                 <div>
                   <span className="text-neutral-500">Ruta: </span>
-                  <span className="text-white">{pathname}</span>
+                  <span className="text-glass-primary font-mono">{pathname}</span>
                 </div>
                 <div>
                   <span className="text-neutral-500">Batería: </span>
-                  <span className="text-white">
+                  <span className="text-glass-primary font-mono">
                     {batteryEngineState ? `${batteryEngineState.level}% (${batteryEngineState.mode})` : "N/A"}
                   </span>
                 </div>
                 <div>
                   <span className="text-neutral-500">Tester ID: </span>
-                  <span className="text-white truncate block">{currentUserUid?.slice(0, 10)}...</span>
+                  <span className="text-glass-primary font-mono truncate block">{currentUserUid?.slice(0, 10)}...</span>
                 </div>
                 <div>
                   <span className="text-neutral-500">Resolución: </span>
-                  <span className="text-white">
+                  <span className="text-glass-primary font-mono">
                     {typeof window !== "undefined" ? `${window.innerWidth}x${window.innerHeight}` : "N/A"}
                   </span>
                 </div>
               </div>
-            </div>
+            </StealthCard>
 
-            {/* Botón de Envío */}
-            <button
+            {/* Submit button */}
+            <StealthButton
               type="submit"
+              variant="primary"
+              isLoading={isSubmitting}
               disabled={isSubmitting || !description.trim()}
-              className="w-full h-11 rounded-xl bg-electricViolet hover:bg-electricViolet-glow text-white font-mono font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-violet-soft cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full"
             >
               {isSubmitting ? (
                 <span>{language === "es" ? "Enviando telemetría..." : "Sending..."}</span>
               ) : (
                 <>
-                  <Send className="w-3.5 h-3.5" />
-                  <span>{language === "es" ? "Transmitir Reporte a Ingeniería" : "Submit Report to Ops"}</span>
+                  <Send className="w-4 h-4" />
+                  <span>{language === "es" ? "Transmitir reporte a ingeniería" : "Submit report to Ops"}</span>
                 </>
               )}
-            </button>
+            </StealthButton>
           </form>
         )}
       </div>
-    </BrutalistModal>
+    </StealthModal>
   );
 };

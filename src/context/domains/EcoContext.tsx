@@ -19,7 +19,7 @@ import {
   generateSyntheticWaveform,
 } from "@/lib/eco/ecoService";
 import { useAuth } from "./AuthContext";
-import { loadFromStorage, STORAGE_KEYS, getActiveAppMode } from "@/lib/storage/localStorageSync";
+import { loadFromStorage, STORAGE_KEYS } from "@/lib/storage/localStorageSync";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 
 export interface EcoContextType {
@@ -48,7 +48,6 @@ const EcoContext = createContext<EcoContextType | null>(null);
 
 export const EcoProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { myProfile, currentUserUid } = useAuth();
-  const appMode = getActiveAppMode();
 
   const [todayPrompt] = useState<DailyEcoPrompt>(() => getDailyEcoPrompt());
   const [ritualState, setRitualState] = useState(() => isEchoRitualLive());
@@ -64,7 +63,7 @@ export const EcoProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Carga de la respuesta propia persistida para la fecha actual
   const [myAnswer, setMyAnswer] = useState<EcoAudioAnswer | null>(() => {
-    const cached = loadFromStorage<EcoAudioAnswer | null>(STORAGE_KEYS.USER_ECO_ANSWER, null, appMode);
+    const cached = loadFromStorage<EcoAudioAnswer | null>(STORAGE_KEYS.USER_ECO_ANSWER, null);
     if (cached && cached.ecoPromptId === todayPrompt.id) {
       return cached;
     }
@@ -73,12 +72,24 @@ export const EcoProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const hasContributed = Boolean(myAnswer && myAnswer.ecoPromptId === todayPrompt.id);
 
-  // Actualización periódica de la ventana en vivo
+  // Actualización periódica de la ventana en vivo (con protección en segundo plano)
   useEffect(() => {
     const interval = setInterval(() => {
+      if (typeof document !== "undefined" && document.hidden) return;
       setRitualState(isEchoRitualLive());
     }, 60000);
-    return () => clearInterval(interval);
+
+    const handleVisibility = () => {
+      if (typeof document !== "undefined" && document.visibilityState === "visible") {
+        setRitualState(isEchoRitualLive());
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibility);
+
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
   }, []);
 
   // Carga de respuestas comunitarias para el prompt activo

@@ -7,7 +7,7 @@ context: |
   Sensory & Geo: Web Audio API (SubBassAudioEngine 45-80Hz), Google S2 / Geohash 7 (~152m)
   Testing: Vitest (194 tests) -> npm run test
   Typecheck: npm run typecheck
-  Design System: Impeccable UI v4.3.1 (Dark Brutalism: obsidian, electricViolet, bloodNeon)
+  Design System: Brutalist Dark Luxury (DESIGN.md: obsidian, electricViolet, bloodNeon)
   Architecture: Ponytail (The Ladder, zero bloated dependencies, root-cause fixes, reuse internal state)
   User Center: 20 Arquetipos tácticos de Argentina (arquetipos.md)
 
@@ -21,7 +21,7 @@ rules:
     - Use RFC 2119 keywords (MUST, SHALL, SHOULD, MAY)
   design:
     - Include ASCII or Mermaid flow diagrams for updated screen navigations
-    - Respect Impeccable UI Touch Targets (min 44x44px, thumb zone navigation)
+    - Respect Touch Targets (min 44x44px, thumb zone navigation)
     - Document data model additions in src/types/vessel.ts
   tasks:
     - Group by phase, use hierarchical numbering

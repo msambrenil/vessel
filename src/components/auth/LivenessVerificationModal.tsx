@@ -2,17 +2,17 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import { useAuth, useSettings } from "@/context/VesselContext";
-import { Camera, RefreshCw, AlertCircle } from "lucide-react";
+import { Camera, RefreshCw, AlertCircle, ShieldCheck, User, Check } from "lucide-react";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
-import { BrutalistButton, BrutalistModal } from "@/components/ui";
+import { StealthButton, StealthModal, StealthCard } from "@/components/ui";
 
 export const LivenessVerificationModal: React.FC = () => {
   const { isLivenessModalOpen, closeLivenessModal, completeLivenessVerification } = useAuth();
-  const { t } = useSettings();
+  useSettings();
 
   const [step, setStep] = useState<"ready" | "scanning" | "gesture" | "success">("ready");
   const [progress, setProgress] = useState<number>(0);
-  const [gestureInstruction, setGestureInstruction] = useState<string>("PARPADEA DOS VECES LENTAMENTE");
+  const [gestureInstruction, setGestureInstruction] = useState<string>("Parpadeá dos veces lentamente");
   const [hasCameraAccess, setHasCameraAccess] = useState<boolean | null>(null);
   const [cameraError, setCameraError] = useState<string | null>(null);
 
@@ -20,7 +20,6 @@ export const LivenessVerificationModal: React.FC = () => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
 
-  // Inicializar cámara web nativa al abrir el modal
   useEffect(() => {
     if (!isLivenessModalOpen) {
       setStep("ready");
@@ -90,13 +89,12 @@ export const LivenessVerificationModal: React.FC = () => {
         clearInterval(interval);
         setProgress(60);
         setStep("gesture");
-        setGestureInstruction("GIRA LA CABEZA LEVEMENTE A LA IZQUIERDA");
+        setGestureInstruction("Girá la cabeza levemente a la izquierda");
 
         setTimeout(() => {
           setStep("success");
           audioEngine.playVaultUnlock();
 
-          // Capturar fotograma real de la cámara si está activa
           if (videoRef.current && canvasRef.current) {
             const video = videoRef.current;
             const canvas = canvasRef.current;
@@ -121,109 +119,112 @@ export const LivenessVerificationModal: React.FC = () => {
   };
 
   return (
-    <BrutalistModal
+    <StealthModal
       isOpen={isLivenessModalOpen}
       onClose={closeLivenessModal}
-      icon="🛡️"
-      title="Prueba de Vida Facial 3D"
+      cinemaSurface={true}
+      icon={<ShieldCheck className="w-5 h-5 text-electricViolet-glow stroke-[2.5]" />}
+      title="Prueba de vida facial 3D"
       subtitle="Prueba biométrica de presencia real y cámara en vivo"
       maxWidth="md"
       ariaLabel="Prueba de Vida Facial 3D"
-      contentClassName="p-6 flex flex-col items-center justify-center text-center space-y-4"
+      contentClassName="p-6 flex flex-col items-center justify-center text-center space-y-4 font-sans"
     >
-      <div className="relative w-52 h-64 rounded-2xl bg-neutral-950 border-2 border-neutral-800 overflow-hidden flex items-center justify-center shadow-inner">
-            {/* Elemento de video nativo en vivo (espejado para experiencia natural) */}
-            <video
-              ref={videoRef}
-              autoPlay
-              playsInline
-              muted
-              aria-label="Transmisión en directo de la cámara frontal para prueba de vida facial"
-              className={`absolute inset-0 w-full h-full object-cover -scale-x-100 transition-opacity duration-300 ${
-                hasCameraAccess ? "opacity-90" : "opacity-0"
-              }`}
+      <div className="relative w-52 h-64 rounded-[20px] bg-obsidian-deep border-0 overflow-hidden flex items-center justify-center shadow-[0_8px_28px_rgba(0,0,0,0.65)]">
+        <video
+          ref={videoRef}
+          autoPlay
+          playsInline
+          muted
+          aria-label="Transmisión en directo de la cámara frontal para prueba de vida facial"
+          className={`absolute inset-0 w-full h-full object-cover -scale-x-100 transition-opacity duration-300 ${
+            hasCameraAccess ? "opacity-90" : "opacity-0"
+          }`}
+        />
+
+        <canvas ref={canvasRef} className="hidden" />
+
+        <div className="w-36 h-48 rounded-full border-2 border-dashed border-electricViolet/50 flex flex-col items-center justify-center relative z-10 pointer-events-none">
+          {!hasCameraAccess && (
+            <User className="w-14 h-14 text-neutral-500" aria-hidden="true" />
+          )}
+
+          {step === "scanning" && (
+            <div
+              className="absolute inset-x-0 h-1.5 bg-electricViolet shadow-[0_0_15px_#8B5CF6] transition-all"
+              style={{ top: `${progress}%` }}
             />
-
-            {/* Canvas oculto para captura del snapshot */}
-            <canvas ref={canvasRef} className="hidden" />
-
-            {/* Silueta y overlay de encuadre facial */}
-            <div className="w-36 h-48 rounded-full border-2 border-dashed border-electricViolet/50 flex flex-col items-center justify-center relative z-10 pointer-events-none">
-              {!hasCameraAccess && (
-                <span className="text-4xl opacity-50">👤</span>
-              )}
-
-              {/* Malla de escaneo animada */}
-              {step === "scanning" && (
-                <div
-                  className="absolute inset-x-0 h-1.5 bg-electricViolet shadow-[0_0_15px_#8B5CF6] transition-all"
-                  style={{ top: `${progress}%` }}
-                />
-              )}
-
-              {step === "gesture" && (
-                <div className="absolute inset-0 rounded-full border-2 border-electricViolet animate-ping opacity-40" />
-              )}
-
-              {step === "success" && (
-                <div className="absolute inset-0 rounded-full bg-emerald-500/25 border-2 border-emerald-400 flex items-center justify-center backdrop-blur-[2px]">
-                  <span className="text-5xl text-emerald-400 font-bold">✓</span>
-                </div>
-              )}
-            </div>
-
-            {/* Marcadores de esquinas tácticas */}
-            <div className="absolute top-2 left-2 w-3 h-3 border-t-2 border-l-2 border-electricViolet/80 z-20" />
-            <div className="absolute top-2 right-2 w-3 h-3 border-t-2 border-r-2 border-electricViolet/80 z-20" />
-            <div className="absolute bottom-2 left-2 w-3 h-3 border-b-2 border-l-2 border-electricViolet/80 z-20" />
-            <div className="absolute bottom-2 right-2 w-3 h-3 border-b-2 border-r-2 border-electricViolet/80 z-20" />
-          </div>
-
-          {/* Aviso de error de cámara si lo hubiere */}
-          {cameraError && (
-            <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-[10px] font-mono flex items-center justify-between gap-2 max-w-xs text-left w-full">
-              <div className="flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 flex-shrink-0" />
-                <span>{cameraError}</span>
-              </div>
-              <button
-                type="button"
-                onClick={startCamera}
-                className="p-1 rounded bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 transition-colors flex-shrink-0"
-                title="Reintentar cámara"
-              >
-                <RefreshCw className="w-3.5 h-3.5" />
-              </button>
-            </div>
           )}
 
-          {/* Instrucciones de estado */}
-          <div className="space-y-1">
-            <p className="font-mono text-xs font-bold text-neutral-200 uppercase tracking-wider">
-              {step === "ready" && (hasCameraAccess ? "Ubica tu rostro dentro del marco" : "Preparando sensor óptico...")}
-              {step === "scanning" && "Escaneando profundidad y contorno facial..."}
-              {step === "gesture" && gestureInstruction}
-              {step === "success" && "¡IDENTIDAD BIOMÉTRICA VERIFICADA!"}
-            </p>
-            <p className="text-[11px] text-neutral-500 max-w-xs">
-              {step === "ready" && "Comprueba que eres una persona real mediante captura en vivo sin filtros."}
-              {step === "scanning" && "Validando prueba de vida anti-spoofing en tiempo real."}
-              {step === "gesture" && "Gesto en vivo de sincronización facial."}
-              {step === "success" && "Tu perfil ahora cuenta con el sello de autenticidad garantizada."}
-            </p>
-          </div>
-
-          {/* Botón de acción */}
-          {step === "ready" && (
-            <BrutalistButton
-              variant="primary"
-              onClick={startScan}
-              className="w-full font-mono text-xs uppercase tracking-wider mt-2 flex items-center justify-center gap-2"
-            >
-              <Camera className="w-4 h-4" />
-              <span>INICIAR ESCANEO FACIAL</span>
-            </BrutalistButton>
+          {step === "gesture" && (
+            <div className="absolute inset-0 rounded-full border-2 border-electricViolet animate-ping opacity-40" />
           )}
-    </BrutalistModal>
+
+          {step === "success" && (
+            <div className="absolute inset-0 rounded-full bg-emerald-500/25 flex items-center justify-center">
+              <Check className="w-12 h-12 text-emerald-400 stroke-[3]" />
+            </div>
+          )}
+        </div>
+      </div>
+
+      {cameraError && (
+        <StealthCard
+          tone="amber"
+          padding="sm"
+          radius="md"
+          elevated={false}
+          className="text-amber-300 text-xs flex items-center justify-between gap-2 max-w-xs text-left w-full"
+        >
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 flex-shrink-0" />
+            <span>{cameraError}</span>
+          </div>
+          <StealthButton
+            variant="ghost"
+            size="compact-icon"
+            onClick={startCamera}
+            title="Reintentar cámara"
+            aria-label="Reintentar cámara"
+            className="text-amber-200 hover:text-white flex-shrink-0"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+          </StealthButton>
+        </StealthCard>
+      )}
+
+      <div className="space-y-1">
+        <p className="font-sans text-sm font-bold text-neutral-100 tracking-[-0.01em]">
+          {step === "ready" &&
+            (hasCameraAccess
+              ? "Ubicá tu rostro dentro del marco"
+              : "Preparando sensor óptico...")}
+          {step === "scanning" && "Escaneando profundidad y contorno facial..."}
+          {step === "gesture" && gestureInstruction}
+          {step === "success" && "¡Identidad biométrica verificada!"}
+        </p>
+        <p className="text-xs text-neutral-400 max-w-xs">
+          {step === "ready" &&
+            "Comprobá que sos una persona real mediante captura en vivo sin filtros."}
+          {step === "scanning" && "Validando prueba de vida anti-spoofing en tiempo real."}
+          {step === "gesture" && "Gesto en vivo de sincronización facial."}
+          {step === "success" &&
+            "Tu perfil ahora cuenta con el sello de autenticidad garantizada."}
+        </p>
+      </div>
+
+      {step === "ready" && (
+        <StealthButton
+          variant="glass-prominent"
+          size="lg"
+          soundEffect="none"
+          onClick={startScan}
+          className="w-full mt-2"
+        >
+          <Camera className="w-4 h-4" />
+          <span>Iniciar escaneo facial</span>
+        </StealthButton>
+      )}
+    </StealthModal>
   );
 };

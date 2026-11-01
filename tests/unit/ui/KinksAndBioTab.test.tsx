@@ -115,7 +115,7 @@ describe("BioTab — Barra Flotante de Guardado Reactivo (Single Source of Truth
     expect(screen.getByRole("button", { name: /⚡ Flaco/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /🐻 Oso/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /🐺 Peludo/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /🧔 Maduro/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^🧔 Maduro$/i })).toBeInTheDocument();
     expect(screen.queryByLabelText(/contextura general/i)).not.toBeInTheDocument();
   });
 
@@ -127,11 +127,25 @@ describe("BioTab — Barra Flotante de Guardado Reactivo (Single Source of Truth
     expect(screen.getByRole("button", { name: /🍻 Birra \/ Chill/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /🔥 Al palo/i })).toBeInTheDocument();
   });
+
+  it("renderiza el catálogo de Morbos y Fetiches Públicos activos del Admin con filtros de categoría", () => {
+    render(<BioTab />);
+    expect(screen.getByText(/Morbos & Fetiches Públicos/i)).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/Filtrar morbos por nombre/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /BDSM & Poder/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Sensual & Tacto/i })).toBeInTheDocument();
+  });
 });
 
-describe("KinksTab — Colores Semánticos de Fetiches", () => {
+describe("KinksTab — Colores Semánticos de Fetiches y Filtros Admin", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it("renderiza barra de búsqueda y filtros de categoría del Admin", () => {
+    render(<KinksTab />);
+    expect(screen.getByPlaceholderText(/Buscar morbo o fetiche del admin/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Dinámicas & Cruising/i })).toBeInTheDocument();
   });
 
   it("aplica verde cuando 'Me encanta' está activo", () => {

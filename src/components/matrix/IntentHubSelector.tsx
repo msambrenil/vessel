@@ -128,7 +128,7 @@ export const IntentHubSelector: React.FC = () => {
       title: t.intents.nightlife,
       testId: "intent-tab-nightlife",
       accentClass:
-        "bg-gradient-to-r from-pink-600/30 to-purple-600/25 border border-pink-400 text-pink-100 font-black shadow-[0_0_14px_rgba(236,72,153,0.35)] ring-1 ring-pink-400/50",
+        "bg-gradient-to-r from-pink-600/24 to-purple-600/20 border border-pink-400/70 text-electricViolet-glow font-black shadow-[0_0_14px_rgba(236,72,153,0.28)] ring-1 ring-pink-400/40",
       glowColor: "rgba(236, 72, 153, 0.35)",
     },
   ];
@@ -144,7 +144,7 @@ export const IntentHubSelector: React.FC = () => {
   return (
     <nav
       aria-label="Selector de Sintonías e Intenciones"
-      className="w-full px-2 sm:px-4 py-1 pb-1.5 border-t border-white/5 select-none"
+      className="w-full px-2 sm:px-4 py-1 pb-1.5 border-0 select-none"
     >
       <div className="max-w-4xl mx-auto">
         <SegmentedTabGroup<OperatingIntentMode>

@@ -14,6 +14,7 @@ import {
   MessageSquare,
 } from "lucide-react";
 import { BrutalistModal } from "@/components/ui/BrutalistModal";
+import { BrutalistButton } from "@/components/ui";
 
 export const SparkIcebreakerModal: React.FC = () => {
   const { isSparkModalOpen, closeSparkModal, sparkChatId } = useResonance();
@@ -99,38 +100,42 @@ export const SparkIcebreakerModal: React.FC = () => {
 
               {/* Pregunta Activa */}
               <div className="text-center py-2">
-                <h3 className="text-lg font-bold font-mono text-white leading-snug">
+                <h3 className="text-lg font-bold font-mono text-glass-primary leading-snug">
                   {currentQuestion.prompt}
                 </h3>
               </div>
 
               {/* Botones de Selección A y B */}
               <div className="grid grid-cols-1 gap-3">
-                <button
+                <BrutalistButton
                   type="button"
+                  variant="ghost"
+                  size="compact"
                   onClick={() => handleSelectOption("A")}
-                  className="p-4 rounded-2xl bg-obsidian-deep border border-white/15 hover:border-bloodNeon hover:bg-bloodNeon/10 flex items-center justify-between text-left transition-all active:scale-98 group cursor-pointer"
+                  className="p-4 rounded-2xl satin-surface-card border-0 hover:bg-bloodNeon/10 flex items-center justify-between text-left transition-all active:scale-98 group cursor-pointer"
                 >
-                  <span className="text-sm font-mono font-bold text-white group-hover:text-bloodNeon transition-colors">
+                  <span className="text-sm font-mono font-bold text-glass-primary group-hover:text-bloodNeon transition-colors">
                     {currentQuestion.optionA.label}
                   </span>
-                  <span className="px-2 py-0.5 rounded-lg bg-white/5 border border-white/10 text-[10px] font-mono text-neutral-400">
+                  <span className="px-2 py-0.5 rounded-lg satin-well-input border-0 text-[10px] font-mono text-glass-muted">
                     {currentQuestion.optionA.tag}
                   </span>
-                </button>
+                </BrutalistButton>
 
-                <button
+                <BrutalistButton
                   type="button"
+                  variant="ghost"
+                  size="compact"
                   onClick={() => handleSelectOption("B")}
-                  className="p-4 rounded-2xl bg-obsidian-deep border border-white/15 hover:border-bloodNeon hover:bg-bloodNeon/10 flex items-center justify-between text-left transition-all active:scale-98 group cursor-pointer"
+                  className="p-4 rounded-2xl satin-surface-card border-0 hover:bg-bloodNeon/10 flex items-center justify-between text-left transition-all active:scale-98 group cursor-pointer"
                 >
-                  <span className="text-sm font-mono font-bold text-white group-hover:text-bloodNeon transition-colors">
+                  <span className="text-sm font-mono font-bold text-glass-primary group-hover:text-bloodNeon transition-colors">
                     {currentQuestion.optionB.label}
                   </span>
-                  <span className="px-2 py-0.5 rounded-lg bg-white/5 border border-white/10 text-[10px] font-mono text-neutral-400">
+                  <span className="px-2 py-0.5 rounded-lg satin-well-input border-0 text-[10px] font-mono text-glass-muted">
                     {currentQuestion.optionB.tag}
                   </span>
-                </button>
+                </BrutalistButton>
               </div>
             </div>
           ) : (
@@ -143,35 +148,37 @@ export const SparkIcebreakerModal: React.FC = () => {
               </div>
 
               <div className="space-y-1">
-                <span className="text-4xl font-mono font-black text-white">
+                <span className="text-4xl font-mono font-black text-glass-primary">
                   {matchPercentage}%
                 </span>
                 <p className="text-xs font-mono text-bloodNeon font-bold uppercase tracking-widest">
                   AFINIDAD QUÍMICA REVELADA
                 </p>
-                <p className="text-xs font-mono text-neutral-400 max-w-xs mt-1">
+                <p className="text-xs font-mono text-glass-muted max-w-xs mt-1">
                   Coincidieron en {matchingQuestionIds.length} de 5 decisiones. Cero rodeos, pura compatibilidad.
                 </p>
               </div>
 
               {/* Botón de Acción en Chat */}
               <div className="w-full flex flex-col gap-2 pt-2">
-                <button
+                <BrutalistButton
                   type="button"
+                  variant="crimson"
                   onClick={handleShareToChat}
-                  className="w-full py-3 rounded-2xl bg-gradient-to-r from-bloodNeon to-bloodNeon/80 text-white font-mono font-bold text-sm shadow-[0_0_20px_rgba(255,0,85,0.5)] hover:scale-[1.02] active:scale-98 transition-all flex items-center justify-center gap-2"
+                  className="w-full py-3 rounded-2xl bg-gradient-to-r from-bloodNeon to-bloodNeon/80 text-white font-mono font-bold text-sm shadow-[0_0_20px_rgba(255,0,85,0.5)] hover:scale-[1.02] active:scale-98 transition-all flex items-center justify-center gap-2 border-0"
                 >
                   <MessageSquare className="w-4 h-4" />
-                  Compartir en el Chat
-                </button>
+                  <span>Compartir en el Chat</span>
+                </BrutalistButton>
 
-                <button
+                <BrutalistButton
                   type="button"
+                  variant="ghost"
                   onClick={closeSparkModal}
-                  className="w-full py-2.5 rounded-2xl bg-white/5 border border-white/10 text-neutral-300 font-mono text-xs hover:bg-white/10 transition-colors"
+                  className="w-full py-2.5 rounded-2xl satin-surface-card border-0 text-glass-secondary font-mono text-xs hover:text-glass-primary transition-colors"
                 >
-                  Cerrar
-                </button>
+                  <span>Cerrar</span>
+                </BrutalistButton>
               </div>
             </div>
           )}

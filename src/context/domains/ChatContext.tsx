@@ -245,6 +245,16 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
 
     const localWaypoints = loadFromStorage<Record<string, SecureWaypoint>>(STORAGE_KEYS.SECURE_WAYPOINTS, {});
     if (localWaypoints) setSecureWaypoints(localWaypoints);
+
+    // Sincronización reactiva con sembrado o purga de demos
+    const handleDemoSync = () => {
+      const updated = loadFromStorage<Record<string, ChatMessage[]>>(STORAGE_KEYS.CHAT_MESSAGES, INITIAL_MESSAGES);
+      setChatMessages(updated || INITIAL_MESSAGES);
+    };
+    window.addEventListener("vessel:demo-sync", handleDemoSync);
+    return () => {
+      window.removeEventListener("vessel:demo-sync", handleDemoSync);
+    };
   }, []);
 
   // Descubrimiento en tiempo real de todos los canales de chat donde participa el usuario

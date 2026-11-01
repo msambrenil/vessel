@@ -15,7 +15,13 @@
  */
 
 export function safeStartViewTransition(updateCallback: () => void | Promise<void>): void {
+  const prefersReducedMotion =
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
   if (
+    !prefersReducedMotion &&
     typeof document !== "undefined" &&
     "startViewTransition" in document &&
     typeof (document as unknown as { startViewTransition?: unknown }).startViewTransition === "function" &&

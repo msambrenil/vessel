@@ -39,6 +39,7 @@ export default [
       "node_modules/**",
       "coverage/**",
       ".agents/**",
+      ".obsidian/**",
       "eslint.config.mjs",
     ],
   },

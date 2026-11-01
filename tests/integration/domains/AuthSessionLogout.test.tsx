@@ -10,7 +10,7 @@ import {
 
 // Simular el observador de Firebase Auth para controlar el estado del usuario en tests
 let mockAuthCallback: ((user: any) => void) | null = null;
-const mockLogoutUser = vi.fn();
+const mockLogoutUser = vi.fn().mockResolvedValue(undefined);
 
 vi.mock("@/lib/firebase/authService", () => ({
   onAuthChange: vi.fn((cb) => {
@@ -38,7 +38,7 @@ const mockCleanupUserSessionData = vi.fn();
 vi.mock("@/context/domains/SettingsContext", () => ({
   useSettings: () => ({
     language: "es",
-    appMode: "test",
+    appMode: "real",
     cleanupUserSessionData: mockCleanupUserSessionData,
   }),
 }));
@@ -157,7 +157,7 @@ describe("AuthSessionLogout — Coherencia Absoluta de Cierre de Sesión & Anti-
     expect(result.current.authUser).toBeNull();
     expect(result.current.isAuthenticated).toBe(false);
     expect(result.current.isAnonymous).toBe(true);
-    expect(result.current.currentUserUid).toBe("local-user");
+    expect(result.current.currentUserUid).toBe("unauthenticated");
     expect(result.current.myProfile.verification.isVerified).toBe(false);
 
     // Validar que se limpiaron datos en SettingsContext

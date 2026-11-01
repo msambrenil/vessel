@@ -1,8 +1,6 @@
 "use client";
 
 import React, { useState } from "react";
-import { createPortal } from "react-dom";
-import { motion, AnimatePresence } from "framer-motion";
 import { useSignal } from "@/context/VesselContext";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import {
@@ -11,14 +9,35 @@ import {
   SignalLocationType,
   SignalVibeTone,
 } from "@/types/vessel";
-import { X, Flame, Radio, Clock, MapPin, Sparkles, Check } from "lucide-react";
+import {
+  Flame,
+  Radio,
+  Clock,
+  MapPin,
+  Sparkles,
+  MessageSquare,
+  Wine,
+  Link2,
+  Users,
+  Home,
+  Car,
+  Disc3,
+  ChevronLeft,
+} from "lucide-react";
+import {
+  StealthDrawer,
+  StealthButton,
+  StealthCard,
+  StealthChoiceChip,
+  type StealthChoiceChipVariant,
+} from "@/components/ui";
 
-const INTENT_OPTIONS: { id: SignalIntent; label: string; icon: string }[] = [
-  { id: "encounter", label: "Encuentro", icon: "🔥" },
-  { id: "chat", label: "Charla", icon: "💬" },
-  { id: "social_plan", label: "Plan / Salida", icon: "🍷" },
-  { id: "kink", label: "Kink / Fetiche", icon: "⛓️" },
-  { id: "friendship", label: "Amistad", icon: "🤝" },
+const INTENT_OPTIONS: { id: SignalIntent; label: string; icon: React.ReactNode }[] = [
+  { id: "encounter", label: "Encuentro", icon: <Flame className="w-4 h-4" /> },
+  { id: "chat", label: "Charla", icon: <MessageSquare className="w-4 h-4" /> },
+  { id: "social_plan", label: "Plan / Salida", icon: <Wine className="w-4 h-4" /> },
+  { id: "kink", label: "Kink / Fetiche", icon: <Link2 className="w-4 h-4" /> },
+  { id: "friendship", label: "Amistad", icon: <Users className="w-4 h-4" /> },
 ];
 
 const TIMEFRAME_OPTIONS: { id: SignalTimeframe; label: string; detail: string }[] = [
@@ -28,24 +47,40 @@ const TIMEFRAME_OPTIONS: { id: SignalTimeframe; label: string; detail: string }[
   { id: "weekend", label: "Este finde", detail: "24-48 hs" },
 ];
 
-const LOCATION_OPTIONS: { id: SignalLocationType; label: string; icon: string }[] = [
-  { id: "has_place", label: "Tengo lugar", icon: "🏠" },
-  { id: "mobile", label: "Me muevo", icon: "🚗" },
-  { id: "at_venue", label: "En un local/zona", icon: "🪩" },
-  { id: "to_decide", label: "A coordinar", icon: "📍" },
+const LOCATION_OPTIONS: { id: SignalLocationType; label: string; icon: React.ReactNode }[] = [
+  { id: "has_place", label: "Tengo lugar", icon: <Home className="w-4 h-4" /> },
+  { id: "mobile", label: "Me muevo", icon: <Car className="w-4 h-4" /> },
+  { id: "at_venue", label: "En un local/zona", icon: <Disc3 className="w-4 h-4" /> },
+  { id: "to_decide", label: "A coordinar", icon: <MapPin className="w-4 h-4" /> },
 ];
 
-const VIBE_OPTIONS: { id: SignalVibeTone; label: string; color: string }[] = [
-  { id: "fiery", label: "Fogoso", color: "text-bloodNeon border-bloodNeon/50" },
-  { id: "chill", label: "Chill", color: "text-emerald-400 border-emerald-500/50" },
-  { id: "playful", label: "Juguetón", color: "text-amber-400 border-amber-500/50" },
-  { id: "intense", label: "Intenso", color: "text-electricViolet border-electricViolet/50" },
-  { id: "mysterious", label: "Misterioso", color: "text-cyan-400 border-cyan-500/50" },
-  { id: "after_hours", label: "After", color: "text-purple-400 border-purple-500/50" },
+const VIBE_OPTIONS: { id: SignalVibeTone; label: string; variant: StealthChoiceChipVariant }[] = [
+  { id: "fiery", label: "Fogoso", variant: "crimson" },
+  { id: "chill", label: "Chill", variant: "emerald" },
+  { id: "playful", label: "Juguetón", variant: "amber" },
+  { id: "intense", label: "Intenso", variant: "violet" },
+  { id: "mysterious", label: "Misterioso", variant: "neutral" },
+  { id: "after_hours", label: "After", variant: "violet" },
 ];
 
-export const SignalCreatorSheet: React.FC = () => {
-  const { isSignalCreatorOpen, setIsSignalCreatorOpen, emitSignal, mySignal } = useSignal();
+export interface SignalCreatorSheetProps {
+  embedded?: boolean;
+  onClose?: () => void;
+}
+
+export const SignalCreatorSheet: React.FC<SignalCreatorSheetProps> = ({
+  embedded = false,
+  onClose,
+}) => {
+  const {
+    isSignalActive,
+    isSignalCreatorOpen,
+    setIsSignalCreatorOpen,
+    emitSignal,
+    quickEmitSignal,
+    deactivateSignal,
+    mySignal,
+  } = useSignal();
 
   const [intent, setIntent] = useState<SignalIntent>(mySignal?.intent || "encounter");
   const [timeframe, setTimeframe] = useState<SignalTimeframe>(mySignal?.timeframe || "now_30m");
@@ -54,189 +89,242 @@ export const SignalCreatorSheet: React.FC = () => {
   );
   const [vibeTone, setVibeTone] = useState<SignalVibeTone>(mySignal?.vibeTone || "fiery");
 
-  if (!isSignalCreatorOpen) return null;
+  const handleClose = () => {
+    audioEngine.playPulse();
+    if (embedded) {
+      if (onClose) onClose();
+    } else {
+      setIsSignalCreatorOpen(false);
+      if (onClose) onClose();
+    }
+  };
+
+  const handleQuickActivate = () => {
+    audioEngine.triggerTacticalPulse();
+    quickEmitSignal("later_2h", "encounter");
+    handleClose();
+  };
+
+  const handleDeactivate = () => {
+    audioEngine.playSubBass(45, 0.3);
+    deactivateSignal();
+    handleClose();
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    audioEngine.triggerTacticalPulse();
     emitSignal({
       intent,
       timeframe,
       locationType,
       vibeTone,
     });
+    handleClose();
   };
 
-  if (typeof document === "undefined") return null;
-
-  return createPortal(
-    <AnimatePresence>
-      <div className="fixed inset-0 z-[100] flex items-end justify-center pointer-events-auto overflow-hidden overscroll-none">
-        {/* Backdrop oscuro */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          onClick={() => {
-            audioEngine.playPulse();
-            setIsSignalCreatorOpen(false);
-          }}
-          className="absolute inset-0 bg-black/85 backdrop-blur-md"
-        />
-
-        {/* Drawer Inferior */}
-        <motion.div
-          initial={{ y: "100%" }}
-          animate={{ y: 0 }}
-          exit={{ y: "100%" }}
-          transition={{ type: "spring", damping: 28, stiffness: 320 }}
-          className="relative z-10 w-full max-w-lg bg-obsidian-surface border-t sm:border border-white/15 rounded-t-3xl sm:rounded-3xl max-h-[88dvh] sm:max-h-[90dvh] flex flex-col shadow-card-elevation overflow-hidden"
+  const innerContent = (
+    <div className="space-y-4">
+      {/* Acceso Rápido 1-Tap: Pinta Ya o Desactivar */}
+      {isSignalActive ? (
+        <StealthCard
+          as="button"
+          tone="crimson"
+          padding="sm"
+          radius="md"
+          onClick={handleDeactivate}
+          className="w-full flex items-center justify-between border-0 text-left transition-colors cursor-pointer"
         >
-          {/* Header Fijo */}
-          <div className="flex items-center justify-between border-b border-white/10 px-5 pt-4 pb-3.5 bg-obsidian-deep/95 shrink-0 select-none">
-            <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-electricViolet animate-ping" />
-              <h2 className="text-sm font-bold font-mono uppercase tracking-widest text-white">
-                EMISOR DE SEÑAL VIVA
-              </h2>
+          <div className="flex items-center gap-3">
+            <span className="text-xl">🌫️</span>
+            <div>
+              <div className="text-xs font-sans font-bold text-glass-primary">Desactivar Señal / Modo Tranqui</div>
+              <div className="text-[11px] font-sans text-glass-muted">Pasar a modo invisible en el radar</div>
             </div>
-            <button
-              type="button"
-              onClick={() => setIsSignalCreatorOpen(false)}
-              className="p-1 rounded-full text-neutral-400 hover:text-white transition-colors cursor-pointer"
-            >
-              <X className="w-5 h-5" />
-            </button>
           </div>
-
-          <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto px-5 py-4 sm:px-6 space-y-5 no-scrollbar pb-[calc(2.5rem+env(safe-area-inset-bottom,0px))]">
-            {/* Token 1: QUÉ BUSCAS */}
-            <div className="space-y-2">
-              <label className="text-[11px] font-mono uppercase tracking-wider text-neutral-400 flex items-center gap-1.5 font-bold">
-                <Flame className="w-3.5 h-3.5 text-bloodNeon" />
-                1. ¿QUÉ PINTA HOY?
-              </label>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                {INTENT_OPTIONS.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => {
-                      audioEngine.playPulse();
-                      setIntent(item.id);
-                    }}
-                    className={`min-h-[46px] p-2.5 rounded-xl border text-xs font-mono font-bold flex items-center gap-2 transition-all cursor-pointer ${
-                      intent === item.id
-                        ? "bg-electricViolet text-white border-electricViolet shadow-violet-soft"
-                        : "bg-black/40 text-neutral-300 border-white/10 hover:border-white/25"
-                    }`}
-                  >
-                    <span>{item.icon}</span>
-                    <span className="truncate">{item.label}</span>
-                  </button>
-                ))}
-              </div>
+          <span className="text-xs font-mono font-bold text-bloodNeon">Apagar</span>
+        </StealthCard>
+      ) : (
+        <StealthCard
+          as="button"
+          tone="violet"
+          padding="sm"
+          radius="md"
+          onClick={handleQuickActivate}
+          className="w-full flex items-center justify-between border-0 text-left transition-colors cursor-pointer"
+        >
+          <div className="flex items-center gap-3">
+            <span className="text-xl">⚡</span>
+            <div>
+              <div className="text-xs font-sans font-bold text-glass-primary">Activarme "Pinta Ya" (1 Tap)</div>
+              <div className="text-[11px] font-sans text-electricViolet-glow">Visible como disponible de inmediato por 2 hs</div>
             </div>
+          </div>
+          <span className="text-xs font-mono font-bold text-white bg-electricViolet px-2.5 py-1 rounded-full">Activar</span>
+        </StealthCard>
+      )}
 
-            {/* Token 2: CUÁNDO (CADUCIDAD) */}
-            <div className="space-y-2">
-              <label className="text-[11px] font-mono uppercase tracking-wider text-neutral-400 flex items-center gap-1.5 font-bold">
-                <Clock className="w-3.5 h-3.5 text-amber-400" />
-                2. VENTANA DE TIEMPO (CADUCIDAD AUTOMÁTICA)
-              </label>
-              <div className="grid grid-cols-2 gap-2">
-                {TIMEFRAME_OPTIONS.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => {
-                      audioEngine.playPulse();
-                      setTimeframe(item.id);
-                    }}
-                    className={`min-h-[46px] p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
-                      timeframe === item.id
-                        ? "bg-amber-500/20 text-white border-amber-500/60 shadow-[0_0_12px_rgba(245,158,11,0.25)]"
-                        : "bg-black/40 text-neutral-300 border-white/10 hover:border-white/25"
-                    }`}
-                  >
-                    <div className="text-xs font-mono font-bold">{item.label}</div>
-                    <div className="text-[10px] font-mono text-neutral-400">{item.detail}</div>
-                  </button>
-                ))}
-              </div>
-            </div>
+      <div className="h-px bg-glass-rim" />
+      <form onSubmit={handleSubmit} className="space-y-5">
+        {/* Token 1: Intent */}
+        <div className="space-y-2">
+          <label className="text-xs font-sans font-semibold tracking-[-0.01em] text-glass-secondary flex items-center gap-1.5">
+            <Flame className="w-3.5 h-3.5 text-bloodNeon" aria-hidden="true" />
+            <span>1. ¿Qué pinta hoy?</span>
+          </label>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            {INTENT_OPTIONS.map((item) => (
+              <StealthChoiceChip
+                key={item.id}
+                selected={intent === item.id}
+                onClick={() => setIntent(item.id)}
+                variant="violet"
+                icon={item.icon}
+                label={item.label}
+                className="w-full justify-start rounded-[14px]"
+              />
+            ))}
+          </div>
+        </div>
 
-            {/* Token 3: DÓNDE */}
-            <div className="space-y-2">
-              <label className="text-[11px] font-mono uppercase tracking-wider text-neutral-400 flex items-center gap-1.5 font-bold">
-                <MapPin className="w-3.5 h-3.5 text-emerald-400" />
-                3. LOGÍSTICA DE LUGAR
-              </label>
-              <div className="grid grid-cols-2 gap-2">
-                {LOCATION_OPTIONS.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => {
-                      audioEngine.playPulse();
-                      setLocationType(item.id);
-                    }}
-                    className={`min-h-[44px] p-2.5 rounded-xl border text-xs font-mono font-bold flex items-center gap-2 transition-all cursor-pointer ${
-                      locationType === item.id
-                        ? "bg-emerald-500/20 text-white border-emerald-500 shadow-[0_0_12px_rgba(16,185,129,0.25)]"
-                        : "bg-black/40 text-neutral-300 border-white/10 hover:border-white/25"
-                    }`}
-                  >
-                    <span>{item.icon}</span>
-                    <span className="truncate">{item.label}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Token 4: VIBRA */}
-            <div className="space-y-2">
-              <label className="text-[11px] font-mono uppercase tracking-wider text-neutral-400 flex items-center gap-1.5 font-bold">
-                <Sparkles className="w-3.5 h-3.5 text-purple-400" />
-                4. TONO / ENERGÍA
-              </label>
-              <div className="flex items-center gap-2 flex-wrap">
-                {VIBE_OPTIONS.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => {
-                      audioEngine.playPulse();
-                      setVibeTone(item.id);
-                    }}
-                    className={`min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-mono font-bold transition-all cursor-pointer ${
-                      vibeTone === item.id
-                        ? `bg-white/15 text-white ${item.color} shadow-sm`
-                        : "bg-black/40 text-neutral-400 border-white/10 hover:border-white/20"
-                    }`}
-                  >
+        {/* Token 2: Timeframe */}
+        <div className="space-y-2">
+          <label className="text-xs font-sans font-semibold tracking-[-0.01em] text-glass-secondary flex items-center gap-1.5">
+            <Clock className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
+            <span>2. Ventana de tiempo (caducidad automática)</span>
+          </label>
+          <div className="grid grid-cols-2 gap-2">
+            {TIMEFRAME_OPTIONS.map((item) => {
+              const isSelected = timeframe === item.id;
+              return (
+                <StealthCard
+                  key={item.id}
+                  onClick={() => setTimeframe(item.id)}
+                  tone={isSelected ? "amber" : "glass"}
+                  padding="sm"
+                  radius="md"
+                  elevated={isSelected}
+                  aria-pressed={isSelected}
+                  className="cursor-pointer"
+                >
+                  <div className="text-xs font-sans font-semibold text-glass-primary tracking-[-0.01em]">
                     {item.label}
-                  </button>
-                ))}
-              </div>
-            </div>
+                  </div>
+                  <div className="text-[11px] font-mono text-glass-muted mt-0.5">
+                    {item.detail}
+                  </div>
+                </StealthCard>
+              );
+            })}
+          </div>
+        </div>
 
-            {/* Botón de Emisión Principal con amplio respiro */}
-            <div className="pt-2 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))]">
-              <button
-                type="submit"
-                className="w-full min-h-[50px] bg-electricViolet hover:bg-electricViolet-glow text-white font-mono font-black text-sm uppercase tracking-widest rounded-2xl shadow-violet-glow flex items-center justify-center gap-2 transition-all cursor-pointer touch-manipulation active:scale-[0.98]"
-              >
-                <Radio className="w-5 h-5 animate-pulse" />
-                <span>EMITIR SEÑAL AHORA</span>
-              </button>
-              <p className="text-[10.5px] font-mono text-neutral-400 text-center mt-3 leading-relaxed">
-                * Tu señal caducará sola al finalizar la ventana elegida.
-              </p>
-            </div>
-          </form>
-        </motion.div>
+        {/* Token 3: Location */}
+        <div className="space-y-2">
+          <label className="text-xs font-sans font-semibold tracking-[-0.01em] text-glass-secondary flex items-center gap-1.5">
+            <MapPin className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
+            <span>3. Logística de lugar</span>
+          </label>
+          <div className="grid grid-cols-2 gap-2">
+            {LOCATION_OPTIONS.map((item) => (
+              <StealthChoiceChip
+                key={item.id}
+                selected={locationType === item.id}
+                onClick={() => setLocationType(item.id)}
+                variant="emerald"
+                activeStyle="tinted"
+                icon={item.icon}
+                label={item.label}
+                className="w-full justify-start rounded-[14px]"
+              />
+            ))}
+          </div>
+        </div>
+
+        {/* Token 4: Vibe */}
+        <div className="space-y-2">
+          <label className="text-xs font-sans font-semibold tracking-[-0.01em] text-glass-secondary flex items-center gap-1.5">
+            <Sparkles className="w-3.5 h-3.5 text-electricViolet-glow" aria-hidden="true" />
+            <span>4. Tono / energía</span>
+          </label>
+          <div className="flex items-center gap-2 flex-wrap">
+            {VIBE_OPTIONS.map((item) => (
+              <StealthChoiceChip
+                key={item.id}
+                selected={vibeTone === item.id}
+                onClick={() => setVibeTone(item.id)}
+                variant={item.variant}
+                activeStyle="tinted"
+                label={item.label}
+              />
+            ))}
+          </div>
+        </div>
+
+        {/* Submit CTA */}
+        <div className="pt-2">
+          <StealthButton
+            type="submit"
+            variant="glass-prominent"
+            size="lg"
+            soundEffect="none"
+            className="w-full cursor-pointer"
+          >
+            <Radio className="w-5 h-5 animate-pulse" aria-hidden="true" />
+            <span>Emitir eco ahora</span>
+          </StealthButton>
+          <p className="text-xs font-sans text-glass-muted text-center mt-3 leading-relaxed">
+            Tu eco caducará automáticamente al finalizar la ventana elegida.
+          </p>
+        </div>
+      </form>
+    </div>
+  );
+
+  if (embedded) {
+    return (
+      <div className="w-full flex-1 flex flex-col min-h-[100dvh] bg-glass-canvas text-glass-primary select-none">
+        {/* Header de 48px sticky */}
+        <header className="sticky top-0 z-20 flex items-center justify-between px-3 h-12 liquid-glass-sticky-bar">
+          <button
+            type="button"
+            onClick={handleClose}
+            aria-label="Volver al Radar"
+            className="flex items-center justify-center w-11 h-11 -ml-1 text-glass-secondary hover:text-glass-primary rounded-xl active:bg-glass-hover transition-colors cursor-pointer"
+          >
+            <ChevronLeft className="w-5 h-5" />
+          </button>
+          <div className="flex items-center gap-2">
+            <Radio className="w-4 h-4 text-electricViolet animate-pulse" />
+            <h1 className="text-sm font-bold font-mono uppercase tracking-wider text-glass-primary">
+              Sintonía & ECO Táctico
+            </h1>
+          </div>
+          <div className="w-11" />
+        </header>
+
+        {/* Contenido scrolleable */}
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 max-w-lg mx-auto w-full pb-[calc(5rem+env(safe-area-inset-bottom,0px))]">
+          {innerContent}
+        </div>
       </div>
-    </AnimatePresence>,
-    document.body
+    );
+  }
+
+  return (
+    <StealthDrawer
+      isOpen={isSignalCreatorOpen}
+      onClose={handleClose}
+      side="bottom"
+      title="Sintonía & Señal Táctica"
+      subtitle="Definí tu disponibilidad y lo que buscás en tiempo real"
+      icon={<Radio className="w-5 h-5 text-electricViolet animate-pulse" />}
+      closeButtonAriaLabel="Cerrar sintonía"
+      testId="signal-creator-sheet"
+    >
+      {innerContent}
+    </StealthDrawer>
   );
 };
+
+export default SignalCreatorSheet;

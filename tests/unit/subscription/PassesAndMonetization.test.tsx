@@ -24,7 +24,7 @@ vi.mock("@/context/VesselContext", () => ({
     setUserPlan: mockSetUserPlan,
     weekendPass: mockWeekendPass,
     activateWeekendPass: mockActivateWeekendPass,
-    appMode: "test",
+    appMode: "real",
     t: TRANSLATIONS.es,
     language: "es",
   }),
@@ -100,43 +100,40 @@ describe("Fase 7: Monetización Redefinida (Pases 24h/72h, Destello de Señal & 
       expect(flashBtn).toHaveTextContent(/30 MIN/i);
     });
 
-    it("al seleccionar Destello de Señal en Modo Prueba, debe invocar activateSignalFlash", () => {
+    it("al seleccionar Destello de Señal, debe permitir avanzar al checkout y mostrar el monto correspondiente", () => {
       render(<UnlimitedPaywallModal />);
 
       const flashBtn = screen.getByTestId("paywall-tier-flash");
       fireEvent.click(flashBtn);
 
-      const activateBtn = screen.getByText(/Activar en Modo Prueba/i);
-      fireEvent.click(activateBtn);
+      const proceedBtn = screen.getByText(/Proceder al pago seguro/i);
+      fireEvent.click(proceedBtn);
 
-      expect(mockActivateSignalFlash).toHaveBeenCalled();
-      expect(mockCloseUnlimitedModal).toHaveBeenCalled();
+      expect(screen.getByText(/Confirmar pago de \$0\.99 USD/i)).toBeInTheDocument();
     });
 
-    it("al seleccionar Pase Finde en Modo Prueba, debe invocar activateWeekendPass", () => {
+    it("al seleccionar Pase Finde, debe permitir avanzar al checkout y mostrar el monto correspondiente", () => {
       render(<UnlimitedPaywallModal />);
 
       const weekendBtn = screen.getByTestId("paywall-tier-weekend");
       fireEvent.click(weekendBtn);
 
-      const activateBtn = screen.getByText(/Activar en Modo Prueba/i);
-      fireEvent.click(activateBtn);
+      const proceedBtn = screen.getByText(/Proceder al pago seguro/i);
+      fireEvent.click(proceedBtn);
 
-      expect(mockActivateWeekendPass).toHaveBeenCalled();
-      expect(mockCloseUnlimitedModal).toHaveBeenCalled();
+      expect(screen.getByText(/Confirmar pago de \$2\.99 USD/i)).toBeInTheDocument();
     });
 
-    it("al seleccionar Pase Noche en Modo Prueba, debe invocar activatePartyPass", () => {
+    it("al seleccionar Pase Noche, debe permitir avanzar al checkout y mostrar el monto correspondiente", () => {
       render(<UnlimitedPaywallModal />);
 
       const partyBtn = screen.getByTestId("paywall-tier-party");
       fireEvent.click(partyBtn);
 
-      const activateBtn = screen.getByText(/Activar en Modo Prueba/i);
-      fireEvent.click(activateBtn);
+      const proceedBtn = screen.getByText(/Proceder al pago seguro/i);
+      fireEvent.click(proceedBtn);
 
-      expect(mockActivatePartyPass).toHaveBeenCalled();
-      expect(mockCloseUnlimitedModal).toHaveBeenCalled();
+      expect(screen.getByText(/Confirmar pago de \$1\.99 USD/i)).toBeInTheDocument();
     });
   });
 });

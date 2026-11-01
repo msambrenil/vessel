@@ -38,9 +38,12 @@ export const ProfileGlanceHero: React.FC<ProfileGlanceHeroProps> = ({
   t,
 }) => {
   return (
-    <div className="w-full md:w-[46%] lg:w-[42%] md:h-full md:overflow-y-auto p-0 md:p-5 md:border-r md:border-white/10 space-y-4 no-scrollbar">
+    <div className="w-full md:w-[46%] lg:w-[42%] md:h-full md:overflow-y-auto p-0 md:p-5 border-0 space-y-4 custom-scrollbar">
       {/* Contenedor Principal de Fotografía */}
-      <div className="relative aspect-[4/5] sm:aspect-[4/4.5] md:aspect-[4/5] bg-black overflow-hidden group md:rounded-2xl md:border md:border-white/10 shadow-lg">
+      <div
+        data-cinema-surface="true"
+        className="relative aspect-[4/5] sm:aspect-[4/4.5] md:aspect-[4/5] bg-black overflow-hidden group md:rounded-2xl border-0 shadow-lg"
+      >
         <Image
           src={photos[selectedPhotoIdx] || profile.avatarUrl || "/placeholder-avatar.png"}
           alt={profile.codename}
@@ -96,7 +99,7 @@ export const ProfileGlanceHero: React.FC<ProfileGlanceHeroProps> = ({
               type="button"
               onClick={prevPhoto}
               aria-label="Foto anterior"
-              className="hidden md:flex absolute left-3 top-1/2 -translate-y-1/2 z-30 w-9 h-9 rounded-full bg-black/60 backdrop-blur-md border border-white/20 text-white items-center justify-center opacity-0 group-hover:opacity-100 hover:bg-black/90 transition-all cursor-pointer shadow-lg active:scale-95"
+              className="hidden md:flex absolute left-3 top-1/2 -translate-y-1/2 z-30 w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-black/60 backdrop-blur-md border-0 text-white items-center justify-center opacity-0 group-hover:opacity-100 hover:bg-black/90 transition-all cursor-pointer shadow-lg active:scale-95"
             >
               <ChevronLeft className="w-5 h-5 stroke-[2.5]" />
             </button>
@@ -104,7 +107,7 @@ export const ProfileGlanceHero: React.FC<ProfileGlanceHeroProps> = ({
               type="button"
               onClick={nextPhoto}
               aria-label="Siguiente foto"
-              className="hidden md:flex absolute right-3 top-1/2 -translate-y-1/2 z-30 w-9 h-9 rounded-full bg-black/60 backdrop-blur-md border border-white/20 text-white items-center justify-center opacity-0 group-hover:opacity-100 hover:bg-black/90 transition-all cursor-pointer shadow-lg active:scale-95"
+              className="hidden md:flex absolute right-3 top-1/2 -translate-y-1/2 z-30 w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-black/60 backdrop-blur-md border-0 text-white items-center justify-center opacity-0 group-hover:opacity-100 hover:bg-black/90 transition-all cursor-pointer shadow-lg active:scale-95"
             >
               <ChevronRight className="w-5 h-5 stroke-[2.5]" />
             </button>
@@ -151,7 +154,7 @@ export const ProfileGlanceHero: React.FC<ProfileGlanceHeroProps> = ({
 
             {dossier?.rating && DOSSIER_VERDICT_CONFIG[dossier.rating] && (
               <span
-                className={`px-3 py-1 rounded-full text-xs font-mono font-black border uppercase shadow-sm flex items-center gap-1.5 ${DOSSIER_VERDICT_CONFIG[dossier.rating].badgeColor} ${DOSSIER_VERDICT_CONFIG[dossier.rating].borderColor}`}
+                className={`px-3 py-1 rounded-full text-xs font-mono font-black border-0 uppercase shadow-sm flex items-center gap-1.5 ${DOSSIER_VERDICT_CONFIG[dossier.rating].badgeColor}`}
                 title={DOSSIER_VERDICT_CONFIG[dossier.rating].title[language]}
               >
                 <span>{DOSSIER_VERDICT_CONFIG[dossier.rating].icon}</span>
@@ -175,7 +178,7 @@ export const ProfileGlanceHero: React.FC<ProfileGlanceHeroProps> = ({
             {/* Encuentros Validados Visible Inmediatamente en la Foto */}
             {profile.totalEncountersVerified > 0 && (
               <div
-                className="inline-flex items-center gap-1.5 bg-mintNeon/20 border border-mintNeon/50 px-2.5 py-1 rounded-full text-xs text-mintNeon font-mono font-bold shadow-mint-glow backdrop-blur-md"
+                className="inline-flex items-center gap-1.5 bg-mintNeon/20 border-0 px-2.5 py-1 rounded-full text-xs text-mintNeon font-mono font-bold shadow-mint-glow backdrop-blur-md"
                 title={`${profile.totalEncountersVerified} Encuentros físicos reales validados por Doble Consentimiento`}
               >
                 <CheckCircle2 className="w-3.5 h-3.5 stroke-[2.5]" />
@@ -191,7 +194,7 @@ export const ProfileGlanceHero: React.FC<ProfileGlanceHeroProps> = ({
           <div className="flex items-center gap-2 flex-wrap">
             {profile.isFogMode && (
               <div
-                className="inline-flex items-center gap-1.5 bg-black/70 backdrop-blur-md px-2.5 py-1 rounded-full border border-white/20 text-xs text-neutral-200 font-mono font-bold shadow-sm"
+                className="inline-flex items-center gap-1.5 bg-black/70 backdrop-blur-md px-2.5 py-1 rounded-full border-0 text-xs text-neutral-200 font-mono font-bold shadow-sm"
                 title="Modo Niebla: Rostro protegido por difuminado facial"
               >
                 <span>{t.card.fogDetailBadge}</span>
@@ -199,7 +202,7 @@ export const ProfileGlanceHero: React.FC<ProfileGlanceHeroProps> = ({
             )}
 
             {(profile.genderIdentity || profile.pronouns) && (
-              <div className="inline-flex items-center gap-1.5 bg-black/60 backdrop-blur-md px-2.5 py-1 rounded-full border border-white/15 text-xs text-neutral-200 font-medium">
+              <div className="inline-flex items-center gap-1.5 bg-black/60 backdrop-blur-md px-2.5 py-1 rounded-full border-0 text-xs text-neutral-200 font-medium shadow-sm">
                 {profile.genderIdentity && <span>{profile.genderIdentity}</span>}
                 {profile.genderIdentity && profile.pronouns && <span>•</span>}
                 {profile.pronouns && (
@@ -220,10 +223,10 @@ export const ProfileGlanceHero: React.FC<ProfileGlanceHeroProps> = ({
               type="button"
               onClick={() => setSelectedPhotoIdx(idx)}
               aria-label={`Ver foto ${idx + 1}`}
-              className={`relative w-12 h-14 rounded-xl overflow-hidden flex-shrink-0 border-2 transition-all cursor-pointer ${
+              className={`relative w-12 h-14 rounded-xl overflow-hidden flex-shrink-0 border-0 transition-all cursor-pointer ${
                 selectedPhotoIdx === idx
-                  ? "border-electricViolet ring-2 ring-electricViolet/50 scale-105"
-                  : "border-white/10 opacity-60 hover:opacity-100 hover:border-white/30"
+                  ? "ring-2 ring-electricViolet shadow-violet-soft scale-105"
+                  : "opacity-60 hover:opacity-100"
               }`}
             >
               <Image

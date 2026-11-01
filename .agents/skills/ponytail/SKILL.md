@@ -73,12 +73,12 @@ Un reporte o ticket solo nombra un **síntoma**.
 
 ---
 
-## Cláusula de Coexistencia con Impeccable UI (Invariante VESSEL)
+## Cláusula de Coexistencia con el Sistema de Diseño VESSEL (Invariante DESIGN.md)
 
 En VESSEL rige una estricta división de responsabilidades:
 
 - **Ponytail gobierna:** Lógica de negocio, controladores de estado (`VesselContext`), hooks, utilidades, algoritmos de geolocalización (Google S2), telemetría, dependencias de npm y minimización del bundle size.
-- **Impeccable UI (Prioridad 1) gobierna:** Toda la superficie visual, tokens semánticos brutalistas (`obsidian`, `electricViolet`), atmósfera *Dark Luxury*, síntesis acústica sub-bass (45–80Hz) y ergonomía táctil (Thumb Zone, 44×44px).
+- **Sistema de Diseño VESSEL (DESIGN.md, Prioridad 1) gobierna:** Toda la superficie visual, tokens semánticos brutalistas (`obsidian`, `electricViolet`), atmósfera *Dark Luxury*, síntesis acústica sub-bass (45–80Hz) y ergonomía táctil (Thumb Zone, 44×44px).
 
 > [!CAUTION]
 > **Prohibición:** Ponytail NUNCA debe degradar componentes intencionales de diseño sensorial o microinteracciones brutalistas a widgets estándar o no estilizados del sistema operativo si eso rompe la experiencia de usuario y la identidad de marca de VESSEL.

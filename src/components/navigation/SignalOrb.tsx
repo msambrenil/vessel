@@ -1,22 +1,26 @@
 "use client";
 
 import React, { useRef, useState } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
+import { Zap } from "lucide-react";
 import { useSignal } from "@/context/VesselContext";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
-import { Radio, Flame, Sparkles } from "lucide-react";
 
-export const SignalOrb: React.FC = () => {
+interface SignalOrbProps {
+  language?: string;
+}
+
+export const SignalOrb: React.FC<SignalOrbProps> = ({ language = "es" }) => {
   const {
     isSignalActive: contextIsSignalActive,
     isSignalBoosted: contextIsSignalBoosted,
     mySignal: contextMySignal,
     remainingMinutes: contextRemainingMinutes,
     setIsSignalCreatorOpen,
-    setIsRadialMenuOpen,
   } = useSignal();
 
   const [isMounted, setIsMounted] = useState(false);
+  const lastOpenTimeRef = useRef(0);
 
   React.useEffect(() => {
     setIsMounted(true);
@@ -27,215 +31,211 @@ export const SignalOrb: React.FC = () => {
   const mySignal = isMounted ? contextMySignal : null;
   const remainingMinutes = isMounted ? contextRemainingMinutes : 0;
 
-  const longPressTimerRef = useRef<NodeJS.Timeout | null>(null);
-  const isLongPressRef = useRef(false);
-  const touchStartYRef = useRef<number | null>(null);
-  const isSwipedUpRef = useRef(false);
-  const [isPressing, setIsPressing] = useState(false);
-
-  const handlePointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
-    touchStartYRef.current = e.clientY;
-    isSwipedUpRef.current = false;
-    isLongPressRef.current = false;
-    setIsPressing(true);
-
-    longPressTimerRef.current = setTimeout(() => {
-      isLongPressRef.current = true;
-      audioEngine.triggerTacticalPulse();
-      audioEngine.playSubBass(55, 0.25);
-      setIsRadialMenuOpen(true);
-      setIsPressing(false);
-    }, 450);
+  const triggerOpen = () => {
+    const now = Date.now();
+    if (now - lastOpenTimeRef.current < 250) return;
+    lastOpenTimeRef.current = now;
+    audioEngine.playPulse();
+    setIsSignalCreatorOpen(true);
   };
 
-  const handlePointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
-    if (touchStartYRef.current !== null && !isSwipedUpRef.current) {
-      const deltaY = e.clientY - touchStartYRef.current;
-      // Gesto Swipe Up (Flick vertical hacia arriba > 32px): abre el Hub Táctico al pulgar
-      if (deltaY < -32) {
-        isSwipedUpRef.current = true;
-        setIsPressing(false);
-        if (longPressTimerRef.current) {
-          clearTimeout(longPressTimerRef.current);
-          longPressTimerRef.current = null;
-        }
-        audioEngine.triggerTacticalPulse();
-        audioEngine.playSubBass(65, 0.2);
-        window.dispatchEvent(new CustomEvent("vessel:open-user-menu"));
-      }
-    }
+  const handlePointerUp = (e: React.PointerEvent) => {
+    e.stopPropagation();
+    triggerOpen();
   };
 
-  const handlePointerUp = () => {
-    setIsPressing(false);
-    touchStartYRef.current = null;
-    if (longPressTimerRef.current) {
-      clearTimeout(longPressTimerRef.current);
-      longPressTimerRef.current = null;
-    }
-
-    if (isSwipedUpRef.current) {
-      isSwipedUpRef.current = false;
-      return;
-    }
-
-    if (!isLongPressRef.current) {
-      audioEngine.playPulse();
-      setIsSignalCreatorOpen(true);
-    }
+  const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    triggerOpen();
   };
-
-  const handlePointerCancel = () => {
-    setIsPressing(false);
-    touchStartYRef.current = null;
-    isSwipedUpRef.current = false;
-    if (longPressTimerRef.current) {
-      clearTimeout(longPressTimerRef.current);
-      longPressTimerRef.current = null;
-    }
-  };
-
-  // Cadencia de respiración según la urgencia y estado
-  const shouldReduceMotion = useReducedMotion();
-  const isFastPaced = mySignal?.timeframe === "now_30m";
-  const isTonight = mySignal?.timeframe === "tonight";
-  const breathDuration = isFastPaced ? 1.2 : isTonight ? 3.5 : isSignalActive ? 2.5 : 0;
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
-      audioEngine.playPulse();
-      setIsSignalCreatorOpen(true);
+      triggerOpen();
     }
   };
 
-  const handleContextMenu = (e: React.MouseEvent) => {
-    e.preventDefault();
-    audioEngine.triggerTacticalPulse();
-    audioEngine.playSubBass(55, 0.25);
-    setIsRadialMenuOpen(true);
-  };
+  const echoLabel = isSignalActive
+    ? mySignal?.intent || (language === "en" ? "Echo active" : "Eco activo")
+    : language === "en"
+    ? "Echo"
+    : "Eco";
 
   return (
-    <div className="relative flex flex-col items-center justify-center -top-3 z-30 group">
-      {/* Indicador Gestual de Despliegue del Bento (Flick Up Hint al Pulgar) */}
-      <div
-        className="absolute -top-3.5 flex items-center gap-0.5 text-[8px] font-mono text-neutral-400 uppercase tracking-widest pointer-events-none opacity-80 group-hover:opacity-100 transition-opacity"
-        aria-hidden="true"
-      >
-        <span className="text-electricViolet-glow font-black animate-bounce">▲</span>
-        <span className="hidden sm:inline">HUB</span>
-      </div>
+    <div className="relative flex flex-col items-center justify-center w-full z-30 group">
+      <style
+        dangerouslySetInnerHTML={{
+          __html: `
+            @keyframes ania-pulse-green {
+              0% {
+                transform: scale(0.92);
+                box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.8);
+              }
+              45% {
+                transform: scale(1.18);
+                box-shadow: 0 0 0 14px rgba(16, 185, 129, 0.3);
+              }
+              75% {
+                transform: scale(1.04);
+                box-shadow: 0 0 0 24px rgba(16, 185, 129, 0);
+              }
+              100% {
+                transform: scale(0.92);
+                box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+              }
+            }
 
-      {/* Botón Central del Orbe */}
+            @keyframes ania-pulse-gray {
+              0% {
+                transform: scale(0.92);
+                box-shadow: 0 0 0 0 rgba(163, 163, 163, 0.65);
+              }
+              45% {
+                transform: scale(1.15);
+                box-shadow: 0 0 0 12px rgba(163, 163, 163, 0.25);
+              }
+              75% {
+                transform: scale(1.02);
+                box-shadow: 0 0 0 20px rgba(163, 163, 163, 0);
+              }
+              100% {
+                transform: scale(0.92);
+                box-shadow: 0 0 0 0 rgba(163, 163, 163, 0);
+              }
+            }
+
+            .ania-dot-green {
+              width: 14px !important;
+              height: 14px !important;
+              min-width: 14px !important;
+              min-height: 14px !important;
+              border-radius: 50% !important;
+              background-color: #10B981 !important;
+              animation: ania-pulse-green 2s cubic-bezier(0.1, 0, 0.3, 1) infinite !important;
+            }
+
+            .ania-dot-gray {
+              width: 14px !important;
+              height: 14px !important;
+              min-width: 14px !important;
+              min-height: 14px !important;
+              border-radius: 50% !important;
+              background-color: #a3a3a3 !important;
+              animation: ania-pulse-gray 2s cubic-bezier(0.1, 0, 0.3, 1) infinite !important;
+            }
+          `,
+        }}
+      />
+
       <motion.button
         type="button"
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
+        onClick={handleClick}
         onPointerUp={handlePointerUp}
-        onPointerCancel={handlePointerCancel}
-        onPointerLeave={handlePointerCancel}
         onKeyDown={handleKeyDown}
-        onContextMenu={handleContextMenu}
-        whileTap={{ scale: 0.9 }}
-        animate={{
-          scale: isPressing
-            ? 0.92
-            : isSignalActive && !shouldReduceMotion
-            ? [1, isFastPaced ? 1.22 : 1.16, 1, isFastPaced ? 1.12 : 1.08, 1]
-            : 1,
-        }}
-        transition={
-          isSignalActive && !shouldReduceMotion
-            ? {
-                repeat: Infinity,
-                duration: breathDuration,
-                times: [0, 0.15, 0.3, 0.45, 1],
-                ease: "easeOut",
-              }
-            : { duration: 0.15 }
-        }
-        className={`relative w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center transition-colors cursor-pointer select-none focus:outline-none focus-visible:ring-2 ${
-          isSignalActive
-            ? "bg-gradient-to-tr from-emerald-950 via-emerald-600 to-mintNeon text-white border-2 border-mintNeon shadow-[0_0_35px_rgba(0,255,178,0.7)] focus-visible:ring-mintNeon"
-            : "bg-gradient-to-b from-obsidian-surface via-obsidian-deep to-black text-neutral-300 border border-white/20 shadow-[0_0_15px_rgba(0,0,0,0.8)] hover:border-electricViolet/40 hover:text-white focus-visible:ring-electricViolet"
-        }`}
+        whileTap={{ scale: 0.97 }}
+        className="relative flex flex-col items-center justify-center w-full py-1 h-[54px] sm:h-[56px] rounded-[20px] border-0 transition-colors duration-200 group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/70 select-none"
         aria-label={
           isSignalActive
-            ? `Orbe de Señal Activa (${mySignal?.intent}, ${remainingMinutes}m restantes)`
-            : "Orbe de Señal Inactiva (Tap para configurar, Mantener para menú rápido)"
+            ? `Orbe de Señal Activa (${mySignal?.intent || "ECO"}, ${remainingMinutes}m restantes)`
+            : language === "en"
+            ? "Orbe de Señal Inactiva / Echo into Tide (Tap to configure)"
+            : "Orbe de Señal Inactiva / Eco a la Marea (Tap para configurar)"
         }
       >
-        {/* Halo exterior: onda expansiva verde sincronizada con el latido */}
-        {isSignalActive && !shouldReduceMotion && (
-          <>
-            <motion.div
-              animate={{
-                scale: [1, isFastPaced ? 1.8 : 1.65],
-                opacity: [0.75, 0],
-              }}
-              transition={{
-                repeat: Infinity,
-                duration: breathDuration,
-                ease: "easeOut",
-              }}
-              className="absolute inset-0 rounded-full bg-mintNeon/45 pointer-events-none"
-            />
-            <motion.div
-              animate={{
-                scale: [1, isFastPaced ? 1.45 : 1.35],
-                opacity: [0.6, 0],
-              }}
-              transition={{
-                repeat: Infinity,
-                duration: breathDuration,
-                delay: breathDuration * 0.3,
-                ease: "easeOut",
-              }}
-              className="absolute inset-0 rounded-full border-2 border-mintNeon pointer-events-none"
-            />
-          </>
-        )}
+        <div className="relative z-10 w-8 h-8 flex items-center justify-center flex-shrink-0">
+          <motion.span
+            aria-hidden="true"
+            data-animate-pulse="true"
+            className="absolute rounded-full pointer-events-none border-0"
+            style={{
+              width: "14px",
+              height: "14px",
+              backgroundColor: isSignalActive
+                ? "rgba(16, 185, 129, 0.45)"
+                : "rgba(163, 163, 163, 0.3)",
+            }}
+            animate={{
+              scale: [1, 3.2],
+              opacity: [0.85, 0],
+            }}
+            transition={{
+              duration: 2.0,
+              repeat: Infinity,
+              ease: [0.1, 0, 0.3, 1],
+            }}
+          />
 
-        {/* Icono Central */}
-        <div className="relative z-10 flex flex-col items-center justify-center">
-          {isSignalActive ? (
-            mySignal?.intent === "encounter" ? (
-              <Flame className="w-6 h-6 text-white drop-shadow-[0_0_8px_rgba(0,255,178,0.9)]" />
-            ) : (
-              <Radio className="w-6 h-6 text-white drop-shadow-[0_0_8px_rgba(0,255,178,0.9)]" />
-            )
-          ) : (
-            <Sparkles className="w-5 h-5 text-neutral-400 group-hover:text-white" />
-          )}
+          <motion.span
+            aria-hidden="true"
+            data-animate-pulse="true"
+            className="absolute rounded-full pointer-events-none border-0"
+            style={{
+              width: "14px",
+              height: "14px",
+              backgroundColor: isSignalActive
+                ? "rgba(16, 185, 129, 0.25)"
+                : "rgba(163, 163, 163, 0.15)",
+            }}
+            animate={{
+              scale: [1, 2.5],
+              opacity: [0.65, 0],
+            }}
+            transition={{
+              duration: 2.0,
+              repeat: Infinity,
+              delay: 0.45,
+              ease: [0.1, 0, 0.3, 1],
+            }}
+          />
+
+          <div
+            data-animate-pulse="true"
+            className={`dot ${
+              isSignalActive
+                ? "dot-active ania-dot-green shadow-[0_0_12px_rgba(16,185,129,0.7)]"
+                : "dot-inactive ania-dot-gray"
+            } shrink-0`}
+            style={{
+              width: "14px",
+              height: "14px",
+              minWidth: "14px",
+              minHeight: "14px",
+              borderRadius: "50%",
+              backgroundColor: isSignalActive ? "#10B981" : "#a3a3a3",
+              animation: isSignalActive
+                ? "ania-pulse-green 2s cubic-bezier(0.1, 0, 0.3, 1) infinite"
+                : "ania-pulse-gray 2s cubic-bezier(0.1, 0, 0.3, 1) infinite",
+            }}
+          />
         </div>
 
-        {/* Badge Dinámico de Tiempo Restante */}
+        <span
+          className={`relative z-10 text-[11px] font-sans font-semibold tracking-[-0.01em] mt-0.5 truncate transition-colors duration-200 ${
+            isSignalActive
+              ? "text-emerald-400"
+              : "text-neutral-400 group-hover:text-neutral-200"
+          }`}
+        >
+          {echoLabel}
+        </span>
+
         {isSignalActive && remainingMinutes > 0 && (
-          <span className="absolute -bottom-1 z-20 px-1.5 py-0.2 rounded-full bg-black/90 border border-mintNeon text-[9px] font-mono font-black text-mintNeon shadow-sm">
+          <span className="absolute top-1 right-2 sm:right-4 z-20 px-1.5 py-0.5 rounded-full bg-obsidian-deep/90 border-0 text-[9px] font-mono font-semibold text-emerald-400 shadow-sm">
             {remainingMinutes}m
           </span>
         )}
 
-        {/* Badge de Destello de Señal (Boost 30m) */}
         {isSignalActive && isSignalBoosted && (
           <span
             data-testid="signal-flash-badge"
-            className="absolute -top-1 -right-1 z-20 px-1.5 py-0.2 rounded-full bg-amber-400 border border-amber-300 text-[8px] font-mono font-black text-black shadow-[0_0_10px_rgba(251,191,36,0.8)] animate-pulse"
+            className="absolute -top-1 right-0.5 z-20 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-bloodNeon border-0 text-[9px] font-sans font-semibold text-white shadow-blood-glow animate-pulse"
           >
-            ⚡BOOST
+            <Zap className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
+            <span>Boost</span>
           </span>
         )}
       </motion.button>
-
-      {/* Rótulo Inferior */}
-      <span
-        className={`text-[9px] font-mono uppercase tracking-widest font-bold mt-1 ${
-          isSignalActive ? "text-mintNeon" : "text-neutral-400"
-        }`}
-      >
-        {isSignalActive ? mySignal?.intent : "SEÑAL"}
-      </span>
     </div>
   );
 };

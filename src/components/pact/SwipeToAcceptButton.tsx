@@ -23,11 +23,9 @@ export const SwipeToAcceptButton: React.FC<SwipeToAcceptButtonProps> = ({
   const [hasCompleted, setHasCompleted] = useState(isAccepted);
   const x = useMotionValue(0);
 
-  // Ancho dinámico del track arrastrable
   useEffect(() => {
     if (containerRef.current) {
       const width = containerRef.current.offsetWidth;
-      // Ancho del contenedor menos ancho del pulgar (56px) y padding (8px)
       setMaxDrag(Math.max(120, width - 64));
     }
   }, []);
@@ -36,9 +34,12 @@ export const SwipeToAcceptButton: React.FC<SwipeToAcceptButtonProps> = ({
     setHasCompleted(isAccepted);
   }, [isAccepted]);
 
-  // Opacidad del texto a medida que se arrastra
   const textOpacity = useTransform(x, [0, maxDrag * 0.7], [1, 0.1]);
-  const progressBg = useTransform(x, [0, maxDrag], ["rgba(16, 185, 129, 0.1)", "rgba(16, 185, 129, 0.4)"]);
+  const progressBg = useTransform(
+    x,
+    [0, maxDrag],
+    ["rgba(16, 185, 129, 0.12)", "rgba(16, 185, 129, 0.42)"]
+  );
 
   const handleDragEnd = async () => {
     const currentX = x.get();
@@ -48,18 +49,15 @@ export const SwipeToAcceptButton: React.FC<SwipeToAcceptButtonProps> = ({
       setHasCompleted(true);
       x.set(maxDrag);
 
-      // Feedback háptico creciente y de confirmación del pacto
       audioEngine.playSubBass(60, 0.45);
       audioEngine.triggerTacticalPulse();
 
       await onAccept();
     } else {
-      // Rebote suave al inicio
       x.set(0);
     }
   };
 
-  // Accesibilidad para lectores de pantalla y teclado
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if ((e.key === "Enter" || e.key === " ") && !hasCompleted && !disabled) {
       e.preventDefault();
@@ -70,40 +68,50 @@ export const SwipeToAcceptButton: React.FC<SwipeToAcceptButtonProps> = ({
     }
   };
 
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty("--glass-px", `${e.clientX - rect.left}px`);
+    e.currentTarget.style.setProperty("--glass-py", `${e.clientY - rect.top}px`);
+  };
+
   return (
     <div
       ref={containerRef}
       role="button"
       tabIndex={disabled ? -1 : 0}
       onKeyDown={handleKeyDown}
+      onPointerMove={handlePointerMove}
       aria-label={hasCompleted ? "Pacto Aceptado" : label}
-      className={`relative w-full h-14 rounded-2xl border transition-all overflow-hidden select-none flex items-center p-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${
+      className={`relative w-full h-14 rounded-[20px] border-0 transition-all overflow-hidden select-none flex items-center p-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${
         hasCompleted
-          ? "bg-emerald-950/40 border-emerald-400 shadow-[0_0_25px_rgba(16,185,129,0.35)] cursor-default"
+          ? "bg-mintNeon/18 ring-1 ring-emerald-500/35 shadow-[0_8px_28px_rgba(16,185,129,0.26)] cursor-default"
           : disabled
-          ? "bg-neutral-900 border-white/10 opacity-50 cursor-not-allowed"
-          : "bg-obsidian-deep border-emerald-500/40 shadow-[0_0_20px_rgba(16,185,129,0.15)] cursor-grab active:cursor-grabbing"
+          ? "satin-well-input opacity-50 cursor-not-allowed"
+          : "satin-well-input liquid-glass-interactive cursor-grab active:cursor-grabbing"
       }`}
     >
-      {/* Fondo de progreso reactivo */}
+      {/* Reactive progress fill */}
       <motion.div
-        style={{ backgroundColor: progressBg, width: hasCompleted ? "100%" : x }}
-        className="absolute left-0 top-0 bottom-0 pointer-events-none rounded-xl"
+        style={{
+          backgroundColor: progressBg,
+          width: hasCompleted ? "100%" : x,
+        }}
+        className="absolute left-0 top-0 bottom-0 pointer-events-none rounded-[14px]"
       />
 
-      {/* Rótulo Central */}
+      {/* Center label */}
       <motion.div
         style={{ opacity: hasCompleted ? 1 : textOpacity }}
         className="w-full flex items-center justify-center pointer-events-none z-10"
       >
         <span
-          className={`text-xs font-mono font-black tracking-widest uppercase flex items-center gap-2 ${
-            hasCompleted ? "text-emerald-300" : "text-emerald-400/90"
+          className={`text-sm font-sans font-bold tracking-[-0.01em] flex items-center gap-2 ${
+            hasCompleted ? "text-emerald-300" : "text-emerald-400"
           }`}
         >
           {hasCompleted ? (
             <>
-              <Check className="w-4 h-4 stroke-[3]" />
+              <Check className="w-4 h-4 stroke-[2.5]" aria-hidden="true" />
               <span>PACTO ACEPTADO</span>
             </>
           ) : (
@@ -112,7 +120,7 @@ export const SwipeToAcceptButton: React.FC<SwipeToAcceptButtonProps> = ({
         </span>
       </motion.div>
 
-      {/* Pulgar Deslizador Interactivo */}
+      {/* Draggable Liquid Glass Droplet Thumb */}
       {!hasCompleted && !disabled && (
         <motion.div
           drag="x"
@@ -121,9 +129,9 @@ export const SwipeToAcceptButton: React.FC<SwipeToAcceptButtonProps> = ({
           dragMomentum={false}
           onDragEnd={handleDragEnd}
           style={{ x }}
-          className="absolute left-1.5 top-1.5 bottom-1.5 w-12 rounded-xl bg-gradient-to-tr from-emerald-500 to-emerald-400 text-black flex items-center justify-center shadow-[0_0_15px_rgba(16,185,129,0.6)] z-20 cursor-grab active:cursor-grabbing active:scale-95 transition-transform"
+          className="absolute left-1.5 top-1.5 bottom-1.5 w-12 rounded-[14px] bg-gradient-to-b from-emerald-400/95 to-emerald-600/95 hover:from-emerald-300 hover:to-emerald-500 text-white flex items-center justify-center shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_6px_20px_rgba(16,185,129,0.48)] ring-1 ring-emerald-200/35 z-20 cursor-grab active:cursor-grabbing active:scale-[0.965] transition-transform"
         >
-          <ChevronRight className="w-6 h-6 stroke-[3]" />
+          <ChevronRight className="w-6 h-6 stroke-[2.5]" aria-hidden="true" />
         </motion.div>
       )}
     </div>

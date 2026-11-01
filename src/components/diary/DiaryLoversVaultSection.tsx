@@ -16,6 +16,7 @@ import {
 import { formatDiaryDateDisplay, getLocalTodayIso } from "@/lib/calendar/dateLocale";
 import { VaultEncryptedImage } from "@/lib/security/encryptedPhotoService";
 import { TranslationType } from "@/lib/i18n/translations";
+import { BrutalistButton } from "@/components/ui";
 
 export interface LoverVaultItem {
   profileId: string;
@@ -65,21 +66,21 @@ export const DiaryLoversVaultSection: React.FC<DiaryLoversVaultSectionProps> = (
   return (
     <div className="space-y-4 animate-fade-in">
       {/* CABECERA: AGENDA ÍNTIMA */}
-      <div className="bg-gradient-to-br from-obsidian-surface via-obsidian-deep to-black border border-amber-500/40 rounded-3xl p-5 space-y-3 shadow-card-elevation backdrop-blur-md">
+      <div className="bg-gradient-to-br from-obsidian-surface via-obsidian-deep to-black border-0 rounded-3xl p-5 space-y-3 shadow-card-elevation backdrop-blur-md">
         <div className="flex items-center gap-2.5">
-          <div className="p-2 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/40 shadow-[0_0_15px_rgba(245,158,11,0.2)]">
+          <div className="p-2 rounded-xl bg-amber-500/20 text-amber-400 border-0 shadow-[0_0_15px_rgba(245,158,11,0.2)]">
             <Flame className="w-5 h-5 text-amber-400" />
           </div>
           <div className="flex-1">
             <div className="flex items-center gap-2 flex-wrap">
-              <h3 className="font-mono font-black text-sm sm:text-base uppercase tracking-wider text-white">
+              <h3 className="font-mono font-black text-sm sm:text-base uppercase tracking-wider text-glass-primary">
                 {t.diary.blackVaultTitle || (language === "es" ? "Agenda Íntima // Agenda de Amantes" : "Lovers Agenda // Private Archive")}
               </h3>
-              <span className="text-[9px] font-mono px-2 py-0.5 rounded-full bg-electricViolet/20 text-electricViolet-glow border border-electricViolet/40 font-bold">
+              <span className="text-[9px] font-mono px-2 py-0.5 rounded-full bg-electricViolet/20 text-electricViolet-glow border-0 font-bold shadow-sm">
                 {language === "es" ? "LOCAL CIFRADO" : "ENCRYPTED LOCAL"}
               </span>
             </div>
-            <p className="text-xs text-neutral-400 font-sans mt-0.5">
+            <p className="text-xs text-glass-muted font-sans mt-0.5">
               {t.diary.blackVaultSub ||
                 (language === "es"
                   ? "Archivo privado e inborrable de amantes: química comprobada, fotos del chat, medallas íntimas y revancha en 1 toque."
@@ -89,45 +90,49 @@ export const DiaryLoversVaultSection: React.FC<DiaryLoversVaultSectionProps> = (
         </div>
 
         {/* BOTONERA DE RESPALDO CIFRADO LOCAL */}
-        <div className="flex items-center gap-2 pt-2 border-t border-white/10 flex-wrap">
-          <button
+        <div className="flex items-center gap-2 pt-2 border-0 flex-wrap">
+          <BrutalistButton
             type="button"
+            variant="ghost"
+            size="compact"
             data-testid="diary-export-backup-btn"
             onClick={() => {
               setBackupModalMode("export");
               setIsBackupModalOpen(true);
               audioEngine.playPulse();
             }}
-            className="px-3 py-1.5 min-h-[38px] rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-emerald-500/40 text-xs font-mono font-bold text-neutral-300 hover:text-white flex items-center gap-1.5 cursor-pointer transition-all active:scale-95"
+            className="px-3 py-1.5 min-h-[38px] rounded-xl satin-well-input border-0 text-xs font-mono font-bold text-glass-secondary hover:text-glass-primary flex items-center gap-1.5 cursor-pointer transition-all active:scale-95 shadow-sm"
           >
             <Download className="w-3.5 h-3.5 text-emerald-400" />
             <span>{t.diary.backupExportBtn || (language === "es" ? "Exportar Respaldo 🔒" : "Export Backup 🔒")}</span>
-          </button>
-          <button
+          </BrutalistButton>
+          <BrutalistButton
             type="button"
+            variant="ghost"
+            size="compact"
             data-testid="diary-import-backup-btn"
             onClick={() => {
               setBackupModalMode("import");
               setIsBackupModalOpen(true);
               audioEngine.playPulse();
             }}
-            className="px-3 py-1.5 min-h-[38px] rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-electricViolet/40 text-xs font-mono font-bold text-neutral-300 hover:text-white flex items-center gap-1.5 cursor-pointer transition-all active:scale-95"
+            className="px-3 py-1.5 min-h-[38px] rounded-xl satin-well-input border-0 text-xs font-mono font-bold text-glass-secondary hover:text-glass-primary flex items-center gap-1.5 cursor-pointer transition-all active:scale-95 shadow-sm"
           >
             <Upload className="w-3.5 h-3.5 text-electricViolet-glow" />
             <span>{t.diary.backupImportBtn || (language === "es" ? "Restaurar Respaldo 📥" : "Restore Backup 📥")}</span>
-          </button>
+          </BrutalistButton>
         </div>
       </div>
 
       {lovers.length === 0 ? (
-        <div className="bg-obsidian-surface/80 p-10 rounded-3xl border border-white/10 text-center space-y-3 shadow-card-elevation">
+        <div className="satin-surface-card p-10 rounded-3xl border-0 text-center space-y-3 shadow-card-elevation text-glass-primary">
           <Flame className="w-8 h-8 text-amber-400 mx-auto" />
-          <h4 className="font-mono font-bold text-sm text-white uppercase">
+          <h4 className="font-mono font-bold text-sm text-glass-primary uppercase">
             {language === "es"
               ? "Tu Agenda Íntima está esperando su primer registro"
               : "Your Lovers Agenda awaits its first conquest"}
           </h4>
-          <p className="text-xs text-neutral-400 max-w-md mx-auto">
+          <p className="text-xs text-glass-secondary max-w-md mx-auto">
             {language === "es"
               ? "Registrá un encuentro o archivá fotos recibidas en el chat para construir el expediente privado de cada amante."
               : "Log an encounter or archive received chat photos to build each lover's private file."}
@@ -141,7 +146,7 @@ export const DiaryLoversVaultSection: React.FC<DiaryLoversVaultSectionProps> = (
             return (
               <div
                 key={lover.profileId}
-                className="bg-obsidian-surface/95 border border-white/10 hover:border-amber-400/50 rounded-3xl p-4 space-y-3.5 shadow-card-elevation transition-all flex flex-col justify-between"
+                className="satin-surface-card border-0 hover:bg-white/10 dark:hover:bg-neutral-800/60 rounded-3xl p-4 space-y-3.5 shadow-card-elevation transition-all flex flex-col justify-between text-glass-primary"
               >
                 <div className="space-y-3">
                   <div className="flex items-start justify-between gap-3">
@@ -156,23 +161,23 @@ export const DiaryLoversVaultSection: React.FC<DiaryLoversVaultSectionProps> = (
                         <VaultEncryptedImage
                           src={lover.avatarUrl}
                           alt={lover.codename}
-                          className="w-16 h-16 rounded-2xl object-cover border-2 border-amber-400/50 group-hover:border-electricViolet transition-all"
+                          className="w-16 h-16 rounded-2xl object-cover border-0 shadow-md group-hover:scale-105 transition-all"
                         />
-                        <span className="absolute -top-2 -left-2 w-6 h-6 rounded-full bg-black border border-amber-400/60 text-champagneGold font-mono text-[10px] font-black flex items-center justify-center shadow-md">
+                        <span className="absolute -top-2 -left-2 w-6 h-6 rounded-full bg-black border-0 text-champagneGold font-mono text-[10px] font-black flex items-center justify-center shadow-md">
                           #{idx + 1}
                         </span>
                         {lover.photosCount > 0 && (
-                          <span className="absolute -bottom-1.5 -right-1.5 px-1.5 py-0.5 rounded-lg bg-obsidian border border-electricViolet/60 text-[9px] font-mono font-black text-electricViolet-glow shadow-md">
+                          <span className="absolute -bottom-1.5 -right-1.5 px-1.5 py-0.5 rounded-lg satin-well-input border-0 text-[9px] font-mono font-black text-electricViolet-glow shadow-md">
                             📸 {lover.photosCount}
                           </span>
                         )}
                       </div>
                       <div className="min-w-0">
-                        <h4 className="font-mono font-black text-base text-white group-hover:text-electricViolet-glow truncate">
+                        <h4 className="font-mono font-black text-base text-glass-primary group-hover:text-electricViolet-glow truncate">
                           {lover.codename}
                         </h4>
                         <div className="flex items-center gap-2 mt-0.5">
-                          <span className="text-[10px] font-mono font-bold text-electricViolet-glow bg-electricViolet/15 border border-electricViolet/30 px-2 py-0.5 rounded-full uppercase">
+                          <span className="text-[10px] font-mono font-bold text-electricViolet-glow bg-electricViolet/15 border-0 px-2 py-0.5 rounded-full uppercase shadow-sm">
                             {getRoleDisplayLabel(lover.role, language)}
                           </span>
                           <span className="text-[11px] font-mono text-neutral-400">
@@ -186,7 +191,7 @@ export const DiaryLoversVaultSection: React.FC<DiaryLoversVaultSectionProps> = (
                     </div>
 
                     <div className="flex flex-col items-end gap-1">
-                      <div className="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 font-mono text-xs font-black">
+                      <div className="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-500/15 border-0 text-amber-300 font-mono text-xs font-black shadow-sm">
                         <Flame className="w-3.5 h-3.5 text-amber-400" />
                         <span>{lover.chemistryLevel}/5</span>
                       </div>
@@ -199,7 +204,7 @@ export const DiaryLoversVaultSection: React.FC<DiaryLoversVaultSectionProps> = (
                       {lover.badges.map((badge) => (
                         <span
                           key={badge}
-                          className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-lg bg-purple-950/50 border border-electricViolet/30 text-electricViolet-glow"
+                          className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-lg bg-purple-950/50 border-0 text-electricViolet-glow shadow-sm"
                         >
                           {badge}
                         </span>
@@ -209,26 +214,30 @@ export const DiaryLoversVaultSection: React.FC<DiaryLoversVaultSectionProps> = (
                 </div>
 
                 {/* Botonera Táctica */}
-                <div className="flex items-center gap-2 pt-3 border-t border-white/5">
-                  <button
+                <div className="flex items-center gap-2 pt-3 border-0">
+                  <BrutalistButton
                     type="button"
+                    variant="ghost"
+                    size="compact"
                     onClick={() => {
                       onOpenDossier(lover.profileId);
                       audioEngine.playPulse();
                     }}
-                    className="flex-1 py-2.5 px-3 min-h-[44px] bg-electricViolet/20 hover:bg-electricViolet text-electricViolet-glow hover:text-white border border-electricViolet/40 rounded-xl font-mono text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95"
+                    className="flex-1 py-2.5 px-3 min-h-[44px] bg-electricViolet/20 hover:bg-electricViolet text-electricViolet-glow hover:text-white border-0 rounded-xl font-mono text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95 shadow-sm"
                   >
                     <Lock className="w-3.5 h-3.5" />
                     <span>{language === "es" ? "Ficha Íntima" : "Lover File"}</span>
-                  </button>
+                  </BrutalistButton>
 
-                  <button
+                  <BrutalistButton
                     type="button"
+                    variant="ghost"
+                    size="compact"
                     onClick={() => handleRevanchaClick(lover)}
                     className={`flex-1 py-2.5 px-3 min-h-[44px] rounded-xl font-mono text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95 ${
                       isSent
-                        ? "bg-emerald-500/20 border border-emerald-500/40 text-emerald-400"
-                        : "bg-amber-500/20 hover:bg-amber-500 text-amber-300 hover:text-black border border-amber-500/50 shadow-[0_0_15px_rgba(245,158,11,0.25)]"
+                        ? "bg-emerald-500/20 border-0 text-emerald-400 shadow-sm"
+                        : "bg-amber-500/20 hover:bg-amber-500 text-amber-300 hover:text-black border-0 shadow-[0_0_15px_rgba(245,158,11,0.25)]"
                     }`}
                   >
                     <Zap className="w-3.5 h-3.5" />
@@ -241,7 +250,7 @@ export const DiaryLoversVaultSection: React.FC<DiaryLoversVaultSectionProps> = (
                         ? (language === "es" ? "Agendar Revancha" : "Schedule Rematch")
                         : (t.diary.revanchaBtn || "Quiero la Revancha")}
                     </span>
-                  </button>
+                  </BrutalistButton>
                 </div>
               </div>
             );

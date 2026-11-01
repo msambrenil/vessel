@@ -98,17 +98,17 @@ export const UserAlbumManager: React.FC = () => {
   ];
 
   return (
-    <div className="bg-obsidian-surface rounded-3xl p-4 sm:p-5 border border-white/10 space-y-4 select-none shadow-card-elevation backdrop-blur-md animate-fade-in">
+    <div className="satin-surface-card rounded-3xl p-4 sm:p-5 border-0 space-y-4 select-none shadow-card-elevation animate-fade-in text-glass-primary">
       {/* =========================================================================
           1. CABECERA PRINCIPAL (GESTOR DE ÁLBUMES)
           ========================================================================= */}
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-2xl bg-electricViolet/15 text-electricViolet-glow border border-electricViolet/30">
+          <div className="p-2.5 rounded-2xl bg-electricViolet/15 text-electricViolet-glow border-0">
             <FolderLock className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="text-xs sm:text-sm font-bold text-white uppercase font-mono tracking-wider flex items-center gap-2">
+            <h3 className="text-xs sm:text-sm font-bold text-glass-primary uppercase font-mono tracking-wider flex items-center gap-2">
               <span>{language === "es" ? "Tus Álbumes" : "Your Albums"}</span>
               {isUnlimited && (
                 <TacticalBadge variant="violet" size="sm">
@@ -116,7 +116,7 @@ export const UserAlbumManager: React.FC = () => {
                 </TacticalBadge>
               )}
             </h3>
-            <p className="text-[10px] text-neutral-400 font-mono mt-0.5">
+            <p className="text-[10px] text-glass-secondary font-mono mt-0.5">
               {isUnlimited
                 ? (language === "es"
                     ? "VESSEL TOTAL: Álbumes públicos, fotos con llave y señales ilimitadas"
@@ -150,14 +150,14 @@ export const UserAlbumManager: React.FC = () => {
       <div className="grid grid-cols-2 gap-2.5">
         {/* Cuota Pública */}
         <div
-          className={`p-3 rounded-2xl border transition-all ${
+          className={`p-3 rounded-2xl border-0 shadow-sm transition-all ${
             isPublicLimitReached
-              ? "bg-black/60 border-white/10"
-              : "bg-black/40 border-electricViolet/30"
+              ? "satin-well-input opacity-60"
+              : "satin-well-input"
           }`}
         >
           <div className="flex items-center justify-between mb-1.5">
-            <div className="flex items-center gap-1.5 text-xs text-neutral-300 font-bold font-mono">
+            <div className="flex items-center gap-1.5 text-xs text-glass-secondary font-bold font-mono">
               <Globe className="w-3.5 h-3.5 text-electricViolet-glow" />
               <span>{language === "es" ? "Públicos" : "Public"}</span>
             </div>
@@ -171,9 +171,9 @@ export const UserAlbumManager: React.FC = () => {
             </TacticalBadge>
           </div>
 
-          <div className="text-[10px] text-neutral-400 font-mono">
+          <div className="text-[10px] text-glass-secondary font-mono">
             {isPublicLimitReached ? (
-              <span className="text-neutral-500">
+              <span className="text-glass-secondary/70">
                 {language === "es" ? "Cuota completada" : "Quota reached"}
               </span>
             ) : (
@@ -190,14 +190,14 @@ export const UserAlbumManager: React.FC = () => {
 
         {/* Cuota Privada (Con Llave) */}
         <div
-          className={`p-3 rounded-2xl border transition-all ${
+          className={`p-3 rounded-2xl border-0 shadow-sm transition-all ${
             isPrivateLimitReached
-              ? "bg-black/60 border-white/10"
-              : "bg-black/40 border-bloodNeon/30"
+              ? "satin-well-input opacity-60"
+              : "satin-well-input"
           }`}
         >
           <div className="flex items-center justify-between mb-1.5">
-            <div className="flex items-center gap-1.5 text-xs text-neutral-300 font-bold font-mono">
+            <div className="flex items-center gap-1.5 text-xs text-glass-secondary font-bold font-mono">
               <TacticalMorphingLock isLocked={true} size="sm" variant="blood" soundEffect={false} />
               <span>{language === "es" ? "Con Llave" : "Locked"}</span>
             </div>
@@ -212,9 +212,9 @@ export const UserAlbumManager: React.FC = () => {
             </TacticalBadge>
           </div>
 
-          <div className="text-[10px] text-neutral-400 font-mono">
+          <div className="text-[10px] text-glass-secondary font-mono">
             {isPrivateLimitReached ? (
-              <span className="text-neutral-500">
+              <span className="text-glass-secondary/70">
                 {language === "es" ? "Cuota completada" : "Quota reached"}
               </span>
             ) : (
@@ -292,14 +292,14 @@ export const UserAlbumManager: React.FC = () => {
           ========================================================================= */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         {filteredList.length === 0 ? (
-          <div className="p-6 text-center bg-black/40 rounded-2xl border border-white/5 space-y-2.5 md:col-span-2">
-            <Layers className="w-8 h-8 text-neutral-600 mx-auto" />
-            <div className="text-xs font-mono font-bold text-neutral-300">
+          <div className="p-6 text-center satin-well-input rounded-2xl border-0 space-y-2.5 md:col-span-2 shadow-inner">
+            <Layers className="w-8 h-8 text-neutral-500 mx-auto" />
+            <div className="text-xs font-mono font-bold text-glass-secondary">
               {language === "es"
                 ? "No tenés álbumes en esta categoría"
                 : "No albums found in this category"}
             </div>
-            <p className="text-[10px] text-neutral-500 font-mono max-w-sm mx-auto">
+            <p className="text-[10px] text-glass-secondary/70 font-mono max-w-sm mx-auto">
               {isUnlimited
                 ? (language === "es"
                     ? "Creá álbumes temáticos con fotos y videos desde tu galería o cámara."
@@ -344,14 +344,14 @@ export const UserAlbumManager: React.FC = () => {
                   }
                 }}
                 aria-label={`Abrir álbum ${album.title}`}
-                className={`p-3 rounded-2xl border transition-all cursor-pointer flex items-center gap-3.5 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet active:scale-[0.99] select-none ${
+                className={`p-3 rounded-2xl border-0 shadow-card-elevation transition-all cursor-pointer flex items-center gap-3.5 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet active:scale-[0.99] select-none ${
                   isPrivate
-                    ? "bg-black/50 border-bloodNeon/25 hover:border-bloodNeon/50 hover:bg-black/70"
-                    : "bg-black/50 border-white/10 hover:border-electricViolet/50 hover:bg-black/70"
+                    ? "satin-surface-card hover:bg-white/10 dark:hover:bg-neutral-800/60"
+                    : "satin-surface-card hover:bg-white/10 dark:hover:bg-neutral-800/60"
                 }`}
               >
                 {/* Portada */}
-                <div className="w-14 h-14 rounded-xl overflow-hidden bg-neutral-900 flex-shrink-0 relative border border-white/10">
+                <div className="w-14 h-14 rounded-xl overflow-hidden bg-neutral-900 flex-shrink-0 relative border-0 shadow-inner" data-cinema-surface="true">
                   {album.coverUrl ? (
                     <img
                       src={album.coverUrl}
@@ -359,7 +359,7 @@ export const UserAlbumManager: React.FC = () => {
                       className="w-full h-full object-cover transition-transform group-hover:scale-105"
                     />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center text-neutral-600">
+                    <div className="w-full h-full flex items-center justify-center text-neutral-400">
                       <Layers className="w-6 h-6" />
                     </div>
                   )}
@@ -384,7 +384,7 @@ export const UserAlbumManager: React.FC = () => {
                 {/* Información del Álbum */}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <h4 className="text-xs font-mono font-bold text-white truncate">
+                    <h4 className="text-xs font-mono font-bold text-glass-primary truncate">
                       {album.title}
                     </h4>
                     <TacticalBadge variant={isPrivate ? "blood" : "violet"} size="sm">
@@ -402,7 +402,7 @@ export const UserAlbumManager: React.FC = () => {
                     )}
                   </div>
 
-                  <p className="text-[10px] text-neutral-400 font-mono truncate mt-0.5">
+                  <p className="text-[10px] text-glass-secondary font-mono truncate mt-0.5">
                     {album.description || `${album.photos.length} fotos y videos guardados`}
                   </p>
 

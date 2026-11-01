@@ -14,7 +14,12 @@ import {
   HIV_STATUS_OPTIONS,
 } from "@/data/mockProfiles";
 import { GENDER_INTEREST_OPTIONS } from "@/data/genderCatalog";
-import { getYoSoyLocalizedLabel } from "@/lib/kinks/kinkAdminService";
+import {
+  getActiveKinks,
+  KINKS_UPDATED_EVENT,
+  getKinkLocalizedLabel,
+  getYoSoyLocalizedLabel,
+} from "@/lib/kinks/kinkAdminService";
 import { ALL_ROLE_TYPES, getRoleDisplayLabel } from "@/data/roleActionCatalog";
 import {
   GENDER_IDENTITY_OPTIONS,
@@ -23,6 +28,7 @@ import {
   BOUNDARY_OPTIONS,
   ENERGY_VIBE_CATALOG,
   DESIRE_OPTIONS,
+  KinkItemDefinition,
 } from "@/data/energyCatalog";
 import {
   YoSoyType,
@@ -32,6 +38,10 @@ import {
   RoleType,
   GenderInterest,
 } from "@/types/vessel";
+import {
+  PROFILE_INTENTIONS_CATALOG,
+  isIntentionActive,
+} from "@/data/intentCatalog";
 import {
   User,
   X,
@@ -47,6 +57,7 @@ import {
   AtSign,
   Edit3,
   Smartphone,
+  Search,
 } from "lucide-react";
 import {
   BrutalistButton,
@@ -55,11 +66,23 @@ import {
   BrutalistSwitch,
   SectionHeroHeader,
   TacticalBadge,
+  StealthChoiceChip,
 } from "@/components/ui";
 
 export interface BioTabProps {
   children?: React.ReactNode;
 }
+
+const KINK_CATEGORIES = [
+  { id: "all", label: "Todos", emoji: "⚡" },
+  { id: "dynamics", label: "Dinámicas & Cruising", emoji: "😈" },
+  { id: "bdsm", label: "BDSM & Poder", emoji: "⛓️" },
+  { id: "sensual", label: "Sensual & Tacto", emoji: "🕯️" },
+  { id: "roleplay", label: "Roleplay & Fantasías", emoji: "🎭" },
+  { id: "gear", label: "Gear & Indumentaria", emoji: "🥾" },
+  { id: "safety", label: "Salud & Cuidados", emoji: "🛡️" },
+  { id: "bodily", label: "Corporal & Scent", emoji: "👃" },
+];
 
 export const BioTab: React.FC<BioTabProps> = ({ children }) => {
   const { myProfile, updateMyProfile } = useAuth();
@@ -72,6 +95,10 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
   const [isManualSuccess, setIsManualSuccess] = useState(false);
 
   // Form states
+  const [myKinks, setMyKinks] = useState<string[]>(() => myProfile.kinks || []);
+  const [kinksCatalog, setKinksCatalog] = useState<KinkItemDefinition[]>(() => getActiveKinks());
+  const [selectedKinkCategory, setSelectedKinkCategory] = useState<string>("all");
+  const [kinkSearchQuery, setKinkSearchQuery] = useState<string>("");
   const [ageInput, setAgeInput] = useState<string>(
     myProfile.age && myProfile.age > 0 ? myProfile.age.toString() : ""
   );
@@ -144,7 +171,39 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
     setIntentions(myProfile.intentions || []);
     setMyBoundaries(myProfile.boundaries || []);
     setEnergyVibes(myProfile.energyVibes || []);
+    setMyKinks(myProfile.kinks || []);
   }, [myProfile, filters]);
+
+  useEffect(() => {
+    const handleKinksUpdate = () => {
+      setKinksCatalog(getActiveKinks());
+    };
+    window.addEventListener(KINKS_UPDATED_EVENT, handleKinksUpdate);
+    return () => window.removeEventListener(KINKS_UPDATED_EVENT, handleKinksUpdate);
+  }, []);
+
+  const filteredKinksCatalog = useMemo(() => {
+    return kinksCatalog.filter((kink) => {
+      if (selectedKinkCategory !== "all" && kink.category !== selectedKinkCategory) {
+        return false;
+      }
+      if (kinkSearchQuery.trim()) {
+        const q = kinkSearchQuery.toLowerCase().trim();
+        const localized = getKinkLocalizedLabel(kink.id, t, kink.name).toLowerCase();
+        const name = (kink.name || "").toLowerCase();
+        const desc = (kink.description || "").toLowerCase();
+        return localized.includes(q) || name.includes(q) || desc.includes(q);
+      }
+      return true;
+    });
+  }, [kinksCatalog, selectedKinkCategory, kinkSearchQuery, t]);
+
+  const toggleKink = (kinkId: string) => {
+    audioEngine.playPulse();
+    setMyKinks((prev) =>
+      prev.includes(kinkId) ? prev.filter((id) => id !== kinkId) : [...prev, kinkId]
+    );
+  };
 
   const toggleGenderInterest = (interest: GenderInterest) => {
     audioEngine.playPulse();
@@ -227,6 +286,7 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
       intentions,
       boundaries: myBoundaries,
       energyVibes,
+      kinks: myKinks,
       isProfileCustomized: true,
     };
   }, [
@@ -250,6 +310,7 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
     intentions,
     myBoundaries,
     energyVibes,
+    myKinks,
   ]);
 
   const isDirty = useMemo(() => {
@@ -294,6 +355,10 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
     const origVibes = [...(myProfile.energyVibes || [])].sort().join(",");
     if (currentVibes !== origVibes) return true;
 
+    const currentKinks = [...myKinks].sort().join(",");
+    const origKinks = [...(myProfile.kinks || [])].sort().join(",");
+    if (currentKinks !== origKinks) return true;
+
     return false;
   }, [
     ageInput,
@@ -316,62 +381,46 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
     intentions,
     myBoundaries,
     energyVibes,
+    myKinks,
     myProfile,
   ]);
 
-  // Debounced auto-save
-  const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
-  const isFirstMount = useRef(true);
+  // Flush pasivo únicamente al desmontar la vista si quedaron cambios sin guardar (cero loops reactivos)
+  const latestPayloadRef = useRef<ReturnType<typeof buildProfilePayload> | null>(null);
+  const isDirtyRef = useRef(false);
 
   useEffect(() => {
-    if (isFirstMount.current) {
-      isFirstMount.current = false;
-      return;
-    }
+    latestPayloadRef.current = buildProfilePayload();
+    isDirtyRef.current = isDirty;
+  }, [buildProfilePayload, isDirty]);
 
-    if (!isDirty) return;
-
-    setSavedStatus("saving");
-
-    if (debounceTimerRef.current) {
-      clearTimeout(debounceTimerRef.current);
-    }
-
-    debounceTimerRef.current = setTimeout(() => {
-      const payload = buildProfilePayload();
-      updateMyProfile(payload);
-      if (setFilters) {
-        setFilters((prev) => ({ ...prev, roles: seekingRoles }));
-      }
-      setSavedStatus("saved");
-      setTimeout(() => setSavedStatus("idle"), 2000);
-    }, 600);
-
+  useEffect(() => {
     return () => {
-      if (debounceTimerRef.current) {
-        clearTimeout(debounceTimerRef.current);
+      if (isDirtyRef.current && latestPayloadRef.current) {
+        try {
+          updateMyProfile(latestPayloadRef.current);
+        } catch {
+          // Fallback silencioso en desmontaje
+        }
       }
     };
-  }, [isDirty, buildProfilePayload, updateMyProfile, seekingRoles, setFilters]);
+  }, [updateMyProfile]);
 
   const handleManualSave = () => {
     audioEngine.playSignalSent();
     setIsManualSaving(true);
     setSavedStatus("saving");
+    const payload = buildProfilePayload();
+    updateMyProfile(payload);
     setTimeout(() => {
-      const payload = buildProfilePayload();
-      updateMyProfile(payload);
-      if (setFilters) {
-        setFilters((prev) => ({ ...prev, roles: seekingRoles }));
-      }
       setIsManualSaving(false);
       setIsManualSuccess(true);
       setSavedStatus("saved");
       setTimeout(() => {
         setIsManualSuccess(false);
         setSavedStatus("idle");
-      }, 2400);
-    }, 850);
+      }, 2000);
+    }, 400);
   };
 
 
@@ -397,6 +446,7 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
     setIntentions(myProfile.intentions || []);
     setMyBoundaries(myProfile.boundaries || []);
     setEnergyVibes(myProfile.energyVibes || []);
+    setMyKinks(myProfile.kinks || []);
   };
 
   const handleMobilityChange = (val: MobilityType) => {
@@ -412,29 +462,29 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
   };
 
   return (
-    <div className="space-y-4 animate-fade-in select-none">
+    <div className="space-y-4 animate-fade-in select-none text-glass-primary">
       {/* 1. NOMBRE DE USUARIO / ALIAS EN VESSEL (Single Source of Truth) */}
-      <div className="flex items-center justify-between gap-3 bg-black/50 border border-white/10 rounded-2xl px-3.5 py-2.5">
+      <div className="flex items-center justify-between gap-3 satin-well-input rounded-[20px] px-3.5 py-2.5 shadow-card-elevation border-0">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="p-2 rounded-xl bg-electricViolet/15 border border-electricViolet/30 text-electricViolet-glow flex-shrink-0">
+          <div className="p-2 rounded-[14px] bg-electricViolet/15 text-electricViolet-glow flex-shrink-0 border-0">
             <User className="w-4 h-4" />
           </div>
           <div className="min-w-0">
-            <span className="text-[10px] font-mono text-neutral-400 uppercase tracking-wider block">
+            <span className="text-[10px] font-mono text-glass-secondary uppercase tracking-wider block">
               {t.account?.codenameLabel || "Nombre de Usuario"}
             </span>
-            <span className="text-xs font-mono font-bold text-white uppercase tracking-wide truncate block">
+            <span className="text-xs font-mono font-bold text-glass-primary uppercase tracking-wide truncate block">
               @{myProfile.codename || "VESSEL_USER"}
             </span>
           </div>
         </div>
         <BrutalistButton
-          variant="ghost"
+          variant="secondary"
           size="compact"
           onClick={() => {
             window.dispatchEvent(new CustomEvent("vessel:edit-codename"));
           }}
-          className="border border-white/15 text-white text-xs font-mono font-bold uppercase tracking-wider flex items-center gap-1.5 flex-shrink-0"
+          className="text-glass-primary text-xs font-sans font-medium flex items-center gap-1.5 flex-shrink-0 border-0"
         >
           <Edit3 className="w-3.5 h-3.5 text-electricViolet-glow" />
           <span>{language === "es" ? "Cambiar Alias" : "Edit Alias"}</span>
@@ -453,7 +503,7 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
                 : "bg-electricViolet/50"
             }`}
           />
-          <span className="text-[11px] font-mono text-neutral-300">
+          <span className="text-[11px] font-mono text-glass-secondary">
             {savedStatus === "saving"
               ? language === "es"
                 ? "Sincronizando cambios..."
@@ -473,7 +523,7 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
             variant="ghost"
             size="sm"
             onClick={handleResetForm}
-            className="text-[10px] h-8 px-2.5 text-neutral-400 hover:text-white"
+            className="text-[10px] h-8 px-2.5 text-glass-secondary hover:text-glass-primary"
           >
             <RotateCcw className="w-3 h-3 mr-1" />
             <span>{language === "es" ? "Restablecer" : "Reset"}</span>
@@ -497,53 +547,57 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
       </div>
 
       {/* Mini-Barra de Navegación Rápida para el Pulgar */}
-      <div className="sticky top-0 z-20 -mx-1 px-1 py-1.5 bg-obsidian-deep/95 backdrop-blur-md border-b border-white/10 flex items-center gap-1.5 overflow-x-auto no-scrollbar select-none">
-        <button
-          type="button"
+      <div className="sticky top-0 z-20 -mx-1 px-1 py-1.5 liquid-glass-chrome flex items-center gap-1.5 overflow-x-auto no-scrollbar select-none border-b border-glass-edge">
+        <BrutalistButton
+          variant="secondary"
+          size="compact"
           onClick={() => {
             document.getElementById("bio-sec-fisico")?.scrollIntoView({ behavior: "smooth" });
           }}
-          className="px-2.5 py-1 min-h-[36px] rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-[10px] font-mono text-neutral-300 font-bold whitespace-nowrap active:scale-95 cursor-pointer flex items-center gap-1"
+          className="px-2.5 py-1 min-h-[36px] rounded-[14px] satin-well-input text-[11px] font-sans text-glass-primary whitespace-nowrap active:scale-95 cursor-pointer flex items-center gap-1 border-0"
         >
           <span>📏</span>
           <span>Físico</span>
-        </button>
-        <button
-          type="button"
+        </BrutalistButton>
+        <BrutalistButton
+          variant="secondary"
+          size="compact"
           onClick={() => {
             document.getElementById("bio-sec-rol")?.scrollIntoView({ behavior: "smooth" });
           }}
-          className="px-2.5 py-1 min-h-[36px] rounded-xl bg-bloodNeon/15 hover:bg-bloodNeon/25 border border-bloodNeon/30 text-[10px] font-mono text-bloodNeon font-bold whitespace-nowrap active:scale-95 cursor-pointer flex items-center gap-1"
+          className="px-2.5 py-1 min-h-[36px] rounded-[14px] bg-bloodNeon/15 hover:bg-bloodNeon/25 text-[11px] font-sans text-bloodNeon whitespace-nowrap active:scale-95 cursor-pointer flex items-center gap-1 border-0"
         >
           <span>🔥</span>
           <span>Rol & Onda</span>
-        </button>
-        <button
-          type="button"
+        </BrutalistButton>
+        <BrutalistButton
+          variant="secondary"
+          size="compact"
           onClick={() => {
             document.getElementById("bio-sec-identidad")?.scrollIntoView({ behavior: "smooth" });
           }}
-          className="px-2.5 py-1 min-h-[36px] rounded-xl bg-electricViolet/15 hover:bg-electricViolet/25 border border-electricViolet/30 text-[10px] font-mono text-electricViolet-glow font-bold whitespace-nowrap active:scale-95 cursor-pointer flex items-center gap-1"
+          className="px-2.5 py-1 min-h-[36px] rounded-[14px] bg-electricViolet/15 hover:bg-electricViolet/25 text-[11px] font-sans text-electricViolet-glow whitespace-nowrap active:scale-95 cursor-pointer flex items-center gap-1 border-0"
         >
           <span>👥</span>
           <span>Identidad</span>
-        </button>
-        <button
-          type="button"
+        </BrutalistButton>
+        <BrutalistButton
+          variant="secondary"
+          size="compact"
           onClick={() => {
             document.getElementById("bio-sec-redes")?.scrollIntoView({ behavior: "smooth" });
           }}
-          className="px-2.5 py-1 min-h-[36px] rounded-xl bg-mintNeon/15 hover:bg-mintNeon/25 border border-mintNeon/30 text-[10px] font-mono text-mintNeon font-bold whitespace-nowrap active:scale-95 cursor-pointer flex items-center gap-1"
+          className="px-2.5 py-1 min-h-[36px] rounded-[14px] bg-mintNeon/15 hover:bg-mintNeon/25 text-[11px] font-sans text-mintNeon whitespace-nowrap active:scale-95 cursor-pointer flex items-center gap-1 border-0"
         >
           <span>🔒</span>
           <span>Redes</span>
-        </button>
+        </BrutalistButton>
       </div>
 
       {/* =========================================================================
           1. DATOS VITALES & MEDIDAS
           ========================================================================= */}
-      <div id="bio-sec-fisico" className="bg-obsidian-surface/90 rounded-3xl p-4 sm:p-5 border border-white/10 space-y-4 shadow-card-elevation backdrop-blur-md">
+      <div id="bio-sec-fisico" className="satin-surface-card rounded-[20px] p-4 sm:p-5 border-0 space-y-4 shadow-card-elevation text-glass-primary">
         <SectionHeroHeader
           title={language === "es" ? "FÍSICO & CONTEXTURA" : "BODY & VITALS"}
           tag={language === "es" ? "FÍSICO" : "PHYSICAL"}
@@ -564,12 +618,12 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
             max={99}
           />
 
-          <div className="bg-black/50 border border-white/10 rounded-xl p-3 flex items-center justify-between min-h-[44px]">
+          <div className="satin-well-input border-0 rounded-[14px] p-3 flex items-center justify-between min-h-[44px]">
             <div className="min-w-0 pr-2">
-              <span className="text-xs font-mono font-bold text-white block truncate">
+              <span className="text-xs font-mono font-bold text-glass-primary block truncate">
                 {t.account?.showAgeLabel || "Mostrar edad públicamente"}
               </span>
-              <span className="text-[10px] font-mono text-neutral-400 block truncate">
+              <span className="text-[10px] font-mono text-glass-secondary block truncate">
                 {showAge
                   ? language === "es"
                     ? "Visible en radar y tarjetas"
@@ -615,16 +669,17 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
                 {language === "es" ? "Contextura física (1-tap):" : "Body build (1-tap):"}
               </label>
               {yoSoy && (
-                <button
-                  type="button"
+                <BrutalistButton
+                  variant="ghost"
+                  size="compact"
                   onClick={() => {
                     audioEngine.playPulse();
                     setYoSoy("" as YoSoyType);
                   }}
-                  className="text-[10px] font-mono text-electricViolet-glow hover:underline cursor-pointer"
+                  className="text-[10px] font-mono text-electricViolet-glow hover:underline cursor-pointer min-h-[32px] px-1 h-auto"
                 >
                   {language === "es" ? "Limpiar selección" : "Clear selection"}
-                </button>
+                </BrutalistButton>
               )}
             </div>
             <div className="flex items-center gap-1.5 flex-wrap">
@@ -646,21 +701,17 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
                   yoSoy === build.val ||
                   (yoSoy && yoSoy.toLowerCase().includes(build.label.slice(2).trim().toLowerCase()));
                 return (
-                  <button
+                  <StealthChoiceChip
                     key={build.val}
-                    type="button"
+                    selected={isSelected}
+                    variant="violet"
+                    size="sm"
                     onClick={() => {
                       audioEngine.playPulse();
                       setYoSoy(isSelected ? ("" as YoSoyType) : (build.val as YoSoyType));
                     }}
-                    className={`px-3 py-2 min-h-[44px] rounded-xl border text-xs font-mono font-bold transition-all cursor-pointer active:scale-95 flex items-center justify-center ${
-                      isSelected
-                        ? "bg-electricViolet text-white border-electricViolet shadow-violet-soft"
-                        : "bg-black/50 text-neutral-400 border-white/10 hover:border-white/20 hover:text-white"
-                    }`}
-                  >
-                    {build.label}
-                  </button>
+                    label={build.label}
+                  />
                 );
               })}
             </div>
@@ -671,7 +722,7 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
       {/* =========================================================================
           2. ROL, LUGAR & ¿QUÉ PINTA HOY?
           ========================================================================= */}
-      <div id="bio-sec-rol" className="bg-obsidian-surface/90 rounded-3xl p-4 sm:p-5 border border-white/10 space-y-4 shadow-card-elevation backdrop-blur-md">
+      <div id="bio-sec-rol" className="satin-surface-card rounded-[20px] p-4 sm:p-5 border-0 space-y-4 shadow-card-elevation text-glass-primary">
         <SectionHeroHeader
           title={language === "es" ? "ROL, ¿QUÉ PINTA HOY? & MORBOS Y FETICHES" : "ROLE & LOGISTICS"}
           tag={language === "es" ? "ENCUENTRO" : "MEETING"}
@@ -716,24 +767,25 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
         </div>
 
         {/* Qué Roles Buscás para Encuentros (Micro-pills tácticas) */}
-        <div className="space-y-2 pt-2 border-t border-white/10">
+        <div className="space-y-2 pt-2 border-t border-glass-rim">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-mono font-bold text-white flex items-center gap-1.5">
+            <span className="text-xs font-mono font-bold text-glass-primary flex items-center gap-1.5">
               <Flame className="w-3.5 h-3.5 text-bloodNeon" />
               <span>{language === "es" ? "Roles que buscás para encuentros" : "Seeking roles"}</span>
             </span>
-            <button
-              type="button"
+            <BrutalistButton
+              variant="ghost"
+              size="compact"
               onClick={() => {
                 audioEngine.playPulse();
                 setSeekingRoles([]);
               }}
-              className="text-[10px] font-mono text-bloodNeon hover:underline cursor-pointer min-h-[32px] px-1 flex items-center"
+              className="text-[10px] font-mono text-bloodNeon hover:underline cursor-pointer min-h-[32px] px-1 flex items-center h-auto"
             >
               {seekingRoles.length === 0
                 ? (language === "es" ? "✓ Abierto a todos" : "✓ Open to all")
                 : (language === "es" ? "Limpiar filtro" : "Clear filter")}
-            </button>
+            </BrutalistButton>
           </div>
 
           <div className="flex flex-wrap gap-2">
@@ -752,9 +804,11 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
               };
               const meta = metaMap[role] || { icon: "⚡", short: role };
               return (
-                <button
-                  type="button"
+                <StealthChoiceChip
                   key={role}
+                  selected={isSelected}
+                  variant="crimson"
+                  size="sm"
                   onClick={() => {
                     audioEngine.playPulse();
                     setSeekingRoles((prev) =>
@@ -763,25 +817,17 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
                         : [...prev, role]
                     );
                   }}
-                  className={`px-3 py-2 rounded-xl border transition-all cursor-pointer min-h-[44px] flex items-center gap-1.5 text-xs font-mono active:scale-95 ${
-                    isSelected
-                      ? "bg-bloodNeon/25 border-bloodNeon text-white font-bold shadow-blood-glow"
-                      : "bg-black/50 border-white/10 text-neutral-300 hover:bg-white/10"
-                  }`}
-                >
-                  <span>{meta.icon}</span>
-                  <span>{language === "es" ? meta.short : getRoleDisplayLabel(role, language, t)}</span>
-                  {isSelected && <span className="text-[10px] ml-0.5 text-bloodNeon font-black">✓</span>}
-                </button>
+                  label={`${meta.icon} ${language === "es" ? meta.short : getRoleDisplayLabel(role, language, t)}${isSelected ? " ✓" : ""}`}
+                />
               );
             })}
           </div>
         </div>
 
         {/* ¿Qué Pinta Hoy? (Micro-Pills 1-Tap) */}
-        <div className="space-y-2 pt-2 border-t border-white/10">
+        <div className="space-y-2 pt-2 border-t border-glass-rim">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-mono font-bold text-white flex items-center gap-1.5">
+            <span className="text-xs font-mono font-bold text-glass-primary flex items-center gap-1.5">
               <Zap className="w-3.5 h-3.5 text-bloodNeon" />
               <span>{t.account?.intentionsLabel || "¿Qué pinta hoy?"}</span>
             </span>
@@ -791,71 +837,59 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
           </div>
 
           <div className="flex flex-wrap gap-2">
-            {[
-              { label: "🔥 Coger ya", matchKeys: ["coger ya", "pinta algo ya", "inmediato", "ahora mismo"] },
-              { label: "🌙 Esta noche", matchKeys: ["esta noche", "solo por esta noche"] },
-              { label: "🔄 Vínculo fijo", matchKeys: ["vínculo frecuente", "vinculo frecuente", "frecuente"] },
-              { label: "🍻 Birra / Chill", matchKeys: ["charlar", "birra", "chill", "ver qué onda"] },
-              { label: "🕶️ Morbosear", matchKeys: ["morbosear", "exploración libre", "exploracion libre"] },
-              { label: "⚡ Sin vueltas", matchKeys: ["sin vueltas", "lo que pinte"] },
-              { label: "🫂 Amistad / Onda", matchKeys: ["amistad", "comunidad"] },
-            ].map((item) => {
-              const isSelected = intentions.some(
-                (i) => i === item.label || item.matchKeys.some((k) => i.toLowerCase().includes(k))
-              );
+            {PROFILE_INTENTIONS_CATALOG.map((item) => {
+              const isSelected = isIntentionActive(intentions, item);
               return (
-                <button
-                  type="button"
-                  key={item.label}
+                <StealthChoiceChip
+                  key={item.id}
+                  selected={isSelected}
+                  variant="crimson"
+                  size="sm"
                   onClick={() => {
                     audioEngine.playPulse();
                     if (isSelected) {
                       setIntentions((prev) =>
                         prev.filter(
                           (i) =>
-                            i !== item.label &&
+                            i !== item.id &&
+                            i !== item.labelEs &&
+                            i !== item.labelEn &&
                             !item.matchKeys.some((k) => i.toLowerCase().includes(k))
                         )
                       );
                     } else {
-                      setIntentions((prev) => [...prev, item.label]);
+                      setIntentions((prev) => [...prev, item.id]);
                     }
                   }}
-                  className={`px-3 py-2 min-h-[44px] rounded-xl text-xs font-mono transition-all border cursor-pointer active:scale-95 flex items-center gap-1.5 ${
-                    isSelected
-                      ? "bg-bloodNeon text-white border-bloodNeon font-bold shadow-blood-glow"
-                      : "bg-black/50 border-white/10 text-neutral-300 hover:bg-white/10"
-                  }`}
-                >
-                  <span>{item.label}</span>
-                  {isSelected && <span className="text-[10px] ml-0.5">✓</span>}
-                </button>
+                  label={`${item.icon} ${language === "es" ? item.labelEs : item.labelEn}${isSelected ? " ✓" : ""}`}
+                />
               );
             })}
             {intentions
               .filter(
                 (i) =>
-                  ![
-                    "🔥 Coger ya",
-                    "🌙 Esta noche",
-                    "🔄 Vínculo fijo",
-                    "🍻 Birra / Chill",
-                    "🕶️ Morbosear",
-                    "⚡ Sin vueltas",
-                    "🫂 Amistad / Onda",
-                  ].includes(i) &&
-                  !["coger ya", "pinta algo ya", "inmediato", "ahora mismo", "esta noche", "solo por esta noche", "vínculo frecuente", "vinculo frecuente", "charlar", "birra", "morbosear", "exploración libre", "sin vueltas", "amistad"].some((k) => i.toLowerCase().includes(k))
+                  !PROFILE_INTENTIONS_CATALOG.some(
+                    (cat) =>
+                      i === cat.id ||
+                      i === cat.labelEs ||
+                      i === cat.labelEn ||
+                      cat.matchKeys.some((k) => i.toLowerCase().includes(k))
+                  )
               )
               .map((custom) => (
-                <button
-                  type="button"
+                <StealthChoiceChip
                   key={custom}
+                  selected={true}
+                  variant="crimson"
+                  size="sm"
                   onClick={() => toggleIntention(custom)}
-                  className="px-3 py-2 min-h-[44px] rounded-xl text-xs font-mono font-bold bg-bloodNeon text-white border border-bloodNeon flex items-center gap-1.5 cursor-pointer shadow-blood-glow active:scale-95"
-                >
-                  <span>{custom}</span>
-                  <X className="w-3.5 h-3.5" />
-                </button>
+                  label={
+                    <span className="flex items-center gap-1.5">
+                      <span>{custom}</span>
+                      <X className="w-3.5 h-3.5" />
+                    </span>
+                  }
+                />
               ))}
           </div>
 
@@ -885,9 +919,9 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
         </div>
 
         {/* Deseos & Fantasías (Micro-Pills 1-Tap) */}
-        <div className="space-y-2 pt-2 border-t border-white/10">
+        <div className="space-y-2 pt-2 border-t border-glass-rim">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-mono font-bold text-white flex items-center gap-1.5">
+            <span className="text-xs font-mono font-bold text-glass-primary flex items-center gap-1.5">
               <Heart className="w-3.5 h-3.5 text-pink-400" />
               <span>{t.account?.desiresLabel || "Qué te calienta y fantasías"}</span>
             </span>
@@ -915,9 +949,11 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
                 (d) => d === item.label || item.matchKeys.some((k) => d.toLowerCase().includes(k))
               );
               return (
-                <button
-                  type="button"
+                <StealthChoiceChip
                   key={item.label}
+                  selected={isSelected}
+                  variant="crimson"
+                  size="sm"
                   onClick={() => {
                     audioEngine.playPulse();
                     if (isSelected) {
@@ -932,15 +968,8 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
                       setDesires((prev) => [...prev, item.label]);
                     }
                   }}
-                  className={`px-3 py-2 min-h-[44px] rounded-xl text-xs font-mono transition-all border cursor-pointer active:scale-95 flex items-center gap-1.5 ${
-                    isSelected
-                      ? "bg-pink-600/30 text-pink-200 border-pink-500 font-bold shadow-sm ring-1 ring-pink-500/50"
-                      : "bg-black/50 border-white/10 text-neutral-300 hover:bg-white/10"
-                  }`}
-                >
-                  <span>{item.label}</span>
-                  {isSelected && <span className="text-[10px] ml-0.5 text-pink-300 font-bold">✓</span>}
-                </button>
+                  label={`${item.label}${isSelected ? " ✓" : ""}`}
+                />
               );
             })}
             {desires
@@ -963,15 +992,19 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
                   !["al palo", "conexión carnal", "mimos", "besos", "fetiches", "morbo", "dominación", "sumisión", "previa", "cerveza", "morbo visual", "oral", "juegos de rol", "sin etiquetas", "sudor", "sala oscura"].some((k) => d.toLowerCase().includes(k))
               )
               .map((custom) => (
-                <button
-                  type="button"
+                <StealthChoiceChip
                   key={custom}
+                  selected={true}
+                  variant="crimson"
+                  size="sm"
                   onClick={() => toggleDesire(custom)}
-                  className="px-3 py-2 min-h-[44px] rounded-xl text-xs font-mono font-bold bg-pink-600/30 text-pink-200 border border-pink-500 flex items-center gap-1.5 cursor-pointer shadow-sm active:scale-95"
-                >
-                  <span>{custom}</span>
-                  <X className="w-3.5 h-3.5" />
-                </button>
+                  label={
+                    <span className="flex items-center gap-1.5">
+                      <span>{custom}</span>
+                      <X className="w-3.5 h-3.5" />
+                    </span>
+                  }
+                />
               ))}
           </div>
 
@@ -999,12 +1032,104 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
             </BrutalistButton>
           </div>
         </div>
+
+        {/* Morbos & Fetiches Públicos del Catálogo Admin */}
+        <div className="space-y-3 pt-3 border-t border-glass-rim">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-mono font-bold text-glass-primary flex items-center gap-1.5">
+              <Flame className="w-3.5 h-3.5 text-bloodNeon fill-current" />
+              <span>{language === "es" ? "Morbos & Fetiches Públicos" : "Public Kinks & Fetishes"}</span>
+            </span>
+            <span className="text-[10px] font-mono text-bloodNeon font-bold">
+              {myKinks.length} {language === "es" ? "activos en tu perfil" : "active on profile"}
+            </span>
+          </div>
+
+          <p className="text-[11px] text-neutral-400 font-sans leading-relaxed">
+            {language === "es"
+              ? "Seleccioná del catálogo del Admin los morbos visibles en tu tarjeta de radar y perfil público."
+              : "Select kinks from the Admin catalog to display publicly on your radar card and profile."}
+          </p>
+
+          {/* Buscador & Categorías del Catálogo Admin */}
+          <div className="space-y-2">
+            <div className="relative">
+              <BrutalistInput
+                type="text"
+                value={kinkSearchQuery}
+                onChange={(e) => setKinkSearchQuery(e.target.value)}
+                placeholder={language === "es" ? "Filtrar morbos por nombre..." : "Search kinks by name..."}
+                leftIcon={<Search className="w-3.5 h-3.5 text-neutral-400" />}
+                className="w-full text-xs"
+              />
+              {kinkSearchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setKinkSearchQuery("")}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-neutral-400 hover:text-white"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none select-none">
+              {KINK_CATEGORIES.map((cat) => (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedKinkCategory(cat.id);
+                    audioEngine.playPulse();
+                  }}
+                  className={`py-1 px-2.5 rounded-full text-[11px] font-mono font-bold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1 border-0 ${
+                    selectedKinkCategory === cat.id
+                      ? "bg-bloodNeon text-white shadow-blood-glow"
+                      : "bg-obsidian-card text-neutral-400 hover:text-white hover:bg-obsidian-hover"
+                  }`}
+                >
+                  <span>{cat.emoji}</span>
+                  <span>{cat.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Chips de Morbos Activos del Admin */}
+          <div className="flex flex-wrap gap-2 max-h-56 overflow-y-auto p-1 custom-scrollbar">
+            {filteredKinksCatalog.length === 0 ? (
+              <span className="text-[11px] font-mono text-neutral-500 py-2">
+                {language === "es" ? "No hay morbos con ese filtro." : "No kinks found."}
+              </span>
+            ) : (
+              filteredKinksCatalog.map((kink) => {
+                const isSelected = myKinks.includes(kink.id);
+                return (
+                  <StealthChoiceChip
+                    key={kink.id}
+                    selected={isSelected}
+                    variant="crimson"
+                    size="sm"
+                    onClick={() => toggleKink(kink.id)}
+                    label={
+                      <span className="flex items-center gap-1.5">
+                        <span>{kink.emoji}</span>
+                        <span>{getKinkLocalizedLabel(kink.id, t, kink.name)}</span>
+                        {isSelected && <span>✓</span>}
+                      </span>
+                    }
+                  />
+                );
+              })
+            )}
+          </div>
+        </div>
       </div>
 
       {/* =========================================================================
           3. IDENTIDAD, GÉNERO & MODO DÚO
           ========================================================================= */}
-      <div id="bio-sec-identidad" className="bg-obsidian-surface/90 rounded-3xl p-4 sm:p-5 border border-white/10 space-y-4 shadow-card-elevation backdrop-blur-md">
+      <div id="bio-sec-identidad" className="satin-surface-card rounded-[20px] p-4 sm:p-5 border-0 space-y-4 shadow-card-elevation text-glass-primary">
         <SectionHeroHeader
           title={language === "es" ? "IDENTIDAD & VÍNCULOS" : "IDENTITY & CONNECTIONS"}
           tag={language === "es" ? "GÉNERO" : "GENDER"}
@@ -1032,13 +1157,13 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
         </div>
 
         {/* Intereses de Encuentro (Chips visuales) */}
-        <div className="space-y-2 pt-2 border-t border-white/10">
+        <div className="space-y-2 pt-2 border-t border-glass-edge">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-mono font-bold text-white flex items-center gap-1.5">
+            <span className="text-xs font-mono font-bold text-glass-primary flex items-center gap-1.5">
               <Sparkles className="w-3.5 h-3.5 text-electricViolet-glow" />
               <span>{language === "es" ? "Intereses de Encuentro" : "Attracted To"}</span>
             </span>
-            <span className="text-[10px] font-mono text-neutral-400">
+            <span className="text-[10px] font-mono text-glass-secondary">
               {genderInterests.length} {language === "es" ? "marcados" : "selected"}
             </span>
           </div>
@@ -1047,36 +1172,36 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
             {GENDER_INTEREST_OPTIONS.map((interest) => {
               const isSelected = genderInterests.includes(interest.id);
               return (
-                <button
-                  type="button"
+                <StealthChoiceChip
                   key={interest.id}
+                  selected={isSelected}
+                  variant="violet"
+                  size="sm"
                   onClick={() => toggleGenderInterest(interest.id)}
-                  className={`p-3 rounded-2xl border text-left flex items-center gap-2 transition-all cursor-pointer min-h-[46px] active:scale-95 ${
-                    isSelected
-                      ? "bg-electricViolet/20 border-electricViolet font-bold shadow-violet-soft text-white ring-1 ring-electricViolet/50"
-                      : "bg-black/50 border-white/10 text-neutral-300 hover:bg-white/10"
-                  }`}
-                >
-                  <span className="text-base">{interest.emoji}</span>
-                  <span className="text-xs font-mono font-bold truncate">{interest.label}</span>
-                </button>
+                  label={
+                    <span className="flex items-center gap-2">
+                      <span className="text-base">{interest.emoji}</span>
+                      <span className="truncate">{interest.label}</span>
+                    </span>
+                  }
+                />
               );
             })}
           </div>
         </div>
 
         {/* Perfil de Pareja // Modo Dúo */}
-        <div className="bg-black/50 border border-white/10 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+        <div className="satin-well-input border-0 rounded-[20px] p-3.5 flex items-center justify-between gap-3 shadow-card-elevation">
           <div className="min-w-0 space-y-0.5">
             <div className="flex items-center gap-2">
-              <span className="text-xs font-mono font-bold text-white">
+              <span className="text-xs font-mono font-bold text-glass-primary">
                 {language === "es" ? "Modo Dúo // Pareja" : "Duo Mode"}
               </span>
               <TacticalBadge variant={myDuoLink?.isLinked ? "violet" : "neutral"} size="sm">
                 {myDuoLink?.isLinked ? (language === "es" ? "Vinculado" : "Linked") : (language === "es" ? "Individual" : "Solo")}
               </TacticalBadge>
             </div>
-            <p className="text-[10px] text-neutral-400 font-mono truncate">
+            <p className="text-[10px] text-glass-secondary font-mono truncate">
               {myDuoLink?.isLinked
                 ? `@${myDuoLink.partnerCodename}`
                 : language === "es"
@@ -1105,7 +1230,7 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
       {/* =========================================================================
           4. LÍMITES, ENERGÍA & CONTACTO
           ========================================================================= */}
-      <div id="bio-sec-redes" className="bg-obsidian-surface/90 rounded-3xl p-4 sm:p-5 border border-white/10 space-y-4 shadow-card-elevation backdrop-blur-md">
+      <div id="bio-sec-redes" className="satin-surface-card rounded-[20px] p-4 sm:p-5 border-0 space-y-4 shadow-card-elevation text-glass-primary">
         <SectionHeroHeader
           title={language === "es" ? "LÍMITES CLAROS & REDES DE CONTACTO" : "BOUNDARIES & CONTACT"}
           tag={language === "es" ? "CUIDADO" : "SAFETY"}
@@ -1117,7 +1242,7 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
         {/* Límites y Acuerdos Claros */}
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-mono font-bold text-white flex items-center gap-1.5">
+            <span className="text-xs font-mono font-bold text-glass-primary flex items-center gap-1.5">
               <ShieldCheck className="w-3.5 h-3.5 text-purple-400" />
               <span>{t.account?.boundariesLabel || "Límites y Acuerdos Claros"}</span>
             </span>
@@ -1130,34 +1255,38 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
             {BOUNDARY_OPTIONS.map((item) => {
               const isSelected = myBoundaries.includes(item);
               return (
-                <button
-                  type="button"
+                <StealthChoiceChip
                   key={item}
+                  selected={isSelected}
+                  variant="violet"
+                  size="sm"
                   onClick={() => toggleBoundary(item)}
-                  className={`px-3 py-2 min-h-[44px] rounded-xl text-xs font-mono transition-all border flex items-center gap-1.5 cursor-pointer active:scale-95 ${
-                    isSelected
-                      ? "bg-purple-950/40 border-purple-500 text-purple-300 font-bold shadow-sm ring-1 ring-purple-500/50"
-                      : "bg-black/50 border-white/10 text-neutral-400 hover:bg-white/10"
-                  }`}
-                >
-                  <ShieldCheck className="w-3.5 h-3.5" />
-                  <span>{item}</span>
-                </button>
+                  label={
+                    <span className="flex items-center gap-1.5">
+                      <ShieldCheck className="w-3.5 h-3.5" />
+                      <span>{item}</span>
+                    </span>
+                  }
+                />
               );
             })}
             {myBoundaries
               .filter((b) => !(BOUNDARY_OPTIONS as readonly string[]).includes(b))
               .map((custom) => (
-                <button
-                  type="button"
+                <StealthChoiceChip
                   key={custom}
+                  selected={true}
+                  variant="violet"
+                  size="sm"
                   onClick={() => toggleBoundary(custom)}
-                  className="px-3 py-2 min-h-[44px] rounded-xl text-xs font-mono font-bold bg-purple-950/40 text-purple-300 border border-purple-500 flex items-center gap-1.5 cursor-pointer active:scale-95"
-                >
-                  <ShieldCheck className="w-3.5 h-3.5" />
-                  <span>{custom}</span>
-                  <X className="w-3.5 h-3.5" />
-                </button>
+                  label={
+                    <span className="flex items-center gap-1.5">
+                      <ShieldCheck className="w-3.5 h-3.5" />
+                      <span>{custom}</span>
+                      <X className="w-3.5 h-3.5" />
+                    </span>
+                  }
+                />
               ))}
           </div>
 
@@ -1187,9 +1316,9 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
         </div>
 
         {/* Canales de Contacto: Celular, Instagram, Telegram y X */}
-        <div className="space-y-3 pt-2 border-t border-white/10">
+        <div className="space-y-3 pt-2 border-t border-glass-rim">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-mono font-bold text-white block">
+            <span className="text-xs font-mono font-bold text-glass-primary block">
               {language === "es" ? "REDES DE CONTACTO & CELULAR (OPCIONALES)" : "CONTACT HANDLES & PHONE (OPTIONAL)"}
             </span>
             <span className="text-[10px] font-mono text-neutral-400">
@@ -1243,7 +1372,7 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
       {/* Barra flotante si hay cambios sin guardar */}
       {(isDirty || savedStatus === "saved") && (
         <div className="sticky bottom-20 z-40 pt-2 animate-fade-in">
-          <div className="bg-obsidian-surface/95 backdrop-blur-xl border border-electricViolet/50 rounded-2xl p-3 shadow-2xl flex items-center justify-between gap-3 ring-1 ring-electricViolet/30">
+          <div className="liquid-glass-prominent border border-electricViolet/50 rounded-2xl p-3 shadow-2xl flex items-center justify-between gap-3">
             <div className="flex items-center gap-2 min-w-0 pl-1">
               <span
                 className={`w-2 h-2 rounded-full flex-shrink-0 ${

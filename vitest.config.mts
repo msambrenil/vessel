@@ -15,6 +15,7 @@ export default defineConfig({
         "src/lib/**/*.{ts,tsx}",
         "src/context/**/*.{ts,tsx}",
         "src/components/**/*.{ts,tsx}",
+        "src/app/**/*.{ts,tsx}",
       ],
       exclude: ["src/types/**", "src/**/*.d.ts"],
     },

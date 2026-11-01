@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState, useMemo, useEffect, useCallback } from "react";
+import { useRouter } from "next/navigation";
+import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
 import {
   Activity,
   Flame,
@@ -20,7 +22,6 @@ import {
 import { VesselProfile } from "@/types/vessel";
 import { PulseCard } from "./PulseCard";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
-import { getActiveAppMode } from "@/lib/storage/localStorageSync";
 import { isGhostOrMockProfile, isGhostOrMockProfileId } from "@/lib/firebase/matrixService";
 import { SegmentedTabGroup, SegmentedTabItem } from "@/components/ui/SegmentedTabGroup";
 import { BrutalistButton } from "@/components/ui/BrutalistButton";
@@ -50,6 +51,14 @@ export const PulsesView: React.FC<PulsesViewProps> = ({ onOpenChat }) => {
   const { myBodyState, setMyBodyState } = useAuth();
   const { t, language, formatDist } = useSettings();
   const { openCreateDiaryModal } = useDiary();
+  const router = useRouter();
+
+  const handleGoToGrid = useCallback(() => {
+    setActiveView("grid");
+    safeStartViewTransition(() => {
+      router.push("/radar");
+    });
+  }, [setActiveView, router]);
 
   const [activeTab, setActiveTab] = useState<"received" | "mutual" | "sent">("received");
   const [showConfirmClearModal, setShowConfirmClearModal] = useState(false);
@@ -88,12 +97,8 @@ export const PulsesView: React.FC<PulsesViewProps> = ({ onOpenChat }) => {
 
   // Hidratación de Toques Recibidos
   const enrichedReceivedPulses = useMemo(() => {
-    const isReal = getActiveAppMode() === "real";
     return receivedPulses
-      .filter((pulse) => {
-        if (isReal && isGhostOrMockProfileId(pulse.fromProfileId)) return false;
-        return true;
-      })
+      .filter((pulse) => !isGhostOrMockProfileId(pulse.fromProfileId))
       .map((pulse) => {
         const profile =
           resolveProfile(pulse.fromProfileId) ||
@@ -105,7 +110,7 @@ export const PulsesView: React.FC<PulsesViewProps> = ({ onOpenChat }) => {
       })
       .filter((item): item is typeof item & { profile: VesselProfile } => {
         if (!item.profile) return false;
-        if (isReal && isGhostOrMockProfile(item.profile)) return false;
+        if (isGhostOrMockProfile(item.profile)) return false;
         return true;
       })
       .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
@@ -113,7 +118,6 @@ export const PulsesView: React.FC<PulsesViewProps> = ({ onOpenChat }) => {
 
   // Hidratación de Toques Enviados + Toques de Reencuentro ("Te vi en la pista")
   const enrichedSentPulses = useMemo(() => {
-    const isReal = getActiveAppMode() === "real";
     const itemsMap = new Map<
       string,
       {
@@ -126,10 +130,10 @@ export const PulsesView: React.FC<PulsesViewProps> = ({ onOpenChat }) => {
 
     Object.entries(transmissions).forEach(([profileId, count]) => {
       if (count <= 0) return;
-      if (isReal && isGhostOrMockProfileId(profileId)) return;
+      if (isGhostOrMockProfileId(profileId)) return;
       const profile = resolveProfile(profileId);
       if (!profile) return;
-      if (isReal && isGhostOrMockProfile(profile)) return;
+      if (isGhostOrMockProfile(profile)) return;
       const meta = sentPulsesMeta?.[profile.id] || sentPulsesMeta?.[profileId];
       itemsMap.set(profile.id, {
         profile,
@@ -233,17 +237,17 @@ export const PulsesView: React.FC<PulsesViewProps> = ({ onOpenChat }) => {
   return (
     <section
       aria-label={t.pulses?.title || (language === "es" ? "Toques" : "Taps")}
-      className="flex flex-col flex-1 p-3 sm:p-4 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] sm:pb-28 space-y-4 select-none bg-obsidian-deep min-h-[calc(100dvh-140px)]"
+      className="flex flex-col flex-1 p-3 sm:p-4 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] sm:pb-28 space-y-4 select-none bg-glass-canvas min-h-[calc(100dvh-140px)]"
     >
       {/* CABECERA TÁCTICA */}
-      <header className="border-b border-white/10 pb-3 space-y-3">
+      <header className="border-b border-glass-rim pb-3 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
-            <h1 className="text-base sm:text-lg font-extrabold text-white tracking-tight flex items-center gap-2">
+            <h1 className="text-base sm:text-lg font-extrabold text-glass-primary tracking-tight flex items-center gap-2">
               <Activity className="w-5 h-5 text-electricViolet-glow stroke-[2.4] shrink-0" />
               <span className="truncate">{t.pulses?.title || "Toques"}</span>
             </h1>
-            <p className="text-xs text-neutral-400 truncate">
+            <p className="text-xs text-glass-muted truncate">
               {t.pulses?.subtitle}
             </p>
           </div>
@@ -285,15 +289,15 @@ export const PulsesView: React.FC<PulsesViewProps> = ({ onOpenChat }) => {
           className="space-y-3"
         >
           {enrichedReceivedPulses.length === 0 ? (
-            <div className="flex flex-col items-center justify-center p-8 text-center rounded-3xl bg-obsidian-surface border border-white/10 space-y-4 my-6">
+            <div className="flex flex-col items-center justify-center p-8 text-center rounded-3xl satin-surface-card border-0 space-y-4 my-6 shadow-card-elevation">
               <div className="w-14 h-14 rounded-2xl bg-electricViolet/10 border border-electricViolet/30 flex items-center justify-center text-electricViolet shadow-violet-soft">
                 <Activity className="w-7 h-7 stroke-[1.8] animate-pulse" />
               </div>
               <div className="max-w-xs space-y-1">
-                <h2 className="text-sm font-bold text-white uppercase tracking-wider font-mono">
+                <h2 className="text-sm font-bold text-glass-primary uppercase tracking-wider font-mono">
                   {t.pulses?.emptyReceivedTitle}
                 </h2>
-                <p className="text-xs text-neutral-400 leading-relaxed">
+                <p className="text-xs text-glass-muted leading-relaxed">
                   {t.pulses?.emptyReceivedDesc}
                 </p>
               </div>
@@ -319,7 +323,7 @@ export const PulsesView: React.FC<PulsesViewProps> = ({ onOpenChat }) => {
                   variant="primary"
                   size="default"
                   soundEffect="pulse"
-                  onClick={() => setActiveView("grid")}
+                  onClick={handleGoToGrid}
                   className="text-xs font-black uppercase font-mono"
                 >
                   <LayoutGrid className="w-4 h-4 mr-1.5 stroke-[2.5]" />
@@ -360,15 +364,15 @@ export const PulsesView: React.FC<PulsesViewProps> = ({ onOpenChat }) => {
           className="space-y-3"
         >
           {enrichedMutualPulses.length === 0 ? (
-            <div className="flex flex-col items-center justify-center p-8 text-center rounded-3xl bg-obsidian-surface border border-white/10 space-y-4 my-6">
+            <div className="flex flex-col items-center justify-center p-8 text-center rounded-3xl satin-surface-card border-0 space-y-4 my-6 shadow-card-elevation">
               <div className="w-14 h-14 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
                 <Flame className="w-7 h-7 stroke-[1.8]" />
               </div>
               <div className="max-w-xs space-y-1">
-                <h2 className="text-sm font-bold text-white uppercase tracking-wider font-mono">
+                <h2 className="text-sm font-bold text-glass-primary uppercase tracking-wider font-mono">
                   {t.pulses?.emptyMutualTitle}
                 </h2>
-                <p className="text-xs text-neutral-400 leading-relaxed">
+                <p className="text-xs text-glass-muted leading-relaxed">
                   {t.pulses?.emptyMutualDesc}
                 </p>
               </div>
@@ -377,7 +381,7 @@ export const PulsesView: React.FC<PulsesViewProps> = ({ onOpenChat }) => {
                 variant="primary"
                 size="default"
                 soundEffect="pulse"
-                onClick={() => setActiveView("grid")}
+                onClick={handleGoToGrid}
                 className="text-xs font-black uppercase font-mono"
               >
                 <LayoutGrid className="w-4 h-4 mr-1.5 stroke-[2.5]" />
@@ -415,15 +419,15 @@ export const PulsesView: React.FC<PulsesViewProps> = ({ onOpenChat }) => {
           className="space-y-3"
         >
           {enrichedSentPulses.length === 0 ? (
-            <div className="flex flex-col items-center justify-center p-8 text-center rounded-3xl bg-obsidian-surface border border-white/10 space-y-4 my-6">
+            <div className="flex flex-col items-center justify-center p-8 text-center rounded-3xl satin-surface-card border-0 space-y-4 my-6 shadow-card-elevation">
               <div className="w-14 h-14 rounded-2xl bg-electricViolet/10 border border-electricViolet/30 flex items-center justify-center text-electricViolet shadow-violet-soft">
                 <ArrowUpRight className="w-7 h-7 stroke-[1.8]" />
               </div>
               <div className="max-w-xs space-y-1">
-                <h2 className="text-sm font-bold text-white uppercase tracking-wider font-mono">
+                <h2 className="text-sm font-bold text-glass-primary uppercase tracking-wider font-mono">
                   {t.pulses?.emptySentTitle}
                 </h2>
-                <p className="text-xs text-neutral-400 leading-relaxed">
+                <p className="text-xs text-glass-muted leading-relaxed">
                   {t.pulses?.emptySentDesc}
                 </p>
               </div>
@@ -432,7 +436,7 @@ export const PulsesView: React.FC<PulsesViewProps> = ({ onOpenChat }) => {
                 variant="primary"
                 size="default"
                 soundEffect="pulse"
-                onClick={() => setActiveView("grid")}
+                onClick={handleGoToGrid}
                 className="text-xs font-black uppercase font-mono"
               >
                 <LayoutGrid className="w-4 h-4 mr-1.5 stroke-[2.5]" />
@@ -477,7 +481,7 @@ export const PulsesView: React.FC<PulsesViewProps> = ({ onOpenChat }) => {
               : `${cleanableReadCount} seen unreturned nudges will be cleared. Mutual or active connections will remain untouched.`}
           </p>
 
-          <div className="grid grid-cols-2 gap-2 pt-2 border-t border-white/10">
+          <div className="grid grid-cols-2 gap-2 pt-2 border-t border-glass-rim">
             <BrutalistButton
               variant="secondary"
               size="default"

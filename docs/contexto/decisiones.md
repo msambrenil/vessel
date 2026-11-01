@@ -206,3 +206,235 @@ Historial cronológico de las decisiones técnicas y de producto vigentes en el 
      - **VESSEL UNLIMITED Mensual ($9.99/mes)** y **Pasaporte Anual ($59.99/año)**.
   4. **Destello de Señal (Boost 30m, $0.99)**: Micro-compra individual para destacar la Señal comunitaria por 30 minutos con distintivo ámbar `⚡BOOST` en el Orbe central y feedback háptico sub-bass a 80 Hz.
 - **Motivación**: Cumplir con la visión de producto desde primeros principios: eliminar mecánicas artificiales hostiles de retención visual heredadas de Grindr, asegurando que la app sea útil y disfrutable para usuarios gratuitos locales mientras se monetiza por conveniencia, alcance satelital y privacidad avanzada.
+
+### [ADR-146] · [2026-10-23 00:05] Consolidación Integral del Plan Maestro UX/UI: Navegación Canónica de 3 Nodos, Hilos Centralizado, Gestos Desambiguados y Scroll Lock Blindado (FEAT-222)
+- **Decisión**:
+  1. **Navegación Inferior de 3 Nodos Estrictos**: Preservación canónica de `CIUDAD` (`/radar`), `EL ORBE` (`SignalOrb`) e `HILOS` (`/chat`), con badge dinámico combinado de mensajes y toques entrantes. Se prohíbe añadir un cuarto acceso inferior para perfil.
+  2. **Consolidación de Agenda y Pulsos en Hilos**: Integración de las vistas `Pulsos` (`PulsesView`) y `Agenda Privada` (`PactsAndAgendaView`) como sub-pestañas superiores directas dentro de `DarkroomListView`, enlazando las rutas `/pulses` y `/diary` a estas vistas sin romper el deep-linking.
+  3. **Mi Perfil en Header Superior**: Centralización de la gestión del perfil en la píldora de usuario de la cabecera (`BrutalistHeader` -> `MyProfileBentoHub`), con selector de disponibilidad corporal (`Abierto`, `En Cita`, `Sigiloso`) y uploader de cámara local en `IdentityVerificationModal`.
+  4. **Desasfixia de Chat y Pacto Táctico 1-Tap**: Poda del menú redundante `Action Hub` en `DarkroomChatModal` y colapso de banners dobles, canalizando la coordinación en `TacticalPactSheet` con emisión de Tarjeta de Pacto con PIN de 4 dígitos, registro en Agenda y gatillo rápido "🚗 En Camino".
+  5. **Gestos Desambiguados en La Marea y Ergonomía Impeccable**: Distinción estricta de *Tap* (<220ms -> perfil), *Hold* (>200ms -> desenfoque sin abrir modal) y *Swipe* en `TideFeedView`; erradicación de 300 bucles de `animate-bounce` en grilla; touch targets $\ge 44\times 44\text{px}$ y blindaje de scroll leaks en modales apilados con contador de referencias (`lockBodyScroll` / `unlockBodyScroll`) en `BrutalistModal`.
+- **Motivación**: Culminar el Plan Maestro de simplificación y ergonomía mobile de VESSEL, alineando el funcionamiento con los más altos estándares de la industria móvil y asegurando una experiencia táctil fluida, limpia y libre de inconsistencias.
+
+### [ADR-147] · [2026-10-23 12:20] Evolución Arquitectónica hacia Modern Stealth Luxury (Opción 1) y Navegación Thumb-First de 4 Nodos (FEAT-223)
+- **Decisión**:
+  1. **Transición a Modern Stealth Luxury (Inspiración Linear + Spotify + Arc)**: Sustitución de la estética brutalista rígida sobrecargada por un diseño ultra-limpio, artesanal y moderno. Superficies azabache puras (`#08080A`), micro-bordes milimétricos `rgba(255,255,255,0.08)`, tipografía depurada sin mayúsculas gritonas y un único acento ultravioleta refinado (`#8B5CF6`). Erradicación de auras neón paradas y resplandores chillones que compiten con las fotos.
+  2. **Evolución a Barra de Navegación de 4 Nodos (`StealthNav`)**:
+     - Acceso 1: **Radar / Descubrir** (`/radar`).
+     - Acceso 2: **Señal / ECO** (`/pulses`).
+     - Acceso 3: **Hilos / Chat** (`/chat`).
+     - Acceso 4: **Mi Perfil** (`/account`).
+     - *Motivación ergonómica:* Resuelve la fricción crítica de alcanzar la esquina superior derecha en dispositivos de pantalla grande (6.7"), garantizando acceso 100% *Thumb-First* a la gestión del perfil, fotos, bóveda y ajustes.
+  3. **Desintoxicación Visual de Tarjetas (`ProfileCard`)**: Reducción de los 7 badges superpuestos a solo 2 datos esenciales (Distancia discretizada S2 `~150m` y Estado de disponibilidad Listo Ya). Los detalles de Kinks, Biografía y Salud se trasladan a una hoja inferior táctica fluida (*Quick Peek Sheet*).
+  4. **Navegación Móvil Real en Chat**: Migración del chat desde un modal en pantalla completa (`DarkroomChatModal`) montado sobre `body` a una ruta/pantalla real con transiciones de vista nativas (`View Transitions`), restaurando el funcionamiento natural del gesto/botón Atrás del navegador y del sistema operativo.
+  5. **Simplificación del Diario de Citas**: Reemplazo del formulario monolítico de 71KB por un micro-flujo progresivo en 2 pasos de 10 segundos, optimizando la tasa de completitud y el autocuidado preventivo.
+- **Motivación**: Aprobación directa del usuario para implementar la Opción 1 (Modern Stealth Luxury), elevando la experiencia de usuario y la calidad visual de VESSEL al nivel de las mejores aplicaciones de consumo del mercado.
+
+### [ADR-148] · [2026-10-23 16:30] Contención Segura de Modales en Viewport Móvil, Fusión Arquitectónica Marea-Radar e Integración de UI/UX Pro Max (FEAT-224)
+- **Decisión**:
+  1. **Contención Segura de Modales en Viewport (`Safe Viewport Modals`)**:
+     - *Erradicación del Backdrop Scroll Trap*: Los contenedores backdrop de modales y drawers deben ser estrictamente `overflow-hidden overscroll-none` y portales a `document.body` (`createPortal`). Esto elimina la anomalía donde un swipe o scroll sobre la pantalla arrastra el fondo exterior desplazando la tarjeta modal a coordenadas `top` negativas inalcanzables fuera del viewport.
+     - *Inyección de Altura Máxima Dinámica*: Se reemplazan las clases arbitrarias de Tailwind con comas (`max-h-[min(90dvh,calc(...))]`) que fallan silenciosamente en tiempo de compilación por la inyección de estilo en línea inmutable `maxHeight: min(88dvh, calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 2rem))` en `BrutalistModal`, `QuickShareQrModal`, `ProfileBentoQuickPeek`, `SignalCreatorSheet`, `PlanCreatorSheet`, `TacticalPactSheet`, `TacticalBottomSheet`, `AlbumDetailModal` y `PlacesGrid`.
+     - *Cabecera y Pie Fijos con Cierre Accesible*: Cabecera anclada (`sticky top-0 shrink-0 z-20`) con botón de cierre accesible de 44×44px (`aria-label="Cerrar"`), pie de acción fijo (`sticky bottom-0 shrink-0`) y scroll vertical confinado exclusivamente al cuerpo intermedio (`overflow-y-auto overscroll-contain`).
+  2. **Fusión Arquitectónica de La Marea y El Radar en `/radar`**:
+     - Unificación de vistas en `/radar`: Erradicación de la pantalla fragmentada y aislada de La Marea. Se integra el nuevo componente `TideStoriesCarousel.tsx` en la cabecera de la grilla de perfiles (`ProfileGrid.tsx`).
+     - Experiencia inspirada en Instagram Stories / Telegram: Carrusel horizontal táctil con aros de pulso activo según la intención (`open`, `occupied`, `dormant`), badges de intención inmediata, distancia discretizada S2 y botón primario "+ Tu Eco" para emitir presencia efímera sin salir del mapa.
+     - El tap en cualquier historia activa dispara directamente la hoja inferior táctica `ProfileBentoQuickPeek`, manteniendo al usuario en el contexto geoespacial de la ciudad sin recargas de pantalla ni disrupciones de navegación.
+  3. **Integración Mandatoria de la Skill `ui-ux-pro-max`**:
+     - Adopción de la inteligencia de diseño de `.agents/skills/ui-ux-pro-max/` como estándar normativo para toda la aplicación.
+     - Readecuación de componentes y flujos hacia modelos mentales contemporáneos y familiares (Stories efímeras de Instagram, velocidad y privacidad efímera de Telegram, y refinamiento Modern Stealth Luxury de Spotify/Linear).
+- **Motivación**: Resolver de raíz el desborde y pérdida de controles en ventanas modales en pantallas móviles (Mi QR, La Onda, Tu Casa, Morbos, etc.) y eliminar la fricción cognitiva entre Marea y Radar, simplificando la arquitectura de información de VESSEL hacia una experiencia ágil, coherente y ergonómica.
+
+### [ADR-149] · [2026-10-23 17:10] Armonización Normativa Canónica (4 Nodos Thumb-First) y Fase 1 de Mantenimiento Periódico
+- **Decisión**:
+  1. **Armonización de Reglas de Negocio con Sistema de Diseño**: Actualizada la Sección 14 de `REGLAS_DE_NEGOCIO.md` para erradicar la contradicción con `DESIGN.md`, `antigravity_global_rules.md`, `GEMINI.md` y `BrutalistNav.tsx`. Se formaliza de manera canónica la barra de navegación de 4 nodos Thumb-First (`[CIUDAD, HILOS, EL ORBE, MI PERFIL]`) y su sincronización complementaria con la cabecera superior.
+  2. **Ejecución de Fase 1 (Higiene, Poda & Salud de Código)**:
+     - *Erradicación de Timers Parásitos en Reposo*: Blindaje de temporizadores con verificación de `document.hidden` y escucha reactiva en `visibilitychange` en `SignalContext.tsx`, `EcoContext.tsx` y `AdminHeader.tsx`, protegiendo CPU y consumo de batería en segundo plano.
+     - *Poda de Archivos Basura*: Eliminación de archivos temporales huérfanos de 0 bytes (`202610221316.md`, `Sin título.md`).
+     - *Verificación de Integridad*: 0 errores de TypeScript (`npm run typecheck`), 0 advertencias/errores de linter (`npm run lint`) y 100% de la suite de pruebas en verde (106 suites, 675/675 tests pasando en Vitest).
+- **Motivación**: Cumplir con la cadencia de mantenimiento periódico normativo y asegurar coherencia absoluta entre las reglas de negocio, la arquitectura del sistema y la experiencia de usuario en producción.
+
+### [ADR-150] · [2026-10-23 17:30] Auditoría UX/UI, Ergonomía Mobile & Primitivas (Fase 2 de Mantenimiento Periódico)
+- **Decisión**:
+  1. **Blindaje de Targets Táctiles Thumb-First (≥ 44×44px)**:
+     - Erradicación de botones sub-dimensionados (< 44px) en toda la aplicación: botones de cierre (`SignalCreatorSheet`, `PlanCreatorSheet`, `TacticalPactSheet`, `ChatMediaViewerModal`), controles de prueba de sonido (`HostCardModal`), adición de banderas (`ProfileDossierSection`), presets de filtros y botones de acción rápida.
+     - Implementación estricta de áreas de contacto de 44×44px mínimo en modales, drawers y vistas de interacción para uso ergonómico con una sola mano.
+  2. **Erradicación Total de Bordes Blancos Residuales (Modern Stealth Luxury)**:
+     - Eliminación de trazos duros `border-white/*` en modales (`PlacesGrid`, `SignalCreatorSheet`, `SignalRadialMenu`, `PlanCreatorSheet`, `AppModeModal`), skeletons (`ProfileGridSkeleton`), botones de beta lab (`BetaFeedbackFab`, `BetaDiagnosticsModal`, `TestEnvironmentMenuSection`) e interruptores (`BrutalistSwitch`).
+     - Reemplazo por elevación tonal pura (`bg-white/[0.04]` / `bg-[#0D0D12]`), sombras profundas y micro-divisores ultra-sutiles `border-white/[0.04]`.
+  3. **Verificación de los 5 Estados Obligatorios & Accesibilidad WCAG AA**:
+     - Validación de estados *Default, Hover, Active, Focus-Visible* y *Disabled* en primitivas y componentes de usuario.
+     - 0 errores en `npm run typecheck`, 0 errores en `npm run lint` y 106 suites con 675/675 tests en verde.
+- **Motivación**: Cumplir rigurosamente con la Fase 2 del protocolo de mantenimiento y garantizar que la experiencia táctil sea fluida, accesible y visualmente coherente con los principios Modern Stealth Luxury.
+
+### [ADR-151] · [2026-10-23 17:35] Rediseño Estratégico desde Primeros Principios & Depuración de la Cabecera (FEAT-227)
+- **Decisión**:
+  1. **Aprobación del Plan Maestro de Rediseño 2026**: Aprobación formal por parte del usuario del plan de simplificación arquitectónica desde primeros principios (`auditoria_ux_ui_rediseño_vessel_2026.md`) inspirado en Telegram, Uber y Spotify.
+  2. **Sincronización Normativa en Reglas de Negocio**: Actualizada la Sección 14 de `REGLAS_DE_NEGOCIO.md` para consagrar definitivamente la barra ergonómica de 4 nodos Thumb-First (`[CIUDAD, EL ORBE, HILOS, MI PERFIL]`) y desenterrar la gestión completa de perfil en la vista canónica de `/account`.
+  3. **Depuración Quirúrgica de la Cabecera (`BrutalistHeader`)**:
+     - Eliminación de la carga de sheets duplicados (`PhotosSheet`, `SafetySheet`, `LogisticsSheet`) en la cabecera, redirigiendo la edición integral de perfil a la ruta `/account` mediante transiciones de vista fluidas (`safeStartViewTransition`).
+     - Alivio del DOM y de la memoria del cliente, preservando en el menú táctico de usuario únicamente los accesos operativos rápidos (Audio Sub-Bass, Pase QR, Verificación 3D, Unlimited, Auth, Beta Tester Lab y switch de estados corporales).
+- **Motivación**: Erradicar la sobrecarga cognitiva y la duplicación de flujos de configuración entre la cabecera y el cuarto nodo de la barra inferior, logrando una arquitectura limpia, ergonómica y de carga instantánea.
+
+### [ADR-152] · [2026-10-23 17:42] Unificación de Radar, Marea Viva y Gravitación de Señales Vivas (Fase 3 - FEAT-228)
+- **Decisión**:
+  1. **Consolidación del Canvas Continuo de la Ciudad en `/radar`**:
+     - Fusión integral de La Marea Viva en la cabecera de la grilla de perfiles (`ProfileGrid.tsx`) a través de `TideStoriesCarousel.tsx`. El usuario explora perfiles y señales activas en un único lienzo continuo sin vistas fragmentadas.
+     - Al interactuar con cualquier historia del carrusel, se despliega de forma inmediata la hoja táctica inferior `ProfileBentoQuickPeek`, permitiendo ver fotos, compatibilidad y abrir chat sin desorientar ni cambiar de página.
+  2. **Gravitación de Señales Vivas en el Algoritmo de Visibilidad (`getPriorityTier`)**:
+     - Modificado el motor de ordenamiento y jerarquía táctica de la grilla para que perfiles con señal activa en La Marea (`activeSignalsMap`) asciendan inmediatamente en el orden visual de la ciudad (Tier 2 o Tier 5 si es miembro), materializando el axioma de VESSEL: *Disponibilidad Energética sobre Distancia Geométrica*.
+- **Motivación**: Eliminar la dicotomía confusa entre Grilla y Marea a pantalla completa, entregando un flujo de descubrimiento orgánico y veloz como Instagram Stories / BeReal.
+
+### [ADR-153] · [2026-10-23 17:44] Consolidación Ergonómica de Mi Perfil en Bento Hub Canónico (Fase 4 - FEAT-229)
+- **Decisión**:
+  1. **Concentración Canónica de la Cuenta en `/account` (`ProtocolView.tsx`)**:
+     - Consolidación del Bento Hub modular de 5 tarjetas tácticas con acceso en 1 tap a sus respectivos sheets (`PhotosSheet`, `VibePhysicalSheet`, `LogisticsSheet`, `KinksSheet`, `SafetySheet`), eliminando menús paralelos en el header.
+     - Integración de la barra de disponibilidad rápida: conmutador instantáneo "¿LUGAR HOY?" (*Pongo Casa* vs *Voy Yo*) y activación de intenciones inmediatas en un solo toque sin ingresar a formularios densos.
+  2. **Refinamiento Modern Stealth Luxury 100% Borderless**:
+     - Erradicación de bordes residuales en botones de QR, preview y audio bio en `ProtocolView.tsx`, reemplazándolos por elevación tonal pura, micro-contrastes y sombras suaves `shadow-violet-soft`.
+- **Motivación**: Brindar un centro de control de identidad y acuerdos ergonómico, unificado y sin fricción cognitiva.
+
+### [ADR-154] · [2026-10-23 17:50] Coordinación Táctica de Encuentro en 1-Tap desde Chat (Fase 5 - FEAT-230)
+- **Decisión**:
+  1. **Conexión Directa del Action Hub de Chat con el Pacto Táctico**:
+     - Vinculación del evento `onOpenActionHub` en `DarkroomChatModal.tsx` con el método canónico de apertura del Pacto: `openPactSheet(profileId, profile.codename)`.
+     - Exposición inmediata del botón táctico de acción `+` en `ChatInputBar.tsx`, permitiendo disparar el flujo de encuentro en un solo toque desde el dock de mensajería sin recurrir a menús secundarios.
+  2. **Coordinación Inmediata de Encuentros (Modelo Uber / Cero Ghosting)**:
+     - Apertura del `TacticalPactSheet` directamente en el contexto de la conversación activa con selección de rol, PIN de seguridad anti-triangulación, coordenadas protegidas y condiciones sanitarias/preventivas acordadas.
+  3. **Blindaje de Calidad & Ergonomía Thumb-First**:
+     - Cobertura de pruebas unitarias en `ChatInputBar.test.tsx` verificando el disparo correcto del Action Hub.
+     - 0 errores de TypeScript (`npm run typecheck`) y 106 suites con 676/676 pruebas en verde en Vitest.
+- **Motivación**: Transformar la mensajería de VESSEL de un simple chat pasivo a un canal táctico y resolutivo de acuerdos claros, erradicando el ghosting y acelerando la concreción real y segura.
+
+### [ADR-155] · [2026-10-23 17:55] Lanzamiento Mayor v2.10.0: Culminación del Rediseño Estratégico 2026 & Puerta de Calidad Final (Fase 6 - FEAT-231)
+- **Decisión**:
+  1. **Promoción de Versión Mayor a `v2.10.0`**:
+     - Consagración del despliegue oficial de la versión `v2.10.0` en `systemVersion.ts` y registro en `SYSTEM_CHANGELOG`.
+     - Sincronización automática de Service Worker (`public/sw.js` con identificador único byte-diff `v2.10.0-20261023-2055`) y `package.json` mediante `npm run version:sync`.
+  2. **Puerta de Calidad Estricta (Quality Gate)**:
+     - 0 errores en verificación estricta de tipos de TypeScript (`npm run typecheck`).
+     - 106 suites de pruebas y 676/676 tests en verde (100% passing) en Vitest.
+  3. **Invariante de Purga de Caché en Clientes**:
+     - Garantía de que cualquier usuario que abra la app o reanude desde el background reciba la versión actualizada sin persistencia de scripts obsoletos en CacheStorage.
+- **Motivación**: Sellar la ejecución completa de las 6 fases del plan de simplificación arquitectónica de VESSEL cumpliendo todas las invariantes de calidad y despliegue del sistema.
+
+### [ADR-156] · [2026-10-24 02:20] Estandarización Universal del Sistema de Diseño: Obsidian Stealth Craft (FEAT-232)
+- **Decisión**:
+  1. **Consagración de Opción A (Obsidian Stealth Craft) como Sistema de Diseño Normativo**:
+     - Eliminación total de bordes wireframe residuales (`border-white/*`, `border-neutral-*`) reemplazándolos por profundidad tonal pura de 5 niveles de Obsidian (`obsidian-deep: #040406`, `obsidian: #060608`, `obsidian-surface: #0D0D12`, `obsidian-card: #14141C`, `obsidian-hover: #1C1C26`).
+     - Tipografía natural `Sentence-case` para lectura fluida, reservando `JetBrains Mono` con tracking espaciado exclusivamente para telemetría, contadores, estados de batería y tokens de seguridad/PIN.
+     - Radio de bordes estandarizado a tres niveles: `rounded-[14px]` (controles y botones), `rounded-[20px]` (tarjetas e inputs tácticos) y `rounded-t-[28px]` (drawers y hojas tácticas).
+  2. **Actualización y Expansión de la Biblioteca de Primitivas (`src/components/ui/`)**:
+     - Refactorización de todos los componentes atómicos (`BrutalistButton`, `BrutalistInput`, `BrutalistSelect`, `BrutalistModal`, `FilterPill`, `TacticalAvatar`, etc.) bajo los tokens canónicos.
+     - Creación de nuevas primitivas estándar: `StealthCard`, `StealthChoiceChip` y `StealthDrawer`.
+     - Soporte polimórfico en `BrutalistButton` para tamaños estándar (`xs`, `sm`, `md`, `default`, `lg`, `compact`, `icon`).
+  3. **Migración Universal en Vistas de la App**:
+     - Estandarización en ProtocolView (`/account`), SendMediaModal, DarkroomChatModal, PactsAndAgendaView, TacticalPactSheet, TideFeedView (`/radar`), DateDiaryView, LoverDossierModal, UserManagementTab (`/admin`) y AuthModal (`/auth`).
+  4. **Puerta de Calidad**:
+     - 0 errores en `npm run typecheck` y 100% de la suite de pruebas unitarias/integración en verde (107 suites, 688 tests pasando).
+- **Motivación**: Erradicar inconsistencias visuales y componentes ad-hoc, ofreciendo una experiencia táctil, sigilosa y de lujo moderno inspirada en Linear, Uber Black y Spotify adaptada a los 20 arquetipos de VESSEL.
+
+### [ADR-157] · [2026-10-24 04:30] Culminación de Estandarización Universal Obsidian Stealth Craft (FEAT-235)
+- **Decisión**:
+  1. **Cierre de Estandarización de 5 Lotes (Batches 1 a 5)**:
+     - **Batch 1 (Identidad, Perfil & Auth)**: 14 componentes migrados a primitivas canónicas.
+     - **Batch 2 (Diario & Salud)**: 12 componentes estandarizados hacia Obsidian Stealth Craft.
+     - **Batch 3 (Chat, Hilos & Pactos)**: 13 componentes de mensajería táctica con targets táctiles >=44px.
+     - **Batch 4 (Descubrimiento & Radar)**: 9 componentes migrados a elevación tonal y hairline borders.
+     - **Batch 5 (Consola de Administración & Infraestructura)**: 11 componentes migrados (AdminHeader, AdminNav, AdminAuthGuard, AuditLogsTab, BetaManagementTab, DashboardOverviewTab, StaffManagementTab, ModerationTab, MembershipsTab, KinksManagementTab, HotspotsManagementTab, SystemVersionTab y UserManagementTab), eliminando el 100% de botones HTML crudos y reemplazando bordes wireframe por hairline `border-white/[0.04]`.
+  2. **Defensa Acústica en Primitivas**:
+     - Incorporado encadenamiento opcional defensivo (`audioEngine.playPulse?.()`, etc.) en `BrutalistButton.tsx` para garantizar que la UI permanezca resiliente e inmune ante entornos de prueba o mocks parciales.
+  3. **Validación Exhaustiva**:
+     - Verificación estricta de tipos de TypeScript (`npm run typecheck`): 0 errores.
+     - Ejecución de la suite completa en Vitest: 107 archivos de test y 688/688 pruebas en verde (100% passing).
+- **Motivación**: Garantizar coherencia estética y arquitectónica militar en cada rincón de la aplicación VESSEL, consolidando un software de calidad artesanal digno de producción.
+
+### [ADR-158] · [2026-10-28 14:45] Erradicación Total del "Modo Prueba" & Unificación Arquitectónica en Firestore Real-Time (FEAT-236)
+- **Decisión**:
+  1. **Unificación Total del Runtime & Cero Bifurcaciones**:
+     - Erradicación definitiva de la bifurcación condicional (`appMode === "test"` vs `"real"`) que mantenía dos aplicaciones paralelas en el cliente.
+     - Unificación de almacenamiento local en `localStorageSync.ts`, eliminando los prefijos `test_` y `real_`.
+  2. **Motor de Demostración en Base de Datos (Seed Engine - `seedService.ts`)**:
+     - Los perfiles de prueba ya no se cargan estáticamente en la memoria del cliente; ahora se siembran y purgan de forma atómica directamente en Firestore (`vessel_profiles`), marcados con `{ isDemo: true }`.
+     - Controles de "Sembrar Demos" y "Purgar Demos" expuestos en la consola de Admin (`/admin` ➔ "Usuarios" y "Versión & Despliegues").
+  3. **Depuración de UI, Modales y Bypasses de Seguridad**:
+     - Eliminación de `AppModeModal.tsx`.
+     - Depuración de `BetaVipGateScreen.tsx`, retirando accesos directos de Sandbox y llamadas a `setAppMode("test")`.
+     - Erradicación del bypass de $0 en `UnlimitedPaywallModal.tsx`; todas las suscripciones procesan su flujo de checkout y recibo digital.
+     - Consolidación del guardián `AdminAuthGuard.tsx` con autenticación y telemetría de Firestore.
+  4. **Alineación de Suites de Pruebas & Calidad**:
+     - Migración de fixtures en pruebas unitarias e integradas para operar sobre el entorno unificado.
+     - Cobertura completa de `seedService.test.ts`.
+     - 0 errores en `npm run typecheck`, 0 advertencias/errores en `npm run lint` y 107 suites (691/691 tests) en verde (100% passing) en Vitest.
+- **Motivación**: Garantizar una arquitectura limpia, robusta y con una sola fuente de verdad, erradicando código duplicado y asegurando que la experiencia en desarrollo, testing y producción use la misma infraestructura.
+
+### [ADR-159] · [2026-10-28 17:15] Arquitectura Zero-Modal Integral: Navegación de 5 Nodos, Subrutas Nativas Next.js 16 y Cabecera Stealth 48px (v2.11.0)
+- **Decisión**:
+  1. **Navegación de 5 Nodos Thumb-First (`BrutalistNav.tsx`)**: Estructuración del dock flotante suspendido en 5 destinos canónicos: `[Radar (/radar), Hilos (/chat), Noche (/nightlife), Agenda (/diary), Perfil (/account)]`.
+  2. **Subrutas Dinámicas de Alta Frecuencia**: Creación de `/radar/[id]` para el dossier de perfil a pantalla completa y `/chat/[id]` para el Darkroom conversacional nativo.
+  3. **Centro Táctico de Filtros**: Pantalla completa dedicada en `/radar/filters`, eliminando sheets sobrecargados.
+  4. **Centro de Identidad**: Subrutas `/account/photos`, `/account/vibe`, `/account/kinks`, `/account/logistics`, `/account/security`, `/account/settings`, `/account/qr`.
+  5. **Salud y Cuidado**: Subruta nativa `/safety` para reducción de daños y salud preventiva.
+- **Motivación**: Eliminar el context trap de modales apilados en navegadores móviles y aprovechar el historial nativo del navegador con View Transitions.
+
+### [ADR-160] · [2026-10-28 17:55] Simplicidad Absoluta, Poda de Features Obsoletas y Consolidación Zero-Modal (v2.12.0)
+- **Decisión**:
+  1. **Poda de Features Obsoletas**: Erradicación completa de `EcoDailyModal`, `MorningReflectionModal`, `SignalRadialMenu`, `ProfileBentoQuickPeek` y carruseles de stories tipo red social genérica en el Radar.
+  2. **Redirección de Rutas Duplicadas**: Redirección automática de `/pulses` hacia `/chat`.
+  3. **Desmontaje Masivo de ModalHost**: Erradicación de sub-hosts para Chat, Radar, Salud, Ajustes, QR, Noche Viva, Eco y Círculo.
+- **Motivación**: Aligerar el bundle inicial, eliminar deuda técnica acumulada de prototipos antiguos y evitar confusión cognitiva en el usuario.
+
+### [ADR-161] · [2026-10-28 21:25] Enviar ECO con Telemetría en Radar & Erradicación Definitiva del 100% de Modales Secundarias (v2.13.0)
+- **Decisión**:
+  1. **Barra de Telemetría ECO en Radar**: Reintegración de la emisión y telemetría de presencia efímera directamente en `ProfileGrid.tsx` mediante el botón táctico `Enviar ECO` / `● ECO (Xm)` con cuenta regresiva en vivo y ruta dedicada `/radar/echo`.
+  2. **Filtros 1-Tap**: Carrusel táctico con píldoras de 1 toque (`⚡ Pinta ya`, `🏠 Pone casa`, `✨ Morbos mutuos`, `⭐ Favoritos`, `🛡️ Verificados`).
+  3. **Subrutas Nativas Transaccionales**:
+     - Chat: `/chat/[id]/pact` (Pacto táctico) y `/chat/[id]/boundaries` (Límites personales).
+     - Logística: `/radar/en-route` y `/chat/[id]/en-route` (En camino), y `/radar/travel` (Modo viajero).
+     - Lugares: `/radar/places/new` (Alta de hotspots).
+     - Identidad: `/account/verify` (Verificación biométrica), `/auth` (Acceso) y `/onboarding/intent`.
+     - Agenda: `/diary/exposure` (Calculadora ITS), `/diary/backup` (Cifrado AES-256) y `/diary/wrapped` (Resumen anual).
+- **Motivación**: Completar la migración hacia una arquitectura 100% basada en páginas nativas de Next.js 16 App Router con soporte de deep-linking e inmunidad ante scroll-traps en iOS y Android.
+
+### [ADR-162] · [2026-10-29 21:15] Adopción Normativa de High-End Dark Glassmorphism (Liquid Obsidian Glass & Ultra-Luxe UX)
+- **Decisión**:
+  1. **Definición del Sistema de Diseño Oficial**: Consolidación definitiva de **High-End Dark Glassmorphism (Liquid Obsidian Glass & Stealth Luxury)** en [`DESIGN.md`](file:///Users/ojitos/Documents/vessel%20app/DESIGN.md) y todas las reglas del sistema.
+  2. **Materialidad de Vidrio Oscuro de Lujo**: Láminas de cristal de zafiro azabache ahumado (`bg-[#060608]/90`, `bg-[#0D0D12]/80`, `bg-[#14141C]/75`) con difracción óptica calibrada (`backdrop-blur-2xl` a `3xl`).
+  3. **Micro-Reflejos Especulares (Specular Highlights)**: Sustitución de bordes de alambre toscos por anillos milimétricos de refracción (`ring-1 ring-white/[0.08]` o `border-white/[0.06]`) que hacen que la aplicación se vea y se sienta costosa, táctil y de manufactura artesanal.
+  4. **Sensación Visual y Háptica Ultra-Costosa**: Elevación flotante profunda (`shadow-[0_20px_60px_rgba(0,0,0,0.95)]`), acentos cinemáticos ultravioleta y retroalimentación háptica SubBass analógica (45-80Hz).
+  5. **Aceleración por Hardware Obligatoria**: Uso mandatorio de `transform-gpu` y contención de capas para sostener 120 FPS fluidos sin drenar batería.
+- **Motivación**: Dotar a VESSEL de una identidad visual inconfundible de lujo oscuro, distanciándose del software genérico barato y logrando un acabado digno de marcas de altísima gama (Apple VisionOS, Leica, Bang & Olufsen).
+
+### [ADR-163] · [2026-10-30 01:30] Arquitectura Óptica Apple Liquid Glass v4.0, Jerarquía Material de 3 Capas, Concentricidad Matemática y Plan Maestro de Upgrade de Biblioteca UI
+- **Decisión**:
+  1. **Armonización Normativa con Apple Liquid Glass HIG**: Actualización de [`DESIGN.md`](file:///Users/ojitos/Documents/vessel%20app/DESIGN.md), [`.agents/rules/antigravity_global_rules.md`](file:///Users/ojitos/Documents/vessel%20app/.agents/rules/antigravity_global_rules.md) y [`docs/contexto/convenciones.md`](file:///Users/ojitos/Documents/vessel%20app/docs/contexto/convenciones.md) para eliminar contradicciones heredadas entre el antiguo modo plano sin bordes y el nuevo sistema óptico de cristal oscuro.
+  2. **Jerarquía Material de 3 Capas**:
+     - *Capa 0 (Lienzo OLED `#040406`/`#060608` & Fotografía)*: Contraste puro sin neblina.
+     - *Capa 1 (Smoked Obsidian Satin)*: Tarjetas de contenido y pozos de formulario con bisel especular cenital sutil (`inset 0 1px 0 rgba(255,255,255,0.07)`) sin apilar `backdrop-blur` redundante.
+     - *Capa 2 (Liquid Obsidian Lensing)*: Reservada a navegación flotante (`BrutalistHeader`, `BrutalistNav`), HUDs, lentes segmentadas deslizantes, píldoras flotantes y hojas/modales (`68%`–`78%` opacidad + `backdrop-filter: blur(24px–32px) saturate(180%)` + cáustica especular direccional cenital).
+  3. **Concentricidad Matemática (`r_inner = r_outer - padding`) & Cero Emojis Estructurales**: Estandarización de radios anidados concéntricos, geometría de cápsulas táctiles (`≥44×44px` reales sin colisión de `hitSlop`), sustitución de emojis estructurales por iconografía vectorial `lucide-react` y degradación adaptativa para `prefers-reduced-transparency` y `BatteryStateEngine` crítico (`≤15%`).
+- **Motivación**: Resolver la brecha entre la especificación teórica de glassmorphism y la implementación actual (donde 18 de las 20 primitivas permanecían opacas y planas, y el dock al 95% de opacidad anulaba la refracción), estableciendo la hoja de ruta integral para elevar la UX/UI de toda la aplicación a nivel flagship.
+
+
+### [ADR-164] · [2026-10-31 18:35] Transformación Integral Apple Liquid Glass & Liquid Morph v5.0 con Apariencia Dual (Oscuro por Defecto + Claro Opción A + Aislamiento Cinema)
+- **Decisión**:
+  1. **Skill Normativa y Diseño v5.0**: Creación de `.agents/skills/apple-liquid-glass/SKILL.md` (traducción completa de las APIs de iOS 26 SwiftUI/UIKit/WidgetKit a React 19 + Tailwind CSS v4 + Framer Motion 13 + filtros ópticos SVG) y evolución de `DESIGN.md` a **v5.0**.
+  2. **Motor Óptico de Apariencia Dual (`dark` default | `light` | `system`) + Excepción Cinema (`Opción A`)**:
+     - Persistencia en `AppSettings.glassAppearance` (`"dark"` predeterminado) con script inline Zero-FOUC en `src/app/layout.tsx`, sincronización con `<meta name="color-scheme">` y transición suave con `safeStartViewTransition` desde `/account/settings` (`AppSettingsSection.tsx`).
+     - Adaptación completa de todas las superficies `Operate`, `Read` y `Persuade` (`Radar`, `Hilos/Chat` incluyendo `/chat/[id]`, `Noche`, `Agenda`, `Perfil`, `Ajustes`, `Seguridad`, `Upgrade`, `Admin`, menús y hojas) entre cristal obsidiana (`#060608`) y cristal alabastro perlado (`#F2F4F8` + tinta grafito `#0F111A`).
+     - Aislamiento `data-cinema-surface="true"` (`color-scheme: only dark`) en visores multimedia/cámara fullscreen (`ChatMediaViewerModal`, `AlbumDetailModal`, `LivenessVerificationModal`, `VesselWrappedModal`) y HUDs superpuestos directamente sobre fotografía (`ProfileCard`, `ProfileGlanceHero`, `EventDetailModal`, `ChatProfileDrawer`).
+  3. **Expansión de Biblioteca UI a 28 Primitivas & Física Liquid Morph**:
+     - Incorporación de 7 nuevas primitivas oficiales: `LiquidGlassFilters`, `GlassEffectContainer`, `GlassEffectUnion`, `LiquidMorphTransition`, `LiquidGlassDropdown` (reemplazando `<select>` nativos), `LiquidGlassPopoverMenu` y `ScrollEdgeGlassMask` (reemplazando scrims negros opacos `from-[#040406]`).
+     - Actualización integral de las 21 primitivas existentes con tracking especular `.interactive()` (`--glass-px`, `--glass-py`), variante `glass-prominent`, eliminación de colisiones opacas (`bg-obsidian-surface/90` sobre `liquid-glass-sheet`) y soporte Dual-Theme WCAG 2.2 AA.
+- **Motivación**: Replicar al máximo la física material y cinética del lenguaje Liquid Glass de Apple (iOS 26) en toda la plataforma web de VESSEL, ofreciendo tanto la atmósfera nocturna característica por defecto como una experiencia diurna luminosa de altísima legibilidad sin sacrificar contraste fotográfico ni rendimiento a 120 FPS.
+
+### [ADR-165] · [2026-10-31 23:20] Rollout Completo Módulos 1-4 Apple Liquid Glass & Liquid Morph v5.1: Erradicación Universal de Bordes de Alambre y Lanzamiento v2.16.0
+- **Decisión**:
+  1. **Rollout Transversal por Módulos**:
+     - *Módulo 1 (Shell & Radar)*: Agrupación en `<GlassEffectContainer namespace="radar-toolbar">` con `<LiquidMorphTransition>` en "Enviar ECO" y "Filtros". Limpieza de wireframes en carruseles y banners hacia `satin-surface-card border-0`.
+     - *Módulo 2 (Chat & Hilos)*: Agrupación del cluster de adjuntos/audio/cámara con `<GlassEffectUnion unionId="chat-media-cluster">`, burbujas en `liquid-glass-prominent` (salientes) y `satin-surface-card border-0` (entrantes), reemplazo de bordes opacos por `border-glass-rim`.
+     - *Módulo 3 (Noche & Agenda)*: Fusión molecular en RSVP/Check-in con `<GlassEffectUnion>`, filtros de planes espontáneos con `<GlassEffectContainer>`, y elevación de héroes de citas y bento KPIs.
+     - *Módulo 4 (Perfil, Admin, Pulses, Auth, Account)*: Fusión molecular en header actions y body state switcher de `MyProfileBentoHub.tsx`, erradicación universal de `bg-obsidian-surface` y wireframes en los 11 paneles administrativos en favor de `satin-surface-card border-0`, `satin-well-input` y `LiquidGlassDropdown`.
+  2. **Erradicación Universal de Wireframe Borders**: Erradicación del 100% de los bordes toscos de alambre `border-white/[0.04]` y `border-white/25` en todas las pantallas operativas, sustituyéndolos por profundidad tonal pura, biseles cenitales de 1 capa y `border-glass-rim` adaptativo.
+  3. **Release y Sincronización v2.16.0**: Bump mayor a `v2.16.0` con sincronización de Service Worker (`public/sw.js`), `package.json`, purga forzada de caché y validación de 748 tests pasando en verde (100%).
+- **Motivación**: Culminar la transformación estética y sensorial de VESSEL llevando la experiencia de usuario a la cima del arte de Apple iOS 26 Liquid Glass en todas las pantallas y flujos del producto sin dejar componentes heredados.

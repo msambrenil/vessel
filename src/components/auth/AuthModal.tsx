@@ -5,8 +5,6 @@ import { useAuth, useSettings, useRadarMatrix } from "@/context/VesselContext";
 import { VesselLogo } from "@/components/brand/VesselLogo";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import { RoleType } from "@/types/vessel";
-import { getRoleDisplayLabel } from "@/data/roleActionCatalog";
-import { loadFromStorage, saveToStorage, STORAGE_KEYS } from "@/lib/storage/localStorageSync";
 import {
   checkCodenameAvailability,
   claimCodename,
@@ -38,6 +36,7 @@ import { BrutalistButton, BrutalistSelect, BrutalistInput, BrutalistModal } from
 interface AuthModalProps {
   onClose: () => void;
   initialMode?: "login" | "register" | "forgot_password" | "link" | "session";
+  embedded?: boolean;
 }
 
 const ROLE_OPTIONS: { id: RoleType; label: string }[] = [
@@ -52,49 +51,10 @@ const ROLE_OPTIONS: { id: RoleType; label: string }[] = [
   { id: "Oral Focus", label: "Enfoque Oral / Morbo Oral" },
 ];
 
-export interface TestPersona {
-  name: string;
-  role: RoleType;
-  roleLabel: string;
-  email: string;
-  password: string;
-  codename: string;
-  emoji: string;
-}
-
-export const TEST_PERSONAS: TestPersona[] = [
-  {
-    name: "Alex",
-    role: "Top",
-    roleLabel: "Activo",
-    email: "alex.top@vessel.test",
-    password: "vessel_test_pass_123",
-    codename: "ALEX_TOP_01",
-    emoji: "🍆",
-  },
-  {
-    name: "Marcus",
-    role: "Versatile",
-    roleLabel: "Versátil",
-    email: "marcus.vers@vessel.test",
-    password: "vessel_test_pass_123",
-    codename: "MARCUS_VERS_02",
-    emoji: "⚡",
-  },
-  {
-    name: "Liam",
-    role: "Bottom",
-    roleLabel: "Pasivo",
-    email: "liam.bottom@vessel.test",
-    password: "vessel_test_pass_123",
-    codename: "LIAM_BOTTOM_03",
-    emoji: "🍑",
-  },
-];
-
 export const AuthModal: React.FC<AuthModalProps> = ({
   onClose,
   initialMode = "login",
+  embedded = false,
 }) => {
   const {
     loginWithGoogle,
@@ -103,7 +63,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     resetPassword,
     linkAccountWithGoogle,
     linkAccountWithEmail,
-    loginAsGuest,
     isAuthenticated,
     isAnonymous,
     authUser,
@@ -113,7 +72,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     currentUserUid,
     openAuthModal,
   } = useAuth();
-  const { t, language, appMode } = useSettings();
+  const { t, language } = useSettings();
   const { filters, setFilters } = useRadarMatrix();
 
   const [mode, setMode] = useState<"login" | "register" | "forgot_password" | "link" | "session">(
@@ -200,59 +159,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     return () => clearTimeout(timer);
   }, [codename, mode, currentUserUid]);
 
-  const [personas, setPersonas] = useState<TestPersona[]>(() => {
-    return loadFromStorage<TestPersona[]>(STORAGE_KEYS.TEST_PERSONAS, TEST_PERSONAS);
-  });
-  const [editingPersonaIdx, setEditingPersonaIdx] = useState<number | null>(null);
-  const [editPersonaName, setEditPersonaName] = useState("");
-  const [editPersonaCodename, setEditPersonaCodename] = useState("");
-  const [editPersonaRole, setEditPersonaRole] = useState<RoleType>("Top");
-
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
-
-  const startEditPersona = (idx: number, e: React.MouseEvent) => {
-    e.stopPropagation();
-    const p = personas[idx];
-    setEditingPersonaIdx(idx);
-    setEditPersonaName(p.name);
-    setEditPersonaCodename(p.codename);
-    setEditPersonaRole(p.role);
-    audioEngine.playPulse();
-  };
-
-  const handleSaveEditedPersona = (autoLogin: boolean = false) => {
-    if (editingPersonaIdx === null) return;
-    const current = personas[editingPersonaIdx];
-    const roleOpt = ROLE_OPTIONS.find((r) => r.id === editPersonaRole);
-    const updated: TestPersona = {
-      ...current,
-      name: editPersonaName.trim() || current.name,
-      codename: editPersonaCodename.trim().toUpperCase() || current.codename,
-      role: editPersonaRole,
-      roleLabel: roleOpt ? roleOpt.label : current.roleLabel,
-    };
-
-    const next = [...personas];
-    next[editingPersonaIdx] = updated;
-    setPersonas(next);
-    saveToStorage(STORAGE_KEYS.TEST_PERSONAS, next);
-    setEditingPersonaIdx(null);
-    audioEngine.playVaultUnlock();
-
-    if (autoLogin) {
-      handleQuickPersonaLogin(updated);
-    }
-  };
-
-  const handleResetPersonas = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    setPersonas(TEST_PERSONAS);
-    saveToStorage(STORAGE_KEYS.TEST_PERSONAS, TEST_PERSONAS);
-    setEditingPersonaIdx(null);
-    audioEngine.playSignalSent();
-  };
 
   const clearMessages = () => {
     setErrorMessage(null);
@@ -347,46 +256,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       }
     } catch {
       setErrorMessage("Error de conexión durante el login.");
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleQuickPersonaLogin = async (persona: TestPersona) => {
-    clearMessages();
-    setIsLoading(true);
-    audioEngine.playPulse();
-    setEmail(persona.email);
-    setPassword(persona.password);
-    setCodename(persona.codename);
-    setSelectedRole(persona.role);
-
-    try {
-      // 1. Intentar iniciar sesión con email y clave de prueba
-      let result = await loginWithEmail(persona.email, persona.password);
-
-      // 2. Si la cuenta aún no existe en Firebase Auth, la registramos automáticamente
-      if (!result.success) {
-        result = await registerWithEmail(
-          persona.email,
-          persona.password,
-          persona.codename,
-          persona.role
-        );
-      }
-
-      if (result.success) {
-        audioEngine.playVaultUnlock();
-        setSuccessMessage(`¡Ingresaste como ${persona.name} (${persona.roleLabel})!`);
-        setTimeout(() => {
-          onClose();
-        }, 600);
-      } else if (result.error) {
-        setErrorMessage(result.error);
-        audioEngine.playSubBass(35, 0.4);
-      }
-    } catch {
-      setErrorMessage("Error al conectar cuenta de prueba.");
     } finally {
       setIsLoading(false);
     }
@@ -491,21 +360,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     }
   };
 
-  const handleGuestEntry = async () => {
-    clearMessages();
-    setIsLoading(true);
-    audioEngine.playPulse();
-    try {
-      await loginAsGuest();
-      audioEngine.playSignalSent();
-      onClose();
-    } catch (e) {
-      setErrorMessage("No se pudo iniciar modo invitado.");
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
   const handleLogout = async () => {
     clearMessages();
     setIsLoading(true);
@@ -534,9 +388,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     <BrutalistModal
       isOpen={true}
       onClose={onClose}
+      embedded={embedded}
       maxWidth="md"
       className="bg-obsidian-deep border-electricViolet/30"
       contentClassName="p-0 flex flex-col"
+      scrollable={false}
       closeButtonAriaLabel="Cerrar ventana de autenticación"
       icon={<VesselLogo size={20} showWordmark={false} />}
       title={
@@ -570,55 +426,57 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
         {/* Selector de Pestañas: SOLO visible cuando el usuario NO está autenticado (evita confusión de "Crear Cuenta" ya logueado) */}
         {!isAuthenticated && mode !== "forgot_password" && (
-          <div className="p-1.5 bg-black/60 border-b border-white/5 grid grid-cols-2 gap-1.5 text-xs font-bold">
-            <button
+          <div className="p-1.5 bg-obsidian-surface border-0 grid grid-cols-2 gap-1.5 text-xs font-bold shrink-0 shadow-sm rounded-[14px]">
+            <BrutalistButton
               type="button"
+              variant="surface"
               onClick={() => {
                 setMode("login");
                 clearMessages();
                 audioEngine.playPulse();
               }}
               aria-selected={mode === "login"}
-              className={`py-2.5 min-h-[44px] text-center rounded-xl transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet active:scale-98 ${
+              className={`py-2.5 min-h-[44px] text-center rounded-[12px] transition-all ${
                 mode === "login"
-                  ? "bg-electricViolet text-white shadow-violet-soft font-extrabold"
-                  : "bg-white/5 text-neutral-400 hover:text-white"
+                  ? "bg-electricViolet text-white shadow-violet-soft font-bold"
+                  : "satin-surface-card text-glass-muted hover:text-glass-primary"
               }`}
             >
               {t.auth.tabLogin}
-            </button>
+            </BrutalistButton>
 
-            <button
+            <BrutalistButton
               type="button"
+              variant="surface"
               onClick={() => {
                 setMode(isAnonymous ? "link" : "register");
                 clearMessages();
                 audioEngine.playPulse();
               }}
               aria-selected={mode === "register" || mode === "link"}
-              className={`py-2.5 min-h-[44px] text-center rounded-xl transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet active:scale-98 ${
+              className={`py-2.5 min-h-[44px] text-center rounded-[12px] transition-all ${
                 mode === "register" || mode === "link"
-                  ? "bg-electricViolet text-white shadow-violet-soft font-extrabold"
-                  : "bg-white/5 text-neutral-400 hover:text-white"
+                  ? "bg-electricViolet text-white shadow-violet-soft font-bold"
+                  : "satin-surface-card text-glass-muted hover:text-glass-primary"
               }`}
             >
               {isAnonymous ? t.auth.tabLink : t.auth.tabRegister}
-            </button>
+            </BrutalistButton>
           </div>
         )}
 
         {/* Cuerpo del Formulario */}
-        <div className="p-5 space-y-4 overflow-y-auto flex-1 text-xs">
+        <div className="p-5 space-y-4 overflow-y-auto flex-1 min-h-0 text-xs">
           {/* Alertas de Error / Éxito */}
           {errorMessage && (
-            <div className="p-3.5 bg-red-950/40 border border-red-500/50 rounded-2xl flex items-start gap-2.5 text-red-200 animate-in shake">
-              <AlertCircle className="w-4 h-4 text-red-400 flex-shrink-0 mt-0.5" />
+            <div className="p-3.5 bg-bloodNeon/12 ring-1 ring-bloodNeon/35 rounded-2xl flex items-start gap-2.5 text-red-300 animate-in shake">
+              <AlertCircle className="w-4 h-4 text-bloodNeon flex-shrink-0 mt-0.5" />
               <div className="text-[11px] leading-relaxed">{errorMessage}</div>
             </div>
           )}
 
           {successMessage && (
-            <div className="p-3.5 bg-emerald-950/40 border border-emerald-500/50 rounded-2xl flex items-start gap-2.5 text-emerald-200 animate-in fade-in">
+            <div className="p-3.5 bg-emerald-500/14 ring-1 ring-emerald-500/35 rounded-2xl flex items-start gap-2.5 text-emerald-300 animate-in fade-in">
               <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" />
               <div className="text-[11px] leading-relaxed font-bold">{successMessage}</div>
             </div>
@@ -631,7 +489,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                ================================================================ */
             <form onSubmit={handleSaveAuthenticatedProfile} className="space-y-4 animate-in fade-in">
               {/* Banner de Cuenta Google Conectada */}
-              <div className="p-3 rounded-2xl bg-emerald-950/25 border border-emerald-500/30 flex items-center justify-between gap-3">
+              <div className="p-3 rounded-2xl bg-emerald-500/12 ring-1 ring-emerald-500/25 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   {authUser?.photoURL || myProfile?.avatarUrl ? (
                     <img
@@ -651,27 +509,29 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         Cuenta Verificada con Google
                       </span>
                     </div>
-                    <p className="text-[11px] text-white font-mono truncate">
+                    <p className="text-[11px] text-glass-primary font-mono truncate">
                       {authUser?.email || email}
                     </p>
                   </div>
                 </div>
 
-                <button
+                <BrutalistButton
                   type="button"
+                  variant="crimson"
+                  size="xs"
                   disabled={isLoading}
                   onClick={handleLogout}
-                  className="px-2.5 py-1.5 rounded-xl bg-red-950/60 hover:bg-bloodNeon text-bloodNeon hover:text-white border border-bloodNeon/40 font-mono text-[10px] font-bold cursor-pointer transition-colors flex-shrink-0"
+                  className="rounded-[10px] text-[10px] font-bold flex-shrink-0"
                 >
                   Salir
-                </button>
+                </BrutalistButton>
               </div>
 
               {/* 1. NOMBRE DE USUARIO / ALIAS EN VESSEL */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <label htmlFor="auth-codename-input" className="text-[10px] font-bold text-neutral-200 uppercase tracking-wider block">
-                    1. Nombre de Usuario / Alias en VESSEL <span className="text-electricViolet-glow">*</span>
+                  <label htmlFor="auth-codename-input" className="text-[10px] font-semibold text-neutral-200 block">
+                    1. Nombre de usuario o alias en VESSEL <span className="text-electricViolet-glow">*</span>
                   </label>
                   {codename.trim().length >= 3 && (
                     <span className="text-[9px] font-mono font-bold flex items-center gap-1">
@@ -697,10 +557,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     value={codename}
                     onChange={(e) => setCodename(e.target.value)}
                     placeholder="Ej: OJITOS"
-                    className={`w-full min-h-[44px] bg-black/60 border rounded-xl text-white text-xs pl-9 pr-3.5 py-2.5 focus:outline-none focus-visible:ring-2 transition-colors font-mono font-bold uppercase ${
+                    autoComplete="nickname"
+                    className={`w-full min-h-[44px] satin-well-input border-0 rounded-[14px] text-glass-primary text-base lg:text-xs pl-9 pr-3.5 py-2.5 focus:outline-none focus:ring-1 transition-colors font-mono font-bold uppercase ${
                       codenameStatus.isAvailable === false
-                        ? "border-bloodNeon focus:border-bloodNeon"
-                        : "border-emerald-500/50 focus:border-electricViolet"
+                        ? "ring-1 ring-bloodNeon"
+                        : "focus:ring-electricViolet"
                     }`}
                   />
                 </div>
@@ -708,53 +569,57 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
               {/* 2. MI POSICIÓN CORPORAL */}
               <div className="space-y-1.5">
-                <label className="text-[10px] font-bold text-neutral-200 uppercase tracking-wider block">
-                  2. Mi Posición Corporal <span className="text-electricViolet-glow">*</span>
+                <label className="text-[10px] font-semibold text-neutral-200 block">
+                  2. Mi posición corporal <span className="text-electricViolet-glow">*</span>
                 </label>
                 <div className="grid grid-cols-3 gap-1.5">
                   {ROLE_OPTIONS.map((opt) => {
                     const active = selectedRole === opt.id;
                     return (
-                      <button
+                      <BrutalistButton
                         key={opt.id}
                         type="button"
+                        variant="surface"
+                        size="xs"
                         onClick={() => {
                           audioEngine.playPulse();
                           setSelectedRole(opt.id);
                         }}
-                        className={`py-2.5 px-2 min-h-[42px] rounded-xl font-mono text-[10px] font-bold uppercase transition-all cursor-pointer border ${
+                        className={`py-2.5 px-2 min-h-[42px] rounded-[12px] text-[10px] font-semibold transition-all border-0 ${
                           active
-                            ? "bg-electricViolet text-white border-electricViolet shadow-violet-soft"
-                            : "bg-black/60 text-neutral-300 border-white/10 hover:border-electricViolet/40"
+                            ? "bg-electricViolet text-white shadow-violet-soft font-bold"
+                            : "bg-obsidian-surface text-neutral-300 hover:bg-obsidian-card"
                         }`}
                       >
                         {opt.label.split(" (")[0]}
-                      </button>
+                      </BrutalistButton>
                     );
                   })}
                 </div>
               </div>
 
               {/* 3. ¿QUÉ POSICIÓN CORPORAL BUSCO PARA ENCUENTROS? */}
-              <div className="space-y-1.5 p-3 rounded-2xl bg-electricViolet/10 border border-electricViolet/30">
+              <div className="space-y-1.5 p-3 rounded-[16px] bg-electricViolet/10 border-0 shadow-sm">
                 <div className="flex items-center justify-between">
-                  <label className="text-[10px] font-extrabold text-electricViolet-glow uppercase tracking-wider block">
-                    3. ¿Qué Posición Corporal buscás para encuentros?
+                  <label className="text-[10px] font-semibold text-electricViolet-glow block">
+                    3. ¿Qué posición corporal buscás para encuentros?
                   </label>
-                  <button
+                  <BrutalistButton
                     type="button"
+                    variant="surface"
+                    size="xs"
                     onClick={() => {
                       audioEngine.playPulse();
                       setSeekingRoles([]);
                     }}
-                    className={`text-[9px] font-mono px-2 py-0.5 rounded border cursor-pointer transition-all ${
+                    className={`text-[9px] px-2 py-0.5 rounded-[8px] border-0 transition-all ${
                       seekingRoles.length === 0
-                        ? "bg-emerald-500/25 text-emerald-300 border-emerald-500/50 font-bold"
-                        : "bg-black/50 text-neutral-400 border-white/10 hover:text-white"
+                        ? "bg-emerald-500/25 text-emerald-300 font-bold"
+                        : "bg-obsidian-card text-neutral-400 hover:text-white"
                     }`}
                   >
-                    {seekingRoles.length === 0 ? "✓ Abierto a Todos" : "Ver Todos"}
-                  </button>
+                    {seekingRoles.length === 0 ? "✓ Abierto a todos" : "Ver todos"}
+                  </BrutalistButton>
                 </div>
                 <p className="text-[10px] text-neutral-400">
                   Podés elegir una o varias posiciones para filtrar tu Matrix automáticamente:
@@ -763,19 +628,21 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   {ROLE_OPTIONS.map((opt) => {
                     const isSelected = seekingRoles.includes(opt.id);
                     return (
-                      <button
+                      <BrutalistButton
                         key={`seek-${opt.id}`}
                         type="button"
+                        variant="surface"
+                        size="xs"
                         onClick={() => toggleSeekingRole(opt.id)}
-                        className={`py-2 px-2 min-h-[40px] rounded-xl font-mono text-[10px] font-bold uppercase transition-all cursor-pointer border flex items-center justify-center gap-1 ${
+                        className={`py-2 px-2 min-h-[40px] rounded-[12px] text-[10px] font-semibold transition-all border-0 flex items-center justify-center gap-1 ${
                           isSelected
-                            ? "bg-emerald-500/25 text-emerald-200 border-emerald-400 shadow-[0_0_12px_rgba(16,185,129,0.25)]"
-                            : "bg-black/60 text-neutral-400 border-white/10 hover:border-white/25 hover:text-white"
+                            ? "bg-emerald-500/25 text-emerald-200 shadow-mint-glow font-bold"
+                            : "satin-surface-card text-glass-muted hover:text-glass-primary"
                         }`}
                       >
                         {isSelected && <span>✓</span>}
                         <span>{opt.label.split(" (")[0]}</span>
-                      </button>
+                      </BrutalistButton>
                     );
                   })}
                 </div>
@@ -785,7 +652,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div className="space-y-1">
                   <div className="flex items-center justify-between">
-                    <label className="text-[10px] font-bold text-neutral-300 uppercase tracking-wider block">
+                    <label className="text-[10px] font-bold text-neutral-300 uppercase tracking-wider block font-sans">
                       4. Teléfono Celular
                     </label>
                     <span className="text-[8px] text-mintNeon font-mono font-bold">1 Persona = 1 Cuenta</span>
@@ -799,13 +666,15 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       placeholder="5493584851171"
-                      className="w-full min-h-[42px] bg-black/60 border border-white/15 rounded-xl text-white text-xs pl-8 pr-3 py-2 focus:outline-none focus:border-electricViolet font-mono"
+                      autoComplete="tel"
+                      inputMode="tel"
+                      className="w-full min-h-[44px] satin-well-input border-0 rounded-xl text-glass-primary text-base lg:text-xs pl-8 pr-3 py-2 focus:outline-none focus:ring-1 focus:ring-electricViolet font-mono"
                     />
                   </div>
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-neutral-300 uppercase tracking-wider block">
+                  <label className="text-[10px] font-bold text-neutral-300 uppercase tracking-wider block font-sans">
                     5. Correo Electrónico
                   </label>
                   <div className="relative">
@@ -817,7 +686,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       value={email || authUser?.email || ""}
                       onChange={(e) => setEmail(e.target.value)}
                       readOnly={Boolean(authUser?.email)}
-                      className="w-full min-h-[42px] bg-black/40 border border-white/10 rounded-xl text-neutral-300 text-xs pl-8 pr-3 py-2 font-mono"
+                      autoComplete="email"
+                      inputMode="email"
+                      className="w-full min-h-[44px] bg-obsidian-surface border-0 rounded-xl text-neutral-300 text-base lg:text-xs pl-8 pr-3 py-2 font-mono shadow-inner"
                     />
                   </div>
                 </div>
@@ -840,196 +711,71 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             <>
               {/* Banner de Sesión Activa mientras se visualiza login/registro */}
               {isAuthenticated &&
-                (appMode === "test" ||
-                  (!authUser?.email?.endsWith("@vessel.dev") &&
-                    myProfile?.codename &&
-                    myProfile.codename.toUpperCase() !== "VESSEL_USER")) && (
-                <div className="p-3 bg-purple-950/40 border border-electricViolet/30 rounded-2xl flex items-center justify-between gap-2 text-[11px] animate-in fade-in">
+                (!authUser?.email?.endsWith("@vessel.dev") &&
+                  myProfile?.codename &&
+                  myProfile.codename.toUpperCase() !== "VESSEL_USER") && (
+                <div className="p-3 bg-electricViolet/12 ring-1 ring-electricViolet/25 rounded-2xl flex items-center justify-between gap-2 text-[11px] animate-in fade-in">
                   <div className="flex items-center gap-2 min-w-0">
                     <span className="w-2 h-2 rounded-full bg-emerald-400 flex-shrink-0 animate-pulse" />
                     <div className="truncate">
-                      <span className="text-neutral-400">{t.auth.activeSessionNotice || "Sesión iniciada como"}: </span>
-                      <strong className="text-white font-mono">{myProfile?.codename || authUser?.email}</strong>
+                      <span className="text-glass-muted">{t.auth.activeSessionNotice || "Sesión iniciada como"}: </span>
+                      <strong className="text-glass-primary font-mono">{myProfile?.codename || authUser?.email}</strong>
                     </div>
                   </div>
                   <div className="flex items-center gap-1.5 flex-shrink-0">
-                    <button
+                    <BrutalistButton
                       type="button"
+                      variant="glass"
+                      size="xs"
                       onClick={() => {
                         setMode("session");
                         clearMessages();
                         audioEngine.playPulse();
                       }}
-                      className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white font-mono text-[10px] font-bold cursor-pointer transition-colors"
+                      className="rounded-[10px] font-mono text-[10px] font-bold"
                     >
                       {t.auth.tabSession || "Mi Sesión"}
-                    </button>
-                    <button
+                    </BrutalistButton>
+                    <BrutalistButton
                       type="button"
+                      variant="crimson"
+                      size="xs"
                       disabled={isLoading}
                       onClick={handleLogout}
-                      className="px-2.5 py-1 rounded-lg bg-red-950/60 hover:bg-bloodNeon text-bloodNeon hover:text-white border border-bloodNeon/40 font-mono text-[10px] font-bold cursor-pointer transition-colors"
+                      className="rounded-[10px] text-[10px] font-bold"
                     >
                       Cerrar
-                    </button>
+                    </BrutalistButton>
                   </div>
                 </div>
               )}
 
               {/* Aviso Anti-Sybil / Prevención de Multi-Cuentas */}
-              <div className="p-3 bg-black/50 border border-mintNeon/20 rounded-2xl flex items-center gap-2.5 text-[10px] text-neutral-300">
+              <div className="p-3 bg-obsidian-surface border-0 rounded-[16px] flex items-center gap-2.5 text-[10px] text-neutral-300 shadow-sm">
                 <ShieldCheck className="w-4 h-4 text-mintNeon flex-shrink-0 stroke-[2.5]" />
                 <span>{t.auth.antiSybilNotice}</span>
               </div>
 
-          {/* Sección de Cuentas de Prueba Rápida (Estrictamente oculta en Modo Real) */}
-          {appMode === "test" && process.env.NODE_ENV === "development" && mode !== "forgot_password" && (
-            <div className="p-3 bg-white/5 border border-electricViolet/30 rounded-2xl space-y-2">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1.5 text-[10px] font-extrabold text-electricViolet-glow uppercase font-mono tracking-wider">
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>{t.auth.quickTestTitle}</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={handleResetPersonas}
-                    className="text-[8px] font-mono px-1.5 py-0.5 rounded bg-white/5 hover:bg-white/15 text-neutral-400 hover:text-white border border-white/10 flex items-center gap-1 transition-colors cursor-pointer"
-                    title="Restaurar presets por defecto"
-                  >
-                    <RotateCcw className="w-2.5 h-2.5" />
-                    <span>{language === "es" ? "Reiniciar" : "Reset"}</span>
-                  </button>
-                  <span className="text-[8px] font-mono px-1.5 py-0.5 rounded bg-electricViolet/15 text-electricViolet-glow border border-electricViolet/30 font-bold">
-                    {language === "es" ? "PERFILES DEV" : "DEV PRESETS"}
-                  </span>
-                </div>
-              </div>
-              <p className="text-[9.5px] text-neutral-400 leading-snug">
-                Tocá para ingresar en 1-tap o el ícono ✏️ para editar el nombre y rol del preset:
-              </p>
-
-              <div className="grid grid-cols-3 gap-1.5 pt-0.5">
-                {personas.map((p, idx) => (
-                  <div
-                    key={p.email}
-                    onClick={() => handleQuickPersonaLogin(p)}
-                    className="p-2 min-h-[50px] bg-black/60 hover:bg-electricViolet/15 border border-white/10 hover:border-electricViolet/50 rounded-xl flex flex-col items-center justify-center gap-0.5 text-center transition-all cursor-pointer group relative active:scale-95"
-                    title={`Acceder rápidamente como ${p.name} (${p.roleLabel})`}
-                  >
-                    <button
-                      type="button"
-                      onClick={(e) => startEditPersona(idx, e)}
-                      className="absolute top-1 right-1 p-1 rounded-md bg-white/5 hover:bg-electricViolet/20 text-neutral-400 hover:text-electricViolet-glow transition-colors border border-transparent hover:border-electricViolet/30"
-                      title="Editar este preset de prueba"
-                      aria-label="Editar este preset de prueba"
-                    >
-                      <Edit3 className="w-2.5 h-2.5" />
-                    </button>
-                    <span className="text-sm leading-none group-hover:scale-110 transition-transform">
-                      {p.emoji}
-                    </span>
-                    <span className="text-[10px] font-bold text-white group-hover:text-electricViolet-glow transition-colors block truncate w-full">
-                      {p.name}
-                    </span>
-                    <span className="text-[8px] font-mono text-neutral-400 group-hover:text-neutral-300 block truncate w-full">
-                      {getRoleDisplayLabel(p.role, language)}
-                    </span>
-                  </div>
-                ))}
-              </div>
-
-              {/* Editor Inline de Preset de Prueba */}
-              {editingPersonaIdx !== null && (
-                <div className="p-3 bg-black/80 border border-electricViolet/50 rounded-xl space-y-2 mt-2 animate-in fade-in">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-mono font-bold text-electricViolet-glow uppercase flex items-center gap-1">
-                      <Sliders className="w-3 h-3" />
-                      <span>Editar Preset: {personas[editingPersonaIdx].emoji} {personas[editingPersonaIdx].name}</span>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setEditingPersonaIdx(null)}
-                      className="text-neutral-400 hover:text-white p-0.5 cursor-pointer"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2">
-                    <div className="space-y-1">
-                      <label className="text-[9px] font-mono text-neutral-300">Nombre Visible</label>
-                      <input
-                        type="text"
-                        value={editPersonaName}
-                        onChange={(e) => setEditPersonaName(e.target.value)}
-                        placeholder="Ej: Alex"
-                        className="w-full bg-white/5 border border-white/15 rounded-lg px-2.5 py-1.5 text-[11px] text-white font-mono focus:outline-none focus:border-electricViolet"
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <label className="text-[9px] font-mono text-neutral-300">Codename (Tarjeta)</label>
-                      <input
-                        type="text"
-                        value={editPersonaCodename}
-                        onChange={(e) => setEditPersonaCodename(e.target.value)}
-                        placeholder="Ej: ALEX_01"
-                        className="w-full bg-white/5 border border-white/15 rounded-lg px-2.5 py-1.5 text-[11px] text-white font-mono font-bold uppercase focus:outline-none focus:border-electricViolet"
-                      />
-                    </div>
-                  </div>
-
-                  <BrutalistSelect
-                    label="Rol Corporal"
-                    value={editPersonaRole}
-                    onChange={(val) => setEditPersonaRole(val as RoleType)}
-                    options={ROLE_OPTIONS.map((opt) => ({
-                      value: opt.id,
-                      label: opt.label,
-                    }))}
-                  />
-
-                  <div className="flex items-center gap-1.5 pt-1">
-                    <button
-                      type="button"
-                      onClick={() => handleSaveEditedPersona(true)}
-                      className="flex-1 py-1.5 bg-electricViolet text-white hover:bg-electricViolet-glow font-bold text-[10px] uppercase font-mono rounded-lg transition-all flex items-center justify-center gap-1 shadow-violet-soft cursor-pointer"
-                    >
-                      <Zap className="w-3 h-3 fill-current" />
-                      <span>Guardar y Entrar</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleSaveEditedPersona(false)}
-                      className="px-3 py-1.5 bg-white/10 hover:bg-white/20 text-white font-bold text-[10px] font-mono rounded-lg transition-all cursor-pointer"
-                    >
-                      <span>Guardar</span>
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
           {/* Botón Google 1-Click */}
           {mode !== "forgot_password" && (
             <div className="space-y-2">
-              <button
+              <BrutalistButton
                 type="button"
+                variant="glass"
                 disabled={isLoading}
                 onClick={handleGoogleAuth}
-                className="w-full py-3 px-4 min-h-[48px] rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-electricViolet/50 flex items-center justify-between text-white transition-all group cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet active:scale-98"
+                className="w-full py-3 px-4 min-h-[48px] rounded-[16px] flex items-center justify-between text-glass-primary transition-all group"
               >
                 <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-xl bg-white text-black flex items-center justify-center font-extrabold text-sm shadow-sm">
+                  <div className="w-8 h-8 rounded-[12px] bg-white text-black flex items-center justify-center font-extrabold text-sm shadow-sm">
                     G
                   </div>
-                  <div className="text-left font-bold text-xs">
+                  <div className="text-left font-semibold text-xs">
                     {mode === "link" ? "Vincular con Google" : t.auth.googleBtn}
                   </div>
                 </div>
                 <ChevronRight className="w-4 h-4 text-neutral-500 group-hover:text-electricViolet-glow transition-colors" />
-              </button>
+              </BrutalistButton>
 
               <div className="flex items-center gap-3 py-1">
                 <div className="h-[1px] bg-white/10 flex-1"></div>
@@ -1072,12 +818,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     value={codename}
                     onChange={(e) => setCodename(e.target.value)}
                     placeholder={t.auth.codenamePlaceholder}
-                    className={`w-full min-h-[44px] bg-black/60 border rounded-xl text-white text-xs pl-9 pr-3.5 py-2.5 focus:outline-none focus-visible:ring-2 transition-colors font-mono uppercase ${
+                    autoComplete="nickname"
+                    className={`w-full min-h-[44px] satin-well-input border-0 rounded-xl text-glass-primary text-base lg:text-xs pl-9 pr-3.5 py-2.5 focus:outline-none focus:ring-1 transition-colors font-mono uppercase ${
                       codenameStatus.isAvailable === false
-                        ? "border-bloodNeon focus:border-bloodNeon focus-visible:ring-bloodNeon/50"
+                        ? "ring-1 ring-bloodNeon focus:ring-bloodNeon"
                         : codenameStatus.isAvailable === true
-                        ? "border-emerald-500/60 focus:border-emerald-400 focus-visible:ring-emerald-400/40"
-                        : "border-white/15 focus:border-electricViolet focus-visible:ring-electricViolet/50"
+                        ? "ring-1 ring-emerald-500/60 focus:ring-emerald-400"
+                        : "focus:ring-electricViolet"
                     }`}
                   />
                 </div>
@@ -1102,43 +849,47 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   }))}
                 />
 
-                <div className="space-y-1.5 p-3 rounded-2xl bg-electricViolet/10 border border-electricViolet/30">
+                <div className="space-y-1.5 p-3 rounded-[16px] bg-electricViolet/10 border-0 shadow-sm">
                   <div className="flex items-center justify-between">
-                    <label className="text-[10px] font-extrabold text-electricViolet-glow uppercase tracking-wider block">
-                      ¿Qué Posición Corporal buscás para encuentros?
+                    <label className="text-[10px] font-semibold text-electricViolet-glow block">
+                      ¿Qué posición corporal buscás para encuentros?
                     </label>
-                    <button
+                    <BrutalistButton
                       type="button"
+                      variant="surface"
+                      size="xs"
                       onClick={() => {
                         audioEngine.playPulse();
                         setSeekingRoles([]);
                       }}
-                      className={`text-[9px] font-mono px-2 py-0.5 rounded border cursor-pointer transition-all ${
+                      className={`text-[9px] px-2 py-0.5 rounded-[8px] border-0 transition-all ${
                         seekingRoles.length === 0
-                          ? "bg-emerald-500/25 text-emerald-300 border-emerald-500/50 font-bold"
-                          : "bg-black/50 text-neutral-400 border-white/10 hover:text-white"
+                          ? "bg-emerald-500/25 text-emerald-300 font-bold"
+                          : "bg-obsidian-card text-neutral-400 hover:text-white"
                       }`}
                     >
-                      {seekingRoles.length === 0 ? "✓ Abierto a Todos" : "Ver Todos"}
-                    </button>
+                      {seekingRoles.length === 0 ? "✓ Abierto a todos" : "Ver todos"}
+                    </BrutalistButton>
                   </div>
                   <div className="grid grid-cols-3 gap-1.5 pt-1">
                     {ROLE_OPTIONS.map((opt) => {
                       const isSelected = seekingRoles.includes(opt.id);
                       return (
-                        <button
+                        <BrutalistButton
                           key={`reg-seek-${opt.id}`}
                           type="button"
+                          variant="surface"
+                          size="xs"
                           onClick={() => toggleSeekingRole(opt.id)}
-                          className={`py-2 px-2 min-h-[38px] rounded-xl font-mono text-[10px] font-bold uppercase transition-all cursor-pointer border flex items-center justify-center gap-1 ${
+                          className={`py-2 px-2 min-h-[38px] rounded-[12px] text-[10px] font-semibold transition-all border-0 flex items-center justify-center gap-1 ${
                             isSelected
-                              ? "bg-emerald-500/25 text-emerald-200 border-emerald-400"
-                              : "bg-black/60 text-neutral-400 border-white/10 hover:text-white"
+                              ? "bg-emerald-500/25 text-emerald-200 shadow-mint-glow font-bold"
+                              : "satin-surface-card text-glass-muted hover:text-glass-primary"
                           }`}
                         >
                           {isSelected && <span>✓</span>}
                           <span>{opt.label.split(" (")[0]}</span>
-                        </button>
+                        </BrutalistButton>
                       );
                     })}
                   </div>
@@ -1150,8 +901,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             {mode === "register" && (
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <label className="text-[10px] font-bold text-neutral-300 uppercase tracking-wider block">
-                    Teléfono Celular (Anti-Cuentas Falsas)
+                  <label className="text-[10px] font-semibold text-neutral-300 block">
+                    Teléfono celular (anti-cuentas falsas)
                   </label>
                   <span className="text-[9px] text-mintNeon font-mono font-bold">1 Persona = 1 Cuenta</span>
                 </div>
@@ -1164,7 +915,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="+54 9 11 ..."
-                    className="w-full min-h-[44px] bg-black/60 border border-white/15 rounded-xl text-white text-xs pl-9 pr-3.5 py-2.5 focus:outline-none focus:border-electricViolet focus-visible:ring-2 focus-visible:ring-electricViolet/50 transition-colors font-mono"
+                    autoComplete="tel"
+                    inputMode="tel"
+                    className="w-full min-h-[44px] satin-well-input border-0 rounded-[14px] text-glass-primary text-base lg:text-xs pl-9 pr-3.5 py-2.5 focus:outline-none focus:ring-1 focus:ring-electricViolet transition-colors font-mono"
                   />
                 </div>
               </div>
@@ -1172,7 +925,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
             {/* Campo Email */}
             <div className="space-y-1.5">
-              <label className="text-[10px] font-bold text-neutral-300 uppercase tracking-wider block">
+              <label className="text-[10px] font-semibold text-neutral-300 block">
                 {t.auth.emailLabel} <span className="text-electricViolet-glow">*</span>
               </label>
               <div className="relative">
@@ -1185,7 +938,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder={t.auth.emailPlaceholder}
-                  className="w-full min-h-[44px] bg-black/60 border border-white/15 rounded-xl text-white text-xs pl-9 pr-3.5 py-2.5 focus:outline-none focus:border-electricViolet focus-visible:ring-2 focus-visible:ring-electricViolet/50 transition-colors font-mono"
+                  autoComplete="email"
+                  inputMode="email"
+                  className="w-full min-h-[44px] satin-well-input border-0 rounded-[14px] text-glass-primary text-base lg:text-xs pl-9 pr-3.5 py-2.5 focus:outline-none focus:ring-1 focus:ring-electricViolet transition-colors font-mono"
                 />
               </div>
             </div>
@@ -1194,20 +949,22 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             {mode !== "forgot_password" && (
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <label className="text-[10px] font-bold text-neutral-300 uppercase tracking-wider block">
+                  <label className="text-[10px] font-semibold text-neutral-300 block">
                     {t.auth.passwordLabel} <span className="text-electricViolet-glow">*</span>
                   </label>
                   {mode === "login" && (
-                    <button
+                    <BrutalistButton
                       type="button"
+                      variant="ghost"
+                      size="xs"
                       onClick={() => {
                         setMode("forgot_password");
                         clearMessages();
                       }}
-                      className="text-[10px] text-electricViolet-glow hover:underline cursor-pointer p-1 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet"
+                      className="text-[10px] text-electricViolet-glow hover:underline"
                     >
                       {t.auth.forgotBtn}
-                    </button>
+                    </BrutalistButton>
                   )}
                 </div>
                 <div className="relative">
@@ -1220,16 +977,19 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder={t.auth.passwordPlaceholder}
-                    className="w-full min-h-[44px] bg-black/60 border border-white/15 rounded-xl text-white text-xs pl-9 pr-12 py-2.5 focus:outline-none focus:border-electricViolet focus-visible:ring-2 focus-visible:ring-electricViolet/50 transition-colors font-mono"
+                    autoComplete={mode === "login" ? "current-password" : "new-password"}
+                    className="w-full min-h-[44px] satin-well-input border-0 rounded-[14px] text-glass-primary text-base lg:text-xs pl-9 pr-12 py-2.5 focus:outline-none focus:ring-1 focus:ring-electricViolet transition-colors font-mono"
                   />
-                  <button
+                  <BrutalistButton
                     type="button"
+                    variant="ghost"
+                    size="compact-icon"
                     onClick={() => setShowPassword(!showPassword)}
                     aria-label={showPassword ? "Ocultar contraseña" : "Ver contraseña"}
-                    className="absolute inset-y-0 right-0 pr-3 min-w-[44px] min-h-[44px] flex items-center justify-center text-neutral-500 hover:text-white cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet"
+                    className="absolute inset-y-0 right-1 my-auto text-glass-muted hover:text-glass-primary"
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
+                  </BrutalistButton>
                 </div>
               </div>
             )}
@@ -1241,7 +1001,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               size="lg"
               disabled={isLoading}
               isLoading={isLoading}
-              className="w-full mt-2"
+              className="w-full mt-2 rounded-[14px]"
             >
               {mode === "login" ? (
                 <span>{t.auth.loginBtn}</span>
@@ -1268,19 +1028,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Volver a entrar</span>
             </BrutalistButton>
-          )}
-
-          {/* Acceso como Invitado (Solo en Modo Prueba) */}
-          {appMode === "test" && mode !== "link" && (
-            <div className="pt-2 border-t border-white/10 text-center">
-              <button
-                type="button"
-                onClick={handleGuestEntry}
-                className="w-full py-2 min-h-[40px] flex items-center justify-center text-[11px] text-neutral-400 hover:text-electricViolet-glow transition-colors font-mono underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet rounded-lg"
-              >
-                {t.auth.guestBtn}
-              </button>
-            </div>
           )}
             </>
           )}

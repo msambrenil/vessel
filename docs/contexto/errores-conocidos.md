@@ -283,19 +283,15 @@ Registro de problemas comunes de usabilidad, contraste, foco en teclado y ajuste
 
 ---
 
-## 23. InvalidStateError en View Transitions API por Concurrencia, Pestañas Ocultas o Aborto del Motor Gráfico (`Transition was aborted because of invalid state. Animation start failed`)
+## 24. Descarte Silencioso de Clases CSS de Liquid Glass por Sintaxis `.clase, @utility clase` y Caché Stale de Webpack
 
-- **Síntoma / Diagnóstico**: En navegadores basados en Chromium o WebKit, al navegar rápidamente por la barra inferior (`BrutalistNav.tsx`) o al hacer clic reiterado sobre perfiles en el radar (`ProfileCard.tsx`), el overlay de desarrollo de Next.js detiene la ejecución con una pantalla roja de error:
-  `Runtime InvalidStateError: Transition was aborted because of invalid state. Animation start failed` (Next.js 16.3.5 Webpack).
+- **Síntoma / Diagnóstico**: La aplicación se ve visualmente plana como antes, sin efectos de cristal líquido (Liquid Glass), el header y la barra dock inferior se vuelven transparentes, los botones de filtros y píldoras flotan como texto sin fondo, y conmutar a "Modo Claro" no cambia los colores ni la apariencia.
 - **Causa Raíz Detallada**:
-  - La API nativa `document.startViewTransition(updateCallback)` devuelve un objeto `ViewTransition` con tres promesas: `ready`, `finished` y `updateCallbackDone`.
-  - Si el usuario pulsa un enlace mientras otra transición está en curso, si la pestaña pasa a segundo plano (`document.visibilityState !== "visible"`), o si el motor gráfico descarta el frame de captura, la promesa `ready` se rechaza internamente con `DOMException: InvalidStateError`.
-  - Al no haber manejadores `.catch()` enlazados a `transition.ready` ni comprobación de visibilidad de documento, el navegador emite un evento `unhandledrejection`, el cual Next.js intercepta como un error fatal de ejecución.
+  1. **Sintaxis Malformada en PostCSS / Tailwind v4**: En `src/app/globals.css`, las utilidades de cristal fueron declaradas como `.liquid-glass-chrome, @utility liquid-glass-chrome { ... }`. En el estándar CSS, `@utility` es una directiva at-rule, no un selector válido. Al incluirse en una lista de selectores separados por coma, el parser de CSS del navegador (Chrome / WebKit) descarta **la regla completa** por contener un selector no reconocido. Por ende, `.liquid-glass-chrome`, `.liquid-glass-pill`, `.satin-surface-card`, `.liquid-glass-hud`, etc., tenían 0 reglas aplicadas en el cliente.
+  2. **Caché Persistente Stale en Webpack Dev Server**: El servidor `next dev --webpack` en ejecución mantuvo en `.next/dev/cache/webpack` y en memoria el paquete CSS compilado previamente (que no contenía las variables de `html[data-glass-theme="light"]`), devolviendo estilos antiguos o 404 para `layout.css`.
+  3. **Ausencia de Script Zero-FOUC**: `layout.tsx` tenía hardcodeado `data-glass-theme="dark"` sin leer `localStorage` en un script síncrono en `<head>`, sobreescribiendo la preferencia de tema al refrescar.
 - **Solución Definitiva**:
-  1. Creación de la utilidad universal [`safeStartViewTransition`](file:///Users/ojitos/Documents/vessel%20app/src/lib/ui/viewTransitions.ts):
-     - Comprueba que el documento soporte la API y que `document.visibilityState === "visible"`. Si la pestaña está oculta, ejecuta el callback de navegación directamente sin intentar animar.
-     - Envuelve la llamada en un bloque `try...catch` síncrono para ejecutar el callback como fallback ante cualquier fallo inmediato del motor.
-     - Conecta escuchas defensivas `.catch(() => {})` a `transition.ready` y `transition.finished` para neutralizar rechazos benignos por abortos de concurrencia.
-  2. Sustitución de invocaciones crudas en [`BrutalistNav.tsx`](file:///Users/ojitos/Documents/vessel%20app/src/components/navigation/BrutalistNav.tsx) y [`ProfileCard.tsx`](file:///Users/ojitos/Documents/vessel%20app/src/components/matrix/ProfileCard.tsx).
-  3. Cobertura con pruebas unitarias exhaustivas en [`tests/unit/ui/viewTransitions.test.ts`](file:///Users/ojitos/Documents/vessel%20app/tests/unit/ui/viewTransitions.test.ts) (5 tests verificando rechazos, estados ocultos y fallbacks).
+  1. Separación estricta de las directivas `@utility <nombre> { ... }` y las clases estándar `.<nombre> { ... }` en bloques independientes válidos para CSS y PostCSS.
+  2. Incorporación de script Zero-FOUC en `<head>` dentro de `src/app/layout.tsx` para sincronización atómica con `localStorage`.
+  3. Purgado de `.next` y reinicio limpio del servidor de desarrollo con `npm run dev`.
 

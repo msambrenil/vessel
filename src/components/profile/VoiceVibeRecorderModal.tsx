@@ -106,8 +106,8 @@ export const VoiceVibeRecorderModal: React.FC = () => {
       }
     >
       {!isSupported ? (
-            <div className="p-4 bg-red-950/30 border border-red-900/50 rounded-xl">
-              <p className="text-red-400 font-mono text-xs">{t.tacticalSuite.voiceVibe.micNotSupported}</p>
+            <div className="p-4 bg-bloodNeon/12 ring-1 ring-bloodNeon/30 rounded-xl">
+              <p className="text-bloodNeon font-mono text-xs">{t.tacticalSuite.voiceVibe.micNotSupported}</p>
             </div>
           ) : (
             <>
@@ -117,10 +117,10 @@ export const VoiceVibeRecorderModal: React.FC = () => {
                   type="button"
                   disabled={isRecording}
                   onClick={startRecording}
-                  className={`w-24 h-24 rounded-full border-2 flex flex-col items-center justify-center transition-all ${
+                  className={`w-24 h-24 rounded-full border-0 flex flex-col items-center justify-center transition-all cursor-pointer ${
                     isRecording
-                      ? "bg-red-500/20 border-red-500 text-red-400 animate-pulse shadow-lg shadow-red-500/30"
-                      : "bg-neutral-900 border-electricViolet/50 hover:border-electricViolet text-electricViolet-glow shadow-violet-soft active:scale-95"
+                      ? "bg-bloodNeon/20 text-bloodNeon animate-pulse shadow-lg shadow-bloodNeon/30 ring-2 ring-bloodNeon/40"
+                      : "satin-surface-card liquid-glass-interactive text-electricViolet-glow shadow-violet-soft active:scale-95"
                   }`}
                 >
                   <span className="text-2xl">{isRecording ? "⏺" : "🎙️"}</span>
@@ -129,14 +129,14 @@ export const VoiceVibeRecorderModal: React.FC = () => {
                   </span>
                 </button>
                 {isRecording && (
-                  <div className="absolute -inset-2 rounded-full border border-red-500/40 animate-ping pointer-events-none" />
+                  <div className="absolute -inset-2 rounded-full border-0 bg-bloodNeon/20 animate-ping pointer-events-none" />
                 )}
               </div>
 
               {/* Estado o Instrucción */}
               <div>
                 {status === "error" ? (
-                  <p className="font-mono text-xs text-red-400 font-bold">
+                  <p className="font-mono text-xs text-bloodNeon font-bold">
                     {errorCode === "not_allowed"
                       ? t.tacticalSuite.voiceVibe.micPermissionDenied
                       : errorCode === "no_device"
@@ -144,7 +144,7 @@ export const VoiceVibeRecorderModal: React.FC = () => {
                       : t.tacticalSuite.voiceVibe.recordingFailed}
                   </p>
                 ) : (
-                  <p className="font-mono text-xs text-neutral-300 font-bold">
+                  <p className="font-mono text-xs text-glass-primary font-bold">
                     {isRecording
                       ? "HABLA AHORA — GRABANDO TONO DE VOZ..."
                       : recordedSnippet
@@ -152,19 +152,19 @@ export const VoiceVibeRecorderModal: React.FC = () => {
                       : "Toca para iniciar la grabación de 5 segundos"}
                   </p>
                 )}
-                <p className="text-[11px] text-neutral-500 mt-1 max-w-xs">
+                <p className="text-[11px] text-glass-muted mt-1 max-w-xs">
                   Di tu apodo, en qué zona andás o qué pinta para hoy.
                 </p>
               </div>
 
               {/* Visualizador de onda */}
-              <div className="w-full flex items-end justify-center gap-1.5 h-12 px-4 py-2 bg-neutral-950 border border-neutral-900 rounded-xl">
+              <div className="w-full flex items-end justify-center gap-1.5 h-12 px-4 py-2 satin-well-input border-0 rounded-xl">
                 {(isRecording ? waveformLevels : recordedSnippet?.waveform || [20, 30, 40, 30, 20]).map((h, i) => (
                   <span
                     key={i}
                     className={`w-1.5 rounded-full transition-all duration-150 ${
                       isRecording
-                        ? "bg-red-500"
+                        ? "bg-bloodNeon"
                         : isPlaying
                         ? "bg-electricViolet animate-pulse"
                         : "bg-purple-500/60"
@@ -180,7 +180,7 @@ export const VoiceVibeRecorderModal: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => playVoiceVibe(recordedSnippet)}
-                    className="px-4 py-2 rounded-lg border border-neutral-700 bg-neutral-900 hover:bg-neutral-800 text-neutral-200 font-mono text-xs flex items-center gap-2 transition-all"
+                    className="px-4 py-2 min-h-[40px] rounded-xl border-0 satin-surface-card liquid-glass-interactive text-glass-primary font-mono text-xs flex items-center gap-2 transition-all cursor-pointer"
                   >
                     <span>{isPlaying ? "⏸" : "▶"}</span>
                     <span>
@@ -192,7 +192,7 @@ export const VoiceVibeRecorderModal: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleDelete}
-                    className="px-3 py-2 rounded-lg border border-red-900/40 bg-red-950/20 hover:bg-red-900/40 text-red-400 font-mono text-xs transition-all"
+                    className="px-3 py-2 min-h-[40px] rounded-xl border-0 bg-bloodNeon/12 hover:bg-bloodNeon/20 text-bloodNeon font-mono text-xs transition-all cursor-pointer"
                   >
                     Eliminar
                   </button>
