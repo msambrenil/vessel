@@ -68,6 +68,17 @@ export const SwipeToAcceptButton: React.FC<SwipeToAcceptButtonProps> = ({
     }
   };
 
+  // WCAG 2.2 SC 2.5.1 (Pointer Gestures): Double-tap or assistive activation (detail === 0) confirms without requiring drag
+  const handleAssistiveOrDoubleTap = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (hasCompleted || disabled) return;
+    if (e.detail === 0 || e.type === "dblclick") {
+      setHasCompleted(true);
+      audioEngine.playSubBass(60, 0.45);
+      audioEngine.triggerTacticalPulse();
+      onAccept();
+    }
+  };
+
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
     e.currentTarget.style.setProperty("--glass-px", `${e.clientX - rect.left}px`);
@@ -79,7 +90,10 @@ export const SwipeToAcceptButton: React.FC<SwipeToAcceptButtonProps> = ({
       ref={containerRef}
       role="button"
       tabIndex={disabled ? -1 : 0}
+      aria-disabled={disabled || undefined}
       onKeyDown={handleKeyDown}
+      onClick={handleAssistiveOrDoubleTap}
+      onDoubleClick={handleAssistiveOrDoubleTap}
       onPointerMove={handlePointerMove}
       aria-label={hasCompleted ? "Pacto Aceptado" : label}
       className={`relative w-full h-14 rounded-[20px] border-0 transition-all overflow-hidden select-none flex items-center p-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${

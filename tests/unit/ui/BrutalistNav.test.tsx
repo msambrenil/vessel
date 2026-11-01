@@ -193,4 +193,13 @@ describe("BrutalistNav — Navegación Principal Shell 3.0", () => {
     const badge = screen.getByTestId("hilos-unread-badge");
     expect(badge.className).not.toContain("animate-pulse");
   });
+
+  it("usa tokens semánticos Dual-Appearance (text-glass-secondary) en nodos inactivos para preservar contraste WCAG AA en Modo Claro", () => {
+    mockPathname = "/radar";
+    render(<BrutalistNav />);
+
+    const hilosLink = screen.getByRole("link", { name: /Hilos/i });
+    expect(hilosLink.innerHTML).toContain("text-glass-secondary");
+    expect(hilosLink.innerHTML).not.toContain("text-slate-200");
+  });
 });

@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef } from "react";
 import { CheckCircle2, Loader2 } from "lucide-react";
+import { twMerge } from "tailwind-merge";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import {
   VESSEL_TOKENS,
@@ -103,7 +104,7 @@ export const BrutalistButton = React.forwardRef<
     const isSurface = variant === "surface";
     const isPositionOverridden = className.includes("absolute") || className.includes("fixed");
 
-    const interactiveBase = `${isPositionOverridden ? "" : "relative "}${VESSEL_TOKENS.materials.interactive} transition-all duration-200 cursor-pointer select-none touch-manipulation active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-obsidian disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100 border-0`;
+    const interactiveBase = `${isPositionOverridden ? "" : "relative "}${VESSEL_TOKENS.materials.interactive} transition-all duration-200 cursor-pointer select-none touch-manipulation active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-obsidian disabled:opacity-40 disabled:saturate-[0.38] disabled:cursor-not-allowed disabled:active:scale-100 border-0`;
 
     const layoutBase = isSurface
       ? `text-left ${VESSEL_TOKENS.radii.card} font-sans`
@@ -161,7 +162,9 @@ export const BrutalistButton = React.forwardRef<
       ? "!bg-mintNeon !text-white !border-0 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.3),0_4px_16px_rgba(16,185,129,0.4)] font-semibold transition-all duration-500 ease-out"
       : "";
 
-    const combinedClasses = `${interactiveBase} ${layoutBase} ${variantClasses[variant]} ${resolvedSizeClass} ${savingClasses} ${successClasses} ${className}`.trim();
+    const combinedClasses = twMerge(
+      `${interactiveBase} ${layoutBase} ${variantClasses[variant]} ${resolvedSizeClass} ${savingClasses} ${successClasses} ${className}`.trim()
+    );
 
     return (
       <button

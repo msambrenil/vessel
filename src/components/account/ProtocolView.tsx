@@ -21,6 +21,8 @@ import {
   BrutalistSwitch,
   TacticalBadge,
   BrutalistButton,
+  BrutalistInput,
+  GlassEffectUnion,
   StealthCard,
   StealthChoiceChip,
   VESSEL_TOKENS,
@@ -234,28 +236,15 @@ export const ProtocolView: React.FC = () => {
         variant="violet"
         icon={<User className="w-4 h-4 text-electricViolet-glow" />}
         actions={
-          <div className="flex items-center gap-1.5">
+          <GlassEffectUnion
+            unionId="account-header-actions"
+            divided={true}
+            shape="capsule"
+            material="satin"
+            className="p-0.5"
+          >
             <BrutalistButton
-              variant="primary"
-              size="compact"
-              soundEffect="none"
-              onClick={() => {
-                audioEngine.playSubBass(65);
-                safeStartViewTransition(() => {
-                  router.push("/account/qr");
-                });
-              }}
-              title={
-                t.qrShare?.triggerTooltip ||
-                "Mostrar código QR gigante para compartir tu perfil en segundos"
-              }
-              aria-label={t.qrShare?.triggerBtn || "Mi QR"}
-            >
-              <QrCode className="w-3.5 h-3.5" />
-              <span>{t.qrShare?.triggerBtn || "Mi QR"}</span>
-            </BrutalistButton>
-            <BrutalistButton
-              variant="secondary"
+              variant="ghost"
               size="compact"
               onClick={() => {
                 const targetId = currentUserUid || "me";
@@ -269,12 +258,13 @@ export const ProtocolView: React.FC = () => {
                   ? "Previsualizar cómo ven tu tarjeta los demás usuarios"
                   : "Preview how other users see your public card"
               }
+              className="!rounded-full text-glass-primary hover:text-electricViolet-glow px-3"
             >
               <Eye className="w-3.5 h-3.5 text-electricViolet-glow" />
               <span>{t.account?.previewMyProfileBtn || (language === "es" ? "Cómo me ven" : "Preview Card")}</span>
             </BrutalistButton>
             <BrutalistButton
-              variant="secondary"
+              variant="ghost"
               size="compact"
               onClick={() => {
                 safeStartViewTransition(() => {
@@ -287,11 +277,12 @@ export const ProtocolView: React.FC = () => {
                   : "App Settings (Audio, cloud, backups, account)"
               }
               aria-label={language === "es" ? "Configuración de la App" : "App Settings"}
+              className="!rounded-full text-glass-secondary hover:text-glass-primary px-2.5"
             >
-              <Sliders className="w-3.5 h-3.5 text-glass-secondary" />
+              <Sliders className="w-3.5 h-3.5" />
               <span className="hidden min-[480px]:inline">{language === "es" ? "Ajustes" : "Settings"}</span>
             </BrutalistButton>
-          </div>
+          </GlassEffectUnion>
         }
       />
 
@@ -368,10 +359,12 @@ export const ProtocolView: React.FC = () => {
               {isEditingName ? (
                 <div className="space-y-1.5 py-0.5">
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <input
+                    <BrutalistInput
                       ref={nameInputRef}
                       type="text"
                       value={inlineName}
+                      error={inlineNameError || undefined}
+                      aria-label={language === "es" ? "Alias público" : "Public codename"}
                       onChange={(e) => {
                         setInlineName(e.target.value);
                         if (inlineNameError) setInlineNameError(null);
@@ -385,41 +378,36 @@ export const ProtocolView: React.FC = () => {
                         }
                       }}
                       placeholder={t.account.codenamePlaceholder}
-                      className={`px-2.5 py-1.5 min-h-[44px] rounded-xl satin-well-input border font-mono font-bold text-base sm:text-lg focus:outline-none transition-all w-full max-w-[220px] ${
-                        inlineNameError
-                          ? "border-bloodNeon text-bloodNeon"
-                          : "border-electricViolet shadow-violet-soft text-glass-primary"
-                      }`}
+                      containerClassName="max-w-[220px]"
+                      className="font-bold text-base sm:text-lg"
                       maxLength={18}
                       autoFocus
                     />
-                    <button
+                    <BrutalistButton
                       type="button"
+                      variant="primary"
+                      size="default"
                       disabled={isCheckingName}
                       onClick={handleSaveInlineName}
-                      className="px-3 py-2 min-h-[44px] bg-electricViolet text-white rounded-xl hover:bg-electricViolet-glow transition-all active:scale-95 cursor-pointer font-bold text-xs flex items-center gap-1 shadow-violet-soft disabled:opacity-50"
+                      className="px-3 text-xs"
                     >
                       <Check className="w-3.5 h-3.5 stroke-[3]" />
                       <span>{isCheckingName ? (language === "es" ? "Validando..." : "Checking...") : (language === "es" ? "Listo" : "Done")}</span>
-                    </button>
-                    <button
+                    </BrutalistButton>
+                    <BrutalistButton
                       type="button"
+                      variant="secondary"
+                      size="icon"
                       onClick={() => {
                         setInlineName(myProfile.codename || "VESSEL_USER");
                         setInlineNameError(null);
                         setIsEditingName(false);
                       }}
-                      className="p-2 min-h-[44px] min-w-[44px] satin-well-input text-glass-secondary hover:text-glass-primary rounded-xl transition-all cursor-pointer flex items-center justify-center"
                       aria-label={language === "es" ? "Cancelar" : "Cancel"}
                     >
                       <X className="w-4 h-4" />
-                    </button>
+                    </BrutalistButton>
                   </div>
-                  {inlineNameError && (
-                    <p className="text-[10px] text-bloodNeon font-mono font-bold">
-                      ✕ {inlineNameError}
-                    </p>
-                  )}
                 </div>
               ) : (
                 <div className="flex items-center gap-2 flex-wrap">
@@ -755,17 +743,18 @@ export const ProtocolView: React.FC = () => {
       {/* =========================================================================
           2. BENTO GRID HUB DE 5 MÓDULOS TÁCTICOS (ALTERNATIVA A: 1-TAP EDIT)
           ========================================================================= */}
-      <div className="space-y-2 pt-1">
+      <div className="space-y-2.5 pt-2">
         <div className="flex items-center justify-between px-1">
-          <span className="text-xs font-mono font-bold text-glass-secondary uppercase tracking-wider">
-            {language === "es" ? "Módulos de tu Perfil (Tap para editar)" : "Profile Modules (Tap to edit)"}
-          </span>
-          <span className="text-[10px] font-mono text-electricViolet-glow font-bold">
-            1-TAP DRAWERS
+          <span className="text-xs font-sans font-semibold text-glass-secondary tracking-[-0.01em]">
+            {language === "es" ? "Módulos de tu perfil" : "Profile modules"}
           </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div
+          role="tablist"
+          aria-label={language === "es" ? "Módulos de configuración del perfil" : "Profile configuration modules"}
+          className="grid grid-cols-1 sm:grid-cols-2 gap-2.5"
+        >
           {/* Bento Card 1: Fotos & Álbumes */}
           <StealthCard
             as="button"
@@ -925,11 +914,8 @@ export const ProtocolView: React.FC = () => {
                     {activeKinksCount} {language === "es" ? "activos" : "active"}
                   </span>
                 </div>
-                <p className="text-[11px] font-sans text-glass-primary font-bold truncate">
-                  {language === "es" ? "Coincidencia mutua a ciegas 🔥" : "Blind mutual matching 🔥"}
-                </p>
-                <p className="text-[10px] font-sans text-glass-secondary truncate">
-                  {language === "es" ? "Fetiches y gustos con coincidencia ciega" : "Blind mutual kink matching"}
+                <p className="text-[11px] font-sans text-glass-secondary truncate">
+                  {language === "es" ? "Solo visibles cuando ambos coinciden" : "Visible only on mutual match"}
                 </p>
               </div>
             </div>
@@ -1047,23 +1033,6 @@ export const ProtocolView: React.FC = () => {
             <ChevronRight className="w-5 h-5 text-neutral-500 group-hover:text-glass-primary group-hover:translate-x-0.5 transition-all flex-shrink-0" />
           </StealthCard>
         </div>
-      </div>
-
-      {/* =========================================================================
-          3. BOTÓN DESTACADO DE PREVISUALIZACIÓN DE TARJETA
-          ========================================================================= */}
-      <div className="pt-2">
-        <BrutalistButton
-          variant="secondary"
-          size="lg"
-          onClick={() => {
-            setSelectedProfile(myFullProfile);
-          }}
-          className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-electricViolet/20 via-electricViolet/30 to-purple-600/20 hover:from-electricViolet/30 hover:to-purple-600/30 font-sans font-bold text-xs sm:text-sm"
-        >
-          <Eye className="w-4 h-4 text-electricViolet-glow" />
-          <span>{language === "es" ? "Previsualizar cómo ven tu tarjeta los demás" : "Preview your public profile card"}</span>
-        </BrutalistButton>
       </div>
 
       {/* Modal de Selección / Subida de Foto de Portada */}

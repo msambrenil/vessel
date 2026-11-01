@@ -177,7 +177,7 @@ export const TacticalBottomSheet: React.FC<TacticalBottomSheetProps> = ({
             data-testid="bottom-sheet-drag-handle"
             onTouchStart={handleHandleTouchStart}
             onTouchEnd={handleHandleTouchEnd}
-            className={`px-4 flex flex-col items-center justify-center select-none border-0 ${VESSEL_TOKENS.materials.stickyBar} sticky top-0 z-20 shrink-0 touch-none sm:rounded-t-[28px] ${
+            className={`px-4 flex flex-col items-center justify-center select-none border-0 liquid-sheet-sticky-scrim sticky top-0 z-20 shrink-0 touch-none sm:rounded-t-[28px] ${
               fullscreen
                 ? "pt-[max(env(safe-area-inset-top,0px),0.75rem)] pb-2"
                 : "pt-2.5 pb-2"
@@ -217,7 +217,7 @@ export const TacticalBottomSheet: React.FC<TacticalBottomSheetProps> = ({
           </div>
 
           {footer && (
-            <div className={`sticky bottom-0 shrink-0 ${VESSEL_TOKENS.materials.stickyBar} border-0 p-3 sm:p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] z-20 sm:rounded-b-[28px]`}>
+            <div className="sticky bottom-0 shrink-0 liquid-sheet-sticky-scrim border-0 p-3 sm:p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] z-20 sm:rounded-b-[28px]">
               {footer}
             </div>
           )}

@@ -13,7 +13,7 @@ import { getRoleDisplayLabel, getRoleActionMeta } from "@/data/roleActionCatalog
 import { DOSSIER_VERDICT_CONFIG } from "@/data/dossierCatalog";
 import { FREE_TIER_LIMITS } from "@/lib/business/freeTierLimits";
 import { TelemetryPill } from "@/components/ui/TelemetryPill";
-import { BrutalistButton, TacticalBadge, TacticalBadgeVariant } from "@/components/ui";
+import { BrutalistButton, TacticalBadge, TacticalBadgeVariant, VESSEL_TOKENS } from "@/components/ui";
 
 export interface ProfileCardProps {
   profile: VesselProfile;
@@ -335,8 +335,8 @@ const PureProfileCardComponent: React.FC<PureProfileCardProps> = ({
           CABECERA UNIFICADA DE LA TARJETA (Anti-Solapamiento Brutalista)
           ========================================================= */}
       <div className="absolute top-2 inset-x-2 z-20 flex items-start justify-between gap-1 pointer-events-none">
-        {/* Lado Izquierdo: Badges de Estado Táctico */}
-        <div className="flex items-center gap-1 flex-wrap min-w-0 max-w-[calc(100%-85px)] pointer-events-auto">
+        {/* Esquina Superior Izquierda: Botón de Favorito (⭐) o Badge VOS */}
+        <div className="flex items-center gap-1 pointer-events-auto">
           {profile.isCurrentUser ? (
             <TacticalBadge
               variant="violet"
@@ -360,46 +360,6 @@ const PureProfileCardComponent: React.FC<PureProfileCardProps> = ({
               </TacticalBadge>
             </div>
           ) : (
-            <>
-              {/* Badge de Señal Activa en Marea */}
-              {activeSignal && activeSignal.isActive && (
-                <div data-testid="active-signal-badge">
-                  <span className="px-2 py-0.5 rounded-full bg-bloodNeon/95 border-0 text-white text-[9px] font-mono font-black uppercase tracking-wider flex items-center gap-1 shadow-blood-glow truncate max-w-[85px]">
-                    <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse flex-shrink-0" />
-                    <span className="truncate">
-                      {activeSignal.intent === "encounter"
-                        ? (language === "es" ? "ENCUENTRO" : "ENCOUNTER")
-                        : activeSignal.intent === "chat"
-                        ? (language === "es" ? "CHARLA" : "CHAT")
-                        : activeSignal.intent === "kink"
-                        ? "KINK"
-                        : activeSignal.intent === "social_plan"
-                        ? (language === "es" ? "PLAN" : "PLAN")
-                        : (language === "es" ? "AMISTAD" : "FRIEND")}
-                    </span>
-                  </span>
-                </div>
-              )}
-
-              {/* Badge Listo YA / On The Clock (Nightlife Crimson Pulse) */}
-              {profile.onTheClock?.isActive && (
-                <TacticalBadge
-                  variant="danger"
-                  size="xs"
-                  pulse
-                  className="!px-2 !py-0.5 text-[8.5px] font-mono font-black shadow-[0_0_12px_rgba(255,23,68,0.75)] uppercase tracking-wider !bg-bloodNeon !text-white !border-0"
-                >
-                  <span className="hidden sm:inline">⚡ {language === "es" ? (readinessMinutes ? `LISTO ${readinessMinutes}m` : "LISTO YA") : (readinessMinutes ? `READY ${readinessMinutes}m` : "READY NOW")}</span>
-                  <span className="sm:hidden font-black">⚡ {readinessMinutes ? `${readinessMinutes}m` : (language === "es" ? "YA" : "NOW")}</span>
-                </TacticalBadge>
-              )}
-            </>
-          )}
-        </div>
-
-        {/* Lado Derecho: Telemetría y Botón de Favorito */}
-        {!profile.isCurrentUser && (
-          <div className="flex items-center gap-1 flex-shrink-0 pointer-events-auto">
             <BrutalistButton
               type="button"
               data-testid={`profile-favorite-toggle-${profile.id}`}
@@ -432,28 +392,48 @@ const PureProfileCardComponent: React.FC<PureProfileCardProps> = ({
                 />
               </span>
             </BrutalistButton>
-            <TelemetryPill
-              bodyState={profile.bodyState}
-              distanceLabel={distanceLabel}
-              isRemote={isLockedByDistance}
-              noBlur
-              title={isLockedByDistance ? (t.card?.remoteSignal || "Señal Remota") : undefined}
-            />
+          )}
 
-            {profile.hasSafetyAlert && (
-              <div className="flex items-center gap-1 bg-red-950/95 border-0 text-red-300 px-1.5 py-0.5 rounded-full text-[8px] font-mono font-bold uppercase tracking-wider shadow-sm pointer-events-none">
-                <AlertTriangle className="w-2.5 h-2.5 text-red-300" aria-hidden="true" />
-              </div>
-            )}
-          </div>
-        )}
+          {/* Badge Listo YA si está activo (pequeño y sutil, junto al favorito) */}
+          {!profile.isCurrentUser && !isQuotaLocked && profile.onTheClock?.isActive && (
+            <TacticalBadge
+              variant="danger"
+              size="xs"
+              pulse
+              className="!px-2 !py-0.5 text-[8.5px] font-mono font-black shadow-[0_0_12px_rgba(255,23,68,0.75)] uppercase tracking-wider !bg-bloodNeon !text-white !border-0"
+            >
+              <span className="hidden sm:inline">⚡ {language === "es" ? (readinessMinutes ? `LISTO ${readinessMinutes}m` : "LISTO YA") : (readinessMinutes ? `READY ${readinessMinutes}m` : "READY NOW")}</span>
+              <span className="sm:hidden font-black">⚡ {readinessMinutes ? `${readinessMinutes}m` : (language === "es" ? "YA" : "NOW")}</span>
+            </TacticalBadge>
+          )}
+        </div>
+
+        {/* Esquina Superior Derecha: Telemetría de Distancia */}
+        <div className="flex items-center gap-1 flex-shrink-0 pointer-events-auto">
+          <TelemetryPill
+            bodyState={profile.bodyState}
+            distanceLabel={distanceLabel}
+            isRemote={isLockedByDistance}
+            noBlur
+            title={isLockedByDistance ? (t.card?.remoteSignal || "Señal Remota") : undefined}
+          />
+
+          {profile.hasSafetyAlert && (
+            <div className="flex items-center gap-1 bg-red-950/95 border-0 text-red-300 px-1.5 py-0.5 rounded-full text-[8px] font-mono font-bold uppercase tracking-wider shadow-sm pointer-events-none">
+              <AlertTriangle className="w-2.5 h-2.5 text-red-300" aria-hidden="true" />
+            </div>
+          )}
+        </div>
       </div>
 
       {/* =========================================================
-          PIE DE FOTO: GLASSMORPHIc FLOATING HUD (CONCENTRIC: 20px - 8px = 12px)
+          PIE DE FOTO: FULL WIDTH GLASSMORPHIC DOCK (TRANSPARENTE CON FOTO VISIBLE)
           ========================================================= */}
-      <div className="absolute bottom-2 inset-x-2 z-20 pointer-events-none">
-        <div className="liquid-glass-hud rounded-[12px] p-2.5 sm:p-3 space-y-1.5 shadow-[0_12px_32px_rgba(0,0,0,0.85)] border-0 transition-all duration-300 pointer-events-auto">
+      <div className="absolute bottom-0 inset-x-0 w-full z-20 pointer-events-none">
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="w-full rounded-b-[20px] rounded-t-xl sm:rounded-t-2xl p-2 sm:p-2.5 space-y-1.5 shadow-[0_8px_32px_rgba(0,0,0,0.85)] border-0 bg-gradient-to-t from-black/85 via-black/60 to-black/30 backdrop-blur-md transition-all duration-300 pointer-events-auto"
+        >
           {/* Badge de Doble Avatar para Modo Dúo */}
           {profile.isDuo && profile.duoInfo?.partnerAvatarUrl && (
             <div
@@ -479,205 +459,168 @@ const PureProfileCardComponent: React.FC<PureProfileCardProps> = ({
                   />
                 </div>
               </div>
-              <span className="text-[10px] font-mono font-bold text-electricViolet-glow tracking-tight truncate drop-shadow">
+              <span className="text-[10px] font-sans font-semibold text-electricViolet-glow tracking-tight truncate drop-shadow">
                 {profile.duoInfo?.jointTitle || `${profile.codename} & ${profile.duoInfo.partnerCodename}`}
               </span>
             </div>
           )}
 
-          {/* Fila 1: Nombre, Edad, Rol & Micro-acciones Rápidas */}
-          <div className="flex items-center justify-between gap-1.5">
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1.5 w-full min-w-0">
-                <h3
-                  title={customAlias || profile.codename}
-                  className={`text-xs sm:text-sm font-bold tracking-tight truncate m-0 p-0 inline font-sans uppercase ${
-                    customAlias ? "text-electricViolet-glow font-black" : "text-white"
-                  }`}
+          {/* Fila 1: Nombre, Edad & Rol (Ancho Completo — Siempre visibles y sin recorte) */}
+          <div className="w-full min-w-0 px-0.5">
+            <div className="flex items-center gap-1.5 w-full min-w-0">
+              <h3
+                title={customAlias || profile.codename}
+                className={`text-[13px] sm:text-sm font-semibold tracking-[-0.01em] truncate m-0 p-0 inline font-sans ${
+                  customAlias ? "text-electricViolet-glow font-bold" : "text-white"
+                }`}
+              >
+                {customAlias || profile.codename}
+              </h3>
+              {profile.showAge && (
+                <span className="text-xs text-neutral-300 font-medium flex-shrink-0 font-sans tabular-nums">
+                  {profile.age}
+                </span>
+              )}
+              {verdictMeta && (
+                <span
+                  title={`${verdictMeta.icon} ${verdictMeta.title[language]}`}
+                  className="text-xs flex-shrink-0 leading-none select-none"
                 >
-                  {customAlias || profile.codename}
-                </h3>
-                {profile.showAge && (
-                  <span className="text-[11px] sm:text-xs text-neutral-300 font-bold flex-shrink-0 font-mono">
-                    {profile.age}
-                  </span>
-                )}
-                {verdictMeta && (
-                  <span
-                    title={`${verdictMeta.icon} ${verdictMeta.title[language]}`}
-                    className="text-xs flex-shrink-0 leading-none select-none"
-                  >
-                    {verdictMeta.icon}
-                  </span>
-                )}
-                {profile.isDuo && (
-                  <span
-                    title={
-                      profile.duoInfo?.jointTitle ||
-                      (language === "es"
-                        ? `Modo Dúo con @${profile.duoInfo?.partnerCodename || "pareja"}`
-                        : `Duo Mode with @${profile.duoInfo?.partnerCodename || "partner"}`)
-                    }
-                    className="text-[9px] font-mono font-black px-1.5 py-0.5 rounded-md bg-electricViolet/30 text-electricViolet-glow border-0 flex-shrink-0 leading-none select-none flex items-center gap-0.5"
-                  >
-                    <Users className="w-2.5 h-2.5" aria-hidden="true" />
-                    <span>DÚO</span>
-                  </span>
-                )}
-              </div>
-              <span className="text-[11px] sm:text-xs text-purple-300/90 font-semibold tracking-tight truncate block uppercase font-sans">
+                  {verdictMeta.icon}
+                </span>
+              )}
+              {profile.isDuo && (
+                <span
+                  title={
+                    profile.duoInfo?.jointTitle ||
+                    (language === "es"
+                      ? `Modo Dúo con @${profile.duoInfo?.partnerCodename || "pareja"}`
+                      : `Duo Mode with @${profile.duoInfo?.partnerCodename || "partner"}`)
+                  }
+                  className="text-[9.5px] font-sans font-bold px-1.5 py-0.5 rounded-md bg-electricViolet/30 text-electricViolet-glow border-0 flex-shrink-0 leading-none select-none flex items-center gap-0.5"
+                >
+                  <Users className="w-2.5 h-2.5" aria-hidden="true" />
+                  <span>Dúo</span>
+                </span>
+              )}
+            </div>
+            <div className="flex items-center justify-between gap-1 w-full mt-0.5">
+              <span className="text-[11px] sm:text-xs text-purple-200/90 font-medium tracking-[-0.005em] truncate block font-sans">
                 {roleDisplay}
               </span>
+              {Boolean(profile.voiceVibe) && (
+                <div className="flex items-center gap-1 bg-white/[0.10] px-1.5 py-0.5 rounded-full border-0 flex-shrink-0">
+                  <span className="text-[9px] text-purple-200 font-sans font-semibold">Voz</span>
+                  <div className="flex items-center gap-0.5 h-2">
+                    <span className="w-0.5 h-1 bg-purple-400 rounded-full" />
+                    <span className="w-0.5 h-2 bg-purple-300 rounded-full" />
+                    <span className="w-0.5 h-1 bg-purple-400 rounded-full" />
+                  </div>
+                </div>
+              )}
             </div>
-
-            {/* Micro-acciones Directas 1-Tap dentro del HUD (Hit-Slop >= 44x44px, gap-2 sin colisión) */}
-            {!profile.isCurrentUser && (
-              <div className="flex items-center gap-2 flex-shrink-0">
-                <BrutalistButton
-                  type="button"
-                  data-testid={`quick-toque-btn-${profile.id}`}
-                  variant="ghost"
-                  soundEffect="none"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    audioEngine.playSubBass(65, 0.15);
-                    onTransmitSignal(profile.id);
-                  }}
-                  title={language === "es" ? "Tirar toque directo" : "Send quick tap"}
-                  aria-label={language === "es" ? `Tirar toque a ${profile.codename}` : `Send tap to ${profile.codename}`}
-                  className={`relative !w-9 !h-9 sm:!w-8 sm:!h-8 !min-h-0 !min-w-0 !p-0 !rounded-[9px] after:absolute after:-inset-1 sm:after:-inset-1.5 after:content-[''] font-bold transition-all duration-200 flex items-center justify-center border-0 ${
-                    signalCount > 0
-                      ? "!bg-electricViolet !text-white shadow-violet-soft"
-                      : "!bg-white/[0.08] hover:!bg-white/[0.16] !text-neutral-200 hover:text-white"
-                  }`}
-                >
-                  <Flame
-                    aria-hidden="true"
-                    className={`w-3.5 h-3.5 transition-transform duration-300 ${
-                      signalCount > 0 ? "scale-115 rotate-6 fill-current" : "scale-100"
-                    }`}
-                  />
-                  {signalCount > 0 && <span className="font-mono text-[9px] text-electricViolet-glow ml-0.5">+{signalCount}</span>}
-                </BrutalistButton>
-
-                <BrutalistButton
-                  type="button"
-                  data-testid={`quick-chat-btn-${profile.id}`}
-                  variant="ghost"
-                  soundEffect="none"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    if (isLockedByDistance && !isUnlimited && !hasMutualPulse) {
-                      audioEngine.playSubBass(60);
-                      openUnlimitedModal?.();
-                      return;
-                    }
-                    audioEngine.playPulse();
-                    if (onOpenChat) {
-                      onOpenChat(profile.id);
-                    } else {
-                      onSelect(profile);
-                    }
-                  }}
-                  title={language === "es" ? "Abrir chat directo" : "Open direct chat"}
-                  aria-label={language === "es" ? `Abrir chat con ${profile.codename}` : `Open chat with ${profile.codename}`}
-                  className="relative !w-9 !h-9 sm:!w-8 sm:!h-8 !min-h-0 !min-w-0 !p-0 !rounded-[9px] after:absolute after:-inset-1 sm:after:-inset-1.5 after:content-[''] !bg-purple-600/80 hover:!bg-purple-500 !text-white !border-0 flex items-center justify-center transition-all shadow-sm"
-                >
-                  <MessageCircle aria-hidden="true" className="w-3.5 h-3.5 fill-current" />
-                </BrutalistButton>
-              </div>
-            )}
           </div>
 
-          {/* Fila 2: Chips de Hospedaje, Morbos & Audio en Barra Translúcida */}
-          <div className="flex items-center gap-1 w-full min-w-0 overflow-hidden pt-1.5 border-0">
-            {hostBadge.isCar ? (
-              <div className="relative inline-flex items-center flex-shrink-0">
-                <TacticalBadge
-                  role="button"
-                  tabIndex={0}
-                  data-testid={`host-badge-${profile.id}`}
-                  variant="cyan"
-                  size="xs"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setShowTransportLegend((prev) => !prev);
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      setShowTransportLegend((prev) => !prev);
-                    }
-                  }}
-                  title={language === "es" ? "Tiene transporte" : "Has transport"}
-                  aria-label={language === "es" ? "Tiene transporte" : "Has transport"}
-                  className={`cursor-pointer active:scale-95 transition-all flex-shrink-0 shadow-xs border-0 ${hostBadge.className}`}
-                  icon={<span className="text-xs leading-none">🚗</span>}
+          {/* Fila 2: 3 Controles Concéntricos (rounded-[10px]) con Hit-Slop Vertical >= 44px y guardia anti-colisión */}
+          <div className="grid grid-cols-3 gap-1.5 w-full pt-0.5 items-stretch">
+            {/* Elemento 1: Hospedaje / Movilidad */}
+            <div
+              role="button"
+              tabIndex={0}
+              data-testid={`host-badge-${profile.id}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                setShowTransportLegend((prev) => !prev);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setShowTransportLegend((prev) => !prev);
+                }
+              }}
+              title={hostBadge.fullLabel || (hostBadge.shower ? `${hostBadge.label} + Ducha lista` : hostBadge.label)}
+              aria-label={hostBadge.fullLabel || hostBadge.label}
+              className={`relative w-full h-9 sm:h-9.5 ${VESSEL_TOKENS.touch.hitSlopY} rounded-[10px] flex items-center justify-center gap-1 px-1.5 border-0 ${hostBadge.className} shadow-xs text-xs cursor-pointer select-none active:scale-95 transition-all`}
+            >
+              <span className="text-xs leading-none">{hostBadge.icon}</span>
+              {hostBadge.label ? (
+                <span className="text-[9.5px] font-sans font-semibold truncate max-w-[48px] sm:max-w-[58px]">
+                  {hostBadge.label}
+                </span>
+              ) : null}
+              {hostBadge.shower && <span className="text-[8px]">🚿</span>}
+
+              {showTransportLegend && (
+                <div
+                  role="tooltip"
+                  className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 px-2.5 py-1 rounded-lg bg-black/95 border-0 text-cyan-300 text-[10px] font-sans font-semibold whitespace-nowrap shadow-xl pointer-events-none z-30 animate-in fade-in zoom-in-95"
                 >
-                  {showTransportLegend && (
-                    <span className="text-[8px] font-mono whitespace-nowrap animate-in fade-in">
-                      {language === "es" ? "Tiene transporte" : "Has transport"}
-                    </span>
-                  )}
-                </TacticalBadge>
-                {showTransportLegend && (
-                  <div
-                    role="tooltip"
-                    className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1 px-2 py-0.5 rounded-md bg-black/95 border-0 text-cyan-300 text-[9px] font-mono font-bold whitespace-nowrap shadow-xl pointer-events-none z-30 animate-in fade-in zoom-in-95"
-                  >
-                    🚗 {language === "es" ? "Tiene transporte" : "Has transport"}
-                    <div className="absolute top-full left-1/2 -translate-x-1/2 -mt-0.5 border-4 border-transparent border-t-black/95" />
-                  </div>
-                )}
-              </div>
-            ) : (
-              <TacticalBadge
-                data-testid={`host-badge-${profile.id}`}
-                variant={hostBadge.badgeVariant}
-                size="xs"
-                title={hostBadge.shower ? (language === "es" ? `${hostBadge.label} + Ducha lista` : `${hostBadge.label} + Shower ready`) : hostBadge.label}
-                icon={<span>{hostBadge.icon}</span>}
-                className={`flex-shrink-0 shadow-xs border-0 ${hostBadge.className}`}
-              >
-                <span className="text-[8px] font-mono">{hostBadge.label}</span>
-                {hostBadge.shower && <span className="text-[7.5px] ml-0.5">🚿</span>}
-              </TacticalBadge>
-            )}
-
-            {mutualMatches.length > 0 ? (
-              <TacticalBadge
-                data-testid={`kinks-badge-${profile.id}`}
-                variant="pink"
-                size="xs"
-                className="flex-shrink-0 truncate max-w-[65px] min-[380px]:max-w-[85px] border-0"
-                title={language === "es" ? `${mutualMatches.length} morbos mutuos` : `${mutualMatches.length} mutual kinks`}
-                icon={<span>✨</span>}
-              >
-                <span>{mutualMatches.length} {language === "es" ? "morbos" : "mutual"}</span>
-              </TacticalBadge>
-            ) : profile.kinks && profile.kinks.length > 0 ? (
-              <TacticalBadge
-                variant="neutral"
-                size="xs"
-                className="hidden min-[400px]:inline-flex flex-shrink-0 truncate max-w-[75px] border-0"
-                title={profile.kinks[0]}
-              >
-                #{profile.kinks[0]}
-              </TacticalBadge>
-            ) : null}
-
-            {/* Audio Waveform Vibe (Zero nested backdrop-filter inside .liquid-glass-hud) */}
-            {Boolean(profile.voiceVibe) && (
-              <div className="flex items-center gap-1 ml-auto bg-white/[0.10] px-1.5 py-0.5 rounded-full border-0">
-                <span className="text-[9px] text-purple-300 font-mono font-bold">VIBE</span>
-                <div className="flex items-center gap-0.5 h-2">
-                  <span className="w-0.5 h-1 bg-purple-400 rounded-full" />
-                  <span className="w-0.5 h-2 bg-purple-300 rounded-full" />
-                  <span className="w-0.5 h-1 bg-purple-400 rounded-full" />
+                  <Car className="w-3 h-3 inline mr-1 -mt-0.5" aria-hidden="true" />
+                  {language === "es" ? "Tiene transporte" : "Has transport"}
+                  <div className="absolute top-full left-1/2 -translate-x-1/2 -mt-0.5 border-4 border-transparent border-t-black/95" />
                 </div>
-              </div>
-            )}
+              )}
+            </div>
+
+            {/* Elemento 2: Botón Enviar Toque Directo */}
+            <BrutalistButton
+              type="button"
+              data-testid={`quick-toque-btn-${profile.id}`}
+              variant="ghost"
+              soundEffect="none"
+              disabled={profile.isCurrentUser}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (profile.isCurrentUser) return;
+                audioEngine.playSubBass(65, 0.15);
+                onTransmitSignal(profile.id);
+              }}
+              title={language === "es" ? "Tirar toque directo" : "Send quick tap"}
+              aria-label={language === "es" ? `Tirar toque a ${profile.codename}` : `Send tap to ${profile.codename}`}
+              className={`relative w-full !h-9 sm:!h-9.5 ${VESSEL_TOKENS.touch.hitSlopY} !min-h-0 !min-w-0 !p-0 !rounded-[10px] font-semibold transition-all duration-200 flex items-center justify-center border-0 ${
+                signalCount > 0
+                  ? "!bg-electricViolet !text-white shadow-violet-soft"
+                  : "!bg-white/[0.09] hover:!bg-white/[0.17] !text-neutral-200 hover:text-white"
+              }`}
+            >
+              <Flame
+                aria-hidden="true"
+                className={`w-3.5 h-3.5 transition-transform duration-300 ${
+                  signalCount > 0 ? "scale-115 rotate-6 fill-current" : "scale-100"
+                }`}
+              />
+              {signalCount > 0 && <span className="font-sans font-bold tabular-nums text-[10px] text-electricViolet-glow ml-0.5">+{signalCount}</span>}
+            </BrutalistButton>
+
+            {/* Elemento 3: Botón Enviar Mensaje / Abrir Chat */}
+            <BrutalistButton
+              type="button"
+              data-testid={`quick-chat-btn-${profile.id}`}
+              variant="ghost"
+              soundEffect="none"
+              disabled={profile.isCurrentUser}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (profile.isCurrentUser) return;
+                if (isLockedByDistance && !isUnlimited && !hasMutualPulse) {
+                  audioEngine.playSubBass(60);
+                  openUnlimitedModal?.();
+                  return;
+                }
+                audioEngine.playPulse();
+                if (onOpenChat) {
+                  onOpenChat(profile.id);
+                } else {
+                  onSelect(profile);
+                }
+              }}
+              title={language === "es" ? "Abrir chat directo" : "Open direct chat"}
+              aria-label={language === "es" ? `Abrir chat con ${profile.codename}` : `Open chat with ${profile.codename}`}
+              className={`relative w-full !h-9 sm:!h-9.5 ${VESSEL_TOKENS.touch.hitSlopY} !min-h-0 !min-w-0 !p-0 !rounded-[10px] !bg-purple-600/85 hover:!bg-purple-500 !text-white !border-0 flex items-center justify-center transition-all shadow-sm`}
+            >
+              <MessageCircle aria-hidden="true" className="w-3.5 h-3.5 fill-current" />
+            </BrutalistButton>
           </div>
         </div>
       </div>

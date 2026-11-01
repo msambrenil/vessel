@@ -4,14 +4,14 @@ import React, { useCallback } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useChat } from "@/context/VesselContext";
-import { PulsesListSkeleton } from "@/components/pulses/PulsesListSkeleton";
+import { ChatListSkeleton } from "@/components/chat/ChatListSkeleton";
 import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
 
 const DarkroomListView = dynamic(
   () => import("@/components/chat/DarkroomListView").then((m) => m.DarkroomListView),
   {
     ssr: false,
-    loading: () => <PulsesListSkeleton />,
+    loading: () => <ChatListSkeleton />,
   }
 );
 

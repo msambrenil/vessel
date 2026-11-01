@@ -10,11 +10,60 @@ export interface SystemVersionEntry {
   isCurrent?: boolean;
 }
 
-export const CURRENT_SYSTEM_VERSION = "v2.17.0";
-export const SYSTEM_BUILD_TIMESTAMP = "2026-11-01T01:26:00-03:00";
-export const SYSTEM_BUILD_FORMATTED = "01/11/2026, 01:26:00 ART";
+export const CURRENT_SYSTEM_VERSION = "v2.17.2";
+export const SYSTEM_BUILD_TIMESTAMP = "2026-11-01T15:40:00-03:00";
+export const SYSTEM_BUILD_FORMATTED = "01/11/2026, 15:40:00 ART";
 
 export const SYSTEM_CHANGELOG: SystemVersionEntry[] = [
+  {
+    version: "v2.17.2",
+    releaseDate: "2026-11-01T15:40:00-03:00",
+    formattedDate: "01/11/2026, 15:40 ART",
+    title: "Ergonomía Táctica & Desasfixia: Cards Full-Width, Hilos Uniformes, Pacto Full-Screen, Noche Viva Mobile y Desduplicación de Morbos",
+    type: "feature",
+    modules: [
+      "ProfileCard Full-Width Transparent Glass Dock",
+      "DarkroomListView Strict Left Alignment (Chat Items)",
+      "TacticalPactSheet 100dvh Full-Screen & Canonical Back Button",
+      "Noche Viva & PlacesGrid Mobile Ergonomics & Visual Typography Hierarchy",
+      "DateDiaryView Decluttering & Doxy-PEP High-Contrast Button (WCAG AAA)",
+      "Account Logistics & Bio Deduplication (Single Source of Truth for Kinks)",
+    ],
+    description:
+      "Resolución integral de 7 puntos clave de feedback visual, ergonómico y estructural: (1) Bloque inferior de tarjetas de radar a todo el ancho (w-full inset-x-0 bottom-0) con vidrio líquido translúcido que deja ver la fotografía sin perder contraste; (2) Alineación estricta a la izquierda en la lista de chats para que todos los nombres y snippets arranquen en la misma coordenada X; (3) Transformación de El Pacto Táctico a pantalla completa nativa (100dvh) con botón volver estándar de píldora interactiva; (4) Rediseño de filtros en Noche Viva para mobile y jerarquía tipográfica para fiestas y venues; (5) Desasfixia de la vista Agenda eliminando el Bento redundante de métricas en Historial y simplificando la botonera de la cita inminente; (6) Botón '+ Nuevo Recordatorio' con contraste WCAG AAA (texto negro sobre verde menta); (7) Erradicación total de la duplicación del catálogo de morbos en 'Tu casa & logística' y 'BioTab', consolidándolo en 'Tus morbos y fetiches'.",
+    changes: [
+      "ProfileCard: Pie de foto inferior rediseñado a todo el ancho con esquinas rounded-b-[20px] y fondo gradiente translúcido con desenfoque de 24px que transparenta la imagen del cuerpo protegiendo la legibilidad de textos y controles.",
+      "DarkroomListView: Eliminación del centrado horizontal en BrutalistButton mediante items-start y text-left en títulos y snippets, evitando desbordes hacia el avatar en textos largos.",
+      "TacticalPactSheet: Altura completa h-[100dvh] con eliminación de drag handle, scroll vertical confinado y botón volver canónico idéntico al resto de subrutas de la app.",
+      "PlacesGrid & Noche Viva: Reorganización mobile de la barra de filtros en dos niveles (contador + viajero arriba; ordenamiento amplio abajo) y jerarquización tipográfica con títulos de fiesta en 18px bold, fechas en ámbar y venues en violeta.",
+      "DateDiaryView: Eliminación del bloque de 4 KPIs en Historial (ya disponible en pestaña Métricas), reorganización ergonómica de botones de la cita inminente con Chat primario al 50% de ancho.",
+      "DiaryHealthSection & DiaryScheduleSection: Contraste optimizado a texto negro #000000 font-black sobre verde menta brillante en '+ Nuevo Recordatorio' y 'Concretadas'.",
+      "LogisticsTab & BioTab: Erradicación del catálogo repetido de morbos en ambas vistas, reemplazándolo por banners de navegación directa hacia /account/kinks.",
+    ],
+    isCurrent: true,
+  },
+  {
+    version: "v2.17.1",
+    releaseDate: "2026-11-01T13:20:00-03:00",
+    formattedDate: "01/11/2026, 13:20 ART",
+    title: "Auditoría UX/UI: Desasfixia del Ribbon de Filtros, Blindaje Móvil de ChatHeader y Opacidad Táctica en BrutalistNav",
+    type: "bugfix",
+    modules: [
+      "Radar Toolbar & Unified Filter Ribbon Carousel",
+      "BrutalistNav High-Contrast Solid Dock Glass (liquid-glass-dock)",
+      "ChatHeader Mobile Responsive Alignment & Desktop Rails",
+      "BrutalistButton twMerge Class Deduplication Engine",
+    ],
+    description:
+      "Corrección integral de ergonomía móvil y contraste óptico: (1) Unificación de la barra de filtros del Radar en un ribbon fluido y continuo, eliminando el bloque estático derecho que devoraba el 45% del ancho; (2) Inyección de la primitiva liquid-glass-dock con 88%-92% de opacidad y 36px de desenfoque en BrutalistNav para impedir el sangrado de texto de tarjetas inferiores y garantizar 100% de legibilidad en etiquetas e iconos; (3) Blindaje de ChatHeader ocultando de forma estricta los controles secundarios de escritorio en móvil y resolviendo la colisión de cascada CSS en BrutalistButton mediante twMerge.",
+    changes: [
+      "Toolbar de Radar: Integración del botón 'Filtros' y 'Limpiar' dentro del ribbon horizontal deslizable de ProfileGrid, desasfixiando el viewport y permitiendo visualizar 3+ filtros simultáneos sin recortes abruptos.",
+      "BrutalistNav & Dock Material: Adición de la utilidad @utility liquid-glass-dock con opacidad del 88% en modo oscuro y 92% en modo claro, mayor dispersión en ScrollEdgeGlassMask (h-32) y tipografía de alto contraste (text-slate-200 / font-semibold con text-shadow) para erradicar la transparencia excesiva y la colisión con tarjetas del feed.",
+      "Cabecera Móvil de Chat: Confinamiento de los botones 'Guardado/Efímero' y 'Ver Perfil' en un riel secundario desktop (hidden md:flex) con micro-indicador de candado en móvil, liberando +160px para el nombre de usuario, edad, estado y distancia sin truncamientos prematuros.",
+      "Motor de Botones BrutalistButton: Integración de twMerge para desarmar colisiones entre display: inline-flex por defecto y clases responsive de visibilidad (hidden md:inline-flex).",
+    ],
+    isCurrent: false,
+  },
   {
     version: "v2.17.0",
     releaseDate: "2026-11-01T01:26:00-03:00",
@@ -37,7 +86,7 @@ export const SYSTEM_CHANGELOG: SystemVersionEntry[] = [
       "Optimización de GPU a 1 shader backdrop-filter por ProfileCard con cinema-satin-pill y TelemetryPill noBlur; eliminación de CLS con liquid-glass-skeleton estacionario.",
       "Paridad completa Dual-Theme en /safety, /radar/echo, /radar/filters, /nightlife/[id] y tickets tácticos de ChatMessageItem.",
     ],
-    isCurrent: true,
+    isCurrent: false,
   },
   {
     version: "v2.16.0",

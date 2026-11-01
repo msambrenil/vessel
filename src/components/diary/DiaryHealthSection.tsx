@@ -106,10 +106,10 @@ export const DiaryHealthSection: React.FC<DiaryHealthSectionProps> = ({
                 });
                 audioEngine.playPulse();
               }}
-              className="px-3 py-1.5 min-h-[44px] rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white font-mono text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm cursor-pointer active:scale-95"
+              className="px-3.5 py-1.5 min-h-[44px] rounded-xl !bg-mintNeon hover:!bg-emerald-400 !text-black font-mono text-xs font-black flex items-center gap-1.5 transition-all shadow-mint-glow cursor-pointer active:scale-95"
             >
-              <Plus className="w-3.5 h-3.5 stroke-[3]" />
-              <span>{language === "es" ? "Nuevo Recordatorio" : "New Reminder"}</span>
+              <Plus className="w-3.5 h-3.5 stroke-[3] text-black" />
+              <span className="text-black">{language === "es" ? "Nuevo Recordatorio" : "New Reminder"}</span>
             </BrutalistButton>
           }
         />

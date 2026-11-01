@@ -24,6 +24,34 @@ export const LiquidGlassFilters: React.FC<LiquidGlassFiltersProps> = React.memo(
       >
         <defs>
           <filter
+            id="vessel-liquid-refraction"
+            x="-10%"
+            y="-10%"
+            width="120%"
+            height="120%"
+            colorInterpolationFilters="sRGB"
+          >
+            <feTurbulence
+              type="fractalNoise"
+              baseFrequency="0.018 0.024"
+              numOctaves={2}
+              seed={7}
+              result="refractionNoise"
+            />
+            <feGaussianBlur
+              in="refractionNoise"
+              stdDeviation={1.5}
+              result="smoothNoise"
+            />
+            <feDisplacementMap
+              in="SourceGraphic"
+              in2="smoothNoise"
+              scale={3.5}
+              xChannelSelector="R"
+              yChannelSelector="G"
+            />
+          </filter>
+          <filter
             id="vessel-liquid-goo"
             x="-15%"
             y="-15%"

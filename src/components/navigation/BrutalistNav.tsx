@@ -177,16 +177,16 @@ export const BrutalistNav: React.FC = () => {
       <ScrollEdgeGlassMask
         edge="bottom"
         intensity="hard"
-        heightClassName="h-28"
+        heightClassName="h-32"
         className="fixed -z-10"
       />
 
       <div className="w-full max-w-lg sm:max-w-xl mx-auto pointer-events-auto">
-        {/* Suspended Liquid Glass Dock — Mathematical Concentricity: 28px outer - 6px (p-1.5) = 22px inner */}
+        {/* Suspended Liquid Glass Dock — Solid Glass Body with 36px Blur & High Text Contrast */}
         <GlassEffectContainer
           namespace="primary-dock"
           spacing={6}
-          className={`w-full block ${VESSEL_TOKENS.materials.chrome} ${VESSEL_TOKENS.concentric.dock.outer} ${VESSEL_TOKENS.concentric.dock.padding}`}
+          className={`w-full block ${VESSEL_TOKENS.materials.chrome} liquid-glass-dock ${VESSEL_TOKENS.concentric.dock.outer} ${VESSEL_TOKENS.concentric.dock.padding}`}
         >
           <div className="grid grid-cols-5 items-center gap-1 sm:gap-1.5 w-full">
             {navNodes.map(({ id, href, label, ariaLabel, Icon, badge }) => {
@@ -212,7 +212,7 @@ export const BrutalistNav: React.FC = () => {
                   className={`relative flex flex-col items-center justify-center w-full py-1 h-[54px] sm:h-[56px] ${VESSEL_TOKENS.concentric.dock.inner} border-0 liquid-glass-interactive transition-colors duration-200 group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary select-none ${
                     isActive
                       ? "text-glass-primary"
-                      : "text-glass-muted hover:text-glass-primary hover:bg-obsidian-hover/55"
+                      : "text-glass-secondary hover:text-glass-primary hover:bg-obsidian-hover/55"
                   }`}
                   aria-label={ariaLabel}
                   aria-current={isActive ? "page" : undefined}
@@ -229,8 +229,8 @@ export const BrutalistNav: React.FC = () => {
                     <Icon
                       className={`w-5 h-5 transition-all duration-200 ${
                         isActive
-                          ? "text-glass-primary stroke-[2.3] drop-shadow-[0_0_8px_rgba(139,92,246,0.55)]"
-                          : "stroke-[1.9] text-glass-muted group-hover:text-glass-primary group-hover:scale-105"
+                          ? "text-glass-primary stroke-[2.3] drop-shadow-[0_0_8px_rgba(139,92,246,0.45)]"
+                          : "stroke-[1.95] text-glass-secondary group-hover:text-glass-primary group-hover:scale-105"
                       }`}
                     />
                     <AnimatePresence initial={false}>
@@ -248,7 +248,7 @@ export const BrutalistNav: React.FC = () => {
                             badge.variant === "crimson"
                               ? "min-w-[17px] h-[17px] text-[10px] px-1 bg-gradient-to-b from-rose-400 to-bloodNeon shadow-[inset_0_1px_0_0_rgba(255,255,255,0.42),0_3px_10px_rgba(244,63,94,0.5)]"
                               : "min-w-[16px] h-[16px] text-[9.5px] px-1 bg-gradient-to-b from-purple-400 to-electricViolet shadow-[inset_0_1px_0_0_rgba(255,255,255,0.38),0_3px_10px_rgba(139,92,246,0.45)]"
-                          } text-white font-mono font-bold rounded-full ring-1 ring-glass-canvas flex items-center justify-center pointer-events-none`}
+                          } text-white font-mono font-bold tabular-nums rounded-full ring-1 ring-glass-canvas flex items-center justify-center pointer-events-none`}
                         >
                           {badge.text}
                         </motion.span>
@@ -260,7 +260,7 @@ export const BrutalistNav: React.FC = () => {
                     className={`relative z-10 text-[11px] font-sans tracking-[-0.01em] truncate transition-colors duration-200 ${
                       isActive
                         ? "font-semibold text-glass-primary"
-                        : "font-medium text-glass-muted group-hover:text-glass-primary"
+                        : "font-medium text-glass-secondary group-hover:text-glass-primary"
                     }`}
                   >
                     {label}

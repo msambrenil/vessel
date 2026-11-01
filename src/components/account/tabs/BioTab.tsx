@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import { useRouter } from "next/navigation";
+import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
 import {
   useAuth,
   useSettings,
@@ -58,6 +60,7 @@ import {
   Edit3,
   Smartphone,
   Search,
+  ChevronRight,
 } from "lucide-react";
 import {
   BrutalistButton,
@@ -85,6 +88,7 @@ const KINK_CATEGORIES = [
 ];
 
 export const BioTab: React.FC<BioTabProps> = ({ children }) => {
+  const router = useRouter();
   const { myProfile, updateMyProfile } = useAuth();
   const { language, t } = useSettings();
   const { filters, setFilters } = useRadarMatrix();
@@ -724,9 +728,9 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
           ========================================================================= */}
       <div id="bio-sec-rol" className="satin-surface-card rounded-[20px] p-4 sm:p-5 border-0 space-y-4 shadow-card-elevation text-glass-primary">
         <SectionHeroHeader
-          title={language === "es" ? "ROL, ¿QUÉ PINTA HOY? & MORBOS Y FETICHES" : "ROLE & LOGISTICS"}
+          title={language === "es" ? "ROL, ENCUENTRO & QUÉ PINTA HOY" : "ROLE & WHAT'S UP TODAY"}
           tag={language === "es" ? "ENCUENTRO" : "MEETING"}
-          subtitle={language === "es" ? "Tu dinámica sexual, qué te calienta y tus intenciones de hoy" : "Sexual dynamics, hosting, and health"}
+          subtitle={language === "es" ? "Tu dinámica sexual, insumos y qué buscás para hoy" : "Sexual dynamics, supplies, and what you're seeking"}
           variant="blood"
           icon={<Flame className="w-4 h-4 text-bloodNeon" />}
         />
@@ -1033,95 +1037,40 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
           </div>
         </div>
 
-        {/* Morbos & Fetiches Públicos del Catálogo Admin */}
-        <div className="space-y-3 pt-3 border-t border-glass-rim">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-mono font-bold text-glass-primary flex items-center gap-1.5">
-              <Flame className="w-3.5 h-3.5 text-bloodNeon fill-current" />
-              <span>{language === "es" ? "Morbos & Fetiches Públicos" : "Public Kinks & Fetishes"}</span>
-            </span>
-            <span className="text-[10px] font-mono text-bloodNeon font-bold">
-              {myKinks.length} {language === "es" ? "activos en tu perfil" : "active on profile"}
-            </span>
-          </div>
-
-          <p className="text-[11px] text-neutral-400 font-sans leading-relaxed">
-            {language === "es"
-              ? "Seleccioná del catálogo del Admin los morbos visibles en tu tarjeta de radar y perfil público."
-              : "Select kinks from the Admin catalog to display publicly on your radar card and profile."}
-          </p>
-
-          {/* Buscador & Categorías del Catálogo Admin */}
-          <div className="space-y-2">
-            <div className="relative">
-              <BrutalistInput
-                type="text"
-                value={kinkSearchQuery}
-                onChange={(e) => setKinkSearchQuery(e.target.value)}
-                placeholder={language === "es" ? "Filtrar morbos por nombre..." : "Search kinks by name..."}
-                leftIcon={<Search className="w-3.5 h-3.5 text-neutral-400" />}
-                className="w-full text-xs"
-              />
-              {kinkSearchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setKinkSearchQuery("")}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-neutral-400 hover:text-white"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              )}
+        {/* Enlace Directo a Morbos y Fetiches Mutuos (Sin duplicación) */}
+        <div className="pt-3 border-t border-glass-rim">
+          <div className="p-3.5 rounded-xl bg-purple-950/20 border-0 flex items-center justify-between gap-3 text-glass-primary">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-bloodNeon/15 text-bloodNeon flex items-center justify-center shrink-0">
+                <Flame className="w-4 h-4 fill-current" />
+              </div>
+              <div className="min-w-0">
+                <h4 className="text-xs sm:text-sm font-sans font-bold text-glass-primary truncate">
+                  {language === "es" ? "Morbos & Fetiches Mutuos" : "Kinks & Mutual Desires"}
+                </h4>
+                <p className="text-[11px] text-glass-secondary font-sans truncate">
+                  {language === "es"
+                    ? "Matriz ciega de afinidad: solo se revela ante coincidencia mutua"
+                    : "Blind affinity matrix: revealed only upon mutual match"}
+                </p>
+              </div>
             </div>
 
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none select-none">
-              {KINK_CATEGORIES.map((cat) => (
-                <button
-                  key={cat.id}
-                  type="button"
-                  onClick={() => {
-                    setSelectedKinkCategory(cat.id);
-                    audioEngine.playPulse();
-                  }}
-                  className={`py-1 px-2.5 rounded-full text-[11px] font-mono font-bold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1 border-0 ${
-                    selectedKinkCategory === cat.id
-                      ? "bg-bloodNeon text-white shadow-blood-glow"
-                      : "bg-obsidian-card text-neutral-400 hover:text-white hover:bg-obsidian-hover"
-                  }`}
-                >
-                  <span>{cat.emoji}</span>
-                  <span>{cat.label}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Chips de Morbos Activos del Admin */}
-          <div className="flex flex-wrap gap-2 max-h-56 overflow-y-auto p-1 custom-scrollbar">
-            {filteredKinksCatalog.length === 0 ? (
-              <span className="text-[11px] font-mono text-neutral-500 py-2">
-                {language === "es" ? "No hay morbos con ese filtro." : "No kinks found."}
-              </span>
-            ) : (
-              filteredKinksCatalog.map((kink) => {
-                const isSelected = myKinks.includes(kink.id);
-                return (
-                  <StealthChoiceChip
-                    key={kink.id}
-                    selected={isSelected}
-                    variant="crimson"
-                    size="sm"
-                    onClick={() => toggleKink(kink.id)}
-                    label={
-                      <span className="flex items-center gap-1.5">
-                        <span>{kink.emoji}</span>
-                        <span>{getKinkLocalizedLabel(kink.id, t, kink.name)}</span>
-                        {isSelected && <span>✓</span>}
-                      </span>
-                    }
-                  />
-                );
-              })
-            )}
+            <BrutalistButton
+              type="button"
+              variant="ghost"
+              size="compact"
+              onClick={() => {
+                audioEngine.playPulse();
+                safeStartViewTransition(() => {
+                  router.push("/account/kinks");
+                });
+              }}
+              className="text-xs font-sans font-bold text-bloodNeon hover:text-white shrink-0 flex items-center gap-1 border-0"
+            >
+              <span>{language === "es" ? "Ir a Morbos" : "Go to Kinks"}</span>
+              <ChevronRight className="w-3.5 h-3.5" />
+            </BrutalistButton>
           </div>
         </div>
       </div>

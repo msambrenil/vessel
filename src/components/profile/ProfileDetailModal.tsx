@@ -180,9 +180,9 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({
       <div className="w-full max-w-5xl lg:max-w-6xl mx-auto flex-1 min-h-0 bg-transparent border-0 flex flex-col relative overflow-hidden shadow-2xl">
         
         {/* =========================================================
-            HEADER APP-BAR (Liquid Glass Fijo con bisel especular)
+            HEADER APP-BAR (Liquid Glass Fijo con bisel especular sin bordes de alambre)
             ========================================================= */}
-        <header className="flex-shrink-0 z-30 liquid-glass-chrome border-b border-glass-edge shadow-card px-3.5 md:px-6 py-2.5 md:py-3 pt-[max(env(safe-area-inset-top,0px),0.625rem)] md:pt-3 flex items-center justify-between text-glass-primary">
+        <header className="flex-shrink-0 z-30 liquid-glass-chrome border-0 shadow-card px-3.5 md:px-6 py-2.5 md:py-3 pt-[max(env(safe-area-inset-top,0px),0.625rem)] md:pt-3 flex items-center justify-between text-glass-primary">
           <BrutalistButton
             variant="ghost"
             size="compact"
@@ -364,7 +364,7 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({
                 audioEngine.playSubBass(70);
                 setActiveTab(newTab);
               }}
-              className="sticky top-0 z-20 backdrop-blur-md rounded-2xl border-0 p-1 shadow-inner"
+              className="sticky top-0 z-20 rounded-2xl border-0 p-1 shadow-inner"
               tabs={[
                 {
                   id: "profile",
@@ -882,9 +882,9 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({
         </div>
 
         {/* =========================================================
-            BOTTOM ACTION DOCK (Liquid Glass Sheet fijo sin pisar contenido)
+            BOTTOM ACTION DOCK (Liquid Glass Dock fijo sin bordes de alambre)
             ========================================================= */}
-        <footer className="flex-shrink-0 liquid-glass-chrome border-t border-glass-edge shadow-card p-3 md:px-6 md:py-3.5 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] md:pb-3.5 flex items-center gap-2 md:gap-3 z-30 text-glass-primary">
+        <footer className="flex-shrink-0 liquid-glass-dock border-0 shadow-card p-3 md:px-6 md:py-3.5 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] md:pb-3.5 flex items-center gap-2 md:gap-3 z-30 text-glass-primary">
           {profile.isCurrentUser ? (
             <BrutalistButton
               variant="primary"

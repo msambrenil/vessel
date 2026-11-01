@@ -22,6 +22,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { BrutalistButton } from "@/components/ui/BrutalistButton";
+import { BrutalistInput } from "@/components/ui/BrutalistInput";
 
 interface BetaVipGateScreenProps {
   onVipUnlocked: () => void;
@@ -215,27 +216,22 @@ export const BetaVipGateScreen: React.FC<BetaVipGateScreenProps> = ({ onVipUnloc
         {/* PASO 1: VALIDACIÓN DE CÓDIGO VIP */}
         {!isVipValid ? (
           <div className="p-5 liquid-glass-hud border-0 rounded-[20px] space-y-4">
-            <div className="space-y-1.5">
-              <label htmlFor="vessel-vip-code-input" className="block text-[11px] font-semibold text-glass-secondary">
-                {isEs ? "Código de invitación VIP" : "VIP invitation code"}
-              </label>
-              <div className="relative">
-                <KeyRound className="w-4 h-4 text-electricViolet absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
-                <input
-                  id="vessel-vip-code-input"
-                  type="text"
-                  value={vipCodeInput}
-                  onChange={(e) => setVipCodeInput(e.target.value.toUpperCase())}
-                  placeholder="VESSEL-VIP"
-                  autoComplete="one-time-code"
-                  autoCapitalize="characters"
-                  className="w-full h-12 pl-10 pr-4 satin-well-input border-0 rounded-[14px] focus:ring-1 focus:ring-electricViolet text-base sm:text-sm font-mono uppercase tracking-widest text-glass-primary placeholder:text-glass-muted/60 focus:outline-none"
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") handleValidateCode();
-                  }}
-                />
-              </div>
-            </div>
+            <BrutalistInput
+              id="vessel-vip-code-input"
+              label={isEs ? "Código de invitación VIP" : "VIP invitation code"}
+              type="text"
+              mono
+              value={vipCodeInput}
+              onChange={(e) => setVipCodeInput(e.target.value.toUpperCase())}
+              placeholder="VESSEL-VIP"
+              autoComplete="one-time-code"
+              autoCapitalize="characters"
+              leftIcon={<KeyRound className="w-4 h-4 text-electricViolet" aria-hidden="true" />}
+              className="h-12 uppercase tracking-widest"
+              onKeyDown={(e) => {
+                if (e.key === "Enter") handleValidateCode();
+              }}
+            />
 
             <BrutalistButton
               type="button"
@@ -325,23 +321,17 @@ export const BetaVipGateScreen: React.FC<BetaVipGateScreenProps> = ({ onVipUnloc
             <form onSubmit={handleEmailSubmit} className="space-y-3">
               {authTab === "register" && (
                 <>
-                  <div>
-                    <label htmlFor="vessel-vip-codename-input" className="block text-[11px] font-semibold text-glass-secondary mb-1">
-                      {isEs ? "Alias en el radar (Codename)" : "Radar codename"}
-                    </label>
-                    <div className="relative">
-                      <User className="w-4 h-4 text-glass-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
-                      <input
-                        id="vessel-vip-codename-input"
-                        type="text"
-                        value={codename}
-                        onChange={(e) => setCodename(e.target.value.toUpperCase())}
-                        placeholder="EJ: KRAKEN_BA"
-                        autoComplete="nickname"
-                        className="w-full h-11 pl-10 pr-3 satin-well-input border-0 rounded-[14px] focus:ring-1 focus:ring-electricViolet text-base sm:text-sm font-mono uppercase tracking-wider text-glass-primary placeholder:text-glass-muted/60 focus:outline-none"
-                      />
-                    </div>
-                  </div>
+                  <BrutalistInput
+                    id="vessel-vip-codename-input"
+                    label={isEs ? "Alias en el radar (Codename)" : "Radar codename"}
+                    type="text"
+                    value={codename}
+                    onChange={(e) => setCodename(e.target.value.toUpperCase())}
+                    placeholder="EJ: KRAKEN_BA"
+                    autoComplete="nickname"
+                    leftIcon={<User className="w-4 h-4" aria-hidden="true" />}
+                    className="uppercase tracking-wider font-semibold"
+                  />
 
                   <div>
                     <label className="block text-[11px] font-semibold text-glass-secondary mb-1">
@@ -369,42 +359,28 @@ export const BetaVipGateScreen: React.FC<BetaVipGateScreenProps> = ({ onVipUnloc
                 </>
               )}
 
-              <div>
-                <label htmlFor="vessel-vip-email-input" className="block text-[11px] font-semibold text-glass-secondary mb-1">
-                  Email
-                </label>
-                <div className="relative">
-                  <Mail className="w-4 h-4 text-glass-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
-                  <input
-                    id="vessel-vip-email-input"
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="tester@vessel.app"
-                    autoComplete="email"
-                    inputMode="email"
-                    className="w-full h-11 pl-10 pr-3 satin-well-input border-0 rounded-[14px] focus:ring-1 focus:ring-electricViolet text-base sm:text-sm font-mono text-glass-primary placeholder:text-glass-muted/60 focus:outline-none"
-                  />
-                </div>
-              </div>
+              <BrutalistInput
+                id="vessel-vip-email-input"
+                label="Email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="tester@vessel.app"
+                autoComplete="email"
+                inputMode="email"
+                leftIcon={<Mail className="w-4 h-4" aria-hidden="true" />}
+              />
 
-              <div>
-                <label htmlFor="vessel-vip-password-input" className="block text-[11px] font-semibold text-glass-secondary mb-1">
-                  {isEs ? "Contraseña (mín. 6 caracteres)" : "Password (min. 6 chars)"}
-                </label>
-                <div className="relative">
-                  <Lock className="w-4 h-4 text-glass-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
-                  <input
-                    id="vessel-vip-password-input"
-                    type="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••"
-                    autoComplete={authTab === "register" ? "new-password" : "current-password"}
-                    className="w-full h-11 pl-10 pr-3 satin-well-input border-0 rounded-[14px] focus:ring-1 focus:ring-electricViolet text-base sm:text-sm font-mono text-glass-primary placeholder:text-glass-muted/60 focus:outline-none"
-                  />
-                </div>
-              </div>
+              <BrutalistInput
+                id="vessel-vip-password-input"
+                label={isEs ? "Contraseña (mín. 6 caracteres)" : "Password (min. 6 chars)"}
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                autoComplete={authTab === "register" ? "new-password" : "current-password"}
+                leftIcon={<Lock className="w-4 h-4" aria-hidden="true" />}
+              />
 
               <BrutalistButton
                 type="submit"

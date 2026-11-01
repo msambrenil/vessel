@@ -471,15 +471,17 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
             onClearMessages={() => setIsClearConfirmOpen(true)}
           />
 
-          {/* 3. BARRA CONTEXTUAL DINÁMICA DE ENCUENTRO (SOLO SI NO HAY PACTO ACTIVO GOBERNANDO) */}
+          {/* 3. BARRA CONTEXTUAL DINÁMICA DE ENCUENTRO (SE REPLIEGA AL ABRIR TECLADO EN MOBILE PARA EVITAR ASFIXIA VERTICAL) */}
           {(!activePactForChat || activePactForChat.status === "completed" || activePactForChat.status === "expired") && (
-            <EncounterContextBar
-              profile={profile}
-              onOpenRendezvousSheet={handleOpenRendezvousSheet}
-              onOpenEnRoute={() => openEnRouteModal(profile)}
-              onCancelRendezvousPin={activeRendezvous?.profileId === profile.id ? () => cancelRendezvousPin(profile.id) : undefined}
-              onOpenDossier={() => setIsFullProfileOpen(true)}
-            />
+            <div className={isInputFocused ? "hidden sm:block shrink-0" : "shrink-0"}>
+              <EncounterContextBar
+                profile={profile}
+                onOpenRendezvousSheet={handleOpenRendezvousSheet}
+                onOpenEnRoute={() => openEnRouteModal(profile)}
+                onCancelRendezvousPin={activeRendezvous?.profileId === profile.id ? () => cancelRendezvousPin(profile.id) : undefined}
+                onOpenDossier={() => setIsFullProfileOpen(true)}
+              />
+            </div>
           )}
 
           {/* 4. TOAST DE RECOMPENSA DE RESPETO */}
@@ -543,11 +545,13 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
           {/* 6. PACTO TÁCTICO CONSOLIDADO (FASE 4) */}
           <PactBannerHeader chatId={profileId} partnerId={profileId} />
 
-          {/* 6b. CINTA ULTRA-COMPACTA DE PACTO / PRE-FLIGHT (SOLO SI NO HAY ENCUENTRO EN CURSO NI PACTO ACTIVO) */}
+          {/* 6b. CINTA ULTRA-COMPACTA DE PACTO / PRE-FLIGHT (SE REPLIEGA EN MOBILE AL ENFOCAR INPUT PARA LIBERAR EL STREAM) */}
           {pinnedPreFlight && !activeRendezvous && (!activePactForChat || activePactForChat.status === "completed" || activePactForChat.status === "expired") && (
             <div
               data-testid="pinned-preflight-banner"
-              className="px-3 py-1.5 satin-surface-card bg-electricViolet/10 border-0 flex items-center justify-between gap-2 text-xs z-10 shrink-0"
+              className={`px-3 py-1.5 satin-surface-card bg-electricViolet/10 border-0 items-center justify-between gap-2 text-xs z-10 shrink-0 ${
+                isInputFocused ? "hidden sm:flex" : "flex"
+              }`}
             >
               <div className="flex items-center gap-2 min-w-0">
                 <Zap className="w-3.5 h-3.5 text-electricViolet-glow flex-shrink-0 fill-current" aria-hidden="true" />

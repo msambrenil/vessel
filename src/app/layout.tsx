@@ -27,8 +27,11 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#060608",
-  colorScheme: "dark",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#F2F4F8" },
+    { media: "(prefers-color-scheme: dark)", color: "#060608" },
+  ],
+  colorScheme: "light dark",
   width: "device-width",
   initialScale: 1,
   maximumScale: 3,
@@ -47,7 +50,7 @@ export default function RootLayout({
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var r=localStorage.getItem("vessel_app_settings_v1")||localStorage.getItem("real_vessel_app_settings_v1")||localStorage.getItem("vessel_settings_v1");var a="dark";if(r){var p=JSON.parse(r);if(p&&p.glassAppearance)a=p.glassAppearance;}var res=a==="system"?(window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"):a;var el=document.documentElement;el.setAttribute("data-glass-theme",res);el.style.colorScheme=res;if(res==="light"){el.classList.remove("dark");el.classList.add("light");}else{el.classList.remove("light");el.classList.add("dark");}var tc=document.querySelector('meta[name="theme-color"]');if(tc)tc.setAttribute("content",res==="light"?"#F2F4F8":"#060608");var cs=document.querySelector('meta[name="color-scheme"]');if(cs)cs.setAttribute("content",a==="system"?"light dark":res);}catch(e){}})();`,
+            __html: `(function(){try{var r=localStorage.getItem("vessel_app_settings_v1")||localStorage.getItem("real_vessel_app_settings_v1")||localStorage.getItem("vessel_settings_v1");var a="dark";if(r){var p=JSON.parse(r);if(p&&p.glassAppearance)a=p.glassAppearance;}var res=a==="system"?(window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"):a;var el=document.documentElement;el.setAttribute("data-glass-theme",res);el.style.colorScheme=res;if(res==="light"){el.classList.remove("dark");el.classList.add("light");}else{el.classList.remove("light");el.classList.add("dark");}var tcs=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<tcs.length;i++){tcs[i].setAttribute("content",res==="light"?"#F2F4F8":"#060608");}var cs=document.querySelector('meta[name="color-scheme"]');if(cs)cs.setAttribute("content",a==="system"?"light dark":res);}catch(e){}})();`,
           }}
         />
       </head>

@@ -354,7 +354,7 @@ export const BrutalistModal: React.FC<BrutalistModalProps> = ({
       aria-label={!title ? ariaLabel || "Diálogo táctico" : undefined}
       data-testid={testId}
       data-cinema-surface={cinemaSurface ? "true" : undefined}
-      className="fixed inset-0 z-[70] flex flex-col justify-end sm:justify-center items-center p-0 sm:p-4 bg-[var(--vessel-scrim-backdrop)] backdrop-blur-md animate-in fade-in duration-200 select-none overflow-hidden overscroll-none"
+      className="fixed inset-0 z-[70] flex flex-col justify-end sm:justify-center items-center p-0 sm:p-4 bg-[var(--vessel-scrim-backdrop)] backdrop-blur-[3px] animate-in fade-in duration-200 select-none overflow-hidden overscroll-none"
       onClick={onClose}
     >
       <motion.div
@@ -380,12 +380,12 @@ export const BrutalistModal: React.FC<BrutalistModalProps> = ({
           <div className="w-10 h-1 bg-glass-muted/35 rounded-full" />
         </div>
 
-        {/* Sticky header */}
+        {/* Sticky header (uses non-blurred scrim inside already-blurred sheet to preserve 60/120fps) */}
         {customHeader ? (
           <div className="shrink-0 sticky top-0 z-20">{customHeader}</div>
         ) : title ? (
           <div
-            className={`p-4 border-0 ${VESSEL_TOKENS.materials.stickyBar} flex items-center justify-between gap-3 shrink-0 sticky top-0 z-20 ${headerClassName}`.trim()}
+            className={`p-4 border-0 liquid-sheet-sticky-scrim flex items-center justify-between gap-3 shrink-0 sticky top-0 z-20 ${headerClassName}`.trim()}
           >
             <div className="flex items-center gap-3 min-w-0">
               {icon && (
@@ -444,7 +444,7 @@ export const BrutalistModal: React.FC<BrutalistModalProps> = ({
 
         {/* Sticky safe-area footer */}
         {footer && (
-          <div className={`shrink-0 border-0 ${VESSEL_TOKENS.materials.stickyBar} p-4 pb-[max(1rem,calc(0.75rem+env(safe-area-inset-bottom,0px)))] sticky bottom-0 z-20`}>
+          <div className="shrink-0 border-0 liquid-sheet-sticky-scrim p-4 pb-[max(1rem,calc(0.75rem+env(safe-area-inset-bottom,0px)))] sticky bottom-0 z-20">
             {footer}
           </div>
         )}

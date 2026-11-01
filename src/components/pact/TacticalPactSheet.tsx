@@ -47,6 +47,7 @@ import {
   StealthSelect,
   GlassEffectContainer,
   VESSEL_TOKENS,
+  updateInteractiveSpecularPointer,
   lockBodyScroll,
   unlockBodyScroll,
 } from "@/components/ui";
@@ -398,25 +399,28 @@ export const TacticalPactSheet: React.FC<TacticalPactSheetProps> = ({
   );
 
   const renderPactContent = () => (
-    <GlassEffectContainer namespace="tactical-pact-sheet" className="flex flex-col flex-1 min-h-0">
-      {/* Unified Header */}
+    <GlassEffectContainer namespace="tactical-pact-sheet" className="flex flex-col flex-1 min-h-0 h-full w-full">
+      <div data-testid="pact-sheet-drag-handle" className="sr-only" aria-hidden="true" />
+      {/* Unified Header Canónico (Botón Volver idéntico a las páginas de la app) */}
       <div className="flex items-center justify-between p-3.5 sm:p-4 border-0 liquid-glass-sticky-bar shrink-0">
         <div className="flex items-center gap-3 min-w-0">
-          <StealthButton
+          <button
             type="button"
-            variant="glass"
-            size="icon"
             onClick={onClose || closePactSheet}
+            onPointerMove={updateInteractiveSpecularPointer}
             aria-label={language === "es" ? "Cerrar El Pacto" : "Close Tactical Pact"}
-            className="-ml-1 shrink-0"
+            className={`relative inline-flex items-center justify-center gap-1.5 min-h-[38px] min-w-[40px] pl-2 pr-3 sm:pr-3.5 rounded-full ${VESSEL_TOKENS.materials.pill} ${VESSEL_TOKENS.materials.interactive} ${VESSEL_TOKENS.touch.hitSlopY} text-glass-primary hover:bg-obsidian-hover/65 ${VESSEL_TOKENS.motion.pulseTactile} transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary shrink-0`}
           >
-            <ChevronLeft className="w-5 h-5 stroke-[2.5]" aria-hidden="true" />
-          </StealthButton>
-          <div className="w-10 h-10 rounded-[14px] bg-electricViolet/15 border-0 flex items-center justify-center text-electricViolet-glow shrink-0">
+            <ChevronLeft className="w-5 h-5 stroke-[2.25] shrink-0" />
+            <span className="text-xs font-sans font-semibold tracking-[-0.01em] text-glass-primary">
+              {language === "es" ? "Volver" : "Back"}
+            </span>
+          </button>
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-[14px] bg-electricViolet/15 border-0 flex items-center justify-center text-electricViolet-glow shrink-0">
             <ShieldCheck className="w-5 h-5 stroke-[2.5]" aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <h2 className="text-base font-sans font-bold tracking-[-0.015em] text-glass-primary flex items-center gap-2 flex-wrap">
+            <h2 className="text-sm sm:text-base font-sans font-bold tracking-[-0.015em] text-glass-primary flex items-center gap-2 flex-wrap">
               <span>EL PACTO TÁCTICO</span>
               <StealthBadge
                 variant={isAcceptedLocally ? "emerald" : "neutral"}
@@ -956,7 +960,7 @@ export const TacticalPactSheet: React.FC<TacticalPactSheetProps> = ({
     return (
       <div
         data-testid="tactical-pact-sheet"
-        className="w-full flex-1 flex flex-col min-h-[100dvh] bg-glass-canvas text-glass-primary select-none"
+        className="w-full flex-1 flex flex-col min-h-[100dvh] h-[100dvh] bg-glass-canvas text-glass-primary select-none overflow-hidden"
       >
         <div className="flex-1 overflow-y-auto max-w-2xl lg:max-w-3xl mx-auto w-full flex flex-col pb-[calc(5rem+env(safe-area-inset-bottom,0px))]">
           {renderPactContent()}
@@ -974,24 +978,16 @@ export const TacticalPactSheet: React.FC<TacticalPactSheetProps> = ({
         role="dialog"
         aria-modal="true"
         aria-label={language === "es" ? "El Pacto" : "The Pact"}
-        onClick={(e) => {
-          if (e.target === e.currentTarget) closePactSheet();
-        }}
         style={{ zIndex: 10000 }}
-        className="fixed inset-0 flex flex-col justify-end sm:justify-center items-center p-0 sm:p-4 bg-[var(--vessel-scrim-backdrop)] backdrop-blur-md select-none overflow-hidden overscroll-none"
+        className="fixed inset-0 w-full h-[100dvh] min-h-[100dvh] max-h-[100dvh] flex flex-col items-center bg-glass-canvas text-glass-primary select-none overflow-hidden overscroll-none"
       >
         <motion.div
-          initial={{ opacity: 0, y: 120 }}
+          initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: 120 }}
+          exit={{ opacity: 0, y: 30 }}
           transition={VESSEL_TOKENS.motion.sheetLiquidSpring}
-          className="tactical-pact-sheet-container relative w-full max-w-xl sm:max-w-2xl lg:max-w-3xl my-0 sm:my-auto liquid-glass-sheet border-0 rounded-t-[28px] sm:rounded-[28px] flex flex-col overflow-hidden transition-colors duration-300 shrink-0 h-[88dvh] max-h-[88dvh]"
-          style={{
-            maxHeight: "88dvh",
-            height: "88dvh",
-          }}
+          className="tactical-pact-sheet-container relative w-full max-w-3xl h-[100dvh] min-h-[100dvh] max-h-[100dvh] flex flex-col overflow-hidden transition-colors duration-300"
         >
-          {dragHandle}
           {renderPactContent()}
         </motion.div>
       </div>

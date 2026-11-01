@@ -128,12 +128,10 @@ describe("BioTab — Barra Flotante de Guardado Reactivo (Single Source of Truth
     expect(screen.getByRole("button", { name: /🔥 Al palo/i })).toBeInTheDocument();
   });
 
-  it("renderiza el catálogo de Morbos y Fetiches Públicos activos del Admin con filtros de categoría", () => {
+  it("renderiza el acceso desacoplado a Morbos y Fetiches Mutuos en BioTab", () => {
     render(<BioTab />);
-    expect(screen.getByText(/Morbos & Fetiches Públicos/i)).toBeInTheDocument();
-    expect(screen.getByPlaceholderText(/Filtrar morbos por nombre/i)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /BDSM & Poder/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Sensual & Tacto/i })).toBeInTheDocument();
+    expect(screen.getByText(/Morbos & Fetiches Mutuos/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Ir a Morbos/i })).toBeInTheDocument();
   });
 });
 

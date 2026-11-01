@@ -52,6 +52,7 @@ export const VESSEL_TOKENS = {
     whiteAlpha20: "rgba(255, 255, 255, 0.20)",
     blackAlpha60: "rgba(0, 0, 0, 0.60)",
     blackAlpha85: "rgba(0, 0, 0, 0.85)",
+    glassDockBg: "var(--vessel-glass-dock-bg)",
     glassChromeBg: "var(--vessel-glass-chrome-bg)",
     glassSheetBg: "var(--vessel-glass-sheet-bg)",
     glassHudBg: "var(--vessel-glass-hud-bg)",

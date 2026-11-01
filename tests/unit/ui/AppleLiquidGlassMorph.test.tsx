@@ -10,6 +10,7 @@ import {
   ScrollEdgeGlassMask,
   LiquidGlassDropdown,
   LiquidGlassDropdownOption,
+  LiquidGlassFilters,
   SegmentedTabGroup,
 } from "@/components/ui";
 import { SettingsProvider, useSettings } from "@/context/domains/SettingsContext";
@@ -404,6 +405,27 @@ describe("Apple iOS 26 Liquid Glass & Liquid Morph v5.0 Test Suite", () => {
       const tabB = screen.getByTestId("segmented-tab-tab-b");
       expect(tabA.className).toContain("accent-active-only");
       expect(tabB.className).not.toContain("accent-should-not-leak");
+    });
+
+    it("LiquidGlassFilters mounts both #vessel-liquid-refraction and #vessel-liquid-goo SVG optical filters", () => {
+      const { container } = render(<LiquidGlassFilters />);
+      expect(container.querySelector("#vessel-liquid-refraction")).not.toBeNull();
+      expect(container.querySelector("#vessel-liquid-goo")).not.toBeNull();
+    });
+
+    it("globals.css defines zero-blur liquid-sheet-sticky-scrim for modal/sheet internals and harmonizes .text-slate-* in Light Mode", () => {
+      const globalsCss = fs.readFileSync(
+        path.resolve(process.cwd(), "src/app/globals.css"),
+        "utf8"
+      );
+
+      const scrimMatch = globalsCss.match(
+        /@utility liquid-sheet-sticky-scrim\s*\{([\s\S]*?)\}/
+      );
+      expect(scrimMatch).not.toBeNull();
+      expect(scrimMatch?.[1]).not.toContain("backdrop-filter");
+      expect(globalsCss).toContain('.text-slate-200');
+      expect(globalsCss).toContain("--vessel-sheet-sticky-scrim");
     });
   });
 });

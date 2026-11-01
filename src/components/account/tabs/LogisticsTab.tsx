@@ -1,23 +1,26 @@
 "use client";
 
 import React from "react";
+import { useRouter } from "next/navigation";
 import { useLogistics, useAuth, useSettings } from "@/context/VesselContext";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
-import { KinksTab } from "./KinksTab";
 import { ExitProtocolSelector } from "@/components/profile/ExitProtocolSelector";
 import { SubstanceAtmosphereSelector } from "@/components/profile/SubstanceAtmosphereSelector";
-import { Home, Clock, Sparkles } from "lucide-react";
+import { Home, Clock, Sparkles, Flame, ChevronRight } from "lucide-react";
 import {
   SectionHeroHeader,
   TacticalBadge,
   BrutalistSwitch,
   BrutalistInput,
   StealthChoiceChip,
+  BrutalistButton,
 } from "@/components/ui";
+import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
 import { HostLivingArrangement } from "@/types/vessel";
 import { hasHostingCapability } from "@/lib/geo/mobility";
 
 export const LogisticsTab: React.FC = () => {
+  const router = useRouter();
   const { myHostCard, updateMyHostCard } = useLogistics();
   const { myProfile, updateMyProfile } = useAuth();
   const { language } = useSettings();
@@ -270,9 +273,46 @@ export const LogisticsTab: React.FC = () => {
       </div>
 
       {/* =========================================================================
-          2. CATÁLOGO DE MORBOS & FETICHES (COINCIDENCIA MUTUA Y CIEGA)
+          2. ENLACE DIRECTO A MORBOS Y FETICHES (DESACOPLADO SIN DUPLICACIÓN)
           ========================================================================= */}
-      <KinksTab />
+      <div className="satin-surface-card rounded-[20px] p-4 sm:p-5 border-0 flex items-center justify-between gap-3 shadow-card-elevation text-glass-primary">
+        <div className="flex items-center gap-3.5 min-w-0">
+          <div className="w-11 h-11 rounded-2xl bg-bloodNeon/15 text-bloodNeon border-0 flex items-center justify-center shrink-0 shadow-sm">
+            <Flame className="w-5 h-5 fill-current" />
+          </div>
+          <div className="min-w-0 space-y-0.5">
+            <div className="flex items-center gap-2">
+              <h4 className="text-xs sm:text-sm font-sans font-bold text-glass-primary tracking-wide">
+                {language === "es" ? "Tus Morbos y Fetiches" : "Your Kinks & Desires"}
+              </h4>
+              <span className="text-[9px] font-mono font-bold px-1.5 py-0.2 rounded-full bg-bloodNeon/20 text-bloodNeon">
+                {language === "es" ? "SECCIÓN PROPIA" : "DEDICATED"}
+              </span>
+            </div>
+            <p className="text-[11px] text-glass-secondary font-sans truncate">
+              {language === "es"
+                ? "Configurá tus prácticas y fetiches en la pestaña dedicada con coincidencia ciega."
+                : "Manage your kinks and practices in the dedicated blind-matching tab."}
+            </p>
+          </div>
+        </div>
+
+        <BrutalistButton
+          type="button"
+          variant="ghost"
+          size="compact"
+          onClick={() => {
+            audioEngine.playPulse();
+            safeStartViewTransition(() => {
+              router.push("/account/kinks");
+            });
+          }}
+          className="text-xs font-sans font-bold text-bloodNeon hover:text-white shrink-0 flex items-center gap-1 border-0"
+        >
+          <span>{language === "es" ? "Ver Morbos" : "View Kinks"}</span>
+          <ChevronRight className="w-4 h-4" />
+        </BrutalistButton>
+      </div>
 
       {/* =========================================================================
           3. PROTOCOLO DE SALIDA ACORDADO (PRE-FLIGHT)

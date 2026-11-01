@@ -384,8 +384,8 @@ export const PlacesGrid: React.FC<PlacesGridProps> = ({
           </div>
 
           {/* Fila 2: Píldoras de Categorías de Lugares */}
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 -mx-1 px-1 scroll-smooth">
-            <div className="flex items-center gap-1 text-xs font-sans font-semibold text-glass-secondary flex-shrink-0 pr-1.5 border-0">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 pt-0.5 -mx-1 px-1 scroll-smooth select-none">
+            <div className="flex items-center gap-1 text-xs font-sans font-semibold text-glass-secondary flex-shrink-0 pr-1 border-0">
               <MapPin className="w-3.5 h-3.5 text-electricViolet-glow" aria-hidden="true" />
               <span>{language === "es" ? "Lugar:" : "Type:"}</span>
             </div>
@@ -402,20 +402,46 @@ export const PlacesGrid: React.FC<PlacesGridProps> = ({
             ))}
           </div>
 
-          {/* Fila 3: Resumen, Ordenamiento y Modo Viajero */}
-          <div className="flex items-center justify-between text-xs text-glass-secondary px-0.5 pt-0.5 gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="font-bold text-glass-primary font-sans flex items-center gap-1.5 text-xs flex-shrink-0">
-                <span className="w-2 h-2 rounded-full bg-electricViolet animate-ping inline-block" />
-                <span>
-                  {filteredHotspots.length + filteredEvents.length}{" "}
-                  {language === "es" ? "Boliches y lugares" : "Clubs & places"}
+          {/* Fila 3: Resumen, Ordenamiento y Modo Viajero (Rediseñado para ergonomía Mobile) */}
+          <div className="space-y-2 pt-1 border-t border-glass-rim/40">
+            {/* 3.1: Contador de boliches + Botón Modo Viajero */}
+            <div className="flex items-center justify-between text-xs text-glass-secondary px-0.5 gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="font-bold text-glass-primary font-sans flex items-center gap-1.5 text-xs truncate">
+                  <span className="w-2 h-2 rounded-full bg-electricViolet animate-ping inline-block shrink-0" />
+                  <span>
+                    {filteredHotspots.length + filteredEvents.length}{" "}
+                    {language === "es" ? "Boliches y lugares" : "Clubs & places"}
+                  </span>
                 </span>
-              </span>
+              </div>
 
-              <span className="text-glass-muted hidden sm:inline">•</span>
+              {/* Botón Modo Viajero en esquina derecha con ancho contenido */}
+              <BrutalistButton
+                variant={travelMode.isActive ? "primary" : "glass"}
+                size="compact"
+                soundEffect="none"
+                onClick={() => {
+                  audioEngine.playPulse();
+                  openTravelModal();
+                }}
+                aria-label={travelMode.isActive ? `Modo Viajero Activo: ${travelMode.cityName}` : "Activar Modo Viajero"}
+                title={travelMode.isActive ? `Modo Viajero: ${travelMode.cityName} (${travelMode.country}) • Tocá para cambiar o volver` : "Simular ubicación en otra ciudad"}
+                className={`!px-2.5 !py-1 !rounded-lg !text-[11px] font-sans font-semibold flex items-center gap-1.5 shrink-0 min-h-[36px] ${
+                  travelMode.isActive
+                    ? "!bg-electricViolet !text-white !border-0 shadow-violet-glow animate-pulse"
+                    : ""
+                }`}
+              >
+                <Plane className={`w-3.5 h-3.5 shrink-0 ${travelMode.isActive ? "text-white" : "text-electricViolet-glow"}`} />
+                <span className="truncate max-w-[120px] sm:max-w-[150px]">
+                  {travelMode.isActive ? travelMode.cityName : (language === "es" ? "Modo Viajero" : "Travel Mode")}
+                </span>
+              </BrutalistButton>
+            </div>
 
-              {/* Selector de Ordenamiento */}
+            {/* 3.2: Selector de Ordenamiento Ergonómico Full-Width */}
+            <div className="w-full">
               <SortSegmentedControl
                 value={sortBy}
                 onChange={setSortBy}
@@ -423,44 +449,21 @@ export const PlacesGrid: React.FC<PlacesGridProps> = ({
                   {
                     id: "distance",
                     label: language === "es" ? "Cerca" : "Dist",
-                    icon: <MapPin className="w-3 h-3" />,
+                    icon: <MapPin className="w-3.5 h-3.5" />,
                   },
                   {
                     id: "rating",
                     label: language === "es" ? "Calificados" : "Rating",
-                    icon: <Star className="w-3 h-3" />,
+                    icon: <Star className="w-3.5 h-3.5" />,
                   },
                   {
                     id: "activity",
                     label: language === "es" ? "Concurrencia" : "Active",
-                    icon: <Users className="w-3 h-3" />,
+                    icon: <Users className="w-3.5 h-3.5" />,
                   },
                 ]}
               />
             </div>
-
-            {/* Botón Modo Viajero en la Fila de Opciones */}
-            <BrutalistButton
-              variant={travelMode.isActive ? "primary" : "glass"}
-              size="compact"
-              soundEffect="none"
-              onClick={() => {
-                audioEngine.playPulse();
-                openTravelModal();
-              }}
-              aria-label={travelMode.isActive ? `Modo Viajero Activo: ${travelMode.cityName}` : "Activar Modo Viajero"}
-              title={travelMode.isActive ? `Modo Viajero: ${travelMode.cityName} (${travelMode.country}) • Tocá para cambiar o volver` : "Simular ubicación en otra ciudad"}
-              className={`!px-2.5 !py-1 !rounded-lg !text-[10.5px] font-sans font-semibold flex items-center gap-1.5 flex-shrink-0 ${
-                travelMode.isActive
-                  ? "!bg-electricViolet !text-white !border-0 shadow-violet-glow animate-pulse"
-                  : ""
-              }`}
-            >
-              <Plane className={`w-3.5 h-3.5 ${travelMode.isActive ? "text-white" : "text-electricViolet-glow"}`} />
-              <span className="truncate max-w-[100px] sm:max-w-[130px]">
-                {travelMode.isActive ? travelMode.cityName : (language === "es" ? "Viajero" : "Travel")}
-              </span>
-            </BrutalistButton>
           </div>
         </div>
       )}
@@ -511,26 +514,26 @@ export const PlacesGrid: React.FC<PlacesGridProps> = ({
                       </div>
                     )}
 
-                    <div className="space-y-1.5">
-                      <div className="flex items-center gap-2">
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-2 pr-24">
                         <PartyPopper className="w-4 h-4 text-electricViolet-glow shrink-0" aria-hidden="true" />
-                        <h4 className="font-bold text-glass-primary text-sm group-hover:text-electricViolet-glow transition-colors">
+                        <h4 className="font-bold text-glass-primary text-base sm:text-lg tracking-tight group-hover:text-electricViolet-glow transition-colors">
                           {ev.name}
                         </h4>
                       </div>
 
-                      <div className="flex items-center gap-3 text-[10.5px] font-mono text-glass-secondary">
-                        <span className="flex items-center gap-1">
-                          <Calendar className="w-3 h-3 text-glass-muted" />
-                          {ev.dateLabel} • {ev.timeRange}
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                        <span className="flex items-center gap-1 font-mono font-semibold text-amber-300">
+                          <Calendar className="w-3.5 h-3.5 text-amber-400" />
+                          <span>{ev.dateLabel} • {ev.timeRange}</span>
                         </span>
-                        <span className="flex items-center gap-1">
-                          <MapPin className="w-3 h-3 text-glass-muted" />
-                          {ev.venueName}
+                        <span className="flex items-center gap-1 font-sans font-medium text-electricViolet-glow">
+                          <MapPin className="w-3.5 h-3.5 text-electricViolet" />
+                          <span>{ev.venueName}</span>
                         </span>
                       </div>
 
-                      <p className="text-xs text-glass-secondary leading-relaxed font-sans line-clamp-2">
+                      <p className="text-xs text-glass-secondary/85 leading-relaxed font-sans line-clamp-2">
                         {ev.description}
                       </p>
                     </div>
@@ -665,10 +668,10 @@ export const PlacesGrid: React.FC<PlacesGridProps> = ({
                             <CategoryIcon className="w-4 h-4" aria-hidden="true" />
                           </div>
                           <div className="min-w-0">
-                            <h4 className="font-sans font-bold text-glass-primary text-sm truncate">
+                            <h4 className="font-sans font-bold text-glass-primary text-base sm:text-lg tracking-tight truncate">
                               {spot.name}
                             </h4>
-                            <p className="text-[11px] font-mono text-glass-muted truncate">
+                            <p className="text-xs font-mono text-electricViolet-glow font-medium truncate">
                               {spot.address} • ~{formatDistance(spot.computedDistance || 300)}
                             </p>
                           </div>

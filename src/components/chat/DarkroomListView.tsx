@@ -613,7 +613,7 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
                   />
                 </div>
 
-                {/* CENTRO Y DERECHA: BOTÓN SEMÁNTICO PRINCIPAL (LÍNEAS 1 Y 2 UNIFORMES) */}
+                {/* CENTRO Y DERECHA: BOTÓN SEMÁNTICO PRINCIPAL (LÍNEAS 1 Y 2 UNIFORMES Y ALINEADAS A LA IZQUIERDA) */}
                 <BrutalistButton
                   type="button"
                   variant="ghost"
@@ -626,60 +626,51 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
                       ? `Abrir chat con ${dossier?.customAlias || profile.codename}`
                       : `Open chat with ${dossier?.customAlias || profile.codename}`
                   }
-                  className="min-w-0 flex-1 flex flex-col justify-center text-left cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-electricViolet rounded-xl p-0.5 transition-transform active:scale-[0.99] h-auto"
+                  className="w-full min-w-0 flex-1 flex flex-col !items-start !justify-center text-left cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-electricViolet rounded-xl !p-0 transition-transform active:scale-[0.99] h-auto"
                 >
-                  {/* Fila 1: Identidad, micro-tags, hora */}
-                  <div className="flex items-center justify-between gap-1.5">
-                    <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                  {/* Fila 1: Identidad escaneable + 1 señal prioritaria + hora (Alineado a la izquierda) */}
+                  <div className="w-full flex items-center justify-between gap-2 text-left">
+                    <div className="flex items-center gap-1.5 min-w-0 text-left">
                       <span
-                        className={`text-sm truncate font-mono ${
+                        className={`text-sm truncate font-sans tracking-[-0.01em] text-left ${
                           unreadCount > 0
-                            ? "text-glass-primary font-black"
-                            : "text-glass-primary group-hover:text-electricViolet-glow font-bold"
+                            ? "text-glass-primary font-bold"
+                            : "text-glass-primary group-hover:text-electricViolet-glow font-semibold"
                         } transition-colors`}
                       >
                         {dossier?.customAlias || profile.codename}
                       </span>
                       {profile.showAge && (
-                        <span className="text-[11px] text-glass-muted font-mono flex-shrink-0">
+                        <span className="text-xs text-glass-muted font-sans tabular-nums flex-shrink-0">
                           · {profile.age}
                         </span>
                       )}
                       {profile.verification?.isVerified && (
                         <VerificationBadge verification={profile.verification} size="xs" />
                       )}
-                      {profile.isAntiGhost && (
-                        <AntiGhostBadge
-                          respectScore={profile.respectScore}
-                          responseRateMinutes={profile.responseRateMinutes}
-                          size="xs"
-                        />
-                      )}
-                      {/* Micro-tags integrados en línea 1 para no desfasar la altura del card */}
-                      {inCircle ? (
-                        <TacticalBadge
-                          variant="emerald"
-                          size="xs"
-                          className="!px-1.5 !py-0.5 !bg-mintNeon/20 !border-0 !text-mintNeon font-bold"
-                        >
-                          <span>CÍRCULO</span>
-                        </TacticalBadge>
-                      ) : !hasPactAccepted && threadStatus.hoursRemaining <= 24 ? (
-                        <span className="text-[9px] font-mono text-glass-muted bg-obsidian-hover/65 px-1.5 py-0.5 rounded border-0">
-                          {threadStatus.hoursRemaining}h
-                        </span>
-                      ) : null}
-                      {renderExitProtocolPill(profile.exitProtocol)}
-                      {profile.onTheClock?.isActive && (
+                      {/* Único badge contextual prioritario en línea 1 para proteger ancho de nombre en 320-360px */}
+                      {profile.onTheClock?.isActive ? (
                         <TacticalBadge
                           variant="violet"
                           size="xs"
-                          className="!px-1.5 !py-0.5 !bg-electricViolet/20 !border-0 !text-electricViolet-glow font-bold"
+                          className="!px-1.5 !py-0.5 !bg-electricViolet/20 !border-0 !text-electricViolet-glow font-semibold shrink-0"
                           pulse
                         >
                           <span>YA</span>
                         </TacticalBadge>
-                      )}
+                      ) : inCircle ? (
+                        <TacticalBadge
+                          variant="emerald"
+                          size="xs"
+                          className="!px-1.5 !py-0.5 !bg-mintNeon/20 !border-0 !text-mintNeon font-semibold shrink-0"
+                        >
+                          <span>CÍRCULO</span>
+                        </TacticalBadge>
+                      ) : !hasPactAccepted && threadStatus.hoursRemaining <= 24 ? (
+                        <span className="text-[10px] font-sans font-medium tabular-nums text-glass-muted bg-obsidian-hover/65 px-1.5 py-0.5 rounded-md border-0 shrink-0">
+                          {threadStatus.hoursRemaining}h
+                        </span>
+                      ) : null}
                     </div>
 
                     {lastMsg && (() => {
@@ -687,21 +678,20 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
                       if (!timeStr) return null;
                       return (
                         <span
-                          className={`text-[10px] font-mono flex-shrink-0 flex items-center gap-1 ${
-                            unreadCount > 0 ? "text-electricViolet-glow font-black" : "text-glass-muted"
+                          className={`text-[11px] font-sans tabular-nums flex-shrink-0 ${
+                            unreadCount > 0 ? "text-electricViolet-glow font-semibold" : "text-glass-muted"
                           }`}
                         >
-                          <Clock className="w-3 h-3" aria-hidden="true" />
                           {timeStr}
                         </span>
                       );
                     })()}
                   </div>
 
-                  {/* Fila 2: Snippet sintetizado y etiquetas derechas (Lugar / Unread) */}
-                  <div className="mt-1 flex items-center justify-between gap-2">
+                  {/* Fila 2: Snippet sintetizado y etiquetas derechas (Alineado estrictamente a la izquierda desde la misma coordenada) */}
+                  <div className="w-full mt-1 flex items-center justify-between gap-2 text-left">
                     <p
-                      className={`text-xs truncate font-sans ${
+                      className={`flex-1 min-w-0 text-left truncate font-sans text-xs ${
                         unreadCount > 0
                           ? "text-glass-primary font-semibold"
                           : "text-glass-muted group-hover:text-glass-secondary"

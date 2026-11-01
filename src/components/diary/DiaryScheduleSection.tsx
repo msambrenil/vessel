@@ -335,7 +335,7 @@ export const DiaryScheduleSection: React.FC<DiaryScheduleSectionProps> = ({
             }}
             className={`py-2 px-2.5 min-h-[44px] rounded-xl text-xs font-mono font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
               statusFilter === "completed"
-                ? "bg-emerald-500 text-white shadow-[0_0_15px_rgba(16,185,129,0.3)] font-black"
+                ? "!bg-mintNeon !text-black shadow-mint-glow font-black"
                 : "text-glass-muted hover:text-glass-primary"
             }`}
           >
@@ -343,7 +343,7 @@ export const DiaryScheduleSection: React.FC<DiaryScheduleSectionProps> = ({
             <span>{language === "es" ? "Concretadas" : "Completed"}</span>
             <span
               className={`text-[9px] px-1.5 py-0.2 rounded-full font-mono font-bold ${
-                statusFilter === "completed" ? "bg-white/20 text-white" : "satin-surface-card text-glass-secondary"
+                statusFilter === "completed" ? "bg-black/20 text-black font-black" : "satin-surface-card text-glass-secondary"
               }`}
             >
               {completedCount}

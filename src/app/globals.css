@@ -221,6 +221,14 @@ html[data-glass-theme="dark"],
   --vessel-glass-saturate: 190%;
   --vessel-glass-sheet-saturate: 195%;
 
+  --vessel-glass-dock-bg: rgba(9, 9, 15, 0.88);
+  --vessel-glass-dock-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0 0 rgba(0, 0, 0, 0.75),
+    0 24px 64px -8px rgba(0, 0, 0, 0.95),
+    0 8px 24px rgba(0, 0, 0, 0.70),
+    0 0 0 1px rgba(255, 255, 255, 0.10);
+
   --vessel-glass-chrome-bg: rgba(12, 12, 22, 0.58);
   --vessel-glass-chrome-shadow:
     inset 0 1px 0 0 rgba(255, 255, 255, 0.28),
@@ -238,6 +246,7 @@ html[data-glass-theme="dark"],
     0 0 0 1px rgba(255, 255, 255, 0.12);
 
   --vessel-glass-sticky-bg: rgba(11, 11, 18, 0.68);
+  --vessel-sheet-sticky-scrim: rgba(13, 13, 21, 0.92);
   --vessel-glass-sticky-shadow:
     inset 0 1px 0 0 rgba(255, 255, 255, 0.18),
     0 1px 0 0 rgba(255, 255, 255, 0.08);
@@ -284,7 +293,7 @@ html[data-glass-theme="dark"],
     inset 0 -1px 0 0 rgba(255, 255, 255, 0.08),
     0 0 0 1px rgba(255, 255, 255, 0.08);
 
-  --vessel-scroll-edge-bg: rgba(6, 6, 8, 0.28);
+  --vessel-scroll-edge-bg: rgba(6, 6, 8, 0.75);
   --vessel-scrollbar-thumb: rgba(255, 255, 255, 0.16);
   --vessel-aurora-1: rgba(139, 92, 246, 0.28);
   --vessel-aurora-2: rgba(99, 102, 241, 0.20);
@@ -341,6 +350,14 @@ html[data-glass-theme="light"],
   --vessel-glass-saturate: 195%;
   --vessel-glass-sheet-saturate: 200%;
 
+  --vessel-glass-dock-bg: rgba(255, 255, 255, 0.92);
+  --vessel-glass-dock-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.98),
+    inset 0 -1px 0 0 rgba(15, 23, 42, 0.08),
+    0 20px 52px -8px rgba(15, 23, 42, 0.16),
+    0 6px 18px rgba(15, 23, 42, 0.08),
+    0 0 0 1px rgba(15, 23, 42, 0.10);
+
   --vessel-glass-chrome-bg: rgba(255, 255, 255, 0.70);
   --vessel-glass-chrome-shadow:
     inset 0 1px 0 0 rgba(255, 255, 255, 0.98),
@@ -357,6 +374,7 @@ html[data-glass-theme="light"],
     0 0 0 1px rgba(15, 23, 42, 0.10);
 
   --vessel-glass-sticky-bg: rgba(248, 250, 253, 0.80);
+  --vessel-sheet-sticky-scrim: rgba(249, 250, 253, 0.94);
   --vessel-glass-sticky-shadow:
     inset 0 1px 0 0 rgba(255, 255, 255, 0.96),
     0 1px 0 0 rgba(15, 23, 42, 0.09);
@@ -400,7 +418,7 @@ html[data-glass-theme="light"],
     inset 0 -1px 0 0 rgba(255, 255, 255, 0.94),
     0 0 0 1px rgba(15, 23, 42, 0.09);
 
-  --vessel-scroll-edge-bg: rgba(242, 244, 248, 0.55);
+  --vessel-scroll-edge-bg: rgba(242, 244, 248, 0.88);
   --vessel-scrollbar-thumb: rgba(15, 23, 42, 0.22);
   --vessel-aurora-1: rgba(139, 92, 246, 0.18);
   --vessel-aurora-2: rgba(56, 189, 248, 0.15);
@@ -446,6 +464,12 @@ html[data-glass-theme="light"],
   --vessel-specular-rim: rgba(255, 255, 255, 0.09);
   --vessel-specular-pointer: rgba(255, 255, 255, 0.16);
   --vessel-scrim-backdrop: rgba(4, 4, 8, 0.82);
+
+  --vessel-glass-dock-bg: rgba(6, 6, 12, 0.96);
+  --vessel-glass-dock-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.20),
+    0 24px 64px rgba(0, 0, 0, 0.96),
+    0 0 0 1px rgba(255, 255, 255, 0.12);
 
   --vessel-glass-chrome-bg: rgba(10, 10, 16, 0.68);
   --vessel-glass-chrome-shadow:
@@ -921,6 +945,15 @@ article p,
    Pure @utility definitions preserve Tailwind v4 Cascade Layers (:hover/:active)
    ========================================================================= */
 
+/* Layer 2: Floating Primary Dock (Concentric 5-Node Dock with High Legibility & Solid Glass Body) */
+@utility liquid-glass-dock {
+  background-color: var(--vessel-glass-dock-bg);
+  backdrop-filter: blur(36px) saturate(var(--vessel-glass-saturate));
+  -webkit-backdrop-filter: blur(36px) saturate(var(--vessel-glass-saturate));
+  border: 0;
+  box-shadow: var(--vessel-glass-dock-shadow);
+}
+
 /* Layer 2: Floating Global Chrome (Header Capsule, 5-Node Dock, Peek Bars) */
 @utility liquid-glass-chrome {
   background-color: var(--vessel-glass-chrome-bg);
@@ -946,6 +979,20 @@ article p,
   -webkit-backdrop-filter: blur(26px) saturate(var(--vessel-glass-saturate));
   border: 0;
   box-shadow: var(--vessel-glass-sticky-shadow);
+}
+
+/* Layer 3 Internal Scrim: Non-blurred sticky bar inside already-blurred sheets/modals (60/120fps GPU budget) */
+@utility liquid-sheet-sticky-scrim {
+  background-color: var(--vessel-sheet-sticky-scrim, var(--vessel-glass-sticky-bg));
+  border: 0;
+  box-shadow: var(--vessel-glass-sticky-shadow);
+}
+
+/* Volumetric Disabled Material State */
+@utility liquid-glass-disabled {
+  opacity: 0.52;
+  filter: saturate(38%);
+  cursor: not-allowed;
 }
 
 /* Layer 2: HUDs, Telemetry Capsules & Elevated Glass Cards */
@@ -1182,16 +1229,25 @@ select:user-invalid {
    surfaces and solid accent buttons.
    ========================================================================= */
 
-html[data-glass-theme="light"] :where(.text-neutral-100, .text-neutral-200):not([data-cinema-surface="true"] *):not([data-cinema-surface="true"]) {
+html[data-glass-theme="light"] :where(.text-neutral-100, .text-neutral-200, .text-slate-100, .text-slate-200, .text-zinc-100, .text-zinc-200):not([data-cinema-surface="true"] *):not([data-cinema-surface="true"]):not(.liquid-glass-prominent *) {
   color: var(--vessel-text-primary);
 }
 
-html[data-glass-theme="light"] :where(.text-neutral-300):not([data-cinema-surface="true"] *):not([data-cinema-surface="true"]) {
+html[data-glass-theme="light"] :where(.text-neutral-300, .text-slate-300, .text-zinc-300):not([data-cinema-surface="true"] *):not([data-cinema-surface="true"]):not(.liquid-glass-prominent *) {
   color: var(--vessel-text-secondary);
 }
 
-html[data-glass-theme="light"] :where(.text-neutral-400, .text-neutral-500):not([data-cinema-surface="true"] *):not([data-cinema-surface="true"]) {
+html[data-glass-theme="light"] :where(.text-neutral-400, .text-neutral-500, .text-slate-400, .text-slate-500, .text-zinc-400, .text-zinc-500):not([data-cinema-surface="true"] *):not([data-cinema-surface="true"]):not(.liquid-glass-prominent *) {
   color: var(--vessel-text-muted);
+}
+
+/* Preserve crisp white/lavender ink inside dark-tinted .liquid-glass-prominent banners in Light Mode */
+html[data-glass-theme="light"] .liquid-glass-prominent :where(.text-glass-primary) {
+  color: #FFFFFF;
+}
+
+html[data-glass-theme="light"] .liquid-glass-prominent :where(.text-glass-secondary, .text-glass-muted) {
+  color: rgba(243, 232, 255, 0.90);
 }
 
 /* WCAG 2.2 AA (>= 4.8:1) Semantic Accent Ink Harmonization on Light Frosted Pearl */
@@ -1221,6 +1277,7 @@ html[data-glass-theme="light"] :where(.text-sky-200, .text-sky-300, .text-sky-40
    ========================================================================= */
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .liquid-glass-dock,
   .liquid-glass-chrome,
   .glass-dock,
   .glass-nav {
@@ -1245,6 +1302,7 @@ html[data-glass-theme="light"] :where(.text-sky-200, .text-sky-300, .text-sky-40
 }
 
 @media (prefers-reduced-transparency: reduce) {
+  .liquid-glass-dock,
   .liquid-glass-chrome,
   .liquid-glass-sheet,
   .liquid-glass-sticky-bar,
@@ -1262,6 +1320,7 @@ html[data-glass-theme="light"] :where(.text-sky-200, .text-sky-300, .text-sky-40
     -webkit-backdrop-filter: none !important;
   }
 
+  .liquid-glass-dock,
   .liquid-glass-chrome,
   .glass-dock,
   .glass-nav {
@@ -1285,6 +1344,7 @@ html[data-glass-theme="light"] :where(.text-sky-200, .text-sky-300, .text-sky-40
   }
 }
 
+[data-battery-critical="true"] .liquid-glass-dock,
 [data-battery-critical="true"] .liquid-glass-chrome,
 [data-battery-critical="true"] .liquid-glass-sheet,
 [data-battery-critical="true"] .liquid-glass-sticky-bar,
@@ -1302,6 +1362,7 @@ html[data-glass-theme="light"] :where(.text-sky-200, .text-sky-300, .text-sky-40
   -webkit-backdrop-filter: none !important;
 }
 
+[data-battery-critical="true"] .liquid-glass-dock,
 [data-battery-critical="true"] .liquid-glass-chrome,
 [data-battery-critical="true"] .glass-dock,
 [data-battery-critical="true"] .glass-nav {

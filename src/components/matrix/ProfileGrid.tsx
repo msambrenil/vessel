@@ -479,8 +479,52 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
             </BrutalistButton>
           </LiquidMorphTransition>
 
-          {/* Carrusel Ergonómico de Filtros 1-Tap (Thumb Zone) con Acciones Pinned en Desktop */}
+          {/* Carrusel Ergonómico de Filtros 1-Tap (Thumb Zone) con Filtros y Limpiar Integrados */}
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 -mx-1 px-1 sm:mx-0 sm:px-0 flex-1 min-w-0">
+            {/* Botón Principal de Filtros (Acceso directo a /radar/filters, siempre visible al inicio) */}
+            <LiquidMorphTransition morphId="radar-filters-btn" springPreset="droplet">
+              <BrutalistButton
+                type="button"
+                variant={activeFiltersCount > 0 ? "glass-prominent" : "glass"}
+                size="compact"
+                soundEffect="pulse"
+                onClick={() => {
+                  audioEngine.playPulse();
+                  safeStartViewTransition(() => {
+                    router.push("/radar/filters");
+                  });
+                }}
+                data-testid="bento-radar-top-filters-btn"
+                className={`relative !px-3 !py-1.5 min-h-[40px] sm:min-h-[34px] !rounded-full border-0 liquid-glass-pill hover:bg-glass-hover text-glass-primary text-xs font-sans font-semibold tracking-[-0.01em] flex items-center gap-1.5 flex-shrink-0 transition-all active:scale-95 cursor-pointer ${
+                  activeFiltersCount > 0
+                    ? "!bg-electricViolet/25 !text-electricViolet-glow ring-1 ring-electricViolet/50"
+                    : ""
+                } ${VESSEL_TOKENS.touch.hitSlopY}`}
+                aria-label={language === "es" ? "Abrir panel completo de filtros" : "Open all filters"}
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5 text-electricViolet shrink-0" />
+                <span>{language === "es" ? "Filtros" : "Filters"}</span>
+                {activeFiltersCount > 0 && (
+                  <span className="w-4 h-4 rounded-full bg-rose-600 text-white text-[9px] font-mono font-black flex items-center justify-center shadow-xs shrink-0">
+                    {activeFiltersCount}
+                  </span>
+                )}
+              </BrutalistButton>
+            </LiquidMorphTransition>
+
+            {/* Chip de Limpieza 1-Tap (Visible junto a Filtros cuando hay filtros activos) */}
+            {hasActiveFilters && (
+              <BrutalistButton
+                type="button"
+                variant="ghost"
+                size="compact"
+                onClick={handleResetAllFilters}
+                className={`relative text-[11px] font-mono text-glass-secondary hover:text-bloodNeon satin-well-input !rounded-full flex-shrink-0 whitespace-nowrap cursor-pointer transition-colors !px-2.5 min-h-[40px] sm:min-h-[34px] border-0 ${VESSEL_TOKENS.touch.hitSlopY}`}
+              >
+                {language === "es" ? "✕ Limpiar" : "✕ Clear"}
+              </BrutalistButton>
+            )}
+
             <FilterPill
               icon={<Zap className="w-3.5 h-3.5" />}
               label={language === "es" ? "Pinta ya" : "Ready Now"}
@@ -528,48 +572,6 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
               variant="emerald"
               onClick={() => toggleQuickFilter("antiGhost")}
             />
-          </div>
-
-          {/* Acciones de Filtro: Botón de Drawer + Link Limpiar (Siempre visibles, sin recorte en desktop, >=44px touch) */}
-          <div className="flex items-center gap-1.5 flex-shrink-0">
-            <LiquidMorphTransition morphId="radar-filters-btn" springPreset="droplet">
-              <BrutalistButton
-                type="button"
-                variant="glass"
-                size="compact"
-                soundEffect="pulse"
-                onClick={() => {
-                  audioEngine.playPulse();
-                  safeStartViewTransition(() => {
-                    router.push("/radar/filters");
-                  });
-                }}
-                data-testid="bento-radar-top-filters-btn"
-                className={`relative !px-3 !py-1.5 min-h-[40px] sm:min-h-[34px] !rounded-full border-0 liquid-glass-pill hover:bg-glass-hover text-glass-primary text-xs font-sans font-semibold tracking-[-0.01em] flex items-center gap-1.5 flex-shrink-0 transition-all active:scale-95 cursor-pointer ${VESSEL_TOKENS.touch.hitSlopY}`}
-                aria-label={language === "es" ? "Abrir panel completo de filtros" : "Open all filters"}
-              >
-                <SlidersHorizontal className="w-3.5 h-3.5 text-electricViolet" />
-                <span>{language === "es" ? "Filtros" : "Filters"}</span>
-                {activeFiltersCount > 0 && (
-                  <span className="w-4 h-4 rounded-full bg-rose-600 text-white text-[9px] font-mono font-black flex items-center justify-center shadow-xs">
-                    {activeFiltersCount}
-                  </span>
-                )}
-              </BrutalistButton>
-            </LiquidMorphTransition>
-
-            {/* Chip de Limpieza 1-Tap (>=44px touch target) */}
-            {hasActiveFilters && (
-              <BrutalistButton
-                type="button"
-                variant="ghost"
-                size="compact"
-                onClick={handleResetAllFilters}
-                className={`relative text-[11px] font-mono text-glass-secondary hover:text-bloodNeon satin-well-input !rounded-full flex-shrink-0 whitespace-nowrap cursor-pointer transition-colors !px-2.5 min-h-[40px] sm:min-h-[34px] border-0 ${VESSEL_TOKENS.touch.hitSlopY}`}
-              >
-                {language === "es" ? "✕ Limpiar" : "✕ Clear"}
-              </BrutalistButton>
-            )}
           </div>
         </GlassEffectContainer>
       </div>

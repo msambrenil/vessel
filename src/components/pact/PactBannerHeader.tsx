@@ -63,10 +63,10 @@ export const PactBannerHeader: React.FC<PactBannerHeaderProps> = ({
   return (
     <div
       data-testid="pact-banner-header"
-      className="w-full px-3 py-2 liquid-glass-sheet border-y border-glass-edge flex items-center justify-between gap-2 text-xs z-10 shadow-card shrink-0 text-glass-primary"
+      className="w-full px-3 py-1.5 liquid-glass-sheet border-y border-glass-edge flex items-center justify-between gap-2.5 text-xs z-10 shadow-card shrink-0 text-glass-primary overflow-x-auto no-scrollbar"
     >
       {/* Left: Status, Exit Protocol & Rendezvous PIN */}
-      <div className="flex items-center gap-2 min-w-0">
+      <div className="flex items-center gap-2 shrink-0">
         <StealthBadge
           variant={isAccepted ? "emerald" : "violet"}
           size="xs"

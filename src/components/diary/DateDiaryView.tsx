@@ -357,7 +357,7 @@ export const DateDiaryView: React.FC = () => {
         }
       />
 
-      {/* 2. SELECTOR SUPERIOR DE PESTAÑAS: HISTORIAL | PRÓXIMAS | SALUD & DOXY | MÉTRICAS */}
+      {/* 2. SELECTOR SUPERIOR DE PESTAÑAS: ADAPTABLE 320px-375px SIN TRUNCAMIENTO */}
       <div className="liquid-glass-hud p-1.5 rounded-[20px] shadow-card-elevation">
         <SegmentedTabGroup
           testId="diary-top-navigation-tabs"
@@ -367,10 +367,10 @@ export const DateDiaryView: React.FC = () => {
             {
               id: "my_agenda",
               label: t.diary?.tabMyAgenda || (language === "es" ? "Historial" : "History"),
-              icon: <BookOpen className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-400 shrink-0" />,
+              icon: <BookOpen className="hidden min-[430px]:inline-block w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-400 shrink-0" />,
               testId: "diary-tab-my-agenda",
               badge: (
-                <span className="text-[10px] px-1.5 py-0.2 rounded-full font-mono bg-white/10 text-neutral-300 font-bold ml-0.5">
+                <span className="text-[10px] px-1.5 py-0.2 rounded-full font-sans tabular-nums bg-obsidian-hover/80 text-glass-secondary font-semibold ml-0.5">
                   {completedCount}
                 </span>
               ),
@@ -378,18 +378,23 @@ export const DateDiaryView: React.FC = () => {
             {
               id: "my_day",
               label: t.diary?.tabMyDay || (language === "es" ? "Próximas" : "Upcoming"),
-              icon: <Zap className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-electricViolet-glow shrink-0" />,
+              icon: <Zap className="hidden min-[430px]:inline-block w-3.5 h-3.5 sm:w-4 sm:h-4 text-electricViolet-glow shrink-0" />,
               testId: "diary-tab-schedule",
               badge: (
-                <span className="text-[10px] px-1.5 py-0.2 rounded-full font-mono bg-white/15 text-white font-bold ml-0.5">
+                <span className="text-[10px] px-1.5 py-0.2 rounded-full font-sans tabular-nums bg-electricViolet/20 text-electricViolet-glow font-semibold ml-0.5">
                   {totalUpcomingCount}
                 </span>
               ),
             },
             {
               id: "health",
-              label: t.diary?.tabHealth || (language === "es" ? "Salud & Doxy" : "Health & Care"),
-              icon: <HeartPulse className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-400 shrink-0" />,
+              label: (
+                <>
+                  <span className="sm:hidden">{language === "es" ? "Salud" : "Health"}</span>
+                  <span className="hidden sm:inline">{t.diary?.tabHealth || (language === "es" ? "Salud & Doxy" : "Health & Care")}</span>
+                </>
+              ),
+              icon: <HeartPulse className="hidden min-[430px]:inline-block w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-400 shrink-0" />,
               testId: "diary-tab-health",
               badge: hasActiveDoxyPep ? (
                 <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse ml-0.5 shrink-0" />
@@ -398,7 +403,7 @@ export const DateDiaryView: React.FC = () => {
             {
               id: "insights",
               label: language === "es" ? "Métricas" : "Insights",
-              icon: <Flame className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-bloodNeon shrink-0" />,
+              icon: <Flame className="hidden min-[430px]:inline-block w-3.5 h-3.5 sm:w-4 sm:h-4 text-bloodNeon shrink-0" />,
               testId: "diary-tab-insights",
             },
           ]}
@@ -602,21 +607,21 @@ export const DateDiaryView: React.FC = () => {
                   "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=800&auto=format&fit=crop&q=80";
 
                 return (
-                  <div className="liquid-glass-prominent rounded-3xl border-0 p-4 sm:p-5 shadow-card-elevation space-y-4 relative overflow-hidden text-glass-primary">
-                    <div className="absolute top-0 right-0 w-48 h-48 bg-electricViolet/15 rounded-full blur-3xl pointer-events-none" />
+                  <div className="liquid-glass-prominent rounded-3xl border-0 p-4 sm:p-5 shadow-card-elevation space-y-4 relative overflow-hidden text-white">
+                    <div className="absolute top-0 right-0 w-48 h-48 bg-white/10 rounded-full blur-3xl pointer-events-none" />
 
                     {/* Cabecera del Hero */}
                     <div className="flex items-center justify-between gap-2 flex-wrap relative z-10">
                       <div className="flex items-center gap-2">
                         <span className="flex h-2.5 w-2.5 relative">
-                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-electricViolet opacity-75" />
-                          <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-electricViolet-glow" />
+                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-purple-200 opacity-75" />
+                          <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-white" />
                         </span>
-                        <span className="font-mono text-xs font-black text-electricViolet-glow uppercase tracking-wider">
-                          {language === "es" ? "⚡ Próximo Encuentro" : "⚡ Next Encounter"}
+                        <span className="font-sans text-xs font-semibold text-purple-100 tracking-[-0.01em]">
+                          {language === "es" ? "Próximo encuentro" : "Next encounter"}
                         </span>
                       </div>
-                      <span className="px-2.5 py-0.5 rounded-full bg-electricViolet/20 border-0 text-[11px] font-mono font-bold text-electricViolet-glow shadow-sm">
+                      <span className="px-2.5 py-0.5 rounded-full bg-white/15 border-0 text-[11px] font-sans tabular-nums font-semibold text-white shadow-sm">
                         {formatDiaryDateDisplay(heroEntry.date, language)} • {heroEntry.time} hs
                       </span>
                     </div>
@@ -674,63 +679,68 @@ export const DateDiaryView: React.FC = () => {
                       </div>
                     </div>
 
-                    {/* Botonera Táctica Ergonómica (Thumb Zone) */}
-                    <GlassEffectUnion unionId={`hero-actions-${heroEntry.id}`} shape="control" className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 border-0 relative z-10 bg-transparent p-0">
-                      <BrutalistButton
-                        type="button"
-                        variant="glass"
-                        size="compact"
-                        onClick={() => {
-                          if (linkedProfile) setSelectedProfile(linkedProfile);
-                          else setInspectExternalContact(heroEntry.person);
-                          audioEngine.playPulse();
-                        }}
-                        className="py-2.5 px-3 min-h-[44px] rounded-xl font-mono text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95"
-                      >
-                        <MapPin className="w-3.5 h-3.5 text-amber-400" />
-                        <span>{language === "es" ? "Ver Punto" : "View Spot"}</span>
-                      </BrutalistButton>
+                    {/* Botonera Táctica con Jerarquía Clara (Chat primario + Ubicación + Acciones de contingencia) */}
+                    <div className="space-y-2 pt-1 border-0 relative z-10">
+                      <div className="grid grid-cols-2 gap-2">
+                        <BrutalistButton
+                          type="button"
+                          variant="primary"
+                          size="default"
+                          onClick={() => {
+                            if (linkedProfile) {
+                              setActiveChatProfileId(linkedProfile.id);
+                              audioEngine.playPulse();
+                            }
+                          }}
+                          disabled={!linkedProfile}
+                          className="min-h-[44px] rounded-xl !bg-electricViolet hover:!bg-electricViolet-glow !text-white font-sans text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-violet-soft disabled:opacity-40"
+                        >
+                          <MessageCircle className="w-4 h-4" />
+                          <span>{language === "es" ? "Abrir Chat" : "Open Chat"}</span>
+                        </BrutalistButton>
 
-                      <BrutalistButton
-                        type="button"
-                        variant="glass"
-                        size="compact"
-                        onClick={() => handleHeroReschedule(heroEntry, 30)}
-                        className="py-2.5 px-3 min-h-[44px] rounded-xl font-mono text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95"
-                      >
-                        <Clock className="w-3.5 h-3.5 text-electricViolet-glow" />
-                        <span>+30m</span>
-                      </BrutalistButton>
-
-                      <BrutalistButton
-                        type="button"
-                        variant="crimson"
-                        size="compact"
-                        onClick={() => handleHeroPoliteCancel(heroEntry)}
-                        className="py-2.5 px-3 min-h-[44px] rounded-xl bg-red-950/40 hover:bg-red-900/60 border-0 text-red-300 font-mono text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95"
-                        title={language === "es" ? "Cancela amablemente y avisa por chat sin perder Karma" : "Cancel politely without losing Karma"}
-                      >
-                        <HeartPulse className="w-3.5 h-3.5 text-red-400" />
-                        <span>{language === "es" ? "Me bajo" : "Cancel"}</span>
-                      </BrutalistButton>
-
-                      <BrutalistButton
-                        type="button"
-                        variant="primary"
-                        size="compact"
-                        onClick={() => {
-                          if (linkedProfile) {
-                            setActiveChatProfileId(linkedProfile.id);
+                        <BrutalistButton
+                          type="button"
+                          variant="glass"
+                          size="default"
+                          onClick={() => {
+                            if (linkedProfile) setSelectedProfile(linkedProfile);
+                            else setInspectExternalContact(heroEntry.person);
                             audioEngine.playPulse();
-                          }
-                        }}
-                        disabled={!linkedProfile}
-                        className="py-2.5 px-3 min-h-[44px] rounded-xl bg-electricViolet hover:bg-electricViolet-glow text-white font-mono text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed shadow-violet-soft"
-                      >
-                        <MessageCircle className="w-3.5 h-3.5" />
-                        <span>{language === "es" ? "Chat" : "Chat"}</span>
-                      </BrutalistButton>
-                    </GlassEffectUnion>
+                          }}
+                          className="min-h-[44px] rounded-xl font-sans text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 !bg-white/10 hover:!bg-white/20 !text-white border-0"
+                        >
+                          <MapPin className="w-4 h-4 text-amber-300" />
+                          <span>{language === "es" ? "Ver Ubicación" : "View Spot"}</span>
+                        </BrutalistButton>
+                      </div>
+
+                      {/* Acciones de Contingencia Secundarias (Discretas y sin colisión visual) */}
+                      <div className="flex items-center justify-between gap-2 pt-1">
+                        <BrutalistButton
+                          type="button"
+                          variant="ghost"
+                          size="compact"
+                          onClick={() => handleHeroReschedule(heroEntry, 30)}
+                          className="text-xs font-mono font-medium text-purple-200 hover:text-white flex items-center gap-1.5 py-1 px-2 rounded-lg"
+                        >
+                          <Clock className="w-3.5 h-3.5 text-purple-300" />
+                          <span>{language === "es" ? "+30m demora" : "+30m delay"}</span>
+                        </BrutalistButton>
+
+                        <BrutalistButton
+                          type="button"
+                          variant="ghost"
+                          size="compact"
+                          onClick={() => handleHeroPoliteCancel(heroEntry)}
+                          className="text-xs font-mono font-medium text-red-300 hover:text-red-200 flex items-center gap-1.5 py-1 px-2 rounded-lg"
+                          title={language === "es" ? "Cancela amablemente y avisa por chat sin perder Karma" : "Cancel politely without losing Karma"}
+                        >
+                          <HeartPulse className="w-3.5 h-3.5 text-red-400" />
+                          <span>{language === "es" ? "Avisar que no llego" : "Cancel politely"}</span>
+                        </BrutalistButton>
+                      </div>
+                    </div>
                   </div>
                 );
               })()}
@@ -816,107 +826,10 @@ export const DateDiaryView: React.FC = () => {
         </div>
       )}
 
-      {/* 4. CONTENIDO: TAB 2 (HISTORIAL: BENTO DE MÉTRICAS + MIS VÍNCULOS + FEED CRONOLÓGICO) */}
+      {/* 4. CONTENIDO: TAB 2 (HISTORIAL LIMPIO: MIS CITAS / VÍNCULOS + FEED CRONOLÓGICO) */}
       {mainTab === "my_agenda" && (
-        <div className="space-y-6 animate-fade-in">
-          {/* SECCIÓN 0: BENTO CARD DE MÉTRICAS & RESUMEN DE QUÍMICA */}
-          <div className="satin-surface-card p-4 sm:p-5 rounded-3xl border-0 shadow-card-elevation space-y-3.5 text-glass-primary">
-            <div className="flex items-center justify-between gap-2 flex-wrap">
-              <div className="flex items-center gap-2">
-                <div className="p-1.5 rounded-xl bg-amber-500/20 text-amber-400 border-0 shadow-sm">
-                  <Flame className="w-4 h-4 text-amber-400" />
-                </div>
-                <div>
-                  <h4 className="font-mono font-black text-xs sm:text-sm uppercase tracking-wider text-glass-primary">
-                    {language === "es" ? "Tu Química & Métricas" : "Your Chemistry & Metrics"}
-                  </h4>
-                  <p className="text-[10px] text-glass-muted font-mono">
-                    {language === "es"
-                      ? "Resumen íntimo de satisfacción, química y repetición"
-                      : "Intimate summary of satisfaction, chemistry & rematch rate"}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {/* Grid de 4 KPIs Tácticos */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              {/* 1. Satisfacción */}
-              <div className="satin-well-input border-0 rounded-2xl p-2.5 flex flex-col justify-between shadow-sm">
-                <span className="text-[9px] font-mono text-glass-muted uppercase font-bold flex items-center gap-1">
-                  <Star className="w-3 h-3 text-amber-400 fill-amber-400/30" />
-                  {t.diary?.satisfaction || "Satisfacción"}
-                </span>
-                <div className="flex items-baseline gap-1 mt-1">
-                  <span className="text-base sm:text-lg font-mono font-black text-glass-primary">
-                    {averageReceivedRating > 0 ? averageReceivedRating.toFixed(1) : (diaryStats?.averageSatisfaction || 5.0).toFixed(1)}
-                  </span>
-                  <span className="text-[10px] font-mono text-glass-muted">/ 5.0</span>
-                </div>
-              </div>
-
-              {/* 2. Química */}
-              <div className="satin-well-input border-0 rounded-2xl p-2.5 flex flex-col justify-between shadow-sm">
-                <span className="text-[9px] font-mono text-glass-muted uppercase font-bold flex items-center gap-1">
-                  <Flame className="w-3 h-3 text-bloodNeon fill-bloodNeon/30" />
-                  {t.diary?.bodyChemistry || "Química"}
-                </span>
-                <div className="flex items-baseline gap-1 mt-1">
-                  <span className="text-base sm:text-lg font-mono font-black text-amber-300">
-                    {(diaryStats?.averageChemistry || 4.8).toFixed(1)}
-                  </span>
-                  <span className="text-[10px] font-mono text-glass-muted">/ 5.0</span>
-                </div>
-              </div>
-
-              {/* 3. Total Concretados */}
-              <div className="satin-well-input border-0 rounded-2xl p-2.5 flex flex-col justify-between shadow-sm">
-                <span className="text-[9px] font-mono text-glass-muted uppercase font-bold flex items-center gap-1">
-                  <Calendar className="w-3 h-3 text-electricViolet-glow" />
-                  {t.diary?.kpiTotal || "Encuentros"}
-                </span>
-                <div className="flex items-baseline gap-1 mt-1">
-                  <span className="text-base sm:text-lg font-mono font-black text-electricViolet-glow">
-                    {completedCount}
-                  </span>
-                  <span className="text-[10px] font-mono text-glass-muted">
-                    {language === "es" ? "citas" : "dates"}
-                  </span>
-                </div>
-              </div>
-
-              {/* 4. Repetición */}
-              <div className="satin-well-input border-0 rounded-2xl p-2.5 flex flex-col justify-between shadow-sm">
-                <span className="text-[9px] font-mono text-glass-muted uppercase font-bold flex items-center gap-1">
-                  <RotateCcw className="w-3 h-3 text-emerald-400" />
-                  {t.diary?.kpiRepeat || "Repetición"}
-                </span>
-                <div className="flex items-baseline gap-1 mt-1">
-                  <span className="text-base sm:text-lg font-mono font-black text-emerald-400">
-                    {diaryStats?.repeatPercentage ?? 100}%
-                  </span>
-                  <span className="text-[10px] font-mono text-glass-muted">química</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Pie del Bento: Botón para ver desglose completo de opiniones y lugares */}
-            <div className="flex items-center justify-end pt-1">
-              <BrutalistButton
-                type="button"
-                variant="ghost"
-                size="xs"
-                onClick={() => {
-                  setMainTab("insights");
-                  audioEngine.playPulse();
-                }}
-                className="text-[11px] font-mono font-bold text-electricViolet-glow hover:text-glass-primary flex items-center gap-1 cursor-pointer transition-colors"
-              >
-                <span>{language === "es" ? "Ver opiniones y lugares frecuentes ➔" : "View reviews & venues ➔"}</span>
-              </BrutalistButton>
-            </div>
-          </div>
-          {/* SECCIÓN 1: MIS CITAS (RAIL / CARRUSEL TÁCTICO) */}
+        <div className="space-y-5 animate-fade-in">
+          {/* SECCIÓN 1: MIS CITAS & VÍNCULOS (CARRUSEL TÁCTICO) */}
           <section className="space-y-3" aria-labelledby="lovers-rail-title">
             <div className="flex items-center justify-between px-1">
               <div className="flex items-center gap-2">

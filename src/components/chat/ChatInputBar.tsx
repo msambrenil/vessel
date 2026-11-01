@@ -207,7 +207,7 @@ export const ChatInputBar: React.FC<ChatInputBarProps> = ({
                   : "pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))]"
               }`}
             >
-            {/* Cluster de Acciones Tácticas del Chat unificado con GlassEffectUnion (sin blur anidado) */}
+            {/* Cluster de Acciones Tácticas del Chat compacto (colapsa Media al escribir en mobile para liberar +92px de ancho) */}
             <GlassEffectUnion
               unionId="chat-media-cluster"
               divided={false}
@@ -242,63 +242,24 @@ export const ChatInputBar: React.FC<ChatInputBarProps> = ({
                 </StealthButton>
               )}
 
-              {/* Burn-on-View Mode Toggle (44x44px) */}
-              <StealthButton
-                variant={isBurnMode ? "danger" : "secondary"}
-                size="icon"
-                soundEffect="none"
-                onClick={() => {
-                  audioEngine.playStateSwitch("occupied");
-                  setIsBurnMode(!isBurnMode);
-                }}
-                aria-label={
-                  isBurnMode
-                    ? language === "es"
-                      ? "Desactivar modo efímero"
-                      : "Disable burn mode"
-                    : language === "es"
-                    ? "Activar modo efímero de 1 vista"
-                    : "Enable burn mode"
-                }
-                aria-pressed={isBurnMode}
-                className={`flex-shrink-0 ${
-                  isBurnMode
-                    ? "!bg-bloodNeon/25 !text-bloodNeon hover:!bg-bloodNeon/35 shadow-[0_0_16px_rgba(244,63,94,0.35)]"
-                    : "hover:!text-bloodNeon hover:!bg-bloodNeon/15"
-                }`}
-                title={
-                  isBurnMode
-                    ? language === "es"
-                      ? "Modo Efímero Activo (1 sola lectura)"
-                      : "Burn Mode ON"
-                    : language === "es"
-                    ? "Activar Modo Efímero"
-                    : "Toggle Burn Mode"
-                }
-              >
-                <Flame
-                  className={`w-4 h-4 transition-transform duration-200 ${
-                    isBurnMode
-                      ? "animate-pulse fill-bloodNeon scale-110 drop-shadow-[0_0_8px_rgba(244,63,94,0.8)]"
-                      : "hover:scale-110"
-                  }`}
-                />
-              </StealthButton>
-
-              {/* Attach Media Button (44x44px) */}
+              {/* Attach Media Button (44x44px — se repliega en mobile mientras se redacta texto) */}
               <StealthButton
                 variant="secondary"
                 size="icon"
                 onClick={onOpenSendMedia}
                 aria-label={t.chat.attachMediaTooltip}
-                className="flex-shrink-0 hover:!text-electricViolet-glow"
+                className={`flex-shrink-0 hover:!text-electricViolet-glow ${
+                  isInputFocused || inputMessage.trim().length > 0
+                    ? "hidden sm:inline-flex"
+                    : "inline-flex"
+                }`}
                 title={t.chat.attachMediaTooltip}
               >
                 <ImageIcon className="w-4 h-4" />
               </StealthButton>
             </GlassEffectUnion>
 
-            {/* Auto-expanding Textarea */}
+            {/* Auto-expanding Textarea con Toggle Efímero Integrado (Recupera +50px a +92px de ancho en 320-360px) */}
             <div className="relative flex-1 min-w-0 flex items-center">
               <StealthTextarea
                 ref={textareaRef}
@@ -323,20 +284,54 @@ export const ChatInputBar: React.FC<ChatInputBarProps> = ({
                 onKeyDown={handleKeyDown}
                 onFocus={() => setIsInputFocused(true)}
                 onBlur={() => setIsInputFocused(false)}
-                className={`min-h-[44px] max-h-[120px] px-3.5 py-2.5 text-base sm:text-sm overflow-y-auto ${
+                className={`min-h-[44px] max-h-[120px] pl-3.5 pr-11 py-2.5 text-base sm:text-sm overflow-y-auto ${
                   isBurnMode
-                    ? "!bg-bloodNeon/12 focus:!bg-bloodNeon/18 !ring-bloodNeon/60 pr-9 text-glass-primary"
+                    ? "!bg-bloodNeon/12 focus:!bg-bloodNeon/18 !ring-bloodNeon/60 text-glass-primary"
                     : "satin-well-input hover:brightness-105 focus:brightness-105 border-none text-glass-primary"
                 }`}
               />
-              {isBurnMode && (
-                <span
-                  className="absolute right-3 top-3.5 text-bloodNeon select-none pointer-events-none"
-                  title="Modo efímero activo"
-                >
-                  <Flame className="w-3.5 h-3.5 animate-pulse fill-bloodNeon/40" />
-                </span>
-              )}
+              <StealthButton
+                type="button"
+                variant="ghost"
+                size="xs"
+                soundEffect="none"
+                onClick={() => {
+                  audioEngine.playStateSwitch("occupied");
+                  setIsBurnMode(!isBurnMode);
+                }}
+                aria-label={
+                  isBurnMode
+                    ? language === "es"
+                      ? "Desactivar modo efímero"
+                      : "Disable burn mode"
+                    : language === "es"
+                    ? "Activar modo efímero de 1 vista"
+                    : "Enable burn mode"
+                }
+                aria-pressed={isBurnMode}
+                title={
+                  isBurnMode
+                    ? language === "es"
+                      ? "Modo Efímero Activo (1 sola lectura)"
+                      : "Burn Mode ON"
+                    : language === "es"
+                    ? "Activar Modo Efímero"
+                    : "Toggle Burn Mode"
+                }
+                className={`absolute right-1.5 bottom-1 !w-9 !h-9 !min-w-[36px] !min-h-[36px] !p-0 !rounded-[10px] z-10 ${
+                  isBurnMode
+                    ? "!bg-bloodNeon/22 !text-bloodNeon hover:!bg-bloodNeon/32 shadow-[0_0_12px_rgba(244,63,94,0.35)]"
+                    : "text-glass-muted hover:!text-bloodNeon hover:!bg-bloodNeon/12"
+                }`}
+              >
+                <Flame
+                  className={`w-4 h-4 transition-transform duration-200 ${
+                    isBurnMode
+                      ? "animate-pulse fill-bloodNeon scale-110 drop-shadow-[0_0_8px_rgba(244,63,94,0.8)]"
+                      : "hover:scale-105"
+                  }`}
+                />
+              </StealthButton>
             </div>
 
             {/* Reactive Morphing Action: Non-empty -> Send / Empty -> Voice Mic */}
