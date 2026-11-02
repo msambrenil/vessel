@@ -152,7 +152,7 @@ export const BrutalistHeader: React.FC<BrutalistHeaderProps> = ({
       <GlassEffectContainer
         namespace="global-header"
         spacing={8}
-        className={`pointer-events-auto w-full max-w-7xl mx-auto px-2.5 sm:px-3.5 ${
+        className={`pointer-events-auto w-full max-w-7xl mx-auto pl-2.5 sm:pl-3.5 pr-1 sm:pr-1.5 ${
           isCompact ? "h-[46px]" : "h-[52px]"
         } rounded-full ${VESSEL_TOKENS.materials.chrome} flex items-center justify-between gap-1.5 sm:gap-2.5 transform-gpu transition-[transform,opacity,box-shadow] duration-200`}
       >
@@ -336,7 +336,7 @@ export const BrutalistHeader: React.FC<BrutalistHeaderProps> = ({
             type="button"
             onPointerMove={updateInteractiveSpecularPointer}
             onClick={handleProfileClick}
-            className="relative min-w-[44px] min-h-[44px] sm:min-h-[40px] p-1 sm:pl-1 sm:pr-3 rounded-full flex items-center justify-center sm:gap-2 border-0 bg-transparent sm:liquid-glass-pill hover:bg-obsidian-hover/65 active:scale-[0.96] liquid-glass-interactive transition-all duration-200 cursor-pointer text-glass-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="relative min-w-[44px] min-h-[44px] sm:min-h-[40px] p-1 sm:pl-1.5 sm:pr-4 rounded-full flex items-center justify-center sm:gap-2.5 border-0 bg-transparent sm:liquid-glass-pill hover:bg-obsidian-hover/65 active:scale-[0.96] liquid-glass-interactive transition-all duration-200 cursor-pointer text-glass-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             aria-label={
               isAuthenticated
                 ? language === "es"

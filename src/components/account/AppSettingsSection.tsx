@@ -1,21 +1,16 @@
 "use client";
 
-import React, { useState, useRef } from "react";
+import React, { useState } from "react";
 import {
   useSettings,
   useAuth,
-  useLogistics,
-  useRadarMatrix,
 } from "@/context/VesselContext";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
-import { getLocalTodayIso } from "@/lib/calendar/dateLocale";
 import {
   Globe,
   Ruler,
   Cloud,
   RefreshCw,
-  Download,
-  Upload,
   Volume2,
   Shield,
   Trash2,
@@ -24,19 +19,12 @@ import {
   Lock,
   LogOut,
   UserCheck,
-  Zap,
   CheckCircle2,
-  LayoutDashboard,
-  Terminal,
-  Sun,
-  Moon,
-  Laptop,
-  Palette,
+  Zap,
 } from "lucide-react";
-import Link from "next/link";
 import { isLocalEnvironment } from "@/lib/storage/localStorageSync";
 import { checkIsAdminAuthorized } from "@/lib/admin/adminService";
-import { BrutalistButton, BrutalistSwitch, SegmentedTabGroup } from "@/components/ui";
+import { BrutalistButton, BrutalistSwitch } from "@/components/ui";
 import { createVipInviteCode } from "@/lib/firebase/inviteService";
 
 export const AppSettingsSection: React.FC = () => {
@@ -50,11 +38,7 @@ export const AppSettingsSection: React.FC = () => {
     t,
     isSyncingCloud,
     syncCloudNow,
-    exportBackupData,
     cleanupUserSessionData,
-    glassAppearance,
-    resolvedGlassTheme,
-    setGlassAppearance,
   } = useSettings();
   const {
     logout,
@@ -65,19 +49,11 @@ export const AppSettingsSection: React.FC = () => {
     openAuthModal,
     isCloudConnected,
   } = useAuth();
-  const {
-    isGpsHibernating,
-    confirmPartyArrivalLock,
-    checkOutOfEvent,
-    activeCheckin,
-  } = useLogistics();
-  const { profiles } = useRadarMatrix();
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isPurgeConfirmOpen, setIsPurgeConfirmOpen] = useState(false);
   const [customVipCode, setCustomVipCode] = useState("VESSEL-VIP-01");
   const [isCreatingVip, setIsCreatingVip] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -114,53 +90,11 @@ export const AppSettingsSection: React.FC = () => {
     );
   };
 
-  const handleExportBackup = () => {
-    const data = exportBackupData();
-    const blob = new Blob([data], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `vessel-backup-${getLocalTodayIso()}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-    audioEngine.playSignalSent();
-    showToast(t.settings.backupExportedSuccess);
-  };
-
   const handleConfirmPurge = () => {
     audioEngine.playPulse();
     cleanupUserSessionData();
     setIsPurgeConfirmOpen(false);
     showToast(t.settings.purgedSuccess);
-  };
-
-  const handleImportBackupFile = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      try {
-        const content = event.target?.result as string;
-        const parsed = JSON.parse(content);
-        if (parsed.settings) {
-          updateAppSettings(parsed.settings);
-        }
-        audioEngine.playSignalSent();
-        showToast(
-          language === "es"
-            ? "Copia de seguridad restaurada con éxito"
-            : "Backup restored successfully"
-        );
-      } catch {
-        showToast(
-          language === "es"
-            ? "Error: el archivo JSON no es válido"
-            : "Error: Invalid JSON backup file"
-        );
-      }
-    };
-    reader.readAsText(file);
-    e.target.value = "";
   };
 
   return (
@@ -174,94 +108,21 @@ export const AppSettingsSection: React.FC = () => {
 
       {/* 0. PANEL DE CONTROL ADMIN: CONMUTADOR DE MODO + PASES VIP + GPS 30M / FIESTA (Solo Admin / Local Dev) */}
       {(isLocalEnvironment() || (authUser?.email && checkIsAdminAuthorized(authUser.email))) && (
-        <div className="satin-surface-card rounded-2xl p-3.5 border-0 space-y-4 shadow-card-elevation text-glass-primary">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-electricViolet" />
-            <span className="text-xs font-bold text-glass-primary uppercase tracking-wider">
-              {language === "es" ? "Consola Admin & Control de Entorno" : "Admin Console & Mode Control"}
-            </span>
-          </div>
-          <span className="text-[9px] font-mono px-2 py-0.5 rounded bg-electricViolet/20 text-electricViolet-glow border-0 shadow-sm font-bold">
-            ADMIN
-          </span>
-        </div>
-
-        {/* Entorno de Ejecución Activo */}
-        <div className="flex items-center justify-between p-3 rounded-xl satin-well-input border-0 text-[10px] font-mono uppercase tracking-wider shadow-sm">
-          <span className="text-glass-secondary">{language === "es" ? "Entorno Operativo" : "Operating Environment"}</span>
-          <span className="text-emerald-500 font-bold flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span>{`FIRESTORE REAL-TIME (${profiles.length} ACTIVOS)`}</span>
-          </span>
-        </div>
-
-        {/* Estado de GPS 30m & Modo Fiesta ("Llegué" -> Hibernación de GPS) */}
-        <div className="p-3 rounded-xl satin-well-input border-0 space-y-2.5 shadow-sm">
+        <div className="satin-surface-card rounded-2xl p-3.5 border-0 space-y-3 shadow-card-elevation text-glass-primary">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-glass-secondary">
-              {language === "es" ? "Estado de Radar & GPS" : "Radar & GPS State"}
-            </span>
-            <span className="text-[10px] font-mono font-bold text-electricViolet">
-              {isGpsHibernating || activeCheckin
-                ? language === "es"
-                  ? "⚡ ANCLADO EN FIESTA (GPS EN HIBERNACIÓN · TTL 4H)"
-                  : "⚡ PARTY ANCHORED (GPS HIBERNATING · 4H TTL)"
-                : language === "es"
-                ? "📡 WAKE-ON-OPEN ACTIVO (EXPIRA EN 30 MIN)"
-                : "📡 WAKE-ON-OPEN ACTIVE (30M TTL)"}
-            </span>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2">
-            <BrutalistButton
-              variant={isGpsHibernating || activeCheckin ? "primary" : "secondary"}
-              size="sm"
-              onClick={() => {
-                if (isGpsHibernating || activeCheckin) {
-                  checkOutOfEvent();
-                  showToast(
-                    language === "es"
-                      ? "Saliste del Modo Fiesta. GPS Wake-on-Open (30m) restaurado."
-                      : "Party Mode exited. 30m Wake-on-Open GPS restored."
-                  );
-                } else {
-                  confirmPartyArrivalLock("CLUB VESSEL");
-                  showToast(
-                    language === "es"
-                      ? "¡Llegaste a la Fiesta! Perfil anclado 4h y GPS en hibernación para cuidar tu batería."
-                      : "Party Arrival Confirmed! Profile anchored 4h & GPS hibernated."
-                  );
-                }
-              }}
-              className="h-10 px-2.5 rounded-[14px] text-xs font-sans font-medium flex items-center justify-center gap-1.5 transition-all cursor-pointer border-0"
-            >
-              <Zap className="w-3.5 h-3.5" />
-              <span>
-                {isGpsHibernating || activeCheckin
-                  ? language === "es"
-                    ? "Salir de Fiesta (Reactivar GPS)"
-                    : "Leave Party (Wake GPS)"
-                  : language === "es"
-                  ? "📍 Llegué a la Fiesta (Apagar GPS)"
-                  : "📍 Arrived at Party (Hibernate GPS)"}
+            <div className="flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-electricViolet" />
+              <span className="text-xs font-bold text-glass-primary uppercase tracking-wider font-mono">
+                {language === "es" ? "Pases de Invitación VIP" : "VIP Invitation Passes"}
               </span>
-            </BrutalistButton>
-
-            <BrutalistButton
-              variant="secondary"
-              size="sm"
-              onClick={handleTestSound}
-              className="h-10 px-2.5 rounded-[14px] text-xs font-sans font-medium text-electricViolet flex items-center justify-center gap-1.5 transition-all cursor-pointer border-0"
-            >
-              <Volume2 className="w-3.5 h-3.5" />
-              <span>{language === "es" ? "Vibración Crescendo" : "Crescendo Haptic"}</span>
-            </BrutalistButton>
+            </div>
+            <span className="text-[9px] font-mono px-2 py-0.5 rounded bg-electricViolet/20 text-electricViolet-glow border-0 shadow-sm font-bold">
+              ADMIN
+            </span>
           </div>
-        </div>
 
-        {/* Generador de Códigos VIP */}
-        <div className="space-y-2 pt-1 border-0">
+          {/* Generador de Códigos VIP */}
+          <div className="space-y-2 pt-1 border-0">
           <label
             htmlFor="admin-custom-vip-code-input"
             className="text-[11px] text-glass-secondary leading-relaxed block"
@@ -297,132 +158,6 @@ export const AppSettingsSection: React.FC = () => {
       </div>
       )}
 
-
-      {/* SECCIÓN APARIENCIA: APPLE LIQUID GLASS & LIQUID MORPH (DUAL APPEARANCE) */}
-      <div className="space-y-3 pt-1">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 text-xs font-bold text-electricViolet-glow uppercase tracking-wider font-mono">
-            <Palette className="w-4 h-4" />
-            <span>{language === "es" ? "Apariencia // Apple Liquid Glass" : "Appearance // Apple Liquid Glass"}</span>
-          </div>
-          <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-electricViolet/20 text-electricViolet-glow font-bold border-none">
-            iOS 26 Liquid Morph
-          </span>
-        </div>
-
-        <div className="satin-surface-card rounded-[20px] p-3.5 border-none space-y-3.5 shadow-card text-glass-primary">
-          <div className="flex justify-between items-center">
-            <div>
-              <span className="text-xs font-bold text-glass-primary block">
-                {language === "es" ? "Tema de Superficie y Óptica" : "Surface Theme & Optics"}
-              </span>
-              <p className="text-[10.5px] text-glass-secondary mt-0.5">
-                {language === "es"
-                  ? "Refracción cristalina con física Liquid Morph. Mantiene aislamiento Cinema en visores multimedia."
-                  : "Refractive dynamic glass with Liquid Morph physics. Preserves Cinema isolation in media lightboxes."}
-              </p>
-            </div>
-          </div>
-
-          {/* 3-State SegmentedTabGroup: Oscuro, Claro, Automático */}
-          <SegmentedTabGroup
-            tabs={[
-              {
-                id: "dark",
-                label: language === "es" ? "Oscuro" : "Dark",
-                icon: <Moon className="w-3.5 h-3.5" />,
-              },
-              {
-                id: "light",
-                label: language === "es" ? "Claro" : "Light",
-                icon: <Sun className="w-3.5 h-3.5" />,
-              },
-              {
-                id: "system",
-                label: language === "es" ? "Automático" : "System",
-                icon: <Laptop className="w-3.5 h-3.5" />,
-              },
-            ]}
-            activeTab={glassAppearance}
-            onChange={(id) => setGlassAppearance(id as "dark" | "light" | "system")}
-            variant="obsidian"
-            size="default"
-            className="w-full"
-            ariaLabel={language === "es" ? "Selector de apariencia" : "Appearance mode selector"}
-          />
-
-          {/* Interactive Mini Preview Cards: Liquid Glass Oscuro vs Liquid Glass Claro */}
-          <div className="grid grid-cols-2 gap-2.5 pt-1">
-            {/* Dark Mode Card */}
-            <button
-              type="button"
-              onClick={() => setGlassAppearance("dark")}
-              className={`p-3 rounded-2xl text-left transition-all cursor-pointer relative overflow-hidden flex flex-col justify-between h-28 border-0 ${
-                glassAppearance === "dark" || (glassAppearance === "system" && resolvedGlassTheme === "dark")
-                  ? "ring-2 ring-electricViolet shadow-violet-soft bg-[#070709]"
-                  : "ring-1 ring-white/12 shadow-card bg-[#070709]/85 opacity-80 hover:opacity-100"
-              }`}
-            >
-              <div className="space-y-1">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-mono font-black uppercase text-purple-300 flex items-center gap-1">
-                    <Moon className="w-3 h-3" />
-                    <span>Oscuro</span>
-                  </span>
-                  {(glassAppearance === "dark" || (glassAppearance === "system" && resolvedGlassTheme === "dark")) && (
-                    <span className="text-[9px] font-mono font-bold text-electricViolet-glow bg-electricViolet/20 px-1.5 py-0.2 rounded-full">
-                      ✓ {glassAppearance === "system" ? "Auto" : "Activo"}
-                    </span>
-                  )}
-                </div>
-                <p className="text-[10px] text-neutral-300 font-sans line-clamp-1">
-                  Obsidiana & Cristal Ahumado
-                </p>
-              </div>
-              <div className="flex items-center gap-1.5 pt-1">
-                <div className="w-6 h-6 rounded-lg bg-electricViolet/30 flex items-center justify-center text-white text-[10px]">
-                  <Zap className="w-3.5 h-3.5" />
-                </div>
-                <div className="h-2 w-16 bg-white/20 rounded-full" />
-              </div>
-            </button>
-
-            {/* Light Mode Card */}
-            <button
-              type="button"
-              onClick={() => setGlassAppearance("light")}
-              className={`p-3 rounded-2xl text-left transition-all cursor-pointer relative overflow-hidden flex flex-col justify-between h-28 border-0 ${
-                glassAppearance === "light" || (glassAppearance === "system" && resolvedGlassTheme === "light")
-                  ? "ring-2 ring-electricViolet shadow-violet-soft bg-[#F2F4F8]"
-                  : "ring-1 ring-slate-900/12 shadow-sm bg-[#E8ECF2] opacity-85 hover:opacity-100"
-              }`}
-            >
-              <div className="space-y-1">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-mono font-black uppercase text-purple-700 flex items-center gap-1">
-                    <Sun className="w-3 h-3" />
-                    <span>Claro</span>
-                  </span>
-                  {(glassAppearance === "light" || (glassAppearance === "system" && resolvedGlassTheme === "light")) && (
-                    <span className="text-[9px] font-mono font-bold text-purple-700 bg-purple-200/80 px-1.5 py-0.2 rounded-full">
-                      ✓ {glassAppearance === "system" ? "Auto" : "Activo"}
-                    </span>
-                  )}
-                </div>
-                <p className="text-[10px] text-neutral-700 font-sans line-clamp-1">
-                  Alabastro & Cristal Perlado
-                </p>
-              </div>
-              <div className="flex items-center gap-1.5 pt-1">
-                <div className="w-6 h-6 rounded-lg bg-purple-600 flex items-center justify-center text-white text-[10px]">
-                  <Zap className="w-3.5 h-3.5" />
-                </div>
-                <div className="h-2 w-16 bg-neutral-400 rounded-full" />
-              </div>
-            </button>
-          </div>
-        </div>
-      </div>
 
       {/* 1. PREFERENCIAS GENERALES: IDIOMA & UNIDADES */}
       <div className="space-y-4">
@@ -524,8 +259,9 @@ export const AppSettingsSection: React.FC = () => {
           <span>{t.settings.sectionStorage}</span>
         </div>
 
-        {/* Cloud Sync */}
-        <div className="satin-well-input rounded-2xl p-3.5 border-none space-y-3 shadow-sm text-glass-primary">
+        {/* Módulo Unificado de Sincronización en la Nube y Respaldo Automático */}
+        <div className="satin-well-input rounded-2xl p-3.5 border-none space-y-3.5 shadow-sm text-glass-primary">
+          {/* Sincronización en la Nube */}
           <div className="flex items-center justify-between">
             <div>
               <div className="text-xs font-bold text-glass-primary flex items-center gap-1.5">
@@ -559,7 +295,7 @@ export const AppSettingsSection: React.FC = () => {
             />
           </div>
 
-          <div className="flex items-center justify-between pt-1 border-0 text-[10px]">
+          <div className="flex items-center justify-between pt-0.5 border-0 text-[10px]">
             <span className="text-glass-secondary">
               {t.settings.lastSyncLabel}{" "}
               <strong className="text-glass-primary">
@@ -580,10 +316,11 @@ export const AppSettingsSection: React.FC = () => {
               <span>{isSyncingCloud ? t.settings.syncing : t.settings.syncNowBtn}</span>
             </BrutalistButton>
           </div>
-        </div>
 
-        {/* Backup Local */}
-        <div className="satin-well-input rounded-[20px] p-3.5 border-none space-y-2.5 shadow-sm text-glass-primary">
+          {/* Separador Sutil */}
+          <div className="h-px w-full bg-glass-rim/40 my-1" />
+
+          {/* Copia de Seguridad Automática */}
           <div className="flex items-center justify-between">
             <div>
               <span className="text-xs font-bold text-glass-primary">
@@ -603,35 +340,6 @@ export const AppSettingsSection: React.FC = () => {
               }
               variant="violet"
               aria-label="Activar o desactivar backup automático"
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-2 pt-1">
-            <BrutalistButton
-              variant="secondary"
-              size="default"
-              onClick={handleExportBackup}
-              className="p-2.5 min-h-[44px] border-0 rounded-[14px] text-[11px] font-sans font-medium text-glass-primary flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-sm"
-            >
-              <Download className="w-3.5 h-3.5 text-electricViolet-glow" />
-              <span>{t.settings.exportBackupBtn}</span>
-            </BrutalistButton>
-
-            <BrutalistButton
-              variant="secondary"
-              size="default"
-              onClick={() => fileInputRef.current?.click()}
-              className="p-2.5 min-h-[44px] border-0 rounded-[14px] text-[11px] font-sans font-medium text-glass-secondary hover:text-glass-primary flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-sm"
-            >
-              <Upload className="w-3.5 h-3.5" />
-              <span>{t.settings.importBackupBtn}</span>
-            </BrutalistButton>
-            <input
-              type="file"
-              ref={fileInputRef}
-              onChange={handleImportBackupFile}
-              accept=".json"
-              className="hidden"
             />
           </div>
         </div>
@@ -851,42 +559,6 @@ export const AppSettingsSection: React.FC = () => {
           )}
         </div>
       </div>
-
-      {/* 6. CONSOLA OPERATIVA & PERSONAL (ADMIN / STAFF) */}
-      {(isLocalEnvironment() || (authUser?.email && checkIsAdminAuthorized(authUser.email))) && (
-        <div className="space-y-3 pt-2 border-0">
-        <div className="flex items-center gap-2 text-xs font-bold text-glass-secondary uppercase tracking-wider font-mono">
-          <Terminal className="w-4 h-4 text-electricViolet-glow" />
-          <span>Acceso Operativo // Staff & Admin</span>
-        </div>
-
-        <div className="satin-well-input rounded-2xl p-4 border-none space-y-3 shadow-card text-glass-primary">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <div className="text-xs font-bold text-glass-primary font-mono flex items-center gap-2">
-                <span>VESSEL OPS // COMMAND CENTER</span>
-                <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-electricViolet/20 text-electricViolet-glow font-bold border-0 shadow-sm">
-                  STAFF
-                </span>
-              </div>
-              <p className="text-[11px] text-glass-secondary mt-1 leading-relaxed">
-                Portal de administración con telemetría en vivo, gestión 360° de usuarios, asignación de membresías y resolución de denuncias.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-col sm:flex-row gap-2">
-            <Link
-              href="/admin"
-              className="flex-1 py-2.5 px-4 rounded-xl bg-electricViolet hover:bg-electricViolet-glow text-white font-extrabold text-xs font-mono tracking-wider flex items-center justify-center gap-2 transition-all shadow-violet-soft cursor-pointer border-0"
-            >
-              <LayoutDashboard className="w-4 h-4" />
-              <span>CONSOLA ADMIN (/admin)</span>
-            </Link>
-          </div>
-        </div>
-      </div>
-      )}
 
       {/* Kernel & Version info */}
       <div className="pt-2 text-center text-[10px] font-mono text-neutral-500">

@@ -97,8 +97,8 @@ export const VESSEL_TOKENS = {
   },
   touch: {
     minSize: "min-h-[44px] min-w-[44px]",
-    hitSlop: "after:absolute after:-inset-2 after:content-['']",
-    hitSlopY: "after:absolute after:-inset-y-1.5 after:inset-x-0 after:content-['']",
+    hitSlop: "relative after:absolute after:-inset-2 after:content-['']",
+    hitSlopY: "relative after:absolute after:-inset-y-1.5 after:inset-x-0 after:content-['']",
     compactMinSize: "min-h-[36px]",
     toolbarCompactHeight: "min-h-[38px]",
     thumbZonePadding: "pb-24 sm:pb-28",

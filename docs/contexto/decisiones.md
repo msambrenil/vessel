@@ -438,3 +438,17 @@ Historial cronológico de las decisiones técnicas y de producto vigentes en el 
   2. **Erradicación Universal de Wireframe Borders**: Erradicación del 100% de los bordes toscos de alambre `border-white/[0.04]` y `border-white/25` en todas las pantallas operativas, sustituyéndolos por profundidad tonal pura, biseles cenitales de 1 capa y `border-glass-rim` adaptativo.
   3. **Release y Sincronización v2.16.0**: Bump mayor a `v2.16.0` con sincronización de Service Worker (`public/sw.js`), `package.json`, purga forzada de caché y validación de 748 tests pasando en verde (100%).
 - **Motivación**: Culminar la transformación estética y sensorial de VESSEL llevando la experiencia de usuario a la cima del arte de Apple iOS 26 Liquid Glass en todas las pantallas y flujos del producto sin dejar componentes heredados.
+
+### [ADR-166] · [2026-11-02 00:15] Poda Quirúrgica de Código Muerto, Activación de Voice Vibe en ModalHost y Erradicación de Código Fantasma
+- **Decisión**:
+  1. **Poda de 19 Componentes y Archivos Huérfanos (~214 KB)**: Eliminación física de archivos en desuso generados en transiciones de sprint previas:
+     - Radar: `TideFeedView.tsx`, `TideStoriesCarousel.tsx`, `SignalOrb.tsx`, `EcoCardInline.tsx`.
+     - Chat: `PactsAndAgendaView.tsx`, `ChatProfileDrawer.tsx`, `PermanentCircleView.tsx`, `PulsesHorizontalRail.tsx`.
+     - Perfil & Logística: `MyProfileBentoHub.tsx`, `HostCardModal.tsx`.
+     - Noche, Beta & Mocks: `EventDetailModal.tsx`, `ContextPresetSelector.tsx`, `TestEnvironmentMenuSection.tsx`, `BetaFeedbackFab.tsx`, `PulsesListSkeleton.tsx`, `useModalBackHandler.ts`, `mockDiaryEntries.ts`, `mockMyTestimonials.ts`, `/pulses/page.tsx`.
+  2. **Activación de Componentes Valiosos**:
+     - `VoiceVibeRecorderModal.tsx`: Montado en `ModalHost` bajo `LogisticsModalHost`, conectándolo de forma real con el disparador de grabación de `ProtocolView`.
+     - `CityPulseHeatMap.tsx`: Conectado a la pestaña "Mapa de calor" en `NightlifeView.tsx`.
+  3. **Saneamiento de Contextos de Dominio y Tipos**: Purgados métodos y flags zombi en `LogisticsContext` (`isHostCardModalOpen`, etc.) y modelos descartados en `src/types/vessel.ts` (`CompatibilitySummary`, `StyledAvatar`, `SafetyBeaconState`, `AppDisguiseMode`, `AppDisguiseConfig`, `VaultAuditLog`, `HostAmbientVibeInfo`, `WingmanPair`) y `src/types/admin.ts`.
+  4. **Eliminación de Dependencia Huérfana**: Retiro de `clsx` de `package.json` por uso universal de `twMerge` y template literals nativos.
+- **Motivación**: Cumplir con la Fase 1 del protocolo de mantenimiento periódico y el criterio Ponytail: erradicar deuda técnica invisible, reducir la superficie de ataque y asegurar que no existan componentes ni estados zombi sin propósito operativo en el árbol.

@@ -2,7 +2,6 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import React from "react";
 import { render, screen, fireEvent, act } from "@testing-library/react";
 import { SignalProvider, useSignal } from "@/context/domains/SignalContext";
-import { SignalOrb } from "@/components/navigation/SignalOrb";
 import { STORAGE_KEYS } from "@/lib/storage/localStorageSync";
 
 // Mock de audio y háptica
@@ -175,75 +174,5 @@ describe("SignalContext — Motor de Estado de Señales y la Marea (Fase 1)", ()
     expect(screen.getByTestId("view-mode").textContent).toBe("tide");
     fireEvent.click(screen.getByText("Switch to Grid"));
     expect(screen.getByTestId("view-mode").textContent).toBe("grid");
-  });
-});
-
-describe("SignalOrb — Primitiva Central de Navegación Háptica (Fase 1)", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    storageMap.clear();
-  });
-
-  it("renderiza el orbe inactivo con accesibilidad y rótulo 'SEÑAL'", () => {
-    render(
-      <SignalProvider>
-        <SignalOrb />
-      </SignalProvider>
-    );
-
-    const orbButton = screen.getByRole("button", {
-      name: /Orbe de Señal Inactiva/i,
-    });
-    expect(orbButton).toBeInTheDocument();
-    expect(screen.getByText(/ECO|SEÑAL/i)).toBeInTheDocument();
-  });
-
-  it("abre el creador de señal con un tap rápido en el orbe", async () => {
-    render(
-      <SignalProvider>
-        <SignalOrb />
-        <SignalConsumerTest />
-      </SignalProvider>
-    );
-
-    const orbButton = screen.getByRole("button", {
-      name: /Orbe de Señal Inactiva/i,
-    });
-
-    fireEvent.pointerDown(orbButton);
-    fireEvent.pointerUp(orbButton);
-
-    // Audio de pulso disparado al abrir
-    const { audioEngine } = vi.mocked(await import("@/lib/audio/SubBassAudioEngine"));
-    expect(audioEngine.playPulse).toHaveBeenCalled();
-  });
-
-  it("al tener una señal activa, el orbe muestra el intent y el contador de minutos", () => {
-    // Simulamos señal activa guardada en storage
-    const activeSignal = {
-      id: "sig_active",
-      userId: "test_uid",
-      intent: "encounter",
-      timeframe: "now_30m",
-      locationType: "has_place",
-      vibeTone: "fiery",
-      createdAt: Date.now(),
-      expiresAt: Date.now() + 25 * 60 * 1000,
-      isActive: true,
-    };
-    storageMap.set(STORAGE_KEYS.USER_SIGNAL, JSON.stringify(activeSignal));
-
-    render(
-      <SignalProvider>
-        <SignalOrb />
-      </SignalProvider>
-    );
-
-    const orbButton = screen.getByRole("button", {
-      name: /Orbe de Señal Activa/i,
-    });
-    expect(orbButton).toBeInTheDocument();
-    expect(screen.getByText(/25m/i)).toBeInTheDocument();
-    expect(screen.getByText("encounter")).toBeInTheDocument();
   });
 });

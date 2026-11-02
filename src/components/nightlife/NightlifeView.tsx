@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Users, Building2, Sparkles } from "lucide-react";
+import { Users, Building2, Sparkles, Flame } from "lucide-react";
 import {
   useNocheViva,
   useSettings,
@@ -11,12 +11,13 @@ import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
 import { UserPlansFeed } from "./UserPlansFeed";
 import { PlanCreatorSheet } from "./PlanCreatorSheet";
 import { PlacesGrid } from "@/components/matrix/PlacesGrid";
+import { CityPulseHeatMap } from "./CityPulseHeatMap";
 import {
   SegmentedTabGroup,
   type SegmentedTabItem,
 } from "@/components/ui";
 
-type NocheVivaTab = "venues" | "plans";
+type NocheVivaTab = "venues" | "heatmap" | "plans";
 
 export const NightlifeView: React.FC = () => {
   const router = useRouter();
@@ -30,6 +31,12 @@ export const NightlifeView: React.FC = () => {
       id: "venues",
       label: language === "es" ? "Boliches & joda" : "Spots & parties",
       icon: <Building2 className="w-3.5 h-3.5" />,
+      accentClass: "text-electricViolet font-semibold",
+    },
+    {
+      id: "heatmap",
+      label: language === "es" ? "Mapa de calor" : "City Heatmap",
+      icon: <Flame className="w-3.5 h-3.5" />,
       accentClass: "text-electricViolet font-semibold",
     },
     {
@@ -81,6 +88,8 @@ export const NightlifeView: React.FC = () => {
             hideNightlifeButton={true}
           />
         )}
+
+        {activeTab === "heatmap" && <CityPulseHeatMap />}
 
         {activeTab === "plans" && <UserPlansFeed />}
       </div>

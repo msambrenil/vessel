@@ -114,7 +114,7 @@ describe("Apple iOS 26 Liquid Glass & Liquid Morph v5.0 Test Suite", () => {
       expect(screen.getByTestId("appearance-state").getAttribute("data-mode")).toBe("dark");
     });
 
-    it("switches to 'light' appearance via AppSettingsSection tab group", async () => {
+    it("strictly enforces 'dark' appearance as the permanent and default system theme", async () => {
       render(
         <SettingsProvider>
           <AppearanceDisplay />
@@ -122,44 +122,13 @@ describe("Apple iOS 26 Liquid Glass & Liquid Morph v5.0 Test Suite", () => {
         </SettingsProvider>
       );
 
-      const lightTab = screen.getByRole("tab", { name: /claro|light/i });
-      await act(async () => {
-        fireEvent.click(lightTab);
-      });
-
-      expect(document.documentElement.getAttribute("data-glass-theme")).toBe("light");
-      expect(document.documentElement.classList.contains("light")).toBe(true);
-      expect(document.documentElement.classList.contains("dark")).toBe(false);
-      expect(screen.getByTestId("appearance-state").getAttribute("data-mode")).toBe("light");
-    });
-
-    it("switches to 'system' appearance and adheres to prefers-color-scheme media query", async () => {
-      window.matchMedia = vi.fn().mockImplementation((query: string) => ({
-        matches: query.includes("dark"),
-        media: query,
-        onchange: null,
-        addListener: vi.fn(),
-        removeListener: vi.fn(),
-        addEventListener: vi.fn(),
-        removeEventListener: vi.fn(),
-        dispatchEvent: vi.fn(),
-      }));
-
-      render(
-        <SettingsProvider>
-          <AppearanceDisplay />
-          <AppSettingsSection />
-        </SettingsProvider>
-      );
-
-      const autoTab = screen.getByRole("tab", { name: /automático|auto/i });
-      await act(async () => {
-        fireEvent.click(autoTab);
-      });
+      expect(screen.queryByText(/apple liquid glass/i)).toBeNull();
+      expect(screen.queryByText(/modo claro \/ oscuro/i)).toBeNull();
 
       expect(document.documentElement.getAttribute("data-glass-theme")).toBe("dark");
       expect(document.documentElement.classList.contains("dark")).toBe(true);
-      expect(screen.getByTestId("appearance-state").getAttribute("data-mode")).toBe("system");
+      expect(document.documentElement.classList.contains("light")).toBe(false);
+      expect(screen.getByTestId("appearance-state").getAttribute("data-mode")).toBe("dark");
     });
   });
 
@@ -413,7 +382,7 @@ describe("Apple iOS 26 Liquid Glass & Liquid Morph v5.0 Test Suite", () => {
       expect(container.querySelector("#vessel-liquid-goo")).not.toBeNull();
     });
 
-    it("globals.css defines zero-blur liquid-sheet-sticky-scrim for modal/sheet internals and harmonizes .text-slate-* in Light Mode", () => {
+    it("globals.css defines zero-blur liquid-sheet-sticky-scrim for modal/sheet internals", () => {
       const globalsCss = fs.readFileSync(
         path.resolve(process.cwd(), "src/app/globals.css"),
         "utf8"
@@ -424,7 +393,6 @@ describe("Apple iOS 26 Liquid Glass & Liquid Morph v5.0 Test Suite", () => {
       );
       expect(scrimMatch).not.toBeNull();
       expect(scrimMatch?.[1]).not.toContain("backdrop-filter");
-      expect(globalsCss).toContain('.text-slate-200');
       expect(globalsCss).toContain("--vessel-sheet-sticky-scrim");
     });
   });

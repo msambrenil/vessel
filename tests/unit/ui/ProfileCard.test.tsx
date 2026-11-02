@@ -146,7 +146,7 @@ describe("ProfileCard — Píldora de Telemetría Táctica & Ausencia de Colisi�
     expect(mockOnSelect).not.toHaveBeenCalled();
   });
 
-  it("renderiza el borde animado neón fucsia (border beam) en perfiles con membresía activa (userPlan: unlimited)", () => {
+  it("renderiza la card sin bordes blancos ni bordes parásitos por defecto (border-0)", () => {
     const paidProfile = createMockProfile({
       userPlan: "unlimited",
       isUnlimited: true,
@@ -159,31 +159,12 @@ describe("ProfileCard — Píldora de Telemetría Táctica & Ausencia de Colisi�
       />
     );
 
-    const borderBeam = screen.getByTestId("neon-fuchsia-border-beam");
-    expect(borderBeam).toBeInTheDocument();
-    expect(borderBeam).toHaveClass("border-beam-fuchsia");
-
     const card = container.querySelector(".group.relative");
-    expect(card?.className).toContain("border-fuchsia-500/50");
-  });
-
-  it("no renderiza el borde neón fucsia en perfiles estándar sin membresía paga", () => {
-    const freeProfile = createMockProfile({
-      userPlan: "free",
-      isUnlimited: false,
-    });
-    render(
-      <ProfileCard
-        profile={freeProfile}
-        onSelect={mockOnSelect}
-        onOpenChat={mockOnOpenChat}
-      />
-    );
-
+    expect(card?.className).toContain("border-0");
     expect(screen.queryByTestId("neon-fuchsia-border-beam")).toBeNull();
   });
 
-  it("aplica el gradiente oscuro inferior calibrado al 46% para proteger legibilidad sin oscurecer la parte superior", () => {
+  it("aplica el gradiente translúcido inferior Liquid Glass para proteger legibilidad sin oscurecer la foto", () => {
     const { container } = render(
       <ProfileCard
         profile={createMockProfile()}
@@ -192,7 +173,7 @@ describe("ProfileCard — Píldora de Telemetría Táctica & Ausencia de Colisi�
       />
     );
 
-    const gradient = container.querySelector(".h-\\[46\\%\\].bg-gradient-to-t");
+    const gradient = container.querySelector(".bg-gradient-to-t");
     expect(gradient).not.toBeNull();
     expect(gradient?.className).toContain("from-black");
     expect(gradient?.className).toContain("to-transparent");
@@ -244,8 +225,12 @@ describe("ProfileCard — Píldora de Telemetría Táctica & Ausencia de Colisi�
 
       const hostBadge = screen.getByTestId(`host-badge-${hostProfile.id}`);
       expect(hostBadge).toBeInTheDocument();
-      expect(hostBadge).toHaveTextContent("Recibe Solo");
-      expect(hostBadge).toHaveTextContent("🚿");
+      expect(hostBadge).toHaveTextContent("🏠");
+      expect(hostBadge.textContent?.trim()).toBe("🏠");
+
+      // Al presionar el botón de la casa, despliega "Tiene Lugar"
+      fireEvent.click(hostBadge);
+      expect(screen.getAllByText(/Tiene Lugar/i).length).toBeGreaterThanOrEqual(1);
     });
 
     it("en perfiles que pueden viajar, renderiza solo el ícono 🚗 y al presionar despliega 'Tiene transporte'", () => {

@@ -20,11 +20,6 @@ export interface StaffMember {
   notes?: string;
 }
 
-export interface StaffSession {
-  currentStaff: StaffMember;
-  sessionStartedAt: string;
-}
-
 export type ReportReason =
   | "catfish_fake_photos"
   | "harassment_darkroom"

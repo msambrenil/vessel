@@ -226,7 +226,7 @@ export function discretizeDistance(
   let rangeCategory: DiscretizedDistanceRange;
 
   if (rawMeters < 50) {
-    displayLabel = "< 50 m // Inmediato";
+    displayLabel = "< 50 m";
     rangeCategory = "<50m";
   } else if (rawMeters < 150) {
     displayLabel = "< 150 m";

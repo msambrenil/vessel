@@ -1,26 +1,21 @@
 "use client";
 
 import React from "react";
-import { useRouter } from "next/navigation";
 import { useLogistics, useAuth, useSettings } from "@/context/VesselContext";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import { ExitProtocolSelector } from "@/components/profile/ExitProtocolSelector";
 import { SubstanceAtmosphereSelector } from "@/components/profile/SubstanceAtmosphereSelector";
-import { Home, Clock, Sparkles, Flame, ChevronRight } from "lucide-react";
+import { Home, Clock, Sparkles } from "lucide-react";
 import {
   SectionHeroHeader,
-  TacticalBadge,
   BrutalistSwitch,
   BrutalistInput,
   StealthChoiceChip,
-  BrutalistButton,
 } from "@/components/ui";
-import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
 import { HostLivingArrangement } from "@/types/vessel";
 import { hasHostingCapability } from "@/lib/geo/mobility";
 
 export const LogisticsTab: React.FC = () => {
-  const router = useRouter();
   const { myHostCard, updateMyHostCard } = useLogistics();
   const { myProfile, updateMyProfile } = useAuth();
   const { language } = useSettings();
@@ -39,7 +34,7 @@ export const LogisticsTab: React.FC = () => {
   return (
     <div className="space-y-4 animate-fade-in">
       {/* =========================================================================
-          1. ¿CÓMO ES MI CASA? (LOGÍSTICA INTEGRADA DIRECTA)
+          1. ¿CÓMO ES MI CASA & LOGÍSTICA? (UNIFICADO)
           ========================================================================= */}
       <div className="satin-surface-card rounded-[20px] p-4 sm:p-5 border-0 space-y-4 shadow-card-elevation text-glass-primary">
         <SectionHeroHeader
@@ -196,63 +191,6 @@ export const LogisticsTab: React.FC = () => {
           </div>
         </div>
 
-        {/* Insumos Listos para el Encuentro (Supplies) */}
-        <div className="space-y-2">
-          <label className="text-xs font-mono font-bold text-glass-primary flex items-center gap-1.5">
-            <span>🛡️</span>
-            <span>{language === "es" ? "Cosas a mano en casa" : "Supplies ready"}</span>
-          </label>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            {[
-              {
-                key: "condoms" as const,
-                label: language === "es" ? "Preservativos" : "Condoms",
-                icon: "🛡️",
-              },
-              {
-                key: "lube" as const,
-                label: language === "es" ? "Geles / Lube" : "Lube",
-                icon: "💧",
-              },
-              {
-                key: "poppers" as const,
-                label: language === "es" ? "Poppers" : "Poppers",
-                icon: "⚡",
-              },
-              {
-                key: "wipes" as const,
-                label: language === "es" ? "Toallitas" : "Wipes",
-                icon: "🧻",
-              },
-            ].map((supply) => {
-              const isActive = Boolean(myHostCard.supplies?.[supply.key]);
-              return (
-                <StealthChoiceChip
-                  key={supply.key}
-                  selected={isActive}
-                  variant="violet"
-                  size="sm"
-                  onClick={() => {
-                    audioEngine.playPulse();
-                    updateMyHostCard({
-                      supplies: {
-                        ...myHostCard.supplies,
-                        [supply.key]: !isActive,
-                      },
-                    });
-                  }}
-                  label={
-                    <span className="flex flex-col items-center justify-center gap-1 text-center w-full">
-                      <span className="text-base">{supply.icon}</span>
-                      <span className="truncate text-xs">{supply.label}</span>
-                    </span>
-                  }
-                />
-              );
-            })}
-          </div>
-        </div>
-
         {/* Instrucciones / Notas de Llegada */}
         <div className="space-y-1.5">
           <BrutalistInput
@@ -270,87 +208,37 @@ export const LogisticsTab: React.FC = () => {
             onChange={(e) => updateMyHostCard({ notes: e.target.value })}
           />
         </div>
-      </div>
 
-      {/* =========================================================================
-          2. ENLACE DIRECTO A MORBOS Y FETICHES (DESACOPLADO SIN DUPLICACIÓN)
-          ========================================================================= */}
-      <div className="satin-surface-card rounded-[20px] p-4 sm:p-5 border-0 flex items-center justify-between gap-3 shadow-card-elevation text-glass-primary">
-        <div className="flex items-center gap-3.5 min-w-0">
-          <div className="w-11 h-11 rounded-2xl bg-bloodNeon/15 text-bloodNeon border-0 flex items-center justify-center shrink-0 shadow-sm">
-            <Flame className="w-5 h-5 fill-current" />
+        {/* Protocolo de Salida // Tiempos Claros */}
+        <div className="space-y-2 pt-2 border-t border-glass-rim">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-mono font-bold text-glass-primary flex items-center gap-1.5">
+              <Clock className="w-3.5 h-3.5 text-electricViolet-glow" />
+              <span>{language === "es" ? "Protocolo de salida // Tiempos claros" : "Exit protocol // Clear time"}</span>
+            </span>
+            <span className="text-[10px] font-mono text-glass-secondary">
+              {language === "es" ? "Acuerdo previo" : "Pre-flight"}
+            </span>
           </div>
-          <div className="min-w-0 space-y-0.5">
-            <div className="flex items-center gap-2">
-              <h4 className="text-xs sm:text-sm font-sans font-bold text-glass-primary tracking-wide">
-                {language === "es" ? "Tus Morbos y Fetiches" : "Your Kinks & Desires"}
-              </h4>
-              <span className="text-[9px] font-mono font-bold px-1.5 py-0.2 rounded-full bg-bloodNeon/20 text-bloodNeon">
-                {language === "es" ? "SECCIÓN PROPIA" : "DEDICATED"}
-              </span>
-            </div>
-            <p className="text-[11px] text-glass-secondary font-sans truncate">
-              {language === "es"
-                ? "Configurá tus prácticas y fetiches en la pestaña dedicada con coincidencia ciega."
-                : "Manage your kinks and practices in the dedicated blind-matching tab."}
-            </p>
+          <div className="p-3.5 satin-well-input border-0 rounded-[14px]">
+            <ExitProtocolSelector />
           </div>
         </div>
 
-        <BrutalistButton
-          type="button"
-          variant="ghost"
-          size="compact"
-          onClick={() => {
-            audioEngine.playPulse();
-            safeStartViewTransition(() => {
-              router.push("/account/kinks");
-            });
-          }}
-          className="text-xs font-sans font-bold text-bloodNeon hover:text-white shrink-0 flex items-center gap-1 border-0"
-        >
-          <span>{language === "es" ? "Ver Morbos" : "View Kinks"}</span>
-          <ChevronRight className="w-4 h-4" />
-        </BrutalistButton>
-      </div>
-
-      {/* =========================================================================
-          3. PROTOCOLO DE SALIDA ACORDADO (PRE-FLIGHT)
-          ========================================================================= */}
-      <div className="satin-surface-card rounded-[20px] p-4 sm:p-5 border-0 space-y-3.5 shadow-card-elevation text-glass-primary">
-        <SectionHeroHeader
-          title={language === "es" ? "PROTOCOLO DE SALIDA // TIEMPOS CLAROS" : "EXIT PROTOCOL // CLEAR TIME"}
-          tag={language === "es" ? "ACUERDO PREVIO" : "PRE-AGREEMENT"}
-          subtitle={
-            language === "es"
-              ? "Evitá situaciones incómodas acordando cómo termina el encuentro de antemano"
-              : "Avoid awkward moments by agreeing on how the encounter concludes"
-          }
-          variant="violet"
-          icon={<Clock className="w-4 h-4 text-electricViolet-glow" />}
-        />
-        <div className="p-3.5 satin-well-input border-0 rounded-[14px]">
-          <ExitProtocolSelector />
-        </div>
-      </div>
-
-      {/* =========================================================================
-          4. ATMÓSFERA DE SUSTANCIAS Y CONSUMO
-          ========================================================================= */}
-      <div className="satin-surface-card rounded-[20px] p-4 sm:p-5 border-0 space-y-3.5 shadow-card-elevation text-glass-primary">
-        <SectionHeroHeader
-          title={language === "es" ? "ATMÓSFERA Y CONSUMO // ZERO-KNOWLEDGE" : "SUBSTANCE ATMOSPHERE // ZERO-KNOWLEDGE"}
-          tag={language === "es" ? "DISCRECIÓN TOTAL" : "ZERO-KNOWLEDGE"}
-          subtitle={
-            language === "es"
-              ? "Sintonía de contexto (alcohol, humo, chill o sobriedad) sin revelar nada en tu perfil público"
-              : "Context alignment (alcohol, 420, chill, or sober) without exposing anything publicly"
-          }
-          variant="mint"
-          icon={<Sparkles className="w-4 h-4 text-mintNeon" />}
-        />
-        <div className="p-3.5 satin-well-input border-0 rounded-[14px]">
-          <SubstanceAtmosphereSelector />
+        {/* Atmósfera y Consumo // Zero-Knowledge */}
+        <div className="space-y-2 pt-2 border-t border-glass-rim">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-mono font-bold text-glass-primary flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-mintNeon" />
+              <span>{language === "es" ? "Atmósfera y consumo" : "Substance atmosphere"}</span>
+            </span>
+            <span className="text-[10px] font-mono text-glass-secondary">
+              {language === "es" ? "Zero-Knowledge" : "Private"}
+            </span>
+          </div>
+          <div className="p-3.5 satin-well-input border-0 rounded-[14px]">
+            <SubstanceAtmosphereSelector />
+          </div>
         </div>
       </div>
     </div>

@@ -33,10 +33,6 @@ import {
   releaseCodename,
 } from "@/lib/firebase/identityDeduplicationService";
 import {
-  PROFILE_INTENTIONS_CATALOG,
-  isIntentionActive,
-} from "@/data/intentCatalog";
-import {
   Check,
   User,
   Camera,
@@ -331,10 +327,18 @@ export const ProtocolView: React.FC = () => {
               <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-transparent pointer-events-none" />
 
               {myProfile.isFogMode && (
-                <div className="absolute top-1.5 left-1.5 cinema-satin-pill px-2 py-0.5 rounded-full border-0 text-[9px] font-mono font-bold text-electricViolet-glow flex items-center gap-1 shadow-md">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    toggleFogMode();
+                  }}
+                  className={`absolute top-1.5 left-1.5 cinema-satin-pill px-2 py-0.5 rounded-full border-0 text-[9px] font-mono font-bold text-electricViolet-glow flex items-center gap-1 shadow-md cursor-pointer hover:scale-105 active:scale-95 transition-transform z-10 ${VESSEL_TOKENS.touch.hitSlop}`}
+                  title={language === "es" ? "Modo Niebla activo. Hacé clic para desactivar" : "Fog Mode active. Click to disable"}
+                >
                   <EyeOff className="w-2.5 h-2.5" />
                   <span>{t.account?.fogOn || "Niebla"}</span>
-                </div>
+                </button>
               )}
 
               <button
@@ -530,8 +534,21 @@ export const ProtocolView: React.FC = () => {
 
         {/* BARRA DE CONTROL RÁPIDO UNIFICADA (MODO NIEBLA + AUDIO 5S) */}
         <div className="satin-surface-card border-0 rounded-2xl shadow-sm flex flex-col sm:flex-row items-stretch">
-          {/* Píldora 1: Modo Niebla */}
-          <div className="flex-1 px-3 py-2 flex items-center justify-between gap-2.5 min-h-[48px]">
+          {/* Píldora 1: Modo Niebla (1-Tap Toggle sin ventanas secundarias) */}
+          <div
+            role="button"
+            tabIndex={0}
+            onClick={() => {
+              toggleFogMode(!myProfile.isFogMode);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                toggleFogMode(!myProfile.isFogMode);
+              }
+            }}
+            className="flex-1 px-3 py-2 flex items-center justify-between gap-2.5 min-h-[48px] cursor-pointer hover:bg-white/[0.04] transition-colors rounded-xl select-none"
+          >
             <div className="flex items-center gap-2 min-w-0">
               <span className="text-base flex-shrink-0">🌫️</span>
               <div className="min-w-0">
@@ -548,15 +565,17 @@ export const ProtocolView: React.FC = () => {
               </div>
             </div>
 
-            <BrutalistSwitch
-              checked={Boolean(myProfile.isFogMode)}
-              onChange={() => {
-                toggleFogMode();
-              }}
-              variant="violet"
-              size="sm"
-              aria-label={t.account?.fogModeTitle || "Modo Niebla"}
-            />
+            <div onClick={(e) => e.stopPropagation()}>
+              <BrutalistSwitch
+                checked={Boolean(myProfile.isFogMode)}
+                onChange={(nextVal) => {
+                  toggleFogMode(nextVal);
+                }}
+                variant="violet"
+                size="sm"
+                aria-label={t.account?.fogModeTitle || "Modo Niebla"}
+              />
+            </div>
           </div>
 
           {/* Píldora 2: Audio de Perfil 5s */}
@@ -641,14 +660,12 @@ export const ProtocolView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => {
-                  if (!myHostCard?.hasPlace) {
-                    audioEngine.playPulse();
-                    updateMyHostCard?.({ hasPlace: true });
-                    updateMyProfile({ mobility: "Pongo casa 🏠" });
-                  }
+                  audioEngine.playPulse();
+                  updateMyHostCard?.({ hasPlace: true });
+                  updateMyProfile({ mobility: "Pongo casa 🏠" });
                 }}
-                className={`px-2.5 py-1 min-h-[40px] rounded-lg text-xs font-mono font-bold transition-all flex items-center gap-1 cursor-pointer active:scale-95 border-0 ${VESSEL_TOKENS.touch.hitSlop} ${
-                  myHostCard?.hasPlace
+                className={`relative px-2.5 py-1 min-h-[40px] rounded-lg text-xs font-mono font-bold transition-all flex items-center gap-1 cursor-pointer active:scale-95 border-0 ${
+                  Boolean(myHostCard?.hasPlace)
                     ? "bg-amber-400 text-black shadow-sm font-black"
                     : "text-glass-secondary hover:text-glass-primary"
                 }`}
@@ -659,14 +676,12 @@ export const ProtocolView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => {
-                  if (myHostCard?.hasPlace) {
-                    audioEngine.playPulse();
-                    updateMyHostCard?.({ hasPlace: false });
-                    updateMyProfile({ mobility: "Voy a la tuya / Viajo 🚗" });
-                  }
+                  audioEngine.playPulse();
+                  updateMyHostCard?.({ hasPlace: false });
+                  updateMyProfile({ mobility: "Voy a la tuya / Viajo 🚗" });
                 }}
-                className={`px-2.5 py-1 min-h-[40px] rounded-lg text-xs font-mono font-bold transition-all flex items-center gap-1 cursor-pointer active:scale-95 border-0 ${VESSEL_TOKENS.touch.hitSlop} ${
-                  !myHostCard?.hasPlace
+                className={`relative px-2.5 py-1 min-h-[40px] rounded-lg text-xs font-mono font-bold transition-all flex items-center gap-1 cursor-pointer active:scale-95 border-0 ${
+                  !Boolean(myHostCard?.hasPlace)
                     ? "bg-electricViolet text-white shadow-violet-soft font-black"
                     : "text-glass-secondary hover:text-glass-primary"
                 }`}
@@ -674,67 +689,6 @@ export const ProtocolView: React.FC = () => {
                 <Car className="w-3.5 h-3.5" />
                 <span>{language === "es" ? "Voy Yo" : "Mobile"}</span>
               </button>
-            </div>
-          </div>
-
-          {/* Fila 2: ¿Qué pinta hoy? (Chips 1-Tap) */}
-          <div className="space-y-1.5 pt-1.5 border-0">
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] font-mono uppercase tracking-wider text-glass-secondary font-bold flex items-center gap-1.5">
-                <Zap className="w-3.5 h-3.5 text-electricViolet-glow" />
-                <span>{language === "es" ? "¿QUÉ PINTA HOY?" : "WHAT ARE YOU DOWN FOR?"}</span>
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  audioEngine.playPulse();
-                  safeStartViewTransition(() => {
-                    router.push("/account/vibe");
-                  });
-                }}
-                className={`text-[10px] font-mono text-electricViolet-glow hover:underline cursor-pointer min-h-[38px] px-1.5 flex items-center ${VESSEL_TOKENS.touch.hitSlop}`}
-              >
-                {language === "es" ? "+ Ver todas" : "+ View all"}
-              </button>
-            </div>
-
-            <div className="flex flex-wrap gap-1.5">
-              {PROFILE_INTENTIONS_CATALOG.map((pill) => {
-                const isSelected = isIntentionActive(myProfile.intentions, pill);
-                return (
-                  <StealthChoiceChip
-                    key={pill.id}
-                    selected={isSelected}
-                    variant="crimson"
-                    size="sm"
-                    onClick={() => {
-                      const current = myProfile.intentions || [];
-                      const isCurrentlyActive = isIntentionActive(current, pill);
-                      let next: string[];
-                      if (isCurrentlyActive) {
-                        next = current.filter(
-                          (i) =>
-                            i !== pill.id &&
-                            i !== pill.labelEs &&
-                            i !== pill.labelEn &&
-                            !pill.matchKeys.some((k) => i.toLowerCase().includes(k))
-                        );
-                      } else {
-                        next = [...current, pill.id];
-                      }
-                      updateMyProfile({ intentions: next });
-                    }}
-                    label={
-                      <span>
-                        {pill.icon}{" "}
-                        {language === "es"
-                          ? pill.shortLabelEs || pill.labelEs
-                          : pill.shortLabelEn || pill.labelEn}
-                      </span>
-                    }
-                  />
-                );
-              })}
             </div>
           </div>
         </div>
@@ -999,38 +953,6 @@ export const ProtocolView: React.FC = () => {
               </div>
             </div>
             <ChevronRight className="w-5 h-5 text-neutral-500 group-hover:text-cyan-300 group-hover:translate-x-0.5 transition-all flex-shrink-0" />
-          </StealthCard>
-
-          {/* Bento Card 7: Ajustes del Sistema */}
-          <StealthCard
-            as="button"
-            tone="surface"
-            radius="xl"
-            aria-label={language === "es" ? "Ajustes de la App" : "App Settings"}
-            onClick={() => {
-              audioEngine.playPulse();
-              safeStartViewTransition(() => {
-                router.push("/account/settings");
-              });
-            }}
-            className="col-span-1 sm:col-span-2 flex items-center justify-between gap-3 group"
-          >
-            <div className="flex items-center gap-3.5 min-w-0">
-              <div className="w-12 h-12 rounded-2xl satin-well-input text-glass-secondary border-0 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform shadow-sm">
-                <Sliders className="w-6 h-6" />
-              </div>
-              <div className="min-w-0 space-y-1">
-                <div className="flex items-center gap-2">
-                  <h3 className="text-xs sm:text-sm font-sans font-bold text-glass-primary tracking-wide group-hover:text-electricViolet-glow transition-colors truncate">
-                    {language === "es" ? "Ajustes del Sistema & Sonido" : "System & Audio Settings"}
-                  </h3>
-                </div>
-                <p className="text-[11px] font-sans text-glass-secondary truncate">
-                  {language === "es" ? "Audio sub-bass, idioma, backups cifrados y cuenta" : "Sub-bass audio, language, cloud backup & account"}
-                </p>
-              </div>
-            </div>
-            <ChevronRight className="w-5 h-5 text-neutral-500 group-hover:text-glass-primary group-hover:translate-x-0.5 transition-all flex-shrink-0" />
           </StealthCard>
         </div>
       </div>

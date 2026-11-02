@@ -119,19 +119,19 @@ describe("BioTab — Barra Flotante de Guardado Reactivo (Single Source of Truth
     expect(screen.queryByLabelText(/contextura general/i)).not.toBeInTheDocument();
   });
 
-  it("renderiza micro-pills con íconos para roles, intenciones y fantasías", () => {
+  it("renderiza micro-pills con íconos para roles buscados en el bloque unificado", () => {
     render(<BioTab />);
     expect(screen.getByRole("button", { name: /⚡ Activo/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /🔄 Versa/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /🔥 Coger ya/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /🍻 Birra \/ Chill/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /🔥 Al palo/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /🧎 Pasivo/i })).toBeInTheDocument();
   });
 
-  it("renderiza el acceso desacoplado a Morbos y Fetiches Mutuos en BioTab", () => {
+  it("renderiza el bloque '¿Qué pinta hoy?' en BioTab y no duplica morbos ni limites", () => {
     render(<BioTab />);
-    expect(screen.getByText(/Morbos & Fetiches Mutuos/i)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Ir a Morbos/i })).toBeInTheDocument();
+    expect(screen.getByText(/¿QUÉ PINTA HOY\?/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Qué te calienta y fantasías/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Límites y Acuerdos Claros/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Morbos & Fetiches Mutuos/i)).not.toBeInTheDocument();
   });
 });
 

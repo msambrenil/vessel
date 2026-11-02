@@ -191,4 +191,18 @@ describe("QuickShareQrModal — UI & Flujo de Fiesta", () => {
       screen.getByText(/¡Contacto Capturado con Éxito!/i)
     ).toBeInTheDocument();
   });
+
+  it("renderiza botón volver en modo embedded y navega al hacer clic", () => {
+    const mockClose = vi.fn();
+    render(<QuickShareQrModal isOpen={true} embedded={true} onClose={mockClose} />);
+
+    // Verifica botón volver en la cabecera
+    const backBtn = screen.getByRole("button", { name: /Volver a Mi Perfil/i });
+    expect(backBtn).toBeInTheDocument();
+    fireEvent.click(backBtn);
+    expect(mockClose).toHaveBeenCalledTimes(1);
+
+    // No debe mostrar botón de cerrar X
+    expect(screen.queryByLabelText("Cerrar")).toBeNull();
+  });
 });

@@ -495,15 +495,21 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
                   });
                 }}
                 data-testid="bento-radar-top-filters-btn"
-                className={`relative !px-3 !py-1.5 min-h-[40px] sm:min-h-[34px] !rounded-full border-0 liquid-glass-pill hover:bg-glass-hover text-glass-primary text-xs font-sans font-semibold tracking-[-0.01em] flex items-center gap-1.5 flex-shrink-0 transition-all active:scale-95 cursor-pointer ${
+                className={`relative !px-3 !py-1.5 min-h-[40px] sm:min-h-[34px] !rounded-full border-0 liquid-glass-pill hover:bg-glass-hover text-xs font-sans tracking-[-0.01em] flex items-center gap-1.5 flex-shrink-0 transition-all active:scale-95 cursor-pointer ${
                   activeFiltersCount > 0
-                    ? "!bg-electricViolet/25 !text-electricViolet-glow ring-1 ring-electricViolet/50"
-                    : ""
+                    ? "!bg-electricViolet/35 hover:!bg-electricViolet/50 !text-white font-bold ring-1 ring-electricViolet/60 shadow-[0_0_16px_rgba(139,92,246,0.35)]"
+                    : "text-glass-primary font-semibold"
                 } ${VESSEL_TOKENS.touch.hitSlopY}`}
                 aria-label={language === "es" ? "Abrir panel completo de filtros" : "Open all filters"}
               >
-                <SlidersHorizontal className="w-3.5 h-3.5 text-electricViolet shrink-0" />
-                <span>{language === "es" ? "Filtros" : "Filters"}</span>
+                <SlidersHorizontal
+                  className={`w-3.5 h-3.5 shrink-0 ${
+                    activeFiltersCount > 0 ? "text-white" : "text-electricViolet-glow"
+                  }`}
+                />
+                <span className={activeFiltersCount > 0 ? "text-white font-bold" : "text-glass-primary"}>
+                  {language === "es" ? "Filtros" : "Filters"}
+                </span>
                 {activeFiltersCount > 0 && (
                   <span className="w-4 h-4 rounded-full bg-rose-600 text-white text-[9px] font-mono font-black flex items-center justify-center shadow-xs shrink-0">
                     {activeFiltersCount}
@@ -581,138 +587,52 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
           ========================================================= */}
       {sortedProfiles.length > 0 ? (
         <div className="flex flex-col flex-1 p-2 sm:p-3 pt-1 space-y-3">
-          {/* Header de Frecuencias Activas (Nightlife Liquid Redesign) */}
-          <div className="flex items-center justify-between px-1 pt-0.5 text-xs text-glass-muted">
-            <span className="text-rose-400 font-bold uppercase tracking-wider text-[10px] flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" />
-              {language === "es" ? "FRECUENCIAS ACTIVAS" : "ACTIVE FREQUENCIES"}
-            </span>
-            <span className="text-[10px] font-mono text-purple-400 font-bold uppercase tracking-wider">
-              {language === "es" ? "ORDEN: ENERGÍA" : "ORDER: ENERGY"}
-            </span>
+          {/* Cuadrícula directa Liquid Glass */}
+          <div className="@container grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 @xs:grid-cols-2 @md:grid-cols-3 @lg:grid-cols-4 gap-2.5 sm:gap-3.5">
+            {sortedProfiles.map((profile, index) => {
+              const isLockedByLimit =
+                !isUnlimited &&
+                FREE_TIER_LIMITS.isGridQuotaEnforced &&
+                index >= FREE_TIER_LIMITS.maxFreeProfilesInMatrix;
+              const showPromoAfterThis =
+                !isUnlimited &&
+                FREE_TIER_LIMITS.isGridQuotaEnforced &&
+                index === FREE_TIER_LIMITS.maxFreeProfilesInMatrix - 1;
+
+              return (
+                <React.Fragment key={profile.id}>
+                  <div className="[content-visibility:auto] [contain-intrinsic-size:0_260px]">
+                    <ProfileCard
+                      profile={profile}
+                      onSelect={onSelectProfile}
+                      onOpenChat={onOpenChat}
+                      onOpenRendezvous={handleOpenRendezvous}
+                      isPriority={index < 4}
+                      isLockedByGridLimit={isLockedByLimit}
+                      isFavorite={favoriteIdsSet.has(profile.id)}
+                      onToggleFavorite={toggleFavoriteProfile}
+                      signalCount={transmissions[profile.id] || 0}
+                      onTransmitSignal={transmitSignal}
+                      isAttenuated={boundaries[profile.id]?.radarVisibility === "attenuated"}
+                      dossierRating={profileDossiers[profile.id]?.rating || null}
+                      customAlias={profileDossiers[profile.id]?.customAlias || null}
+                      mutualMatches={mutualMatchesMap.get(profile.id) ?? EMPTY_MUTUAL_MATCHES}
+                      language={language}
+                      isUnlimited={isUnlimited}
+                      openUnlimitedModal={openUnlimitedModal}
+                      activeSignal={activeSignalsMap.get(profile.id) || null}
+                    />
+                  </div>
+                  {showPromoAfterThis && (
+                    <MatrixUnlimitedPromoCard
+                      key="unlimited-matrix-promo-divider"
+                      totalProfilesCount={sortedProfiles.length}
+                    />
+                  )}
+                </React.Fragment>
+              );
+            })}
           </div>
-
-          {/* Racimos de Intención Operativa (De-grindrización del radar) */}
-          {intentClusters && intentClusters.length > 0 ? (
-            <div className="space-y-6">
-              {intentClusters.map((cluster) => (
-                <section key={cluster.id} className="space-y-2.5">
-                  <div className="flex items-center justify-between px-1 py-1 border-0">
-                    <div className="flex items-center gap-2">
-                      <span className="text-base">{cluster.icon}</span>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <h3 className="text-xs sm:text-sm font-mono font-black text-glass-primary uppercase tracking-wider">
-                            {cluster.title}
-                          </h3>
-                          <span className="text-[10px] font-mono px-2 py-0.5 rounded-full satin-well-input text-glass-secondary font-bold border-0">
-                            {cluster.profiles.length}
-                          </span>
-                        </div>
-                        <p className="text-xs text-glass-muted font-sans leading-relaxed">
-                          {cluster.subtitle}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="@container grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 @xs:grid-cols-2 @md:grid-cols-3 @lg:grid-cols-4 gap-2.5 sm:gap-3.5">
-                    {cluster.profiles.map((profile, idx) => {
-                      const globalIndex = profileIndexMap.get(profile.id) ?? -1;
-                      const isLockedByLimit =
-                        !isUnlimited &&
-                        FREE_TIER_LIMITS.isGridQuotaEnforced &&
-                        globalIndex >= FREE_TIER_LIMITS.maxFreeProfilesInMatrix;
-                      const showPromoAfterThis =
-                        !isUnlimited &&
-                        FREE_TIER_LIMITS.isGridQuotaEnforced &&
-                        globalIndex === FREE_TIER_LIMITS.maxFreeProfilesInMatrix - 1;
-
-                      return (
-                        <React.Fragment key={profile.id}>
-                          <div className="[content-visibility:auto] [contain-intrinsic-size:0_260px]">
-                            <ProfileCard
-                              profile={profile}
-                              onSelect={onSelectProfile}
-                              onOpenChat={onOpenChat}
-                              onOpenRendezvous={handleOpenRendezvous}
-                              isPriority={idx < 2}
-                              isLockedByGridLimit={isLockedByLimit}
-                              isFavorite={favoriteIdsSet.has(profile.id)}
-                              onToggleFavorite={toggleFavoriteProfile}
-                              signalCount={transmissions[profile.id] || 0}
-                              onTransmitSignal={transmitSignal}
-                              isAttenuated={boundaries[profile.id]?.radarVisibility === "attenuated"}
-                              dossierRating={profileDossiers[profile.id]?.rating || null}
-                              customAlias={profileDossiers[profile.id]?.customAlias || null}
-                              mutualMatches={mutualMatchesMap.get(profile.id) ?? EMPTY_MUTUAL_MATCHES}
-                              language={language}
-                              isUnlimited={isUnlimited}
-                              openUnlimitedModal={openUnlimitedModal}
-                              activeSignal={activeSignalsMap.get(profile.id) || null}
-                            />
-                          </div>
-                          {showPromoAfterThis && (
-                            <MatrixUnlimitedPromoCard
-                              key={`promo-${profile.id}`}
-                              totalProfilesCount={sortedProfiles.length}
-                            />
-                          )}
-                        </React.Fragment>
-                      );
-                    })}
-                  </div>
-                </section>
-              ))}
-            </div>
-          ) : (
-            /* Fallback: Cuadrícula directa tradicional (tests unitarios o filtros sin racimos) */
-            <div className="@container grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 @xs:grid-cols-2 @md:grid-cols-3 @lg:grid-cols-4 gap-2.5 sm:gap-3.5">
-              {sortedProfiles.map((profile, index) => {
-                const isLockedByLimit =
-                  !isUnlimited &&
-                  FREE_TIER_LIMITS.isGridQuotaEnforced &&
-                  index >= FREE_TIER_LIMITS.maxFreeProfilesInMatrix;
-                const showPromoAfterThis =
-                  !isUnlimited &&
-                  FREE_TIER_LIMITS.isGridQuotaEnforced &&
-                  index === FREE_TIER_LIMITS.maxFreeProfilesInMatrix - 1;
-
-                return (
-                  <React.Fragment key={profile.id}>
-                    <div className="[content-visibility:auto] [contain-intrinsic-size:0_260px]">
-                      <ProfileCard
-                        profile={profile}
-                        onSelect={onSelectProfile}
-                        onOpenChat={onOpenChat}
-                        onOpenRendezvous={handleOpenRendezvous}
-                        isPriority={index < 4}
-                        isLockedByGridLimit={isLockedByLimit}
-                        isFavorite={favoriteIdsSet.has(profile.id)}
-                        onToggleFavorite={toggleFavoriteProfile}
-                        signalCount={transmissions[profile.id] || 0}
-                        onTransmitSignal={transmitSignal}
-                        isAttenuated={boundaries[profile.id]?.radarVisibility === "attenuated"}
-                        dossierRating={profileDossiers[profile.id]?.rating || null}
-                        customAlias={profileDossiers[profile.id]?.customAlias || null}
-                        mutualMatches={mutualMatchesMap.get(profile.id) ?? EMPTY_MUTUAL_MATCHES}
-                        language={language}
-                        isUnlimited={isUnlimited}
-                        openUnlimitedModal={openUnlimitedModal}
-                        activeSignal={activeSignalsMap.get(profile.id) || null}
-                      />
-                    </div>
-                    {showPromoAfterThis && (
-                      <MatrixUnlimitedPromoCard
-                        key="unlimited-matrix-promo-divider"
-                        totalProfilesCount={sortedProfiles.length}
-                      />
-                    )}
-                  </React.Fragment>
-                );
-              })}
-            </div>
-          )}
 
           {sortedProfiles.length === 1 && sortedProfiles[0].isCurrentUser && hasActiveFilters && (
             <div className="p-5 rounded-2xl satin-surface-card border-0 text-center space-y-3 my-2 flex flex-col items-center justify-center">

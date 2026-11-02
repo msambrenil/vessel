@@ -229,59 +229,63 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({
             </div>
           </div>
 
-          {/* Acciones de la Derecha del Header */}
-          <GlassEffectUnion className="flex items-center gap-1.5 rounded-full">
+          {/* Acciones de la Derecha del Header (Full Liquid Glass Capsule) */}
+          <GlassEffectUnion
+            shape="capsule"
+            divided={true}
+            interactive={true}
+            className="flex items-center p-1 rounded-full shadow-sm"
+          >
             {/* Botón Favorito (★) */}
             {!currentProfile.isCurrentUser && (
-              <BrutalistButton
-                variant="favorite"
-                size="compact-icon"
+              <button
+                type="button"
                 data-testid={`detail-modal-favorite-toggle-${currentProfile.id}`}
                 onClick={() => toggleFavoriteProfile(currentProfile.id)}
                 aria-label={isFavoriteProfile(currentProfile.id) ? (t.card?.favoriteActive || "Favorito Guardado") : (t.card?.favoriteBtn || "Marcar Favorito")}
                 aria-pressed={isFavoriteProfile(currentProfile.id)}
-                className={`p-2 min-w-[44px] min-h-[44px] rounded-full border-0 shadow-sm ${
-                  isFavoriteProfile(currentProfile.id)
-                    ? "!bg-amber-500/20 !text-amber-500 shadow-[0_0_12px_rgba(251,191,36,0.35)]"
-                    : "satin-well-input text-glass-secondary hover:text-amber-500"
-                }`}
                 title={isFavoriteProfile(currentProfile.id) ? (t.card?.favoriteActive || "Favorito Guardado") : (t.card?.favoriteBtn || "Marcar Favorito")}
+                className={`w-9 h-9 rounded-full flex items-center justify-center transition-all duration-200 cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-electricViolet ${
+                  isFavoriteProfile(currentProfile.id)
+                    ? "bg-amber-400/20 text-amber-400 shadow-[0_0_10px_rgba(251,191,36,0.35)]"
+                    : "text-glass-secondary hover:text-amber-400 hover:bg-white/10"
+                }`}
               >
                 <Star
-                  className={`w-4 h-4 stroke-[2.5] transition-transform ${
+                  className={`w-4 h-4 stroke-[2.2] transition-transform ${
                     isFavoriteProfile(currentProfile.id) ? "fill-amber-400 text-amber-400 scale-110" : ""
                   }`}
                 />
-              </BrutalistButton>
+              </button>
             )}
 
             {/* Botón Agenda / Libreta Íntima */}
             {!currentProfile.isCurrentUser && (
-              <BrutalistButton
-                variant="ghost"
-                size="compact-icon"
+              <button
+                type="button"
                 onClick={() => openCreateDiaryModal(currentProfile.id)}
                 aria-label="Documentar o agendar encuentro en la Agenda"
                 title="Documentar o agendar encuentro en la Agenda"
-                className="p-2 min-w-[44px] min-h-[44px] rounded-full satin-well-input border-0 shadow-sm text-glass-secondary hover:text-glass-primary transition-all"
+                className="w-9 h-9 rounded-full flex items-center justify-center text-electricViolet-glow hover:text-white hover:bg-white/10 transition-all duration-200 cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-electricViolet"
               >
-                <BookOpen className="w-4 h-4 text-electricViolet stroke-[2.2]" />
-              </BrutalistButton>
+                <BookOpen className="w-4 h-4 stroke-[2.2]" />
+              </button>
             )}
 
-            <BrutalistButton
-              variant="ghost"
-              size="compact-icon"
+            {/* Botón Límites y Acuerdos */}
+            <button
+              type="button"
               onClick={() => setIsBoundaryModalOpen(true)}
               aria-label="Gestionar límites y acuerdos de este perfil"
-              className={`p-2 min-w-[44px] min-h-[44px] rounded-full border-0 shadow-sm transition-all ${
+              title="Gestionar límites y acuerdos de este perfil"
+              className={`w-9 h-9 rounded-full flex items-center justify-center transition-all duration-200 cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-electricViolet ${
                 boundary
-                  ? "!bg-electricViolet/20 !text-electricViolet-glow shadow-sm"
-                  : "satin-well-input text-glass-secondary hover:text-glass-primary"
+                  ? "bg-electricViolet/25 text-electricViolet-glow shadow-[0_0_10px_rgba(139,92,246,0.35)]"
+                  : "text-glass-secondary hover:text-glass-primary hover:bg-white/10"
               }`}
             >
-              <ShieldAlert className="w-4 h-4 stroke-[2.5]" />
-            </BrutalistButton>
+              <ShieldAlert className="w-4 h-4 stroke-[2.2]" />
+            </button>
           </GlassEffectUnion>
         </header>
 
@@ -899,7 +903,7 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({
               className="flex-1 min-h-[48px]"
             >
               <User className="w-4 h-4" />
-              <span>Editar Mi Perfil & Modo Niebla</span>
+              <span>{language === "es" ? "Editar Mi Perfil" : "Edit My Profile"}</span>
             </BrutalistButton>
           ) : (
             <>

@@ -81,8 +81,8 @@ export interface SettingsContextType {
   updateAppSettings: (updates: Partial<AppSettings>) => void;
   glassAppearance: GlassAppearanceMode;
   resolvedGlassTheme: ResolvedGlassTheme;
-  systemPrefersLight: boolean;
-  setGlassAppearance: (mode: GlassAppearanceMode) => void;
+  systemPrefersLight: false;
+  setGlassAppearance: (mode?: GlassAppearanceMode) => void;
   contextPreset: ContextPreset;
   setContextPreset: (preset: ContextPreset) => void;
   language: SupportedLanguage;
@@ -159,7 +159,6 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
   const [appSettings, setAppSettings] = useState<AppSettings>(INITIAL_APP_SETTINGS);
   const [language, setLanguageState] = useState<SupportedLanguage>("es");
   const [unitSystem, setUnitSystemState] = useState<UnitSystem>("metric");
-  const [systemPrefersLight, setSystemPrefersLight] = useState<boolean>(false);
   const [isAppSettingsModalOpen, setIsAppSettingsModalOpen] = useState(false);
   const [isSyncingCloud, setIsSyncingCloud] = useState(false);
 
@@ -368,31 +367,16 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
     });
   }, []);
 
-  // Track OS prefers-color-scheme and cross-tab storage synchronization
+  // Cross-tab storage synchronization
   useEffect(() => {
     if (typeof window === "undefined") return;
-
-    let mql: MediaQueryList | null = null;
-    const handleMediaChange = (e: MediaQueryListEvent) => {
-      setSystemPrefersLight(e.matches);
-    };
-
-    if (typeof window.matchMedia === "function") {
-      mql = window.matchMedia("(prefers-color-scheme: light)");
-      setSystemPrefersLight(mql.matches);
-      if (typeof mql.addEventListener === "function") {
-        mql.addEventListener("change", handleMediaChange);
-      } else if (typeof mql.addListener === "function") {
-        mql.addListener(handleMediaChange);
-      }
-    }
 
     const handleStorageSync = (e: StorageEvent) => {
       if (e.key === STORAGE_KEYS.SETTINGS && e.newValue) {
         try {
           const parsed = JSON.parse(e.newValue) as Partial<AppSettings>;
           if (parsed && typeof parsed === "object") {
-            setAppSettings((prev) => ({ ...prev, ...parsed }));
+            setAppSettings((prev) => ({ ...prev, ...parsed, glassAppearance: "dark" }));
             if (parsed.language) setLanguageState(parsed.language);
             if (parsed.unitSystem) setUnitSystemState(parsed.unitSystem);
           }
@@ -405,81 +389,49 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
     window.addEventListener("storage", handleStorageSync);
     return () => {
       window.removeEventListener("storage", handleStorageSync);
-      if (mql) {
-        if (typeof mql.removeEventListener === "function") {
-          mql.removeEventListener("change", handleMediaChange);
-        } else if (typeof mql.removeListener === "function") {
-          mql.removeListener(handleMediaChange);
-        }
-      }
     };
   }, []);
 
-  const glassAppearance: GlassAppearanceMode =
-    appSettings.glassAppearance === "light" ||
-    appSettings.glassAppearance === "system" ||
-    appSettings.glassAppearance === "dark"
-      ? appSettings.glassAppearance
-      : "dark";
+  const glassAppearance: GlassAppearanceMode = "dark";
+  const resolvedGlassTheme: ResolvedGlassTheme = "dark";
 
-  const resolvedGlassTheme: ResolvedGlassTheme =
-    glassAppearance === "system"
-      ? systemPrefersLight
-        ? "light"
-        : "dark"
-      : glassAppearance;
+  const applyGlassThemeToDocument = useCallback(() => {
+    if (typeof document === "undefined") return;
+    const root = document.documentElement;
+    root.setAttribute("data-glass-theme", "dark");
+    root.classList.add("dark");
+    root.classList.remove("light");
 
-  const applyGlassThemeToDocument = useCallback(
-    (mode: GlassAppearanceMode, resolved: ResolvedGlassTheme) => {
-      if (typeof document === "undefined") return;
-      const root = document.documentElement;
-      root.setAttribute("data-glass-theme", resolved);
-      root.classList.toggle("dark", resolved === "dark");
-      root.classList.toggle("light", resolved === "light");
+    if (document.body) {
+      document.body.setAttribute("data-glass-theme", "dark");
+      document.body.classList.add("dark");
+      document.body.classList.remove("light");
+    }
 
-      if (document.body) {
-        document.body.setAttribute("data-glass-theme", resolved);
-        document.body.classList.toggle("dark", resolved === "dark");
-        document.body.classList.toggle("light", resolved === "light");
-      }
+    const colorSchemeMeta = document.querySelector('meta[name="color-scheme"]');
+    if (colorSchemeMeta) {
+      colorSchemeMeta.setAttribute("content", "dark");
+    }
 
-      const colorSchemeMeta = document.querySelector('meta[name="color-scheme"]');
-      if (colorSchemeMeta) {
-        colorSchemeMeta.setAttribute(
-          "content",
-          mode === "system" ? "light dark" : resolved
-        );
-      }
-
-      const themeColorMeta = document.querySelector('meta[name="theme-color"]');
-      if (themeColorMeta) {
-        themeColorMeta.setAttribute(
-          "content",
-          resolved === "light" ? "#F2F4F8" : "#060608"
-        );
-      }
-    },
-    []
-  );
+    const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeColorMeta) {
+      themeColorMeta.setAttribute("content", "#060608");
+    }
+  }, []);
 
   const useIsomorphicLayoutEffect =
     typeof window !== "undefined" ? React.useLayoutEffect : React.useEffect;
 
   useIsomorphicLayoutEffect(() => {
-    applyGlassThemeToDocument(glassAppearance, resolvedGlassTheme);
-  }, [glassAppearance, resolvedGlassTheme, applyGlassThemeToDocument]);
+    applyGlassThemeToDocument();
+  }, [applyGlassThemeToDocument]);
 
   const setGlassAppearance = useCallback(
-    (mode: GlassAppearanceMode) => {
-      const nextResolved: ResolvedGlassTheme =
-        mode === "system" ? (systemPrefersLight ? "light" : "dark") : mode;
-      safeStartViewTransition(() => {
-        applyGlassThemeToDocument(mode, nextResolved);
-        updateAppSettings({ glassAppearance: mode });
-      });
-      audioEngine.playPulse?.();
+    (_mode?: GlassAppearanceMode) => {
+      applyGlassThemeToDocument();
+      updateAppSettings({ glassAppearance: "dark" });
     },
-    [systemPrefersLight, applyGlassThemeToDocument, updateAppSettings]
+    [applyGlassThemeToDocument, updateAppSettings]
   );
 
   const contextPreset: ContextPreset = appSettings.contextPreset || "home";
@@ -932,7 +884,7 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
       updateAppSettings,
       glassAppearance,
       resolvedGlassTheme,
-      systemPrefersLight,
+      systemPrefersLight: false,
       setGlassAppearance,
       contextPreset,
       setContextPreset,
@@ -978,7 +930,6 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
       updateAppSettings,
       glassAppearance,
       resolvedGlassTheme,
-      systemPrefersLight,
       setGlassAppearance,
       contextPreset,
       setContextPreset,

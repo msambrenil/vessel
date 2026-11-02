@@ -10,11 +10,36 @@ export interface SystemVersionEntry {
   isCurrent?: boolean;
 }
 
-export const CURRENT_SYSTEM_VERSION = "v2.17.2";
-export const SYSTEM_BUILD_TIMESTAMP = "2026-11-01T15:40:00-03:00";
-export const SYSTEM_BUILD_FORMATTED = "01/11/2026, 15:40:00 ART";
+export const CURRENT_SYSTEM_VERSION = "v2.17.3";
+export const SYSTEM_BUILD_TIMESTAMP = "2026-11-02T00:16:00-03:00";
+export const SYSTEM_BUILD_FORMATTED = "02/11/2026, 00:16:00 ART";
 
 export const SYSTEM_CHANGELOG: SystemVersionEntry[] = [
+  {
+    version: "v2.17.3",
+    releaseDate: "2026-11-02T00:16:00-03:00",
+    formattedDate: "02/11/2026, 00:16 ART",
+    title: "Poda Integral de Código Muerto & Saneamiento de Código Fantasma (FEAT-251)",
+    type: "performance",
+    modules: [
+      "Dead & Orphan Component Pruning (~214 KB)",
+      "Logistics Context Zombie State Cleanup",
+      "VoiceVibeRecorderModal Integration in ModalHost",
+      "NightlifeView CityPulseHeatMap Dedicated Tab",
+      "Unused Package Dependencies & Types Purge",
+    ],
+    description:
+      "Auditoría profunda y saneamiento exhaustivo de código muerto y código fantasma en toda la app: (1) Poda de 19 componentes y archivos huérfanos sin consumidores (TideFeedView, TideStoriesCarousel, SignalOrb, EcoCardInline, PactsAndAgendaView, ChatProfileDrawer, PermanentCircleView, PulsesHorizontalRail, MyProfileBentoHub, HostCardModal, EventDetailModal, ContextPresetSelector, useModalBackHandler, mocks y ruta de redirección /pulses); (2) Montaje y activación de VoiceVibeRecorderModal en ModalHost para habilitar la grabación de notas de voz en Mi Perfil; (3) Integración de CityPulseHeatMap en NightlifeView como pestaña dedicada de mapa de calor; (4) Limpieza de estados y métodos zombi en LogisticsContext; (5) Depuración de modelos inertes en src/types/vessel.ts y admin.ts; (6) Retiro de la dependencia fantasma clsx en package.json.",
+    changes: [
+      "Poda de 19 archivos y componentes huérfanos (~214 KB) sin llamadores en el sistema.",
+      "ModalHost: Montaje de VoiceVibeRecorderModal bajo LogisticsModalHost para restaurar la funcionalidad del botón 'Grabar' en ProtocolView.",
+      "NightlifeView: Integración de CityPulseHeatMap en pestaña 'Mapa de calor' para visualización de concurrencia barrial con k-anonimato.",
+      "LogisticsContext: Purga de flags y handlers zombi de casa (isHostCardModalOpen, openHostCardModal, closeHostCardModal).",
+      "src/types/: Poda de tipos e interfaces obsoletos (CompatibilitySummary, StyledAvatar, SafetyBeaconState, AppDisguiseMode, VaultAuditLog, HostAmbientVibeInfo, WingmanPair, StaffSession).",
+      "package.json: Desinstalación de la dependencia fantasma clsx.",
+    ],
+    isCurrent: true,
+  },
   {
     version: "v2.17.2",
     releaseDate: "2026-11-01T15:40:00-03:00",
@@ -40,7 +65,7 @@ export const SYSTEM_CHANGELOG: SystemVersionEntry[] = [
       "DiaryHealthSection & DiaryScheduleSection: Contraste optimizado a texto negro #000000 font-black sobre verde menta brillante en '+ Nuevo Recordatorio' y 'Concretadas'.",
       "LogisticsTab & BioTab: Erradicación del catálogo repetido de morbos en ambas vistas, reemplazándolo por banners de navegación directa hacia /account/kinks.",
     ],
-    isCurrent: true,
+    isCurrent: false,
   },
   {
     version: "v2.17.1",

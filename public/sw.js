@@ -1,5 +1,5 @@
 // VESSEL // Core Service Worker - Offline Shell, Guaranteed Latest Version & Tactical Caching
-const VESSEL_VERSION = "v2.17.2-20261101-1840";
+const VESSEL_VERSION = "v2.17.3-20261102-0317";
 const CACHE_NAME = `vessel-shell-${VESSEL_VERSION}`;
 const PRECACHE_ASSETS = [
   "/manifest.json",

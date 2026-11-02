@@ -257,7 +257,7 @@ export const TRANSLATIONS = {
       returnPulse: "Devolver toque ⚡",
       pulseReturned: "Toque respondido",
       mutualBadge: "Onda Mutua 🔥",
-      scheduleEncounterCta: "Pegar encuentro",
+      scheduleEncounterCta: "Agendar Encuentro",
       openChat: "Abrir chat",
       viewProfile: "Ver perfil",
       dismissPulseLabel: "Descartar toque",

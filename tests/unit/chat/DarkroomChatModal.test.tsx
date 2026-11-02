@@ -91,7 +91,6 @@ vi.mock("@/context/VesselContext", () => {
     toggleChatRetention: vi.fn(),
     clearChatHistory: vi.fn(),
     openEnRouteModal: vi.fn(),
-    openHostCardModal: vi.fn(),
     openSafetyBeaconModal: vi.fn(),
     safetyBeacon: null,
     userAlbums: [],

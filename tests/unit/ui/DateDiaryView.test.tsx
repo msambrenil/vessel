@@ -247,18 +247,18 @@ describe("DateDiaryView — Dashboard Táctico de Encuentros (Alternativa D)", (
     expect(screen.getByTestId("diary-tab-insights")).toBeInTheDocument();
   });
 
-  it("debe renderizar la solapa 'Historial' por defecto y permitir conmutar a 'Próximas'", () => {
+  it("debe renderizar la solapa 'Próximas' por defecto y permitir conmutar a 'Historial'", () => {
     render(<DateDiaryView />);
 
-    // Por defecto en Historial (primer pestaña)
-    expect(screen.getAllByText("KLAUS_030").length).toBeGreaterThanOrEqual(1);
-
-    // Conmutar a Próximas
-    const scheduleTabBtn = screen.getByTestId("diary-tab-schedule");
-    fireEvent.click(scheduleTabBtn);
-
+    // Por defecto en Próximas (primer pestaña)
     expect(screen.getByText("VOID_MONOLITH")).toBeInTheDocument();
     expect(screen.getByText("Basement Darkroom")).toBeInTheDocument();
+
+    // Conmutar a Historial
+    const agendaTabBtn = screen.getByTestId("diary-tab-my-agenda");
+    fireEvent.click(agendaTabBtn);
+
+    expect(screen.getAllByText("KLAUS_030").length).toBeGreaterThanOrEqual(1);
   });
 
   it("debe conmutar a 'Mi Agenda' y mostrar el Feed Cronológico con filtros de fecha y contactos", () => {

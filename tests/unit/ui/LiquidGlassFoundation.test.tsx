@@ -94,7 +94,7 @@ describe("Liquid Glass v4.0 Optical Foundation (Phase 0)", () => {
       });
 
       expect(VESSEL_TOKENS.touch.hitSlopY).toBe(
-        "after:absolute after:-inset-y-1.5 after:inset-x-0 after:content-['']"
+        "relative after:absolute after:-inset-y-1.5 after:inset-x-0 after:content-['']"
       );
       expect(VESSEL_TOKENS.motion.lensSpringConfig).toEqual({
         type: "spring",

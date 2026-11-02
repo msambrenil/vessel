@@ -278,7 +278,7 @@ export const PulseCard: React.FC<PulseCardProps> = ({
                   className="w-full text-[11px] font-mono font-bold py-1 min-h-[36px]"
                 >
                   <CalendarPlus className="w-3.5 h-3.5 mr-1 stroke-[2.2]" />
-                  <span className="truncate">{t.pulses?.scheduleEncounterCta || "Pegar encuentro"}</span>
+                  <span className="truncate">{t.pulses?.scheduleEncounterCta || (language === "es" ? "Agendar Encuentro" : "Schedule Date")}</span>
                 </BrutalistButton>
 
                 <BrutalistButton

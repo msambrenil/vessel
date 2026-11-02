@@ -180,16 +180,8 @@ describe("ProtocolView — Alternativa B: WYSIWYG Bento Hub con Drawers Modulare
     );
   });
 
-  it("debe permitir activar o desactivar intenciones del día con 1 tap en la barra de estado rápido", () => {
+  it("no debe renderizar el bloque '¿Qué pinta hoy?' en ProtocolView (trasladado a la pestaña Vibe)", () => {
     render(<ProtocolView />);
-
-    const drinksBtn = screen.getByRole("button", { name: /Previa \/ Bar/i });
-    fireEvent.click(drinksBtn);
-
-    expect(mockUpdateMyProfile).toHaveBeenCalledWith(
-      expect.objectContaining({
-        intentions: expect.arrayContaining(["Pinta previa / Birra"]),
-      })
-    );
+    expect(screen.queryByText(/¿QUÉ PINTA HOY\?/i)).not.toBeInTheDocument();
   });
 });

@@ -136,22 +136,12 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
   const [genderInterests, setGenderInterests] = useState<GenderInterest[]>(
     myProfile.genderInterests || []
   );
-  const [desires, setDesires] = useState<string[]>(
-    myProfile.desires || []
-  );
-  const [intentions, setIntentions] = useState<string[]>(
-    myProfile.intentions || []
-  );
-  const [myBoundaries, setMyBoundaries] = useState<string[]>(
-    myProfile.boundaries || []
-  );
   const [energyVibes, setEnergyVibes] = useState<EnergyVibe[]>(
     myProfile.energyVibes || []
   );
-
-  const [customIntention, setCustomIntention] = useState("");
-  const [customBoundary, setCustomBoundary] = useState("");
-  const [customDesire, setCustomDesire] = useState("");
+  const [intentions, setIntentions] = useState<string[]>(
+    () => myProfile.intentions || []
+  );
 
   // Sync when profile hydrates or updates externally
   useEffect(() => {
@@ -171,10 +161,8 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
     setGenderIdentity(myProfile.genderIdentity || "");
     setPronouns(myProfile.pronouns || "");
     setGenderInterests(myProfile.genderInterests || []);
-    setDesires(myProfile.desires || []);
-    setIntentions(myProfile.intentions || []);
-    setMyBoundaries(myProfile.boundaries || []);
     setEnergyVibes(myProfile.energyVibes || []);
+    setIntentions(myProfile.intentions || []);
     setMyKinks(myProfile.kinks || []);
   }, [myProfile, filters]);
 
@@ -216,51 +204,6 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
     );
   };
 
-  const toggleDesire = (item: string) => {
-    audioEngine.playPulse();
-    setDesires((prev) =>
-      prev.includes(item) ? prev.filter((d) => d !== item) : [...prev, item]
-    );
-  };
-
-  const addCustomDesire = () => {
-    if (customDesire.trim() && !desires.includes(customDesire.trim())) {
-      setDesires((prev) => [...prev, customDesire.trim()]);
-      setCustomDesire("");
-      audioEngine.playPulse();
-    }
-  };
-
-  const toggleIntention = (item: string) => {
-    audioEngine.playPulse();
-    setIntentions((prev) =>
-      prev.includes(item) ? prev.filter((i) => i !== item) : [...prev, item]
-    );
-  };
-
-  const addCustomIntention = () => {
-    if (customIntention.trim() && !intentions.includes(customIntention.trim())) {
-      setIntentions((prev) => [...prev, customIntention.trim()]);
-      setCustomIntention("");
-      audioEngine.playPulse();
-    }
-  };
-
-  const toggleBoundary = (item: string) => {
-    audioEngine.playPulse();
-    setMyBoundaries((prev) =>
-      prev.includes(item) ? prev.filter((b) => b !== item) : [...prev, item]
-    );
-  };
-
-  const addCustomBoundary = () => {
-    if (customBoundary.trim() && !myBoundaries.includes(customBoundary.trim())) {
-      setMyBoundaries((prev) => [...prev, customBoundary.trim()]);
-      setCustomBoundary("");
-      audioEngine.playPulse();
-    }
-  };
-
   const toggleEnergyVibe = (vibe: EnergyVibe) => {
     audioEngine.playPulse();
     setEnergyVibes((prev) =>
@@ -286,9 +229,9 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
       genderIdentity,
       pronouns,
       genderInterests,
-      desires,
+      desires: myProfile.desires || [],
       intentions,
-      boundaries: myBoundaries,
+      boundaries: myProfile.boundaries || [],
       energyVibes,
       kinks: myKinks,
       isProfileCustomized: true,
@@ -310,9 +253,9 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
     genderIdentity,
     pronouns,
     genderInterests,
-    desires,
+    myProfile.desires,
     intentions,
-    myBoundaries,
+    myProfile.boundaries,
     energyVibes,
     myKinks,
   ]);
@@ -343,17 +286,9 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
     const origGenderInterests = [...(myProfile.genderInterests || [])].sort().join(",");
     if (currentGenderInterests !== origGenderInterests) return true;
 
-    const currentDesires = [...desires].sort().join(",");
-    const origDesires = [...(myProfile.desires || [])].sort().join(",");
-    if (currentDesires !== origDesires) return true;
-
     const currentIntentions = [...intentions].sort().join(",");
     const origIntentions = [...(myProfile.intentions || [])].sort().join(",");
     if (currentIntentions !== origIntentions) return true;
-
-    const currentBoundaries = [...myBoundaries].sort().join(",");
-    const origBoundaries = [...(myProfile.boundaries || [])].sort().join(",");
-    if (currentBoundaries !== origBoundaries) return true;
 
     const currentVibes = [...energyVibes].sort().join(",");
     const origVibes = [...(myProfile.energyVibes || [])].sort().join(",");
@@ -381,9 +316,7 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
     genderIdentity,
     pronouns,
     genderInterests,
-    desires,
     intentions,
-    myBoundaries,
     energyVibes,
     myKinks,
     myProfile,
@@ -446,10 +379,8 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
     setGenderIdentity(myProfile.genderIdentity || "");
     setPronouns(myProfile.pronouns || "");
     setGenderInterests(myProfile.genderInterests || []);
-    setDesires(myProfile.desires || []);
-    setIntentions(myProfile.intentions || []);
-    setMyBoundaries(myProfile.boundaries || []);
     setEnergyVibes(myProfile.energyVibes || []);
+    setIntentions(myProfile.intentions || []);
     setMyKinks(myProfile.kinks || []);
   };
 
@@ -492,109 +423,6 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
         >
           <Edit3 className="w-3.5 h-3.5 text-electricViolet-glow" />
           <span>{language === "es" ? "Cambiar Alias" : "Edit Alias"}</span>
-        </BrutalistButton>
-      </div>
-
-      {/* Mini-Barra Superior de Sincronización y Acciones Rápidas */}
-      <div className="flex items-center justify-between px-1 py-1">
-        <div className="flex items-center gap-2">
-          <span
-            className={`w-2 h-2 rounded-full transition-colors ${
-              savedStatus === "saving"
-                ? "bg-amber-400 animate-pulse"
-                : savedStatus === "saved"
-                ? "bg-emerald-400"
-                : "bg-electricViolet/50"
-            }`}
-          />
-          <span className="text-[11px] font-mono text-glass-secondary">
-            {savedStatus === "saving"
-              ? language === "es"
-                ? "Sincronizando cambios..."
-                : "Saving changes..."
-              : savedStatus === "saved"
-              ? language === "es"
-                ? "✓ Ficha sincronizada"
-                : "✓ Profile synced"
-              : language === "es"
-              ? "Autoguardado activo"
-              : "Auto-save active"}
-          </span>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <BrutalistButton
-            variant="ghost"
-            size="sm"
-            onClick={handleResetForm}
-            className="text-[10px] h-8 px-2.5 text-glass-secondary hover:text-glass-primary"
-          >
-            <RotateCcw className="w-3 h-3 mr-1" />
-            <span>{language === "es" ? "Restablecer" : "Reset"}</span>
-          </BrutalistButton>
-
-          <BrutalistButton
-            variant="primary"
-            size="sm"
-            onClick={handleManualSave}
-            isSaving={isManualSaving}
-            isSuccess={isManualSuccess}
-            savingText={language === "es" ? "Guardando..." : "Saving..."}
-            successText={language === "es" ? "¡Guardado!" : "Saved!"}
-            className="text-[10px] h-8 px-3 shadow-violet-soft font-bold"
-          >
-            <CheckCircle2 className="w-3.5 h-3.5 mr-1" />
-            <span>{language === "es" ? "Guardar" : "Save"}</span>
-          </BrutalistButton>
-
-        </div>
-      </div>
-
-      {/* Mini-Barra de Navegación Rápida para el Pulgar */}
-      <div className="sticky top-0 z-20 -mx-1 px-1 py-1.5 liquid-glass-chrome flex items-center gap-1.5 overflow-x-auto no-scrollbar select-none border-b border-glass-edge">
-        <BrutalistButton
-          variant="secondary"
-          size="compact"
-          onClick={() => {
-            document.getElementById("bio-sec-fisico")?.scrollIntoView({ behavior: "smooth" });
-          }}
-          className="px-2.5 py-1 min-h-[36px] rounded-[14px] satin-well-input text-[11px] font-sans text-glass-primary whitespace-nowrap active:scale-95 cursor-pointer flex items-center gap-1 border-0"
-        >
-          <span>📏</span>
-          <span>Físico</span>
-        </BrutalistButton>
-        <BrutalistButton
-          variant="secondary"
-          size="compact"
-          onClick={() => {
-            document.getElementById("bio-sec-rol")?.scrollIntoView({ behavior: "smooth" });
-          }}
-          className="px-2.5 py-1 min-h-[36px] rounded-[14px] bg-bloodNeon/15 hover:bg-bloodNeon/25 text-[11px] font-sans text-bloodNeon whitespace-nowrap active:scale-95 cursor-pointer flex items-center gap-1 border-0"
-        >
-          <span>🔥</span>
-          <span>Rol & Onda</span>
-        </BrutalistButton>
-        <BrutalistButton
-          variant="secondary"
-          size="compact"
-          onClick={() => {
-            document.getElementById("bio-sec-identidad")?.scrollIntoView({ behavior: "smooth" });
-          }}
-          className="px-2.5 py-1 min-h-[36px] rounded-[14px] bg-electricViolet/15 hover:bg-electricViolet/25 text-[11px] font-sans text-electricViolet-glow whitespace-nowrap active:scale-95 cursor-pointer flex items-center gap-1 border-0"
-        >
-          <span>👥</span>
-          <span>Identidad</span>
-        </BrutalistButton>
-        <BrutalistButton
-          variant="secondary"
-          size="compact"
-          onClick={() => {
-            document.getElementById("bio-sec-redes")?.scrollIntoView({ behavior: "smooth" });
-          }}
-          className="px-2.5 py-1 min-h-[36px] rounded-[14px] bg-mintNeon/15 hover:bg-mintNeon/25 text-[11px] font-sans text-mintNeon whitespace-nowrap active:scale-95 cursor-pointer flex items-center gap-1 border-0"
-        >
-          <span>🔒</span>
-          <span>Redes</span>
         </BrutalistButton>
       </div>
 
@@ -724,18 +552,38 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
       </div>
 
       {/* =========================================================================
-          2. ROL, LUGAR & ¿QUÉ PINTA HOY?
+          2. ROL, IDENTIDAD & ENCUENTRO (UNIFICADO)
           ========================================================================= */}
-      <div id="bio-sec-rol" className="satin-surface-card rounded-[20px] p-4 sm:p-5 border-0 space-y-4 shadow-card-elevation text-glass-primary">
+      <div id="bio-sec-rol-identidad" className="satin-surface-card rounded-[20px] p-4 sm:p-5 border-0 space-y-4 shadow-card-elevation text-glass-primary">
         <SectionHeroHeader
-          title={language === "es" ? "ROL, ENCUENTRO & QUÉ PINTA HOY" : "ROLE & WHAT'S UP TODAY"}
-          tag={language === "es" ? "ENCUENTRO" : "MEETING"}
-          subtitle={language === "es" ? "Tu dinámica sexual, insumos y qué buscás para hoy" : "Sexual dynamics, supplies, and what you're seeking"}
-          variant="blood"
-          icon={<Flame className="w-4 h-4 text-bloodNeon" />}
+          title={language === "es" ? "ROL, IDENTIDAD & ENCUENTRO" : "ROLE, IDENTITY & CONNECTIONS"}
+          tag={language === "es" ? "DINÁMICA & VÍNCULOS" : "DYNAMICS & CONNECTIONS"}
+          subtitle={language === "es" ? "Tu identidad, dinámica sexual, afinidad y perfiles compartidos" : "Identity, sexual dynamics, attraction, and shared profiles"}
+          variant="violet"
+          icon={<Users className="w-4 h-4 text-electricViolet-glow" />}
         />
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        {/* 1. Identidad de Género & Pronombres */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <BrutalistSelect
+            label={t.account?.genderLabel || "Identidad de Género"}
+            value={genderIdentity}
+            onChange={(val) => setGenderIdentity(val)}
+            placeholder={language === "es" ? "Seleccionar..." : "Select..."}
+            options={GENDER_IDENTITY_OPTIONS.map((g) => ({ value: g, label: g }))}
+          />
+
+          <BrutalistSelect
+            label={t.account?.pronounsLabel || "Pronombres"}
+            value={pronouns}
+            onChange={(val) => setPronouns(val)}
+            placeholder={language === "es" ? "Seleccionar..." : "Select..."}
+            options={PRONOUN_OPTIONS.map((p) => ({ value: p, label: p }))}
+          />
+        </div>
+
+        {/* 2. Tu Rol, Lugar & Salud Sexual */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1 border-t border-glass-rim">
           <BrutalistSelect
             label={t.account?.roleLabel || "Tu Rol"}
             value={myRole}
@@ -770,7 +618,60 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
           />
         </div>
 
-        {/* Qué Roles Buscás para Encuentros (Micro-pills tácticas) */}
+        {/* 3. ¿Qué Pinta Hoy? (Sintonía e Intenciones Inmediatas) */}
+        <div className="space-y-2 pt-2 border-t border-glass-rim">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-mono font-bold text-glass-primary flex items-center gap-1.5">
+              <Zap className="w-3.5 h-3.5 text-electricViolet-glow" />
+              <span>{language === "es" ? "¿QUÉ PINTA HOY?" : "WHAT ARE YOU DOWN FOR?"}</span>
+            </span>
+            <span className="text-[10px] font-mono text-glass-secondary">
+              {intentions.length} {language === "es" ? "activas" : "active"}
+            </span>
+          </div>
+
+          <div className="flex flex-wrap gap-1.5">
+            {PROFILE_INTENTIONS_CATALOG.map((pill) => {
+              const isSelected = isIntentionActive(intentions, pill);
+              return (
+                <StealthChoiceChip
+                  key={pill.id}
+                  selected={isSelected}
+                  variant="crimson"
+                  size="sm"
+                  onClick={() => {
+                    audioEngine.playPulse();
+                    const isCurrentlyActive = isIntentionActive(intentions, pill);
+                    let next: string[];
+                    if (isCurrentlyActive) {
+                      next = intentions.filter(
+                        (i) =>
+                          i !== pill.id &&
+                          i !== pill.labelEs &&
+                          i !== pill.labelEn &&
+                          !pill.matchKeys.some((k) => i.toLowerCase().includes(k))
+                      );
+                    } else {
+                      next = [...intentions, pill.id];
+                    }
+                    setIntentions(next);
+                    updateMyProfile({ intentions: next });
+                  }}
+                  label={
+                    <span>
+                      {pill.icon}{" "}
+                      {language === "es"
+                        ? pill.shortLabelEs || pill.labelEs
+                        : pill.shortLabelEn || pill.labelEn}
+                    </span>
+                  }
+                />
+              );
+            })}
+          </div>
+        </div>
+
+        {/* 4. Qué Roles Buscás para Encuentros */}
         <div className="space-y-2 pt-2 border-t border-glass-rim">
           <div className="flex items-center justify-between">
             <span className="text-xs font-mono font-bold text-glass-primary flex items-center gap-1.5">
@@ -828,284 +729,7 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
           </div>
         </div>
 
-        {/* ¿Qué Pinta Hoy? (Micro-Pills 1-Tap) */}
-        <div className="space-y-2 pt-2 border-t border-glass-rim">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-mono font-bold text-glass-primary flex items-center gap-1.5">
-              <Zap className="w-3.5 h-3.5 text-bloodNeon" />
-              <span>{t.account?.intentionsLabel || "¿Qué pinta hoy?"}</span>
-            </span>
-            <span className="text-[10px] font-mono text-neutral-400">
-              {intentions.length} {language === "es" ? "activas" : "active"}
-            </span>
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            {PROFILE_INTENTIONS_CATALOG.map((item) => {
-              const isSelected = isIntentionActive(intentions, item);
-              return (
-                <StealthChoiceChip
-                  key={item.id}
-                  selected={isSelected}
-                  variant="crimson"
-                  size="sm"
-                  onClick={() => {
-                    audioEngine.playPulse();
-                    if (isSelected) {
-                      setIntentions((prev) =>
-                        prev.filter(
-                          (i) =>
-                            i !== item.id &&
-                            i !== item.labelEs &&
-                            i !== item.labelEn &&
-                            !item.matchKeys.some((k) => i.toLowerCase().includes(k))
-                        )
-                      );
-                    } else {
-                      setIntentions((prev) => [...prev, item.id]);
-                    }
-                  }}
-                  label={`${item.icon} ${language === "es" ? item.labelEs : item.labelEn}${isSelected ? " ✓" : ""}`}
-                />
-              );
-            })}
-            {intentions
-              .filter(
-                (i) =>
-                  !PROFILE_INTENTIONS_CATALOG.some(
-                    (cat) =>
-                      i === cat.id ||
-                      i === cat.labelEs ||
-                      i === cat.labelEn ||
-                      cat.matchKeys.some((k) => i.toLowerCase().includes(k))
-                  )
-              )
-              .map((custom) => (
-                <StealthChoiceChip
-                  key={custom}
-                  selected={true}
-                  variant="crimson"
-                  size="sm"
-                  onClick={() => toggleIntention(custom)}
-                  label={
-                    <span className="flex items-center gap-1.5">
-                      <span>{custom}</span>
-                      <X className="w-3.5 h-3.5" />
-                    </span>
-                  }
-                />
-              ))}
-          </div>
-
-          <div className="flex items-center gap-2 pt-1">
-            <BrutalistInput
-              type="text"
-              value={customIntention}
-              onChange={(e) => setCustomIntention(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  addCustomIntention();
-                }
-              }}
-              placeholder={language === "es" ? "Sumar otra intención..." : "Add custom..."}
-              className="flex-1"
-            />
-            <BrutalistButton
-              variant="secondary"
-              size="default"
-              onClick={addCustomIntention}
-              className="min-h-[44px]"
-            >
-              {language === "es" ? "+ Sumar" : "+ Add"}
-            </BrutalistButton>
-          </div>
-        </div>
-
-        {/* Deseos & Fantasías (Micro-Pills 1-Tap) */}
-        <div className="space-y-2 pt-2 border-t border-glass-rim">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-mono font-bold text-glass-primary flex items-center gap-1.5">
-              <Heart className="w-3.5 h-3.5 text-pink-400" />
-              <span>{t.account?.desiresLabel || "Qué te calienta y fantasías"}</span>
-            </span>
-            <span className="text-[10px] font-mono text-neutral-400">
-              {desires.length} {language === "es" ? "elegidas" : "selected"}
-            </span>
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            {[
-              { label: "🔥 Al palo", matchKeys: ["al palo", "conexión carnal", "conexion carnal"] },
-              { label: "💋 Mimos & Besos", matchKeys: ["mimos", "besos", "calentura lenta"] },
-              { label: "⛓️ Morbos y Fetiches", matchKeys: ["fetiches", "morbo", "morbos"] },
-              { label: "👑 Dominación", matchKeys: ["dominación", "dominacion", "marcar la cancha"] },
-              { label: "🧎 Sumisión", matchKeys: ["sumisión", "sumision", "entrega"] },
-              { label: "🍻 Previa & Birra", matchKeys: ["previa", "cerveza", "música", "musica"] },
-              { label: "👀 Mirar / Exhibir", matchKeys: ["morbo visual", "contemplación", "contemplacion", "mirar"] },
-              { label: "👅 Devoción oral", matchKeys: ["oral", "devoción oral", "devocion oral"] },
-              { label: "🎭 Juegos de rol", matchKeys: ["juegos de rol", "fantasías", "fantasias"] },
-              { label: "🫂 Sin etiquetas", matchKeys: ["sin etiquetas", "contacto físico", "contacto fisico"] },
-              { label: "🥊 Sudor & Gym", matchKeys: ["sudor", "entrenamiento", "piel"] },
-              { label: "🌑 Sala oscura", matchKeys: ["sala oscura", "sin caretas"] },
-            ].map((item) => {
-              const isSelected = desires.some(
-                (d) => d === item.label || item.matchKeys.some((k) => d.toLowerCase().includes(k))
-              );
-              return (
-                <StealthChoiceChip
-                  key={item.label}
-                  selected={isSelected}
-                  variant="crimson"
-                  size="sm"
-                  onClick={() => {
-                    audioEngine.playPulse();
-                    if (isSelected) {
-                      setDesires((prev) =>
-                        prev.filter(
-                          (d) =>
-                            d !== item.label &&
-                            !item.matchKeys.some((k) => d.toLowerCase().includes(k))
-                        )
-                      );
-                    } else {
-                      setDesires((prev) => [...prev, item.label]);
-                    }
-                  }}
-                  label={`${item.label}${isSelected ? " ✓" : ""}`}
-                />
-              );
-            })}
-            {desires
-              .filter(
-                (d) =>
-                  ![
-                    "🔥 Al palo",
-                    "💋 Mimos & Besos",
-                    "⛓️ Morbos y Fetiches",
-                    "👑 Dominación",
-                    "🧎 Sumisión",
-                    "🍻 Previa & Birra",
-                    "👀 Mirar / Exhibir",
-                    "👅 Devoción oral",
-                    "🎭 Juegos de rol",
-                    "🫂 Sin etiquetas",
-                    "🥊 Sudor & Gym",
-                    "🌑 Sala oscura",
-                  ].includes(d) &&
-                  !["al palo", "conexión carnal", "mimos", "besos", "fetiches", "morbo", "dominación", "sumisión", "previa", "cerveza", "morbo visual", "oral", "juegos de rol", "sin etiquetas", "sudor", "sala oscura"].some((k) => d.toLowerCase().includes(k))
-              )
-              .map((custom) => (
-                <StealthChoiceChip
-                  key={custom}
-                  selected={true}
-                  variant="crimson"
-                  size="sm"
-                  onClick={() => toggleDesire(custom)}
-                  label={
-                    <span className="flex items-center gap-1.5">
-                      <span>{custom}</span>
-                      <X className="w-3.5 h-3.5" />
-                    </span>
-                  }
-                />
-              ))}
-          </div>
-
-          <div className="flex items-center gap-2 pt-1">
-            <BrutalistInput
-              type="text"
-              value={customDesire}
-              onChange={(e) => setCustomDesire(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  addCustomDesire();
-                }
-              }}
-              placeholder={language === "es" ? "Sumar otra fantasía o morbo..." : "Add custom..."}
-              className="flex-1"
-            />
-            <BrutalistButton
-              variant="secondary"
-              size="default"
-              onClick={addCustomDesire}
-              className="min-h-[44px]"
-            >
-              {language === "es" ? "+ Sumar" : "+ Add"}
-            </BrutalistButton>
-          </div>
-        </div>
-
-        {/* Enlace Directo a Morbos y Fetiches Mutuos (Sin duplicación) */}
-        <div className="pt-3 border-t border-glass-rim">
-          <div className="p-3.5 rounded-xl bg-purple-950/20 border-0 flex items-center justify-between gap-3 text-glass-primary">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-bloodNeon/15 text-bloodNeon flex items-center justify-center shrink-0">
-                <Flame className="w-4 h-4 fill-current" />
-              </div>
-              <div className="min-w-0">
-                <h4 className="text-xs sm:text-sm font-sans font-bold text-glass-primary truncate">
-                  {language === "es" ? "Morbos & Fetiches Mutuos" : "Kinks & Mutual Desires"}
-                </h4>
-                <p className="text-[11px] text-glass-secondary font-sans truncate">
-                  {language === "es"
-                    ? "Matriz ciega de afinidad: solo se revela ante coincidencia mutua"
-                    : "Blind affinity matrix: revealed only upon mutual match"}
-                </p>
-              </div>
-            </div>
-
-            <BrutalistButton
-              type="button"
-              variant="ghost"
-              size="compact"
-              onClick={() => {
-                audioEngine.playPulse();
-                safeStartViewTransition(() => {
-                  router.push("/account/kinks");
-                });
-              }}
-              className="text-xs font-sans font-bold text-bloodNeon hover:text-white shrink-0 flex items-center gap-1 border-0"
-            >
-              <span>{language === "es" ? "Ir a Morbos" : "Go to Kinks"}</span>
-              <ChevronRight className="w-3.5 h-3.5" />
-            </BrutalistButton>
-          </div>
-        </div>
-      </div>
-
-      {/* =========================================================================
-          3. IDENTIDAD, GÉNERO & MODO DÚO
-          ========================================================================= */}
-      <div id="bio-sec-identidad" className="satin-surface-card rounded-[20px] p-4 sm:p-5 border-0 space-y-4 shadow-card-elevation text-glass-primary">
-        <SectionHeroHeader
-          title={language === "es" ? "IDENTIDAD & VÍNCULOS" : "IDENTITY & CONNECTIONS"}
-          tag={language === "es" ? "GÉNERO" : "GENDER"}
-          subtitle={language === "es" ? "Cómo te autopercibís, a quiénes buscás y perfiles compartidos" : "Self-identification, attraction, and shared profiles"}
-          variant="violet"
-          icon={<Users className="w-4 h-4 text-electricViolet-glow" />}
-        />
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <BrutalistSelect
-            label={t.account?.genderLabel || "Identidad de Género"}
-            value={genderIdentity}
-            onChange={(val) => setGenderIdentity(val)}
-            placeholder={language === "es" ? "Seleccionar..." : "Select..."}
-            options={GENDER_IDENTITY_OPTIONS.map((g) => ({ value: g, label: g }))}
-          />
-
-          <BrutalistSelect
-            label={t.account?.pronounsLabel || "Pronombres"}
-            value={pronouns}
-            onChange={(val) => setPronouns(val)}
-            placeholder={language === "es" ? "Seleccionar..." : "Select..."}
-            options={PRONOUN_OPTIONS.map((p) => ({ value: p, label: p }))}
-          />
-        </div>
-
-        {/* Intereses de Encuentro (Chips visuales) */}
+        {/* 5. Intereses de Encuentro (Chips visuales) */}
         <div className="space-y-2 pt-2 border-t border-glass-edge">
           <div className="flex items-center justify-between">
             <span className="text-xs font-mono font-bold text-glass-primary flex items-center gap-1.5">
@@ -1139,7 +763,7 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
           </div>
         </div>
 
-        {/* Perfil de Pareja // Modo Dúo */}
+        {/* 6. Perfil de Pareja // Modo Dúo */}
         <div className="satin-well-input border-0 rounded-[20px] p-3.5 flex items-center justify-between gap-3 shadow-card-elevation">
           <div className="min-w-0 space-y-0.5">
             <div className="flex items-center gap-2">
@@ -1177,95 +801,18 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
       </div>
 
       {/* =========================================================================
-          4. LÍMITES, ENERGÍA & CONTACTO
+          3. REDES DE CONTACTO & CELULAR (LÍMITES ELIMINADOS)
           ========================================================================= */}
       <div id="bio-sec-redes" className="satin-surface-card rounded-[20px] p-4 sm:p-5 border-0 space-y-4 shadow-card-elevation text-glass-primary">
         <SectionHeroHeader
-          title={language === "es" ? "LÍMITES CLAROS & REDES DE CONTACTO" : "BOUNDARIES & CONTACT"}
-          tag={language === "es" ? "CUIDADO" : "SAFETY"}
-          subtitle={language === "es" ? "Límites sin caretear antes del encuentro y tus redes" : "Clear boundaries and social handles"}
+          title={language === "es" ? "REDES DE CONTACTO & CELULAR" : "CONTACT & SOCIAL HANDLES"}
+          tag={language === "es" ? "CONTACTO DIRECTO" : "DIRECT CONTACT"}
+          subtitle={language === "es" ? "Tus canales directos para conectar fuera del radar con discreción" : "Your direct channels to connect off-radar with discretion"}
           variant="mint"
-          icon={<ShieldCheck className="w-4 h-4 text-mintNeon" />}
+          icon={<Smartphone className="w-4 h-4 text-mintNeon" />}
         />
 
-        {/* Límites y Acuerdos Claros */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-mono font-bold text-glass-primary flex items-center gap-1.5">
-              <ShieldCheck className="w-3.5 h-3.5 text-purple-400" />
-              <span>{t.account?.boundariesLabel || "Límites y Acuerdos Claros"}</span>
-            </span>
-            <span className="text-[10px] font-mono text-neutral-400">
-              {myBoundaries.length} {language === "es" ? "definidos" : "defined"}
-            </span>
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            {BOUNDARY_OPTIONS.map((item) => {
-              const isSelected = myBoundaries.includes(item);
-              return (
-                <StealthChoiceChip
-                  key={item}
-                  selected={isSelected}
-                  variant="violet"
-                  size="sm"
-                  onClick={() => toggleBoundary(item)}
-                  label={
-                    <span className="flex items-center gap-1.5">
-                      <ShieldCheck className="w-3.5 h-3.5" />
-                      <span>{item}</span>
-                    </span>
-                  }
-                />
-              );
-            })}
-            {myBoundaries
-              .filter((b) => !(BOUNDARY_OPTIONS as readonly string[]).includes(b))
-              .map((custom) => (
-                <StealthChoiceChip
-                  key={custom}
-                  selected={true}
-                  variant="violet"
-                  size="sm"
-                  onClick={() => toggleBoundary(custom)}
-                  label={
-                    <span className="flex items-center gap-1.5">
-                      <ShieldCheck className="w-3.5 h-3.5" />
-                      <span>{custom}</span>
-                      <X className="w-3.5 h-3.5" />
-                    </span>
-                  }
-                />
-              ))}
-          </div>
-
-          <div className="flex items-center gap-2 pt-1">
-            <BrutalistInput
-              type="text"
-              value={customBoundary}
-              onChange={(e) => setCustomBoundary(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  addCustomBoundary();
-                }
-              }}
-              placeholder={language === "es" ? "Sumar otro límite claro..." : "Add boundary..."}
-              className="flex-1"
-            />
-            <BrutalistButton
-              variant="secondary"
-              size="default"
-              onClick={addCustomBoundary}
-              className="min-h-[44px]"
-            >
-              {language === "es" ? "+ Sumar" : "+ Add"}
-            </BrutalistButton>
-          </div>
-        </div>
-
-        {/* Canales de Contacto: Celular, Instagram, Telegram y X */}
-        <div className="space-y-3 pt-2 border-t border-glass-rim">
+        <div className="space-y-3 pt-1 border-0">
           <div className="flex items-center justify-between">
             <span className="text-xs font-mono font-bold text-glass-primary block">
               {language === "es" ? "REDES DE CONTACTO & CELULAR (OPCIONALES)" : "CONTACT HANDLES & PHONE (OPTIONAL)"}

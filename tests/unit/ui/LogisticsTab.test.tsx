@@ -114,15 +114,13 @@ describe("LogisticsTab — Bloque Integrado '¿Cómo es mi casa?' (Sin Modal & S
     });
   });
 
-  it("debe permitir conmutar insumos (supplies) in-place", () => {
+  it("NO debe incluir cosas a mano en casa ni bloque de morbos (unificado en Logistics)", () => {
     render(<LogisticsTab />);
 
-    const poppersBtn = screen.getByRole("button", { name: /poppers/i });
-    fireEvent.click(poppersBtn);
-
-    expect(mockUpdateMyHostCard).toHaveBeenCalledWith({
-      supplies: expect.objectContaining({ poppers: true }),
-    });
+    expect(screen.queryByText(/cosas a mano en casa/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/tus morbos y fetiches/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/protocolo de salida \/\/ tiempos claros/i)).toBeInTheDocument();
+    expect(screen.getByText(/atmósfera y consumo/i)).toBeInTheDocument();
   });
 
   it("NO debe incluir controles de banda sonora ni clima acústico", () => {

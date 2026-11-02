@@ -109,8 +109,8 @@ export const DateDiaryView: React.FC = () => {
   const favoriteProfileIds = favIdsProp || [];
   const isFavoriteProfile = isFavProp || (() => false);
 
-  // Navegación Superior por Pestañas: Historial, Próximas, Salud & Doxy, Métricas
-  const [mainTab, setMainTab] = useState<"my_agenda" | "my_day" | "health" | "insights">("my_agenda");
+  // Navegación Superior por Pestañas: Próximas (por defecto), Historial, Salud & Doxy, Métricas
+  const [mainTab, setMainTab] = useState<"my_day" | "my_agenda" | "health" | "insights">("my_day");
 
   // Feedback táctico de pulsos de revancha enviados en los chongos
   const [revanchaSentIds, setRevanchaSentIds] = useState<Record<string, boolean>>({});
@@ -365,6 +365,17 @@ export const DateDiaryView: React.FC = () => {
           onChange={(tabId) => setMainTab(tabId as "my_agenda" | "my_day" | "health" | "insights")}
           tabs={[
             {
+              id: "my_day",
+              label: t.diary?.tabMyDay || (language === "es" ? "Próximas" : "Upcoming"),
+              icon: <Zap className="hidden min-[430px]:inline-block w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-400 shrink-0" />,
+              testId: "diary-tab-schedule",
+              badge: (
+                <span className="text-[10px] px-1.5 py-0.2 rounded-full font-sans tabular-nums bg-emerald-500/20 text-emerald-300 font-semibold ml-0.5">
+                  {totalUpcomingCount}
+                </span>
+              ),
+            },
+            {
               id: "my_agenda",
               label: t.diary?.tabMyAgenda || (language === "es" ? "Historial" : "History"),
               icon: <BookOpen className="hidden min-[430px]:inline-block w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-400 shrink-0" />,
@@ -372,17 +383,6 @@ export const DateDiaryView: React.FC = () => {
               badge: (
                 <span className="text-[10px] px-1.5 py-0.2 rounded-full font-sans tabular-nums bg-obsidian-hover/80 text-glass-secondary font-semibold ml-0.5">
                   {completedCount}
-                </span>
-              ),
-            },
-            {
-              id: "my_day",
-              label: t.diary?.tabMyDay || (language === "es" ? "Próximas" : "Upcoming"),
-              icon: <Zap className="hidden min-[430px]:inline-block w-3.5 h-3.5 sm:w-4 sm:h-4 text-electricViolet-glow shrink-0" />,
-              testId: "diary-tab-schedule",
-              badge: (
-                <span className="text-[10px] px-1.5 py-0.2 rounded-full font-sans tabular-nums bg-electricViolet/20 text-electricViolet-glow font-semibold ml-0.5">
-                  {totalUpcomingCount}
                 </span>
               ),
             },
@@ -607,21 +607,22 @@ export const DateDiaryView: React.FC = () => {
                   "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=800&auto=format&fit=crop&q=80";
 
                 return (
-                  <div className="liquid-glass-prominent rounded-3xl border-0 p-4 sm:p-5 shadow-card-elevation space-y-4 relative overflow-hidden text-white">
-                    <div className="absolute top-0 right-0 w-48 h-48 bg-white/10 rounded-full blur-3xl pointer-events-none" />
+                  <div className="relative overflow-hidden rounded-3xl p-4 sm:p-5 space-y-4 bg-emerald-950/40 backdrop-blur-xl border border-emerald-500/30 shadow-[0_12px_32px_rgba(0,0,0,0.6),inset_0_1px_0_0_rgba(52,211,153,0.3)] text-white">
+                    <div className="absolute top-0 right-0 w-56 h-56 bg-emerald-500/15 rounded-full blur-3xl pointer-events-none" />
+                    <div className="absolute -bottom-8 -left-8 w-44 h-44 bg-teal-500/10 rounded-full blur-2xl pointer-events-none" />
 
                     {/* Cabecera del Hero */}
                     <div className="flex items-center justify-between gap-2 flex-wrap relative z-10">
                       <div className="flex items-center gap-2">
                         <span className="flex h-2.5 w-2.5 relative">
-                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-purple-200 opacity-75" />
-                          <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-white" />
+                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                          <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]" />
                         </span>
-                        <span className="font-sans text-xs font-semibold text-purple-100 tracking-[-0.01em]">
+                        <span className="font-sans text-xs font-bold text-emerald-300 tracking-wider uppercase">
                           {language === "es" ? "Próximo encuentro" : "Next encounter"}
                         </span>
                       </div>
-                      <span className="px-2.5 py-0.5 rounded-full bg-white/15 border-0 text-[11px] font-sans tabular-nums font-semibold text-white shadow-sm">
+                      <span className="px-2.5 py-0.5 rounded-full bg-emerald-900/60 border border-emerald-500/40 text-[11px] font-mono tabular-nums font-bold text-emerald-200 shadow-sm">
                         {formatDiaryDateDisplay(heroEntry.date, language)} • {heroEntry.time} hs
                       </span>
                     </div>
@@ -638,9 +639,9 @@ export const DateDiaryView: React.FC = () => {
                         <VaultEncryptedImage
                           src={heroPhotoUrl}
                           alt={heroEntry.person.codename}
-                          className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border-0 shadow-lg hover:scale-105 transition-all"
+                          className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border border-emerald-500/30 shadow-lg hover:scale-105 transition-all"
                         />
-                        <span className="absolute -bottom-1 -right-1 px-1.5 py-0.2 rounded-md bg-black/90 border-0 text-[9px] font-mono text-electricViolet-glow font-black shadow-sm">
+                        <span className="absolute -bottom-1 -right-1 px-1.5 py-0.2 rounded-md bg-black/90 border border-emerald-500/30 text-[9px] font-mono text-emerald-300 font-bold shadow-sm">
                           {getRoleDisplayLabel(heroEntry.person.role || linkedProfile?.role || "Versatile", language)}
                         </span>
                       </div>
@@ -653,33 +654,33 @@ export const DateDiaryView: React.FC = () => {
                               else setInspectExternalContact(heroEntry.person);
                               audioEngine.playPulse();
                             }}
-                            className="font-mono font-black text-base sm:text-lg text-glass-primary hover:text-electricViolet-glow cursor-pointer truncate"
+                            className="font-sans font-black text-base sm:text-lg text-white hover:text-emerald-300 cursor-pointer truncate transition-colors"
                           >
                             {heroEntry.person.codename}
                           </h3>
                           {heroEntry.person.age && (
-                            <span className="text-xs font-mono text-glass-secondary font-bold">
+                            <span className="text-xs font-mono text-emerald-100 font-bold">
                               {heroEntry.person.age} {language === "es" ? "años" : "yo"}
                             </span>
                           )}
                         </div>
 
-                        <div className="flex items-center gap-1.5 text-xs font-mono text-glass-secondary">
-                          <MapPin className="w-3.5 h-3.5 text-electricViolet-glow shrink-0" />
-                          <span className="truncate font-bold text-glass-primary">
+                        <div className="flex items-center gap-1.5 text-xs font-mono text-emerald-100/90">
+                          <MapPin className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                          <span className="truncate font-bold text-white">
                             {heroEntry.location?.name || (language === "es" ? "Ubicación acordada" : "Agreed location")}
                           </span>
                         </div>
 
                         {heroEntry.privateNotes && (
-                          <p className="text-[11px] font-mono text-glass-muted line-clamp-1 italic">
+                          <p className="text-[11px] font-mono text-emerald-100/80 line-clamp-1 italic">
                             "{heroEntry.privateNotes}"
                           </p>
                         )}
                       </div>
                     </div>
 
-                    {/* Botonera Táctica con Jerarquía Clara (Chat primario + Ubicación + Acciones de contingencia) */}
+                    {/* Botonera Táctica con Jerarquía Clara (Chat primario verde + Ubicación + Acciones de contingencia) */}
                     <div className="space-y-2 pt-1 border-0 relative z-10">
                       <div className="grid grid-cols-2 gap-2">
                         <BrutalistButton
@@ -693,9 +694,9 @@ export const DateDiaryView: React.FC = () => {
                             }
                           }}
                           disabled={!linkedProfile}
-                          className="min-h-[44px] rounded-xl !bg-electricViolet hover:!bg-electricViolet-glow !text-white font-sans text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-violet-soft disabled:opacity-40"
+                          className="min-h-[44px] rounded-xl !bg-emerald-500 hover:!bg-emerald-400 active:!bg-emerald-600 !text-black font-sans text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(52,211,153,0.4)] disabled:opacity-40 transition-all border-0"
                         >
-                          <MessageCircle className="w-4 h-4" />
+                          <MessageCircle className="w-4 h-4 text-black" />
                           <span>{language === "es" ? "Abrir Chat" : "Open Chat"}</span>
                         </BrutalistButton>
 
@@ -708,9 +709,9 @@ export const DateDiaryView: React.FC = () => {
                             else setInspectExternalContact(heroEntry.person);
                             audioEngine.playPulse();
                           }}
-                          className="min-h-[44px] rounded-xl font-sans text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 !bg-white/10 hover:!bg-white/20 !text-white border-0"
+                          className="min-h-[44px] rounded-xl font-sans text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 !bg-white/10 hover:!bg-white/20 !text-white border border-white/15 backdrop-blur-md transition-all"
                         >
-                          <MapPin className="w-4 h-4 text-amber-300" />
+                          <MapPin className="w-4 h-4 text-emerald-300" />
                           <span>{language === "es" ? "Ver Ubicación" : "View Spot"}</span>
                         </BrutalistButton>
                       </div>
@@ -722,9 +723,9 @@ export const DateDiaryView: React.FC = () => {
                           variant="ghost"
                           size="compact"
                           onClick={() => handleHeroReschedule(heroEntry, 30)}
-                          className="text-xs font-mono font-medium text-purple-200 hover:text-white flex items-center gap-1.5 py-1 px-2 rounded-lg"
+                          className="text-xs font-mono font-medium text-emerald-200 hover:text-white flex items-center gap-1.5 py-1 px-2 rounded-lg bg-emerald-950/40 border border-emerald-500/20"
                         >
-                          <Clock className="w-3.5 h-3.5 text-purple-300" />
+                          <Clock className="w-3.5 h-3.5 text-emerald-300" />
                           <span>{language === "es" ? "+30m demora" : "+30m delay"}</span>
                         </BrutalistButton>
 
@@ -733,7 +734,7 @@ export const DateDiaryView: React.FC = () => {
                           variant="ghost"
                           size="compact"
                           onClick={() => handleHeroPoliteCancel(heroEntry)}
-                          className="text-xs font-mono font-medium text-red-300 hover:text-red-200 flex items-center gap-1.5 py-1 px-2 rounded-lg"
+                          className="text-xs font-mono font-medium text-red-300 hover:text-red-200 flex items-center gap-1.5 py-1 px-2 rounded-lg bg-red-950/30 border border-red-500/20"
                           title={language === "es" ? "Cancela amablemente y avisa por chat sin perder Karma" : "Cancel politely without losing Karma"}
                         >
                           <HeartPulse className="w-3.5 h-3.5 text-red-400" />

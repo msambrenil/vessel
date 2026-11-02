@@ -41,7 +41,7 @@ export const TacticalBadge: React.FC<TacticalBadgeProps> = ({
     ? "font-mono font-semibold tracking-[0.02em]"
     : "font-sans font-semibold tracking-[-0.01em]";
 
-  const baseClasses = `inline-flex items-center ${fontClasses} rounded-full border-0 select-none transition-all ${
+  const baseClasses = `inline-flex items-center ${fontClasses} rounded-full border-0 select-none transition-all whitespace-nowrap flex-shrink-0 ${
     glass ? "liquid-glass-pill backdrop-blur-md backdrop-saturate-150 shadow-sm" : ""
   }`;
 

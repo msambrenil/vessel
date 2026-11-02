@@ -43,39 +43,38 @@ vi.mock("@/context/VesselContext", () => ({
 
 import { AppSettingsSection } from "@/components/account/AppSettingsSection";
 
-describe("AppSettingsSection — Liquid Glass Dual Appearance Selector", () => {
+describe("AppSettingsSection — Configuración de Sistema", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it("renderiza el selector de apariencia con Oscuro, Claro y Automático", () => {
+  it("renderiza la sección de configuración con idioma y opciones generales sin selectores de modo claro", () => {
     render(<AppSettingsSection />);
 
-    expect(screen.getByText("Apariencia // Apple Liquid Glass")).toBeInTheDocument();
-    expect(screen.getAllByText("Oscuro").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText("Claro").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText("Automático")).toBeInTheDocument();
+    expect(screen.queryByText(/\bapple\b/i)).toBeNull();
+    expect(screen.queryByText(/claro \/ oscuro/i)).toBeNull();
+    expect(screen.getByText("Español (Rioplatense)")).toBeInTheDocument();
+    expect(screen.getByText("English")).toBeInTheDocument();
   });
 
-  it("al hacer clic en la tarjeta interactiva de Modo Claro llama a setGlassAppearance('light')", () => {
+  it("elimina entorno operativo, estado de radar, exportar/restaurar y command center; unifica sincronización y backup", () => {
     render(<AppSettingsSection />);
 
-    const lightCardBtn = screen.getByRole("button", {
-      name: /Alabastro & Cristal Perlado/i,
-    });
-    fireEvent.click(lightCardBtn);
+    // 8.1 - Sin entorno operativo
+    expect(screen.queryByText(/entorno operativo/i)).toBeNull();
 
-    expect(mockSetGlassAppearance).toHaveBeenCalledWith("light");
-  });
+    // 8.2 - Sin estado de radar & GPS ni botones de fiesta en settings
+    expect(screen.queryByText(/estado de radar/i)).toBeNull();
+    expect(screen.queryByText(/llegué a la fiesta/i)).toBeNull();
 
-  it("al hacer clic en la tarjeta interactiva de Modo Oscuro llama a setGlassAppearance('dark')", () => {
-    render(<AppSettingsSection />);
+    // 8.3 - Sin exportar ni restaurar; opciones unificadas
+    expect(screen.queryByText(/exportar copia/i)).toBeNull();
+    expect(screen.queryByText(/restaurar copia/i)).toBeNull();
+    expect(screen.getByText(/Sincronización.*en la Nube/i)).toBeInTheDocument();
+    expect(screen.getByText(/Copia de Seguridad/i)).toBeInTheDocument();
 
-    const darkCardBtn = screen.getByRole("button", {
-      name: /Obsidiana & Cristal Ahumado/i,
-    });
-    fireEvent.click(darkCardBtn);
-
-    expect(mockSetGlassAppearance).toHaveBeenCalledWith("dark");
+    // 8.4 - Sin command center
+    expect(screen.queryByText(/command center/i)).toBeNull();
+    expect(screen.queryByText(/vessel ops/i)).toBeNull();
   });
 });

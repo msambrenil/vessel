@@ -171,7 +171,7 @@ export interface AuthContextType {
   myProfile: MyProfileState;
   updateMyProfile: (updates: Partial<MyProfileState>) => void;
   toggleNoGhostMode: () => void;
-  toggleFogMode: () => void;
+  toggleFogMode: (forceVal?: boolean) => void;
   myBodyState: BodyState;
   setMyBodyState: (state: BodyState) => void;
   isAuthModalOpen: boolean;
@@ -424,6 +424,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children, onLogoutCl
                 if (
                   prev.codename === sanitized.codename &&
                   prev.avatarUrl === sanitized.avatarUrl &&
+                  prev.isFogMode === sanitized.isFogMode &&
                   prev.age === sanitized.age &&
                   prev.role === sanitized.role &&
                   prev.mobility === sanitized.mobility &&
@@ -539,14 +540,18 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children, onLogoutCl
     audioEngine.playPulse();
   }, [syncProfileToCloudAndStorage]);
 
-  const toggleFogMode = useCallback(() => {
-    setMyProfile((prev) => {
-      const updated = { ...prev, isFogMode: !prev.isFogMode };
-      syncProfileToCloudAndStorage(updated);
-      return updated;
-    });
-    audioEngine.playPulse();
-  }, [syncProfileToCloudAndStorage]);
+  const toggleFogMode = useCallback(
+    (forceVal?: boolean) => {
+      setMyProfile((prev) => {
+        const nextVal = typeof forceVal === "boolean" ? forceVal : !prev.isFogMode;
+        const updated = { ...prev, isFogMode: nextVal };
+        syncProfileToCloudAndStorage(updated);
+        return updated;
+      });
+      audioEngine.playPulse();
+    },
+    [syncProfileToCloudAndStorage]
+  );
 
   const openAuthModal = useCallback(
     (mode: "login" | "register" | "forgot_password" | "link" | "verify" | "session" = "login") => {

@@ -51,6 +51,13 @@ const DuoLinkModal = dynamic(
   () => import("@/components/profile/DuoLinkModal").then((m) => m.DuoLinkModal),
   { ssr: false }
 );
+const VoiceVibeRecorderModal = dynamic(
+  () =>
+    import("@/components/profile/VoiceVibeRecorderModal").then(
+      (m) => m.VoiceVibeRecorderModal
+    ),
+  { ssr: false }
+);
 
 // ==========================================
 // 3. Señal, Resonancia & El Pacto
@@ -124,12 +131,13 @@ const LogisticsModalHost = memo(function LogisticsModalHost() {
     isGeoBatteryModalOpen,
     closeGeoBatteryModal,
     isDuoModalOpen,
+    isVoiceRecorderOpen,
   } = useLogistics();
 
   const isTravelRoute = pathname === "/radar/travel";
   const isEnRouteRoute = pathname?.includes("/en-route");
 
-  if (!isEnRouteModalOpen && !isTravelModalOpen && !isGeoBatteryModalOpen && !isDuoModalOpen) {
+  if (!isEnRouteModalOpen && !isTravelModalOpen && !isGeoBatteryModalOpen && !isDuoModalOpen && !isVoiceRecorderOpen) {
     return null;
   }
 
@@ -141,6 +149,7 @@ const LogisticsModalHost = memo(function LogisticsModalHost() {
         <GeoBatteryModal onClose={closeGeoBatteryModal} />
       )}
       {isDuoModalOpen && <DuoLinkModal />}
+      {isVoiceRecorderOpen && <VoiceVibeRecorderModal />}
     </>
   );
 });

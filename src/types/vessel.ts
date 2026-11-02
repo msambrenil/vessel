@@ -12,14 +12,6 @@ export interface IntentClusterGroup {
   profiles: VesselProfile[];
 }
 
-export interface CompatibilitySummary {
-  hostStatus: "host_solo" | "host_shared" | "can_travel" | "no_place";
-  hostLabel: string;
-  matchingKinksCount: number;
-  healthBadges: ("prep" | "doxy" | "tested_recent")[];
-  readinessMinutesRemaining?: number;
-}
-
 export type RoleType =
   | "Top"
   | "Bottom"
@@ -141,14 +133,6 @@ export interface IdentityVerification {
   badgeLabel: string; // Ej: "ID VERIFIED // HUMANO REAL"
   trustScore: number; // 99% - 100%
   certificateHash?: string; // Hash criptográfico de verificación Zero-Knowledge
-}
-
-export interface StyledAvatar {
-  id: string;
-  name: string;
-  category: "leather" | "neon" | "silhouette" | "cyber" | "darkroom";
-  url: string;
-  description: string;
 }
 
 export type EncounterValidationMethod = "geofencing" | "rendezvous_pin" | "chat_agreement";
@@ -607,8 +591,8 @@ export interface UserBoundarySetting {
 export type SupportedLanguage = "es" | "en";
 export type UnitSystem = "metric" | "imperial";
 export type ContextPreset = "home" | "street" | "work" | "party";
-export type GlassAppearanceMode = "dark" | "light" | "system";
-export type ResolvedGlassTheme = "dark" | "light";
+export type GlassAppearanceMode = "dark";
+export type ResolvedGlassTheme = "dark";
 
 export interface AppSettings {
   language: SupportedLanguage;
@@ -758,37 +742,6 @@ export interface EnRouteState {
 }
 
 // ==========================================
-// 5. GUARDIÁN SILENCIOSO & DEAD-MAN SWITCH
-// ==========================================
-
-export interface SafetyBeaconState {
-  isActive: boolean;
-  durationMinutes: number;
-  startedAt: string | null;
-  expiresAt: string | null;
-  emergencyContactName: string;
-  emergencyContactPhone: string;
-  emergencyTelegramUser?: string;
-  lastLocationText: string;
-  targetProfileCodename: string;
-  pinCode: string; // PIN para apagar el guardián
-  duressCode: string; // PIN de coacción que dispara pánico y abre bloc de notas
-  isAlarmTriggered: boolean;
-}
-
-// ==========================================
-// 6. ICONO CAMALEÓN & PANTALLA DE COBERTURA
-// ==========================================
-
-export type AppDisguiseMode = "normal" | "notes" | "calculator" | "weather";
-
-export interface AppDisguiseConfig {
-  mode: AppDisguiseMode;
-  flipToCoverEnabled: boolean;
-  tripleTapHeaderEnabled: boolean;
-}
-
-// ==========================================
 // 7. EXPECTATIVA DE SALIDA (EXIT PROTOCOL)
 // ==========================================
 
@@ -904,20 +857,6 @@ export interface TacticalHotspot {
 }
 
 // ==========================================
-// 11. AUDITORÍA DE BÓVEDAS PRIVADAS
-// ==========================================
-
-export interface VaultAuditLog {
-  id: string;
-  vaultTitle: string;
-  viewerProfileId: string;
-  viewerCodename: string;
-  viewerAvatarUrl: string;
-  timestamp: string; // ISO string
-  durationSeconds: number;
-}
-
-// ==========================================
 // 12. RADAR DE TELEPORTACIÓN (TRAVEL MODE)
 // ==========================================
 
@@ -984,14 +923,6 @@ export type AmbientSoundVibeType =
   | "berlin_industrial"
   | "sensual_downtempo"
   | "ambient_chill";
-
-export interface HostAmbientVibeInfo {
-  type: AmbientSoundVibeType;
-  label: string;
-  description: string;
-  frequencyHz?: number;
-  bpm?: number;
-}
 
 // ==========================================
 // 17. PASE DE FIN DE SEMANA (WEEKEND WARRIOR PASS)
@@ -1120,21 +1051,6 @@ export interface MissedConnection {
   pulseReceived?: boolean;
   pulseNote?: string;
   expiresAt: string; // 48h
-}
-
-// ==========================================
-// 23. MODO WINGMAN (SALGO CON AMIGO)
-// ==========================================
-
-export interface WingmanPair {
-  isActive: boolean;
-  partnerId: string;
-  partnerCodename: string;
-  partnerAvatarUrl: string;
-  pinCode: string;
-  pairedAt: string;
-  lastSafetyCheckAt?: string;
-  status: "partying_together" | "separated_safely" | "on_hookup" | "needs_help";
 }
 
 // ==========================================

@@ -45,7 +45,7 @@ export const TelemetryPill: React.FC<TelemetryPillProps> = ({
       data-cinema-surface={isCinema ? "true" : undefined}
       onClick={(e) => e.stopPropagation()}
       title={title}
-      className={`flex items-center gap-1.5 px-2.5 py-0.5 rounded-full shadow-sm font-mono text-[10px] font-semibold tracking-[0.02em] border-0 cursor-default select-none transition-all ${surfaceClasses} ${blurClasses} ${className}`.trim()}
+      className={`flex items-center gap-1.5 px-2.5 py-0.5 rounded-full shadow-sm font-mono text-[10px] font-semibold tracking-[0.02em] border-0 cursor-default select-none transition-all whitespace-nowrap flex-shrink-0 ${surfaceClasses} ${blurClasses} ${className}`.trim()}
     >
       {/* Body State indicator dot */}
       <span

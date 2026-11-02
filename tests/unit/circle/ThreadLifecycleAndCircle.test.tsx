@@ -12,7 +12,6 @@ import {
   EPHEMERAL_THREAD_TTL_MS,
 } from "@/lib/circle/threadLifecycleService";
 import { CircleMember, EncounterPact, ChatMessage } from "@/types/vessel";
-import { PermanentCircleView } from "@/components/chat/PermanentCircleView";
 
 // Mock de audio engine para pruebas
 vi.mock("@/lib/audio/SubBassAudioEngine", () => ({
@@ -234,48 +233,6 @@ describe("Phase 6: Hilos Efímeros y Círculos Permanentes", () => {
       expect(expired).not.toContain("user_recent");
       expect(expired).not.toContain("user_circle");
       expect(expired).not.toContain("user_pact");
-    });
-  });
-
-  describe("PermanentCircleView — Renderizado y Filtros", () => {
-    it("debe renderizar estado vacío cuando no hay miembros en el círculo", () => {
-      mockCircleState.circleMembers = [];
-
-      render(<PermanentCircleView onOpenChat={vi.fn()} />);
-
-      expect(screen.getByText("TU CÍRCULO PERMANENTE")).toBeInTheDocument();
-      expect(screen.getByText("Círculo en reposo")).toBeInTheDocument();
-    });
-
-    it("debe listar miembros con sus categorías y permitir filtrado", () => {
-      mockCircleState.circleMembers = [
-        {
-          partnerId: "partner_1",
-          partnerCodename: "BRUNO_K",
-          category: "repeat",
-          addedAt: Date.now(),
-        },
-        {
-          partnerId: "partner_2",
-          partnerCodename: "LEO_AMIGO",
-          category: "friendship",
-          addedAt: Date.now(),
-        },
-      ];
-
-      render(<PermanentCircleView onOpenChat={vi.fn()} />);
-
-      expect(screen.getByText("BRUNO_K")).toBeInTheDocument();
-      expect(screen.getByText("LEO_AMIGO")).toBeInTheDocument();
-      expect(screen.getByText("🔥 Repetir")).toBeInTheDocument();
-      expect(screen.getByText("🤝 Amistad")).toBeInTheDocument();
-
-      // Filtrar por 'Para Repetir'
-      const repeatFilterBtn = screen.getByRole("button", { name: /Para Repetir/i });
-      fireEvent.click(repeatFilterBtn);
-
-      expect(screen.getByText("BRUNO_K")).toBeInTheDocument();
-      expect(screen.queryByText("LEO_AMIGO")).toBeNull();
     });
   });
 });

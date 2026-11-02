@@ -8,7 +8,6 @@ import type { VesselProfile } from "@/types/vessel";
 const mockTransmitSignal = vi.fn();
 const mockSendRendezvousPin = vi.fn();
 const mockOpenCreateDiaryModal = vi.fn();
-const mockOpenHostCardModal = vi.fn();
 const mockOpenUnlimitedModal = vi.fn();
 const mockOnOpenChat = vi.fn();
 const mockOnClose = vi.fn();
@@ -94,7 +93,6 @@ const mockVesselState = {
   saveProfileDossier: mockSaveProfileDossier,
   deleteProfileDossier: mockDeleteProfileDossier,
   setActiveView: mockSetActiveView,
-  openHostCardModal: mockOpenHostCardModal,
   openLivenessModal: mockOpenLivenessModal,
   openVoiceRecorder: mockOpenVoiceRecorder,
   getMutualKinkMatches: mockGetMutualKinkMatches,

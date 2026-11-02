@@ -413,65 +413,6 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
         </div>
       )}
 
-      {/* 3. SMART TRAY: PEGARON ONDA 🔥 (MATCHES MUTUOS LISTOS PARA HABLAR) */}
-      {chatFilter === "chats" && mutualPulseProfiles.length > 0 && (
-        <div className="space-y-1.5 pt-0.5">
-          <div className="flex items-center justify-between px-1">
-            <span className="text-[10px] font-black uppercase font-mono tracking-wider text-mintNeon flex items-center gap-1.5">
-              <Zap className="w-3.5 h-3.5 text-mintNeon fill-current" />
-              <span>{language === "es" ? "Pegaron Onda 🔥 (Matches para chatear)" : "Mutual Matches 🔥"}</span>
-            </span>
-            <span className="text-[10px] text-glass-muted font-mono">
-              {mutualPulseProfiles.length} {language === "es" ? "NUEVOS" : "NEW"}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
-            {mutualPulseProfiles.map((pulse) => {
-              const partnerProfile = pulse.profile;
-              if (!partnerProfile) return null;
-              return (
-                <BrutalistButton
-                  key={`mutual-${partnerProfile.id}`}
-                  type="button"
-                  variant="ghost"
-                  onClick={() => {
-                    audioEngine.playPulse();
-                    onOpenChat(partnerProfile.id);
-                  }}
-                  className="flex items-center gap-2.5 p-2 pr-3 rounded-2xl satin-surface-card border-none text-left transition-all cursor-pointer shadow-card flex-shrink-0 active:scale-98 text-glass-primary h-auto"
-                >
-                  <TacticalAvatar
-                    src={partnerProfile.avatarUrl}
-                    alt={partnerProfile.codename}
-                    codename={partnerProfile.codename}
-                    size="xs"
-                    borderVariant="emerald"
-                    hasUnreadPing={true}
-                    pingVariant="emerald"
-                  />
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-xs font-black text-glass-primary truncate">
-                        {partnerProfile.codename}
-                      </span>
-                      <span className="text-[8px] font-mono font-black px-1.5 py-0.5 rounded bg-emerald-600 text-white uppercase">
-                        ONDA MUTUA
-                      </span>
-                    </div>
-                    <p className="text-[10px] text-mintNeon font-mono truncate flex items-center gap-1">
-                      <Zap className="w-3 h-3 text-mintNeon flex-shrink-0 fill-current" />
-                      <span>{language === "es" ? "Toque correspondido · Chateá" : "Mutual tap · Chat"}</span>
-                    </p>
-                  </div>
-                  <ChevronRight className="w-4 h-4 text-mintNeon ml-1 flex-shrink-0" />
-                </BrutalistButton>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
       {/* 4. BANDEJA DE CONVERSACIONES ERGONÓMICAS (O TOQUES) */}
       {chatFilter === "pulses" ? (
         <PulsesView onOpenChat={onOpenChat} />
@@ -497,6 +438,11 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
               const unreadCount = thread.filter(
                 (m) => m.senderId !== "me" && m.senderId !== "system" && !m.isRead
               ).length;
+
+              const isMatch = Boolean(
+                hasMutualPulse?.(profile.id) ||
+                mutualPulseProfiles.some((p) => p.profile?.id === profile.id)
+              );
 
             // Formateo sintetizado e inequívoco del snippet de última interacción
             let snippetContent: React.ReactNode = null;
@@ -586,6 +532,8 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
                 className={`group relative flex items-center justify-between gap-3 p-3 rounded-[20px] transition-all duration-200 border-none [content-visibility:auto] [contain-intrinsic-size:0_76px] ${
                   unreadCount > 0
                     ? "liquid-glass-sheet shadow-card ring-1 ring-electricViolet/40 text-glass-primary"
+                    : isMatch && !lastMsg
+                    ? "liquid-glass-sheet shadow-card ring-1 ring-mintNeon/40 text-glass-primary"
                     : "satin-surface-card hover:brightness-105 shadow-card text-glass-primary"
                 }`}
               >
@@ -597,7 +545,9 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
                     codename={profile.codename}
                     size="sm"
                     borderVariant={
-                      profile.bodyState === "open"
+                      isMatch
+                        ? "emerald"
+                        : profile.bodyState === "open"
                         ? "emerald"
                         : profile.bodyState === "occupied"
                         ? "blood"
@@ -647,6 +597,12 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
                       )}
                       {profile.verification?.isVerified && (
                         <VerificationBadge verification={profile.verification} size="xs" />
+                      )}
+                      {isMatch && (
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold bg-mintNeon/20 text-mintNeon border border-mintNeon/40 shrink-0">
+                          <Zap className="w-2.5 h-2.5 fill-current" />
+                          <span>MATCH</span>
+                        </span>
                       )}
                       {/* Único badge contextual prioritario en línea 1 para proteger ancho de nombre en 320-360px */}
                       {profile.onTheClock?.isActive ? (

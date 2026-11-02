@@ -101,10 +101,6 @@ export interface LogisticsContextType {
   // Ficha de Hospedaje Táctica
   myHostCard: HostCardInfo;
   updateMyHostCard: (updates: Partial<HostCardInfo>) => void;
-  isHostCardModalOpen: boolean;
-  selectedHostCardProfile: VesselProfile | null;
-  openHostCardModal: (profile?: VesselProfile) => void;
-  closeHostCardModal: () => void;
 
   // Voice Vibe (5s)
   myVoiceVibe: VoiceSnippet | null;
@@ -220,8 +216,6 @@ export const LogisticsProvider: React.FC<LogisticsProviderProps> = ({
 
   // Host Card
   const [myHostCard, setMyHostCard] = useState<HostCardInfo>(INITIAL_MY_HOST_CARD);
-  const [isHostCardModalOpen, setIsHostCardModalOpen] = useState(false);
-  const [selectedHostCardProfile, setSelectedHostCardProfile] = useState<VesselProfile | null>(null);
 
   // Voice Vibe
   const [myVoiceVibe, setMyVoiceVibe] = useState<VoiceSnippet | null>(null);
@@ -427,17 +421,6 @@ export const LogisticsProvider: React.FC<LogisticsProviderProps> = ({
     },
     [currentUserUid]
   );
-
-  const openHostCardModal = useCallback((profile?: VesselProfile) => {
-    setSelectedHostCardProfile(profile || null);
-    setIsHostCardModalOpen(true);
-    audioEngine.playPulse();
-  }, []);
-
-  const closeHostCardModal = useCallback(() => {
-    setIsHostCardModalOpen(false);
-    setSelectedHostCardProfile(null);
-  }, []);
 
   const openVoiceRecorder = useCallback(() => {
     setIsVoiceRecorderOpen(true);
@@ -1258,10 +1241,6 @@ export const LogisticsProvider: React.FC<LogisticsProviderProps> = ({
     () => ({
       myHostCard,
       updateMyHostCard,
-      isHostCardModalOpen,
-      selectedHostCardProfile,
-      openHostCardModal,
-      closeHostCardModal,
       myVoiceVibe,
       isVoiceRecorderOpen,
       openVoiceRecorder,
@@ -1348,10 +1327,6 @@ export const LogisticsProvider: React.FC<LogisticsProviderProps> = ({
     [
       myHostCard,
       updateMyHostCard,
-      isHostCardModalOpen,
-      selectedHostCardProfile,
-      openHostCardModal,
-      closeHostCardModal,
       myVoiceVibe,
       isVoiceRecorderOpen,
       openVoiceRecorder,

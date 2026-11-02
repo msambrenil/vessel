@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import React from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
-import { BrutalistSwitch } from "@/components/ui/BrutalistSwitch";
+import { BrutalistSwitch, LiquidGlassThemeToggle } from "@/components/ui/BrutalistSwitch";
 
 vi.mock("@/lib/audio/SubBassAudioEngine", () => ({
   audioEngine: {
@@ -108,6 +108,63 @@ describe("BrutalistSwitch — Switch Táctico Accesible WCAG 2.5.5", () => {
       />
     );
     expect(switchEl.querySelector("svg")).toBeInTheDocument();
+  });
+
+  it("debe renderizar modo theme con iconos Sun/Moon y etiquetas de track", () => {
+    const handleChange = vi.fn();
+    const { rerender } = render(
+      <BrutalistSwitch
+        checked={false}
+        onChange={handleChange}
+        variant="theme"
+        icon="theme"
+        showTrackLabels={true}
+        onTrackLabel="Dark"
+        offTrackLabel="Light"
+        aria-label="Theme toggle"
+      />
+    );
+
+    const switchEl = screen.getByRole("switch", { name: /theme toggle/i });
+    expect(switchEl).toBeInTheDocument();
+    expect(switchEl).toHaveAttribute("aria-checked", "false");
+    expect(screen.getByText("Light")).toBeInTheDocument();
+
+    // Rerender con checked=true (Dark)
+    rerender(
+      <BrutalistSwitch
+        checked={true}
+        onChange={handleChange}
+        variant="theme"
+        icon="theme"
+        showTrackLabels={true}
+        onTrackLabel="Dark"
+        offTrackLabel="Light"
+        aria-label="Theme toggle"
+      />
+    );
+    expect(switchEl).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByText("Dark")).toBeInTheDocument();
+  });
+
+  it("debe operar LiquidGlassThemeToggle como hero toggle de apariencia", () => {
+    const handleThemeChange = vi.fn();
+    render(
+      <LiquidGlassThemeToggle
+        appearance="light"
+        onChange={handleThemeChange}
+        onLabel="Oscuro"
+        offLabel="Claro"
+      />
+    );
+
+    const switchEl = screen.getByRole("switch", { name: /toggle light \/ dark/i });
+    expect(switchEl).toBeInTheDocument();
+    expect(switchEl).toHaveAttribute("aria-checked", "false");
+    expect(screen.getByText("Claro")).toBeInTheDocument();
+
+    fireEvent.click(switchEl);
+    expect(handleThemeChange).toHaveBeenCalledWith("dark");
   });
 });
 
