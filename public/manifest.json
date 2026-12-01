@@ -1,11 +1,11 @@
 {
   "name": "VESSEL",
   "short_name": "VESSEL",
-  "description": "High-end carnal encounters and brutalist queer radar.",
+  "description": "Conexiones reales, privacidad cuidada y radar cercano con diseño cálido editorial.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0B0B0D",
-  "theme_color": "#0B0B0D",
+  "background_color": "#FAF7F2",
+  "theme_color": "#FAF7F2",
   "icons": [
     {
       "src": "/icon.svg",

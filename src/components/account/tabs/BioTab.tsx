@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/navigation/router";
 import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
 import {
   useAuth,
@@ -23,6 +23,7 @@ import {
   getYoSoyLocalizedLabel,
 } from "@/lib/kinks/kinkAdminService";
 import { ALL_ROLE_TYPES, getRoleDisplayLabel } from "@/data/roleActionCatalog";
+import { pickLang } from "@/lib/i18n/translations";
 import {
   GENDER_IDENTITY_OPTIONS,
   PRONOUN_OPTIONS,
@@ -56,9 +57,7 @@ import {
   Users,
   Heart,
   RotateCcw,
-  AtSign,
   Edit3,
-  Smartphone,
   Search,
   ChevronRight,
 } from "lucide-react";
@@ -90,7 +89,8 @@ const KINK_CATEGORIES = [
 export const BioTab: React.FC<BioTabProps> = ({ children }) => {
   const router = useRouter();
   const { myProfile, updateMyProfile } = useAuth();
-  const { language, t } = useSettings();
+  const { language, t, featureFlags } = useSettings();
+  const duoModeEnabled = Boolean(featureFlags?.duoModeEnabled);
   const { filters, setFilters } = useRadarMatrix();
   const { openDuoModal, myDuoLink, updateMyHostCard } = useLogistics();
 
@@ -107,16 +107,6 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
     myProfile.age && myProfile.age > 0 ? myProfile.age.toString() : ""
   );
   const [showAge, setShowAge] = useState<boolean>(myProfile.showAge ?? true);
-  const [instagramHandle, setInstagramHandle] = useState<string>(
-    myProfile.instagramHandle || ""
-  );
-  const [telegramHandle, setTelegramHandle] = useState<string>(
-    myProfile.telegramHandle || ""
-  );
-  const [twitterHandle, setTwitterHandle] = useState<string>(
-    myProfile.twitterHandle || ""
-  );
-  const [phone, setPhone] = useState<string>(myProfile.phone || "");
   const [yoSoy, setYoSoy] = useState<YoSoyType>(myProfile.yoSoy || ("" as YoSoyType));
   const [mobility, setMobility] = useState<MobilityType>(myProfile.mobility || ("" as MobilityType));
   const [hivStatus, setHivStatus] = useState<HivStatusType>(myProfile.hivStatus || ("" as HivStatusType));
@@ -147,10 +137,6 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
   useEffect(() => {
     setAgeInput(myProfile.age && myProfile.age > 0 ? myProfile.age.toString() : "");
     setShowAge(myProfile.showAge ?? true);
-    setInstagramHandle(myProfile.instagramHandle || "");
-    setTelegramHandle(myProfile.telegramHandle || "");
-    setTwitterHandle(myProfile.twitterHandle || "");
-    setPhone(myProfile.phone || "");
     setYoSoy(myProfile.yoSoy || ("" as YoSoyType));
     setMobility(myProfile.mobility || ("" as MobilityType));
     setHivStatus(myProfile.hivStatus || ("" as HivStatusType));
@@ -215,10 +201,6 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
     return {
       age: parseInt(ageInput) || 0,
       showAge,
-      instagramHandle: instagramHandle.trim().replace(/^@/, ""),
-      telegramHandle: telegramHandle.trim().replace(/^@/, ""),
-      twitterHandle: twitterHandle.trim().replace(/^@/, ""),
-      phone: phone.trim(),
       yoSoy,
       mobility,
       hivStatus,
@@ -239,10 +221,6 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
   }, [
     ageInput,
     showAge,
-    instagramHandle,
-    telegramHandle,
-    twitterHandle,
-    phone,
     yoSoy,
     mobility,
     hivStatus,
@@ -264,17 +242,13 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
     const origAgeStr = myProfile.age && myProfile.age > 0 ? myProfile.age.toString() : "";
     if (ageInput !== origAgeStr) return true;
     if (showAge !== (myProfile.showAge ?? true)) return true;
-    if (twitterHandle.trim().replace(/^@/, "") !== (myProfile.twitterHandle || "").replace(/^@/, "")) return true;
-    if (instagramHandle.trim().replace(/^@/, "") !== (myProfile.instagramHandle || "").replace(/^@/, "")) return true;
-    if (telegramHandle.trim().replace(/^@/, "") !== (myProfile.telegramHandle || "").replace(/^@/, "")) return true;
-    if (phone.trim() !== (myProfile.phone || "").trim()) return true;
     if ((yoSoy || "") !== (myProfile.yoSoy || "")) return true;
     if ((mobility || "") !== (myProfile.mobility || "")) return true;
     if ((hivStatus || "") !== (myProfile.hivStatus || "")) return true;
     if ((myRole || "") !== (myProfile.role || "")) return true;
 
-    const currentSeeking = [...seekingRoles].sort().join(",");
-    const origSeeking = [...(myProfile.seekingRoles || [])].sort().join(",");
+    const currentSeeking = seekingRoles.toSorted().join(",");
+    const origSeeking = (myProfile.seekingRoles || []).toSorted().join(",");
     if (currentSeeking !== origSeeking) return true;
 
     if ((myHeight || 0) !== (myProfile.heightCm || 0)) return true;
@@ -282,30 +256,26 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
     if (genderIdentity !== (myProfile.genderIdentity || "")) return true;
     if (pronouns !== (myProfile.pronouns || "")) return true;
 
-    const currentGenderInterests = [...genderInterests].sort().join(",");
-    const origGenderInterests = [...(myProfile.genderInterests || [])].sort().join(",");
+    const currentGenderInterests = genderInterests.toSorted().join(",");
+    const origGenderInterests = (myProfile.genderInterests || []).toSorted().join(",");
     if (currentGenderInterests !== origGenderInterests) return true;
 
-    const currentIntentions = [...intentions].sort().join(",");
-    const origIntentions = [...(myProfile.intentions || [])].sort().join(",");
+    const currentIntentions = intentions.toSorted().join(",");
+    const origIntentions = (myProfile.intentions || []).toSorted().join(",");
     if (currentIntentions !== origIntentions) return true;
 
-    const currentVibes = [...energyVibes].sort().join(",");
-    const origVibes = [...(myProfile.energyVibes || [])].sort().join(",");
+    const currentVibes = energyVibes.toSorted().join(",");
+    const origVibes = (myProfile.energyVibes || []).toSorted().join(",");
     if (currentVibes !== origVibes) return true;
 
-    const currentKinks = [...myKinks].sort().join(",");
-    const origKinks = [...(myProfile.kinks || [])].sort().join(",");
+    const currentKinks = myKinks.toSorted().join(",");
+    const origKinks = (myProfile.kinks || []).toSorted().join(",");
     if (currentKinks !== origKinks) return true;
 
     return false;
   }, [
     ageInput,
     showAge,
-    twitterHandle,
-    instagramHandle,
-    telegramHandle,
-    phone,
     yoSoy,
     mobility,
     hivStatus,
@@ -365,10 +335,6 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
     audioEngine.playPulse();
     setAgeInput(myProfile.age && myProfile.age > 0 ? myProfile.age.toString() : "");
     setShowAge(myProfile.showAge ?? true);
-    setInstagramHandle(myProfile.instagramHandle || "");
-    setTelegramHandle(myProfile.telegramHandle || "");
-    setTwitterHandle(myProfile.twitterHandle || "");
-    setPhone(myProfile.phone || "");
     setYoSoy(myProfile.yoSoy || ("" as YoSoyType));
     setMobility(myProfile.mobility || ("" as MobilityType));
     setHivStatus(myProfile.hivStatus || ("" as HivStatusType));
@@ -422,7 +388,7 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
           className="text-glass-primary text-xs font-sans font-medium flex items-center gap-1.5 flex-shrink-0 border-0"
         >
           <Edit3 className="w-3.5 h-3.5 text-electricViolet-glow" />
-          <span>{language === "es" ? "Cambiar Alias" : "Edit Alias"}</span>
+          <span>{pickLang(language, "Cambiar Alias", "Edit Alias", "Mudar Apelido")}</span>
         </BrutalistButton>
       </div>
 
@@ -431,9 +397,14 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
           ========================================================================= */}
       <div id="bio-sec-fisico" className="satin-surface-card rounded-[20px] p-4 sm:p-5 border-0 space-y-4 shadow-card-elevation text-glass-primary">
         <SectionHeroHeader
-          title={language === "es" ? "FÍSICO & CONTEXTURA" : "BODY & VITALS"}
-          tag={language === "es" ? "FÍSICO" : "PHYSICAL"}
-          subtitle={language === "es" ? "Tu cuerpo, medidas y visibilidad de tu edad en el radar" : "Body parameters and age visibility"}
+          title={pickLang(language, "FÍSICO & CONTEXTURA", "BODY & VITALS", "CORPO & MEDIDAS")}
+          tag={pickLang(language, "FÍSICO", "PHYSICAL", "FÍSICO")}
+          subtitle={pickLang(
+            language,
+            "Tu cuerpo, medidas y visibilidad de tu edad en el radar",
+            "Body parameters and age visibility",
+            "Seu corpo, medidas e visibilidade da sua idade no radar"
+          )}
           variant="violet"
           icon={<Sliders className="w-4 h-4 text-electricViolet-glow" />}
         />
@@ -441,11 +412,11 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
         {/* Edad + Switch Mostrar Edad */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
           <BrutalistInput
-            label={t.account?.ageLabel || "Edad"}
+            label={t.account?.ageLabel || pickLang(language, "Edad", "Age", "Idade")}
             type="number"
             value={ageInput}
             onChange={(e) => setAgeInput(e.target.value)}
-            placeholder="Ej: 28"
+            placeholder={pickLang(language, "Ej: 28", "E.g. 28", "Ex: 28")}
             min={18}
             max={99}
           />
@@ -453,16 +424,12 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
           <div className="satin-well-input border-0 rounded-[14px] p-3 flex items-center justify-between min-h-[44px]">
             <div className="min-w-0 pr-2">
               <span className="text-xs font-mono font-bold text-glass-primary block truncate">
-                {t.account?.showAgeLabel || "Mostrar edad públicamente"}
+                {t.account?.showAgeLabel || pickLang(language, "Mostrar edad públicamente", "Show age publicly", "Mostrar idade publicamente")}
               </span>
               <span className="text-[10px] font-mono text-glass-secondary block truncate">
                 {showAge
-                  ? language === "es"
-                    ? "Visible en radar y tarjetas"
-                    : "Visible on radar and cards"
-                  : language === "es"
-                    ? "Oculta a otros usuarios"
-                    : "Hidden from other users"}
+                  ? pickLang(language, "Visible en radar y tarjetas", "Visible on radar and cards", "Visível no radar e nos cards")
+                  : pickLang(language, "Oculta a otros usuarios", "Hidden from other users", "Oculta para outros usuários")}
               </span>
             </div>
             <BrutalistSwitch
@@ -474,7 +441,7 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
               variant="violet"
               icon="eye"
               size="sm"
-              aria-label={t.account?.showAgeLabel || "Mostrar edad públicamente"}
+              aria-label={t.account?.showAgeLabel || pickLang(language, "Mostrar edad públicamente", "Show age publicly", "Mostrar idade publicamente")}
             />
 
           </div>
@@ -484,11 +451,11 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
         <div className="space-y-3">
           <div className="max-w-xs">
             <BrutalistInput
-              label={language === "es" ? "Altura (cm)" : "Height (cm)"}
+              label={pickLang(language, "Altura (cm)", "Height (cm)", "Altura (cm)")}
               type="number"
               value={myHeight > 0 ? myHeight.toString() : ""}
               onChange={(e) => setMyHeight(parseInt(e.target.value) || 0)}
-              placeholder="Ej: 178"
+              placeholder={pickLang(language, "Ej: 178", "E.g. 178", "Ex: 178")}
               min={120}
               max={230}
             />
@@ -497,8 +464,8 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
           {/* Opciones Rápidas de Contextura (1-Tap) */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <label className="text-[10px] font-mono text-neutral-400 uppercase tracking-wider block">
-                {language === "es" ? "Contextura física (1-tap):" : "Body build (1-tap):"}
+              <label className="text-[11px] font-sans text-glass-muted uppercase tracking-wider block">
+                {pickLang(language, "Contextura física (1-tap):", "Body build (1-tap):", "Biotipo (1-tap):")}
               </label>
               {yoSoy && (
                 <BrutalistButton
@@ -510,7 +477,7 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
                   }}
                   className="text-[10px] font-mono text-electricViolet-glow hover:underline cursor-pointer min-h-[32px] px-1 h-auto"
                 >
-                  {language === "es" ? "Limpiar selección" : "Clear selection"}
+                  {pickLang(language, "Limpiar selección", "Clear selection", "Limpar seleção")}
                 </BrutalistButton>
               )}
             </div>
@@ -556,9 +523,14 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
           ========================================================================= */}
       <div id="bio-sec-rol-identidad" className="satin-surface-card rounded-[20px] p-4 sm:p-5 border-0 space-y-4 shadow-card-elevation text-glass-primary">
         <SectionHeroHeader
-          title={language === "es" ? "ROL, IDENTIDAD & ENCUENTRO" : "ROLE, IDENTITY & CONNECTIONS"}
-          tag={language === "es" ? "DINÁMICA & VÍNCULOS" : "DYNAMICS & CONNECTIONS"}
-          subtitle={language === "es" ? "Tu identidad, dinámica sexual, afinidad y perfiles compartidos" : "Identity, sexual dynamics, attraction, and shared profiles"}
+          title={pickLang(language, "ROL, IDENTIDAD & ENCUENTRO", "ROLE, IDENTITY & CONNECTIONS", "POSIÇÃO, IDENTIDADE & ENCONTRO")}
+          tag={pickLang(language, "DINÁMICA & VÍNCULOS", "DYNAMICS & CONNECTIONS", "DINÂMICA & VÍNCULOS")}
+          subtitle={pickLang(
+            language,
+            "Tu identidad, dinámica sexual, afinidad y perfiles compartidos",
+            "Identity, sexual dynamics, attraction, and shared profiles",
+            "Sua identidade, dinâmica sexual, afinidade e perfis vinculados"
+          )}
           variant="violet"
           icon={<Users className="w-4 h-4 text-electricViolet-glow" />}
         />
@@ -566,18 +538,18 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
         {/* 1. Identidad de Género & Pronombres */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <BrutalistSelect
-            label={t.account?.genderLabel || "Identidad de Género"}
+            label={t.account?.genderLabel || pickLang(language, "Identidad de Género", "Gender Identity", "Identidade de Gênero")}
             value={genderIdentity}
             onChange={(val) => setGenderIdentity(val)}
-            placeholder={language === "es" ? "Seleccionar..." : "Select..."}
+            placeholder={pickLang(language, "Seleccionar...", "Select...", "Selecionar...")}
             options={GENDER_IDENTITY_OPTIONS.map((g) => ({ value: g, label: g }))}
           />
 
           <BrutalistSelect
-            label={t.account?.pronounsLabel || "Pronombres"}
+            label={t.account?.pronounsLabel || pickLang(language, "Pronombres", "Pronouns", "Pronomes")}
             value={pronouns}
             onChange={(val) => setPronouns(val)}
-            placeholder={language === "es" ? "Seleccionar..." : "Select..."}
+            placeholder={pickLang(language, "Seleccionar...", "Select...", "Selecionar...")}
             options={PRONOUN_OPTIONS.map((p) => ({ value: p, label: p }))}
           />
         </div>
@@ -585,10 +557,10 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
         {/* 2. Tu Rol, Lugar & Salud Sexual */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1 border-t border-glass-rim">
           <BrutalistSelect
-            label={t.account?.roleLabel || "Tu Rol"}
+            label={t.account?.roleLabel || pickLang(language, "Tu Rol", "Your Role", "Sua Posição")}
             value={myRole}
             onChange={(val) => setMyRole(val as RoleType)}
-            placeholder={language === "es" ? "Definí tu rol..." : "Set your role..."}
+            placeholder={pickLang(language, "Definí tu rol...", "Set your role...", "Defina sua posição...")}
             options={ALL_ROLE_TYPES.map((r) => ({
               value: r,
               label: getRoleDisplayLabel(r, language, t),
@@ -596,10 +568,10 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
           />
 
           <BrutalistSelect
-            label={t.account?.mobilityLabel || "Lugar / Movilidad"}
+            label={t.account?.mobilityLabel || pickLang(language, "Lugar / Movilidad", "Hosting / Mobility", "Local / Mobilidade")}
             value={mobility}
             onChange={(val) => handleMobilityChange(val as MobilityType)}
-            placeholder={language === "es" ? "Tengo depto / voy yo..." : "Hosting / mobile..."}
+            placeholder={pickLang(language, "Tengo depto / voy yo...", "Hosting / mobile...", "Tenho local / vou até você...")}
             options={MOBILITY_OPTIONS.map((m) => ({
               value: m,
               label: m,
@@ -607,10 +579,10 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
           />
 
           <BrutalistSelect
-            label={t.account?.hivLabel || "Salud Sexual & PrEP"}
+            label={t.account?.hivLabel || pickLang(language, "Salud Sexual & PrEP", "Sexual Health & PrEP", "Saúde Sexual & PrEP")}
             value={hivStatus}
             onChange={(val) => setHivStatus(val as HivStatusType)}
-            placeholder={language === "es" ? "Seleccionar..." : "Select..."}
+            placeholder={pickLang(language, "Seleccionar...", "Select...", "Selecionar...")}
             options={HIV_STATUS_OPTIONS.map((h) => ({
               value: h,
               label: h,
@@ -623,10 +595,10 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
           <div className="flex items-center justify-between">
             <span className="text-xs font-mono font-bold text-glass-primary flex items-center gap-1.5">
               <Zap className="w-3.5 h-3.5 text-electricViolet-glow" />
-              <span>{language === "es" ? "¿QUÉ PINTA HOY?" : "WHAT ARE YOU DOWN FOR?"}</span>
+              <span>{pickLang(language, "¿QUÉ PINTA HOY?", "WHAT ARE YOU DOWN FOR?", "O QUE ROLA HOJE?")}</span>
             </span>
             <span className="text-[10px] font-mono text-glass-secondary">
-              {intentions.length} {language === "es" ? "activas" : "active"}
+              {intentions.length} {pickLang(language, "activas", "active", "ativas")}
             </span>
           </div>
 
@@ -660,9 +632,12 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
                   label={
                     <span>
                       {pill.icon}{" "}
-                      {language === "es"
-                        ? pill.shortLabelEs || pill.labelEs
-                        : pill.shortLabelEn || pill.labelEn}
+                      {pickLang(
+                        language,
+                        pill.shortLabelEs || pill.labelEs,
+                        pill.shortLabelEn || pill.labelEn,
+                        pill.shortLabelEn || pill.labelEn
+                      )}
                     </span>
                   }
                 />
@@ -676,7 +651,7 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
           <div className="flex items-center justify-between">
             <span className="text-xs font-mono font-bold text-glass-primary flex items-center gap-1.5">
               <Flame className="w-3.5 h-3.5 text-bloodNeon" />
-              <span>{language === "es" ? "Roles que buscás para encuentros" : "Seeking roles"}</span>
+              <span>{pickLang(language, "Roles que buscás para encuentros", "Seeking roles", "Posições que você busca")}</span>
             </span>
             <BrutalistButton
               variant="ghost"
@@ -688,8 +663,8 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
               className="text-[10px] font-mono text-bloodNeon hover:underline cursor-pointer min-h-[32px] px-1 flex items-center h-auto"
             >
               {seekingRoles.length === 0
-                ? (language === "es" ? "✓ Abierto a todos" : "✓ Open to all")
-                : (language === "es" ? "Limpiar filtro" : "Clear filter")}
+                ? pickLang(language, "✓ Abierto a todos", "✓ Open to all", "✓ Aberto a todos")
+                : pickLang(language, "Limpiar filtro", "Clear filter", "Limpar filtro")}
             </BrutalistButton>
           </div>
 
@@ -734,10 +709,10 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
           <div className="flex items-center justify-between">
             <span className="text-xs font-mono font-bold text-glass-primary flex items-center gap-1.5">
               <Sparkles className="w-3.5 h-3.5 text-electricViolet-glow" />
-              <span>{language === "es" ? "Intereses de Encuentro" : "Attracted To"}</span>
+              <span>{pickLang(language, "Intereses de Encuentro", "Attracted To", "Interesses")}</span>
             </span>
             <span className="text-[10px] font-mono text-glass-secondary">
-              {genderInterests.length} {language === "es" ? "marcados" : "selected"}
+              {genderInterests.length} {pickLang(language, "marcados", "selected", "selecionados")}
             </span>
           </div>
 
@@ -763,104 +738,44 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
           </div>
         </div>
 
-        {/* 6. Perfil de Pareja // Modo Dúo */}
-        <div className="satin-well-input border-0 rounded-[20px] p-3.5 flex items-center justify-between gap-3 shadow-card-elevation">
-          <div className="min-w-0 space-y-0.5">
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-mono font-bold text-glass-primary">
-                {language === "es" ? "Modo Dúo // Pareja" : "Duo Mode"}
-              </span>
-              <TacticalBadge variant={myDuoLink?.isLinked ? "violet" : "neutral"} size="sm">
-                {myDuoLink?.isLinked ? (language === "es" ? "Vinculado" : "Linked") : (language === "es" ? "Individual" : "Solo")}
-              </TacticalBadge>
+        {/* 6. Perfil de Pareja // Modo Dúo (controlado por Admin) */}
+        {duoModeEnabled && (
+          <div className="satin-well-input border-0 rounded-[20px] p-3.5 flex items-center justify-between gap-3 shadow-card-elevation">
+            <div className="min-w-0 space-y-0.5">
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-mono font-bold text-glass-primary">
+                  {pickLang(language, "Modo Dúo // Pareja", "Duo Mode", "Modo Dupla // Casal")}
+                </span>
+                <TacticalBadge variant={myDuoLink?.isLinked ? "violet" : "neutral"} size="sm">
+                  {myDuoLink?.isLinked
+                    ? pickLang(language, "Vinculado", "Linked", "Vinculado")
+                    : pickLang(language, "Individual", "Solo", "Individual")}
+                </TacticalBadge>
+              </div>
+              <p className="text-[10px] text-glass-secondary font-mono truncate">
+                {myDuoLink?.isLinked
+                  ? `@${myDuoLink.partnerCodename}`
+                  : pickLang(
+                      language,
+                      "Mostrate en pareja en el radar y reciban juntos",
+                      "Link partner profile",
+                      "Apareça em casal no radar e recebam juntos"
+                    )}
+              </p>
             </div>
-            <p className="text-[10px] text-glass-secondary font-mono truncate">
+
+            <BrutalistButton
+              variant={myDuoLink?.isLinked ? "secondary" : "ghost"}
+              size="sm"
+              onClick={openDuoModal}
+              className="flex-shrink-0 min-h-[44px]"
+            >
               {myDuoLink?.isLinked
-                ? `@${myDuoLink.partnerCodename}`
-                : language === "es"
-                ? "Mostrate en pareja en el radar y reciban juntos"
-                : "Link partner profile"}
-            </p>
+                ? pickLang(language, "Gestionar", "Manage", "Gerenciar")
+                : pickLang(language, "+ Vincular", "+ Link", "+ Vincular")}
+            </BrutalistButton>
           </div>
-
-          <BrutalistButton
-            variant={myDuoLink?.isLinked ? "secondary" : "ghost"}
-            size="sm"
-            onClick={openDuoModal}
-            className="flex-shrink-0 min-h-[44px]"
-          >
-            {myDuoLink?.isLinked
-              ? language === "es"
-                ? "Gestionar"
-                : "Manage"
-              : language === "es"
-              ? "+ Vincular"
-              : "+ Link"}
-          </BrutalistButton>
-        </div>
-      </div>
-
-      {/* =========================================================================
-          3. REDES DE CONTACTO & CELULAR (LÍMITES ELIMINADOS)
-          ========================================================================= */}
-      <div id="bio-sec-redes" className="satin-surface-card rounded-[20px] p-4 sm:p-5 border-0 space-y-4 shadow-card-elevation text-glass-primary">
-        <SectionHeroHeader
-          title={language === "es" ? "REDES DE CONTACTO & CELULAR" : "CONTACT & SOCIAL HANDLES"}
-          tag={language === "es" ? "CONTACTO DIRECTO" : "DIRECT CONTACT"}
-          subtitle={language === "es" ? "Tus canales directos para conectar fuera del radar con discreción" : "Your direct channels to connect off-radar with discretion"}
-          variant="mint"
-          icon={<Smartphone className="w-4 h-4 text-mintNeon" />}
-        />
-
-        <div className="space-y-3 pt-1 border-0">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-mono font-bold text-glass-primary block">
-              {language === "es" ? "REDES DE CONTACTO & CELULAR (OPCIONALES)" : "CONTACT HANDLES & PHONE (OPTIONAL)"}
-            </span>
-            <span className="text-[10px] font-mono text-neutral-400">
-              {language === "es" ? "Discreción absoluta" : "Full discretion"}
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <BrutalistInput
-              label={language === "es" ? "Teléfono Celular" : "Phone Number"}
-              type="tel"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              placeholder="+54 9 11 1234-5678"
-              leftIcon={<Smartphone className="w-4 h-4 text-emerald-400" />}
-              hint={language === "es" ? "1 Persona = 1 Cuenta" : "1 Person = 1 Account"}
-            />
-
-            <BrutalistInput
-              label={language === "es" ? "Instagram (@usuario)" : "Instagram"}
-              type="text"
-              value={instagramHandle}
-              onChange={(e) => setInstagramHandle(e.target.value)}
-              placeholder="tu_usuario"
-              leftIcon={<AtSign className="w-4 h-4 text-pink-400" />}
-            />
-
-            <BrutalistInput
-              label={language === "es" ? "Telegram (@usuario)" : "Telegram"}
-              type="text"
-              value={telegramHandle}
-              onChange={(e) => setTelegramHandle(e.target.value)}
-              placeholder="tu_usuario"
-              leftIcon={<AtSign className="w-4 h-4 text-cyan-400" />}
-            />
-
-            <BrutalistInput
-              label={language === "es" ? "𝕏 / Twitter (@usuario)" : "𝕏 / Twitter"}
-              type="text"
-              value={twitterHandle}
-              onChange={(e) => setTwitterHandle(e.target.value)}
-              placeholder="tu_usuario"
-              leftIcon={<AtSign className="w-4 h-4 text-neutral-400" />}
-            />
-          </div>
-        </div>
+        )}
       </div>
 
       {children}
@@ -898,12 +813,12 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
                   onClick={handleManualSave}
                   isSaving={isManualSaving}
                   isSuccess={isManualSuccess}
-                  savingText={language === "es" ? "Guardando..." : "Saving..."}
-                  successText={language === "es" ? "¡Guardado!" : "Saved!"}
+                  savingText={pickLang(language, "Guardando...", "Saving...", "Salvando...")}
+                  successText={pickLang(language, "¡Guardado!", "Saved!", "Salvo!")}
                   className="min-h-[44px] text-xs shadow-violet-soft"
                 >
                   <CheckCircle2 className="w-4 h-4 mr-1" />
-                  <span>{t.account?.saveNowBtn || (language === "es" ? "Guardar cambios" : "Save Changes")}</span>
+                  <span>{t.account?.saveNowBtn || pickLang(language, "Guardar cambios", "Save Changes", "Salvar alterações")}</span>
                 </BrutalistButton>
 
               </div>

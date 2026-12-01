@@ -1,8 +1,15 @@
 "use client";
 
 import React from "react";
-import { AdminDashboardMetrics, ManagedUserProfile } from "@/types/admin";
-import { BrutalistButton } from "@/components/ui/BrutalistButton";
+import { AdminDashboardMetrics } from "@/types/admin";
+import {
+  AdminPageHeader,
+  BrutalistButton,
+  KpiStatCard,
+  ProgressIndicator,
+  StealthCard,
+} from "@/components/ui";
+import { SUBSCRIPTION_PRICING } from "@/lib/business/freeTierLimits";
 import {
   Users,
   CreditCard,
@@ -11,324 +18,219 @@ import {
   Flame,
   Activity,
   ArrowUpRight,
-  TrendingUp,
-  AlertTriangle,
   Zap,
+  LayoutDashboard,
 } from "lucide-react";
 
 interface DashboardOverviewTabProps {
   metrics: AdminDashboardMetrics;
-  usersWithDuress: ManagedUserProfile[];
-  onNavigateTab: (tabId: "users" | "memberships" | "moderation") => void;
-  onSelectUserForInspection: (user: ManagedUserProfile) => void;
+  onNavigateTab: (tabId: "users" | "memberships" | "moderation" | "beta") => void;
 }
 
 export const DashboardOverviewTab: React.FC<DashboardOverviewTabProps> = ({
   metrics,
-  usersWithDuress,
   onNavigateTab,
-  onSelectUserForInspection,
 }) => {
   const totalBodyStates =
     metrics.bodyStateDistribution.open +
-    metrics.bodyStateDistribution.occupied +
-    metrics.bodyStateDistribution.dormant || 1;
+      metrics.bodyStateDistribution.occupied +
+      metrics.bodyStateDistribution.dormant || 1;
 
   const pctOpen = Math.round((metrics.bodyStateDistribution.open / totalBodyStates) * 100);
   const pctOccupied = Math.round((metrics.bodyStateDistribution.occupied / totalBodyStates) * 100);
   const pctDormant = Math.round((metrics.bodyStateDistribution.dormant / totalBodyStates) * 100);
 
+  const verifiedCount = Math.max(0, metrics.totalUsers - metrics.pendingVerificationsCount);
+
   return (
-    <div className="space-y-6 animate-in fade-in duration-200">
-      {/* BANNER DE ALERTA CRÍTICA: DURESS PIN / COACCIÓN ACTIVA */}
-      {usersWithDuress.length > 0 && (
-        <div className="bg-bloodNeon/15 border-2 border-bloodNeon rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-lg shadow-bloodNeon/15 animate-pulse">
-          <div className="flex items-center gap-3">
-            <div className="p-3 rounded-xl bg-bloodNeon/30 text-bloodNeon flex-shrink-0">
-              <AlertTriangle className="w-6 h-6" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-sm font-black text-bloodNeon uppercase font-mono tracking-wider">
-                  ALERTA CRÍTICA // DURESS PIN DISPARADO
-                </span>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-bloodNeon text-white font-bold">
-                  {usersWithDuress.length} CASO(S) URGENTE(S)
-                </span>
-              </div>
-              <p className="text-xs text-neutral-200 mt-1">
-                Un usuario ingresó su PIN de coacción o disparó la baliza táctica de auxilio. Revisá la ficha del usuario ya mismo.
-              </p>
-            </div>
-          </div>
+    <div className="space-y-6 font-sans">
+      <AdminPageHeader
+        title="Resumen operativo"
+        subtitle="Salud de la comunidad, colas pendientes de moderación y estado del radar en tiempo real."
+        icon={<LayoutDashboard className="w-5 h-5" />}
+      />
 
-          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-            {usersWithDuress.map((u) => (
-              <BrutalistButton
-                key={u.id}
-                variant="danger"
-                onClick={() => onSelectUserForInspection(u)}
-                className="px-4 py-2.5 min-h-[44px] rounded-xl bg-bloodNeon text-white text-xs font-mono font-bold hover:bg-red-700 transition-colors cursor-pointer touch-manipulation flex items-center gap-1.5"
-              >
-                <span>Inspeccionar a {u.codename}</span>
-              </BrutalistButton>
-            ))}
-          </div>
-        </div>
-      )}
+      {/* 1. KPIs Ejecutivos ordenados por prioridad operativa */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <KpiStatCard
+          tone="violet"
+          title="Comunidad y presencia"
+          value={metrics.totalUsers}
+          trend={`${metrics.activeUsersNow} en línea`}
+          icon={<Users className="w-4 h-4" />}
+          footerLabel="Perfiles verificados"
+          footerValue={`${verifiedCount} de ${metrics.totalUsers}`}
+        />
 
-      {/* TARJETAS KPI DE ALTA DENSIDAD Y ENFOQUE EJECUTIVO */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* KPI 1: Membresías & Ingresos (MRR) DESTACADA */}
-        <div className="satin-surface-card border border-emerald-500/40 rounded-2xl p-4 sm:p-5 space-y-3 relative overflow-hidden shadow-[0_0_20px_rgba(16,185,129,0.12)]">
-          <div className="flex items-center justify-between text-glass-muted">
-            <span className="text-xs font-mono font-bold uppercase tracking-wider text-emerald-400">
-              VESSEL UNLIMITED // MRR
-            </span>
-            <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-              <CreditCard className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="flex items-baseline gap-2">
-            <span className="text-3xl sm:text-4xl font-black text-glass-primary font-mono tracking-tight">
-              ${metrics.estimatedMrrUsd.toFixed(2)}
-            </span>
-            <span className="text-xs text-emerald-400 font-mono font-bold">USD / mes</span>
-          </div>
-          <div className="text-[11px] text-glass-secondary font-mono space-y-1 border-t border-glass-rim pt-2.5">
-            <div className="flex items-center justify-between">
-              <span className="text-glass-muted">Suscriptores Unlimited:</span>
-              <span className="text-emerald-400 font-bold">{metrics.unlimitedUsers} ({metrics.conversionRatePercent}% conv.)</span>
-            </div>
-            <div className="text-[10px] text-glass-muted">Tarifa oficial: $14.99 USD/mes</div>
-          </div>
-        </div>
+        <KpiStatCard
+          tone={metrics.pendingReportsCount > 0 ? "crimson" : "default"}
+          title="Cola operativa"
+          value={metrics.pendingReportsCount + metrics.pendingVerificationsCount}
+          icon={<ShieldAlert className="w-4 h-4" />}
+          footerLabel="Denuncias / Sin verificar"
+          footerValue={`${metrics.pendingReportsCount} · ${metrics.pendingVerificationsCount}`}
+        />
 
-        {/* KPI 2: Tracción de Comunidad & Actividad en Vivo */}
-        <div className="satin-surface-card border-0 rounded-2xl p-4 sm:p-5 space-y-3 relative overflow-hidden shadow-card-elevation">
-          <div className="flex items-center justify-between text-glass-muted">
-            <span className="text-xs font-mono font-bold uppercase tracking-wider">
-              Tracción & Usuarios
-            </span>
-            <div className="p-2 rounded-xl satin-well-input text-electricViolet-glow">
-              <Users className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="flex items-baseline gap-2">
-            <span className="text-3xl sm:text-4xl font-black text-glass-primary font-mono tracking-tight">
-              {metrics.totalUsers}
-            </span>
-            <span className="text-xs text-emerald-400 font-mono flex items-center font-bold">
-              <ArrowUpRight className="w-3.5 h-3.5" />
-              {metrics.activeUsersNow} activos ahora
-            </span>
-          </div>
-          <div className="text-[11px] text-glass-muted font-mono flex items-center justify-between border-t border-glass-rim pt-2.5">
-            <span>Verificados Biométricos</span>
-            <span className="text-glass-primary font-bold">
-              {metrics.totalUsers - metrics.pendingVerificationsCount} de {metrics.totalUsers}
-            </span>
-          </div>
-        </div>
+        <KpiStatCard
+          tone="emerald"
+          title="Encuentros PIN (24h)"
+          value={metrics.encountersValidated24h}
+          icon={<ShieldCheck className="w-4 h-4" />}
+          footerLabel="Karma Anti-Ghost prom."
+          footerValue={`${metrics.avgRespectKarma}%`}
+        />
 
-        {/* KPI 3: Encuentros & Rendezvous PIN */}
-        <div className="satin-surface-card border-0 rounded-2xl p-4 sm:p-5 space-y-3 relative overflow-hidden shadow-card-elevation">
-          <div className="flex items-center justify-between text-glass-muted">
-            <span className="text-xs font-mono font-bold uppercase tracking-wider">
-              Encuentros Validados
-            </span>
-            <div className="p-2 rounded-xl satin-well-input text-blue-400">
-              <ShieldCheck className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="flex items-baseline gap-2">
-            <span className="text-3xl sm:text-4xl font-black text-glass-primary font-mono tracking-tight">
-              {metrics.encountersValidated24h}
-            </span>
-            <span className="text-xs text-blue-400 font-mono font-bold">en 24 horas</span>
-          </div>
-          <div className="text-[11px] text-glass-muted font-mono flex items-center justify-between border-t border-glass-rim pt-2.5">
-            <span>Validación de cita</span>
-            <span className="text-blue-300 font-bold">Confirmados por PIN</span>
-          </div>
-        </div>
-
-        {/* KPI 4: Cultura del Respeto & Anti-Ghost */}
-        <div className="satin-surface-card border-0 rounded-2xl p-4 sm:p-5 space-y-3 relative overflow-hidden shadow-card-elevation">
-          <div className="flex items-center justify-between text-glass-muted">
-            <span className="text-xs font-mono font-bold uppercase tracking-wider">
-              Respect Karma Score
-            </span>
-            <div className="p-2 rounded-xl satin-well-input text-electricViolet-glow">
-              <Flame className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="flex items-baseline gap-2">
-            <span className="text-3xl sm:text-4xl font-black text-electricViolet-glow font-mono tracking-tight">
-              {metrics.avgRespectKarma}%
-            </span>
-            <span className="text-xs text-glass-muted font-mono">Promedio global</span>
-          </div>
-          <div className="text-[11px] text-glass-muted font-mono flex items-center justify-between border-t border-glass-rim pt-2.5">
-            <span>Denuncias pendientes</span>
-            <span
-              className={`font-bold ${
-                metrics.pendingReportsCount > 0 ? "text-bloodNeon" : "text-emerald-400"
-              }`}
-            >
-              {metrics.pendingReportsCount} casos en cola
-            </span>
-          </div>
-        </div>
+        <KpiStatCard
+          title="Unlimited & MRR"
+          value={`$${metrics.estimatedMrrUsd.toFixed(2)}`}
+          valueSuffix="USD / mes"
+          icon={<CreditCard className="w-4 h-4" />}
+          footerLabel={`${metrics.unlimitedUsers} Unlimited (${metrics.conversionRatePercent}%)`}
+          footerValue={`$${SUBSCRIPTION_PRICING.monthlyUsd}/mes`}
+        />
       </div>
 
-      {/* SECCIÓN TELEMÉTRICA INTERACTIVA: ESTADO CORPORAL & ROLES */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Distribución de Estados Corporales */}
-        <div className="satin-surface-card border-0 rounded-2xl p-5 space-y-4 shadow-card-elevation">
+      {/* 2. Telemetría de disponibilidad y distribución por rol */}
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+        <StealthCard tone="card" padding="lg" radius="lg" className="space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Activity className="w-4 h-4 text-electricViolet-glow" />
-              <h3 className="text-sm font-bold font-mono text-glass-primary uppercase tracking-wider">
-                Distribución de Estado Corporal en Radar
+              <Activity className="w-4 h-4 text-[var(--vessel-accent-ink)]" aria-hidden="true" />
+              <h3 className="text-sm font-bold text-glass-primary">
+                Disponibilidad en el radar
               </h3>
             </div>
-            <span className="text-[10px] font-mono text-glass-muted uppercase">TIEMPO REAL</span>
+            <span className="text-xs font-medium text-glass-muted">En tiempo real</span>
           </div>
 
-          {/* Barra de Proporción Brutalista */}
-          <div className="w-full h-4 satin-well-input rounded-full overflow-hidden flex border-0">
+          <div className="w-full h-3.5 satin-well-input rounded-full overflow-hidden flex">
             <div
               style={{ width: `${pctOpen}%` }}
-              className="bg-emerald-500 hover:opacity-90 transition-all relative group"
-              title={`Activo: ${metrics.bodyStateDistribution.open} (${pctOpen}%)`}
+              className="bg-emerald-500 transition-[width] duration-300"
+              title={`Disponible: ${metrics.bodyStateDistribution.open} (${pctOpen}%)`}
             />
             <div
               style={{ width: `${pctOccupied}%` }}
-              className="bg-electricViolet hover:opacity-90 transition-all relative group"
+              className="bg-electricViolet transition-[width] duration-300"
               title={`Ocupado: ${metrics.bodyStateDistribution.occupied} (${pctOccupied}%)`}
             />
             <div
               style={{ width: `${pctDormant}%` }}
-              className="bg-zinc-600 hover:opacity-90 transition-all relative group"
+              className="bg-glass-muted/40 transition-[width] duration-300"
               title={`En pausa: ${metrics.bodyStateDistribution.dormant} (${pctDormant}%)`}
             />
           </div>
 
-          <div className="grid grid-cols-3 gap-3 pt-2">
-            <div className="p-3 rounded-xl satin-well-input border border-emerald-500/20">
-              <div className="flex items-center gap-1.5 text-xs text-emerald-400 font-mono font-bold">
-                <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                <span>Activo</span>
+          <div className="grid grid-cols-3 gap-3 pt-1">
+            <div className="p-3 rounded-xl satin-well-input">
+              <div className="flex items-center gap-1.5 text-xs text-[var(--vessel-sage-ink)] font-semibold">
+                <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                <span>Disponible</span>
               </div>
-              <div className="text-lg font-mono font-black text-glass-primary mt-1">
+              <div className="text-lg font-extrabold text-glass-primary mt-1 tabular-nums">
                 {metrics.bodyStateDistribution.open}{" "}
                 <span className="text-xs text-glass-muted font-normal">({pctOpen}%)</span>
               </div>
             </div>
 
-            <div className="p-3 rounded-xl satin-well-input border border-electricViolet/20">
-              <div className="flex items-center gap-1.5 text-xs text-electricViolet-glow font-mono font-bold">
+            <div className="p-3 rounded-xl satin-well-input">
+              <div className="flex items-center gap-1.5 text-xs text-[var(--vessel-accent-ink)] font-semibold">
                 <span className="w-2 h-2 rounded-full bg-electricViolet" />
                 <span>Ocupado</span>
               </div>
-              <div className="text-lg font-mono font-black text-glass-primary mt-1">
+              <div className="text-lg font-extrabold text-glass-primary mt-1 tabular-nums">
                 {metrics.bodyStateDistribution.occupied}{" "}
                 <span className="text-xs text-glass-muted font-normal">({pctOccupied}%)</span>
               </div>
             </div>
 
-            <div className="p-3 rounded-xl satin-well-input border border-zinc-500/20">
-              <div className="flex items-center gap-1.5 text-xs text-glass-muted font-mono font-bold">
-                <span className="w-2 h-2 rounded-full bg-neutral-400" />
+            <div className="p-3 rounded-xl satin-well-input">
+              <div className="flex items-center gap-1.5 text-xs text-glass-muted font-semibold">
+                <span className="w-2 h-2 rounded-full bg-glass-muted" />
                 <span>En pausa</span>
               </div>
-              <div className="text-lg font-mono font-black text-glass-primary mt-1">
+              <div className="text-lg font-extrabold text-glass-primary mt-1 tabular-nums">
                 {metrics.bodyStateDistribution.dormant}{" "}
                 <span className="text-xs text-glass-muted font-normal">({pctDormant}%)</span>
               </div>
             </div>
           </div>
-        </div>
+        </StealthCard>
 
-        {/* Distribución por Rol Sexual / Posición */}
-        <div className="satin-surface-card border-0 rounded-2xl p-5 space-y-4 shadow-card-elevation">
+        <StealthCard tone="card" padding="lg" radius="lg" className="space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Zap className="w-4 h-4 text-electricViolet-glow" />
-              <h3 className="text-sm font-bold font-mono text-glass-primary uppercase tracking-wider">
-                Composición de la Comunidad por Rol
+              <Zap className="w-4 h-4 text-[var(--vessel-accent-ink)]" aria-hidden="true" />
+              <h3 className="text-sm font-bold text-glass-primary">
+                Distribución por rol
               </h3>
             </div>
-            <span className="text-[10px] font-mono text-glass-muted uppercase">DEMOGRAFÍA</span>
+            <span className="text-xs font-medium text-glass-muted">Demografía</span>
           </div>
 
-          <div className="space-y-2 text-xs font-mono">
+          <div className="space-y-2.5 text-xs">
             {Object.entries(metrics.roleDistribution).map(([role, count]) => {
               const pct = metrics.totalUsers > 0 ? Math.round((count / metrics.totalUsers) * 100) : 0;
               return (
                 <div key={role} className="flex items-center justify-between gap-3">
-                  <span className="text-glass-secondary w-28 truncate">{role}</span>
-                  <div className="flex-1 h-2 satin-well-input rounded-full overflow-hidden border-0">
-                    <div
-                      style={{ width: `${pct}%` }}
-                      className="h-full bg-electricViolet/70 rounded-full"
-                    />
+                  <span className="text-glass-secondary w-28 truncate font-medium">{role}</span>
+                  <div className="flex-1">
+                    <ProgressIndicator value={pct} size="sm" label={`${role} ${pct}%`} />
                   </div>
-                  <span className="text-glass-primary font-bold w-12 text-right">
+                  <span className="text-glass-primary font-semibold w-16 text-right tabular-nums">
                     {count} <span className="text-glass-muted font-normal">({pct}%)</span>
                   </span>
                 </div>
               );
             })}
           </div>
-        </div>
+        </StealthCard>
       </div>
 
-      {/* ACCIONES OPERATIVAS RÁPIDAS (MIN 44PX TOUCH TARGETS) */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      {/* 3. Accesos rápidos */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <BrutalistButton
-          variant="ghost"
+          variant="surface"
           onClick={() => onNavigateTab("users")}
-          className="p-4 min-h-[44px] rounded-2xl satin-surface-card hover:bg-white/10 dark:hover:bg-neutral-800/60 border-0 text-left transition-all group cursor-pointer touch-manipulation block h-auto shadow-card-elevation"
+          className="p-4 rounded-2xl satin-surface-card hover:bg-obsidian-hover/60 flex flex-col items-start gap-1.5 text-left"
         >
-          <div className="flex items-center justify-between text-electricViolet-glow mb-2">
+          <div className="flex items-center justify-between w-full text-[var(--vessel-accent-ink)] mb-1">
             <Users className="w-5 h-5" />
-            <ArrowUpRight className="w-4 h-4 text-glass-muted group-hover:text-glass-primary transition-colors" />
+            <ArrowUpRight className="w-4 h-4 text-glass-muted" />
           </div>
-          <div className="text-sm font-bold text-glass-primary font-mono">Revisá Usuarios & Biometría</div>
-          <p className="text-xs text-glass-muted mt-1">
-            {metrics.pendingVerificationsCount} perfiles pendientes de validación biométrica.
+          <div className="text-sm font-bold text-glass-primary">Usuarios y verificación</div>
+          <p className="text-xs text-glass-muted m3e-text-pretty">
+            {metrics.pendingVerificationsCount} perfiles pendientes de validación.
           </p>
         </BrutalistButton>
 
         <BrutalistButton
-          variant="ghost"
+          variant="surface"
           onClick={() => onNavigateTab("moderation")}
-          className="p-4 min-h-[44px] rounded-2xl satin-surface-card hover:bg-white/10 dark:hover:bg-neutral-800/60 border-0 text-left transition-all group cursor-pointer touch-manipulation block h-auto shadow-card-elevation"
+          className="p-4 rounded-2xl satin-surface-card hover:bg-obsidian-hover/60 flex flex-col items-start gap-1.5 text-left"
         >
-          <div className="flex items-center justify-between text-bloodNeon mb-2">
+          <div className="flex items-center justify-between w-full text-bloodNeon mb-1">
             <ShieldAlert className="w-5 h-5" />
-            <ArrowUpRight className="w-4 h-4 text-glass-muted group-hover:text-glass-primary transition-colors" />
+            <ArrowUpRight className="w-4 h-4 text-glass-muted" />
           </div>
-          <div className="text-sm font-bold text-glass-primary font-mono">Cola de Denuncias</div>
-          <p className="text-xs text-glass-muted mt-1">
-            {metrics.pendingReportsCount} reportes comunitarios pendientes de resolución.
+          <div className="text-sm font-bold text-glass-primary">Cola de denuncias</div>
+          <p className="text-xs text-glass-muted m3e-text-pretty">
+            {metrics.pendingReportsCount} reportes pendientes de revisión.
           </p>
         </BrutalistButton>
 
         <BrutalistButton
-          variant="ghost"
-          onClick={() => onNavigateTab("memberships")}
-          className="p-4 min-h-[44px] rounded-2xl satin-surface-card hover:bg-white/10 dark:hover:bg-neutral-800/60 border-0 text-left transition-all group cursor-pointer touch-manipulation block h-auto shadow-card-elevation"
+          variant="surface"
+          onClick={() => onNavigateTab("beta")}
+          className="p-4 rounded-2xl satin-surface-card hover:bg-obsidian-hover/60 flex flex-col items-start gap-1.5 text-left"
         >
-          <div className="flex items-center justify-between text-emerald-400 mb-2">
-            <CreditCard className="w-5 h-5" />
-            <ArrowUpRight className="w-4 h-4 text-glass-muted group-hover:text-glass-primary transition-colors" />
+          <div className="flex items-center justify-between w-full text-[var(--vessel-sage-ink)] mb-1">
+            <Flame className="w-5 h-5" />
+            <ArrowUpRight className="w-4 h-4 text-glass-muted" />
           </div>
-          <div className="text-sm font-bold text-glass-primary font-mono">Límites Plan Free & Cuotas</div>
-          <p className="text-xs text-glass-muted mt-1">
-            Configurá las cuotas maestras o asigná cortesías de Unlimited.
+          <div className="text-sm font-bold text-glass-primary">Invitaciones VIP y cuotas</div>
+          <p className="text-xs text-glass-muted m3e-text-pretty">
+            Emití pases de acceso VIP y ajustá límites del Plan Free.
           </p>
         </BrutalistButton>
       </div>

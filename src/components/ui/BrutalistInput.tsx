@@ -13,6 +13,7 @@ export interface BrutalistInputProps
   containerClassName?: string;
   mono?: boolean;
   variant?: "default" | "bare";
+  hintPosition?: "top" | "bottom";
 }
 
 export const BrutalistInput = React.forwardRef<
@@ -31,6 +32,7 @@ export const BrutalistInput = React.forwardRef<
       disabled = false,
       mono = false,
       variant = "default",
+      hintPosition = "bottom",
       id,
       ...props
     },
@@ -61,6 +63,12 @@ export const BrutalistInput = React.forwardRef<
           >
             {label}
           </label>
+        )}
+
+        {hint && !error && hintPosition === "top" && (
+          <p id={hintId} className="text-xs font-sans text-glass-muted">
+            {hint}
+          </p>
         )}
 
         <div className="relative flex items-center">
@@ -106,7 +114,7 @@ export const BrutalistInput = React.forwardRef<
           >
             {error}
           </p>
-        ) : hint ? (
+        ) : hint && hintPosition === "bottom" ? (
           <p id={hintId} className="text-xs font-sans text-glass-muted">
             {hint}
           </p>

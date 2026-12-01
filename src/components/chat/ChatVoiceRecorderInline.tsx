@@ -14,6 +14,7 @@ import { useAudioRecorder } from "@/hooks/useAudioRecorder";
 import { useSettings } from "@/context/VesselContext";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import { audioPlayerService } from "@/lib/audio/audioPlayerService";
+import { pickLang } from "@/lib/i18n/translations";
 import { StealthButton } from "@/components/ui";
 
 interface ChatVoiceRecorderInlineProps {
@@ -26,11 +27,9 @@ interface ChatVoiceRecorderInlineProps {
   isBurnMode: boolean;
 }
 
-export const ChatVoiceRecorderInline: React.FC<ChatVoiceRecorderInlineProps> = ({
-  onSend,
-  onCancel,
-  isBurnMode,
-}) => {
+export const ChatVoiceRecorderInline: React.FC<
+  ChatVoiceRecorderInlineProps
+> = ({ onSend, onCancel, isBurnMode }) => {
   const { t, language } = useSettings();
 
   const {
@@ -94,7 +93,7 @@ export const ChatVoiceRecorderInline: React.FC<ChatVoiceRecorderInlineProps> = (
   };
 
   return (
-    <div className="flex w-full items-center p-2.5 sm:p-3 bg-obsidian-surface border-0 space-x-2">
+    <div className="flex w-full items-center p-2.5 sm:p-3 bg-transparent border-0 gap-2">
       {/* Cancel Button (44x44px) */}
       <StealthButton
         variant="secondary"
@@ -102,19 +101,19 @@ export const ChatVoiceRecorderInline: React.FC<ChatVoiceRecorderInlineProps> = (
         onClick={handleCancel}
         aria-label={
           t.chat.voiceCancel ||
-          (language === "es" ? "Cancelar grabación" : "Cancel recording")
+          pickLang(language, "Cancelar grabación", "Cancel recording", "Cancelar gravação")
         }
         className="flex-shrink-0"
       >
-        <X className="w-4 h-4" />
+        <X className="w-4 h-4" aria-hidden="true" />
       </StealthButton>
 
       {/* Recording State */}
       {(status === "recording" || status === "requesting") && (
-        <div className="flex-1 flex items-center justify-between px-3 min-h-[44px] rounded-[16px] bg-bloodNeon/12 border-0">
+        <div className="flex-1 flex items-center justify-between px-3 min-h-[44px] rounded-[16px] bg-bloodNeon/12 ring-1 ring-inset ring-bloodNeon/25">
           <div className="flex items-center space-x-2.5">
             <div className="w-2 h-2 rounded-full bg-bloodNeon animate-pulse" />
-            <span className="font-mono text-xs text-bloodNeon">
+            <span className="font-sans tabular-nums font-semibold text-xs text-bloodNeon">
               {formatDuration(secondsElapsed)} / {formatDuration(maxSeconds)}
             </span>
           </div>
@@ -123,7 +122,7 @@ export const ChatVoiceRecorderInline: React.FC<ChatVoiceRecorderInlineProps> = (
             {waveformLevels.slice(0, 20).map((level, i) => (
               <div
                 key={i}
-                className="w-1 bg-bloodNeon/60 rounded-full transition-all duration-100"
+                className="w-1 bg-bloodNeon/70 rounded-full transition-all duration-100"
                 style={{ height: `${Math.max(20, level)}%` }}
               />
             ))}
@@ -136,40 +135,43 @@ export const ChatVoiceRecorderInline: React.FC<ChatVoiceRecorderInlineProps> = (
             onClick={handleStop}
             aria-label={
               t.chat.voiceTapToStop ||
-              (language === "es" ? "Detener grabación" : "Stop recording")
+              pickLang(language, "Detener grabación", "Stop recording", "Parar gravação")
             }
             className="!rounded-full -mr-1 !bg-bloodNeon/20 !text-bloodNeon hover:!bg-bloodNeon/35"
           >
-            <Square className="w-3.5 h-3.5 fill-current" />
+            <Square className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
           </StealthButton>
         </div>
       )}
 
       {/* Error State */}
       {status === "error" && (
-        <div className="flex-1 flex items-center justify-between gap-2 px-3 min-h-[44px] rounded-[16px] bg-bloodNeon/15 border-0 text-bloodNeon font-sans text-xs font-medium">
+        <div className="flex-1 flex items-center justify-between gap-2 px-3 min-h-[44px] rounded-[16px] bg-bloodNeon/14 ring-1 ring-inset ring-bloodNeon/30 text-bloodNeon font-sans text-xs font-medium">
           <div className="flex items-center gap-1.5 min-w-0">
-            <AlertCircle className="w-4 h-4 shrink-0" />
+            <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span className="truncate">
-              {language === "es"
-                ? "Micrófono bloqueado o no disponible"
-                : "Microphone blocked or unavailable"}
+              {pickLang(
+                language,
+                "Micrófono bloqueado o no disponible",
+                "Microphone blocked or unavailable",
+                "Microfone bloqueado ou indisponível"
+              )}
             </span>
           </div>
           <StealthButton
             variant="danger"
             size="compact"
             onClick={() => startRecording()}
-            className="flex-shrink-0 !bg-bloodNeon/25 !text-white hover:!bg-bloodNeon/40"
+            className="flex-shrink-0 !bg-bloodNeon !text-white"
           >
-            {language === "es" ? "Reintentar" : "Retry"}
+            {pickLang(language, "Reintentar", "Retry", "Tentar novamente")}
           </StealthButton>
         </div>
       )}
 
       {/* Recorded State */}
       {status === "recorded" && recordedResult && (
-        <div className="flex-1 flex items-center justify-between px-3 min-h-[44px] rounded-[16px] bg-electricViolet/14 border-0">
+        <div className="flex-1 flex items-center justify-between px-3 min-h-[44px] rounded-[16px] bg-electricViolet/14 ring-1 ring-inset ring-electricViolet/25">
           <StealthButton
             variant="secondary"
             size="compact-icon"
@@ -177,19 +179,15 @@ export const ChatVoiceRecorderInline: React.FC<ChatVoiceRecorderInlineProps> = (
             onClick={togglePlayPreview}
             aria-label={
               isPlaying
-                ? language === "es"
-                  ? "Pausar vista previa"
-                  : "Pause preview"
-                : language === "es"
-                ? "Escuchar grabación"
-                : "Play preview"
+                ? pickLang(language, "Pausar vista previa", "Pause preview", "Pausar prévia")
+                : pickLang(language, "Escuchar grabación", "Play preview", "Ouvir gravação")
             }
-            className="!rounded-full -ml-1 !bg-electricViolet/20 !text-electricViolet-glow hover:!bg-electricViolet/35"
+            className="!rounded-full -ml-1 !bg-electricViolet/20 !text-[var(--vessel-accent-ink)] hover:!bg-electricViolet/32"
           >
             {isPlaying ? (
-              <Pause className="w-3.5 h-3.5" />
+              <Pause className="w-3.5 h-3.5" aria-hidden="true" />
             ) : (
-              <Play className="w-3.5 h-3.5 ml-0.5" />
+              <Play className="w-3.5 h-3.5 ml-0.5" aria-hidden="true" />
             )}
           </StealthButton>
 
@@ -197,15 +195,17 @@ export const ChatVoiceRecorderInline: React.FC<ChatVoiceRecorderInlineProps> = (
             {recordedResult.waveform.slice(0, 20).map((level, i) => (
               <div
                 key={i}
-                className="w-1 bg-electricViolet/60 rounded-full"
+                className="w-1 bg-electricViolet/70 rounded-full"
                 style={{ height: `${Math.max(20, level)}%` }}
               />
             ))}
           </div>
 
           <div className="flex items-center space-x-2">
-            {isBurnMode && <Flame className="w-4 h-4 text-bloodNeon" />}
-            <span className="font-mono text-xs text-neutral-200">
+            {isBurnMode && (
+              <Flame className="w-4 h-4 text-bloodNeon" aria-hidden="true" />
+            )}
+            <span className="font-sans tabular-nums font-semibold text-xs text-glass-primary">
               {formatDuration(Math.floor(recordedResult.durationSeconds))}
             </span>
           </div>
@@ -220,11 +220,11 @@ export const ChatVoiceRecorderInline: React.FC<ChatVoiceRecorderInlineProps> = (
         disabled={status !== "recorded"}
         aria-label={
           t.chat.voiceSendBtn ||
-          (language === "es" ? "Enviar audio de voz" : "Send voice note")
+          pickLang(language, "Enviar audio de voz", "Send voice note", "Enviar áudio")
         }
         className="flex-shrink-0"
       >
-        <Send className="w-4 h-4" />
+        <Send className="w-4 h-4" aria-hidden="true" />
       </StealthButton>
     </div>
   );

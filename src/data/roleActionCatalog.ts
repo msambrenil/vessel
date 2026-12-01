@@ -1,4 +1,5 @@
-import { RoleType } from "@/types/vessel";
+import { RoleType, SupportedLanguage } from "@/types/vessel";
+import { pickLang } from "@/lib/i18n/localize";
 
 export interface RoleActionMeta {
   role: RoleType | string;
@@ -205,24 +206,31 @@ export const ALL_ROLE_TYPES: RoleType[] = [
   "Oral Focus",
 ];
 
-export const ROLE_DISPLAY_NAMES: Record<string, { es: string; en: string }> = {
-  Top: { es: "Activo", en: "Top" },
-  "Vers Top": { es: "Versátil Activo", en: "Vers Top" },
-  Bottom: { es: "Pasivo", en: "Bottom" },
-  "Vers Bottom": { es: "Versátil Pasivo", en: "Vers Bottom" },
-  Versatile: { es: "Versátil", en: "Versatile" },
-  Side: { es: "Sin penetración", en: "Side" },
-  "Oral Focus": { es: "Enfoque oral", en: "Oral Focus" },
-  Dominant: { es: "Dominante", en: "Dominant" },
-  Submissive: { es: "Sumiso", en: "Submissive" },
+export const ROLE_DISPLAY_NAMES: Record<
+  string,
+  { es: string; en: string; pt: string }
+> = {
+  Top: { es: "Activo", en: "Top", pt: "Ativo" },
+  "Vers Top": { es: "Versátil Activo", en: "Vers Top", pt: "Versátil Ativo" },
+  Bottom: { es: "Pasivo", en: "Bottom", pt: "Passivo" },
+  "Vers Bottom": {
+    es: "Versátil Pasivo",
+    en: "Vers Bottom",
+    pt: "Versátil Passivo",
+  },
+  Versatile: { es: "Versátil", en: "Versatile", pt: "Versátil" },
+  Side: { es: "Sin penetración", en: "Side", pt: "Sem penetração" },
+  "Oral Focus": { es: "Enfoque oral", en: "Oral Focus", pt: "Foco em oral" },
+  Dominant: { es: "Dominante", en: "Dominant", pt: "Dominador" },
+  Submissive: { es: "Sumiso", en: "Submissive", pt: "Submisso" },
 };
 
 export const getRoleDisplayLabel = (
   role: RoleType | string | undefined,
-  lang: "es" | "en" = "es",
+  lang: SupportedLanguage = "es",
   t?: { roles?: Record<string, string> }
 ): string => {
-  if (!role) return lang === "en" ? "Versatile" : "Versátil";
+  if (!role) return pickLang(lang, "Versátil", "Versatile", "Versátil");
   if (t?.roles) {
     const keyMap: Record<string, string> = {
       Top: "top",
@@ -238,42 +246,62 @@ export const getRoleDisplayLabel = (
     const key = keyMap[role];
     if (key && t.roles[key]) return t.roles[key];
   }
-  const language = lang === "en" ? "en" : "es";
+  const language: "es" | "en" | "pt" =
+    lang === "pt" ? "pt" : lang === "en" ? "en" : "es";
   return ROLE_DISPLAY_NAMES[role]?.[language] || role;
 };
 
 export const getRoleActionMeta = (
   role: RoleType | string | undefined,
-  lang: "es" | "en" = "es",
+  lang: SupportedLanguage = "es",
   targetName: string = ""
 ): RoleActionMeta => {
-  const language = lang === "en" ? "en" : "es";
+  const language: "es" | "en" = lang === "en" ? "en" : "es";
   const matched = role ? ROLE_ACTION_MAP[role] : null;
 
   if (matched) {
-    const meta = matched[language];
+    const base = matched[language];
+    if (lang === "pt") {
+      const ptRole = getRoleDisplayLabel(role, "pt");
+      const ptTooltip = targetName
+        ? `Mande um toque para ${targetName}`
+        : "Mandar Toque";
+      return {
+        ...base,
+        role: ptRole,
+        actionLabel: "Curti 🔥",
+        shortLabel: "Toque",
+        sentLabel: "Toque enviado 🔥",
+        tooltipTemplate: ptTooltip,
+      };
+    }
     return {
-      ...meta,
+      ...base,
       tooltipTemplate: targetName
-        ? meta.tooltipTemplate.replace("{name}", targetName)
-        : meta.actionLabel,
+        ? base.tooltipTemplate.replace("{name}", targetName)
+        : base.actionLabel,
     };
   }
 
-  // Fallback genérico estandarizado
   return {
-    role: role || (language === "en" ? "Versatile" : "Versátil"),
+    role: role || pickLang(lang, "Versátil", "Versatile", "Versátil"),
     icon: "⚡",
-    actionLabel: language === "es" ? "Me Hotea 🔥" : "Send Nudge",
-    shortLabel: language === "es" ? "Hotea" : "Nudge",
-    sentLabel: language === "es" ? "Te Hotea 🔥" : "Nudge sent ⚡",
+    actionLabel: pickLang(lang, "Me Hotea 🔥", "Send Nudge", "Curti 🔥"),
+    shortLabel: pickLang(lang, "Hotea", "Nudge", "Toque"),
+    sentLabel: pickLang(
+      lang,
+      "Te Hotea 🔥",
+      "Nudge sent ⚡",
+      "Toque enviado ⚡"
+    ),
     tooltipTemplate: targetName
-      ? language === "es"
-        ? `Avisale a ${targetName} que te hotea`
-        : `Send nudge to ${targetName}`
-      : language === "es"
-      ? "Me Hotea 🔥"
-      : "Send Nudge",
+      ? pickLang(
+          lang,
+          `Avisale a ${targetName} que te hotea`,
+          `Send nudge to ${targetName}`,
+          `Mande um toque para ${targetName}`
+        )
+      : pickLang(lang, "Me Hotea 🔥", "Send Nudge", "Curti 🔥"),
     glowClass: "shadow-violet-soft border-electricViolet text-electricViolet",
   };
 };

@@ -5,6 +5,7 @@ import { useRadarMatrix, useSettings } from "@/context/VesselContext";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import { getActiveKinks, KINKS_UPDATED_EVENT, getKinkLocalizedLabel } from "@/lib/kinks/kinkAdminService";
 import { KinkItemDefinition } from "@/data/energyCatalog";
+import { pickLang } from "@/lib/i18n/translations";
 import { Flame, Search, X } from "lucide-react";
 import { SectionHeroHeader, BrutalistButton, BrutalistInput } from "@/components/ui";
 
@@ -59,15 +60,36 @@ export const KinksTab: React.FC = () => {
     <div className="space-y-4 animate-fade-in text-glass-primary">
       <div className="satin-surface-card rounded-[20px] p-4 sm:p-5 border-0 space-y-4 shadow-card-elevation relative overflow-hidden">
         <SectionHeroHeader
-          title="QUÉ TE MORBOSEA 😈"
-          tag={`${activeKinksCount} DE ${activeKinksList.length} ACTIVOS`}
-          subtitle="Tus gustos no son públicos. Solo se revelan ante coincidencia mutua de morbo."
+          title={pickLang(language, "QUÉ TE MORBOSEA 😈", "WHAT TURNS YOU ON 😈", "O QUE TE DÁ TESÃO 😈")}
+          tag={pickLang(
+            language,
+            `${activeKinksCount} DE ${activeKinksList.length} ACTIVOS`,
+            `${activeKinksCount} OF ${activeKinksList.length} ACTIVE`,
+            `${activeKinksCount} DE ${activeKinksList.length} ATIVOS`
+          )}
+          subtitle={pickLang(
+            language,
+            "Tus gustos no son públicos. Solo se revelan ante coincidencia mutua de morbo.",
+            "Your desires are private. Only mutual matches are ever revealed.",
+            "Seus fetiches não são públicos. Só aparecem quando houver interesse mútuo."
+          )}
           variant="blood"
           icon={<Flame className="w-4 h-4 fill-current text-bloodNeon-glow" />}
         />
 
-        <div className="p-3 rounded-[14px] bg-purple-950/20 border-0 text-glass-secondary text-xs font-mono leading-relaxed">
-          🔒 <strong>Regla Cero de Discreción:</strong> Ningún usuario puede ver tus respuestas en tu perfil. Cuando chatees o abras el perfil de alguien que también marcó un morbo en <em>"Me encanta"</em> o <em>"Curioso"</em>, la app iluminará un sello de morbo mutuo 🔥.
+        <div className="p-3 rounded-[14px] bg-electricViolet/10 border-0 text-glass-secondary text-xs font-sans leading-relaxed">
+          {pickLang(
+            language,
+            <>
+              🔒 <strong>Regla Cero de Discreción:</strong> Ningún usuario puede ver tus respuestas en tu perfil. Cuando chatees o abras el perfil de alguien que también marcó un morbo en <em>&quot;Me encanta&quot;</em> o <em>&quot;Curioso&quot;</em>, la app iluminará un sello de morbo mutuo 🔥.
+            </>,
+            <>
+              🔒 <strong>Zero Discretion Rule:</strong> No user can see your answers on your profile. When chatting or viewing someone who also selected <em>&quot;Love it&quot;</em> or <em>&quot;Curious&quot;</em>, VESSEL highlights your mutual match 🔥.
+            </>,
+            <>
+              🔒 <strong>Regra Zero de Discrição:</strong> Ninguém vê suas respostas no seu perfil. Quando conversar ou abrir o perfil de quem também marcou <em>&quot;Curto muito&quot;</em> ou <em>&quot;Curioso&quot;</em>, o app revela o match mútuo 🔥.
+            </>
+          )}
         </div>
 
         {/* Buscador & Filtros de Categorías del Catálogo Admin */}
@@ -77,40 +99,49 @@ export const KinksTab: React.FC = () => {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={language === "es" ? "Buscar morbo o fetiche del admin..." : "Search kink or fetish..."}
-              leftIcon={<Search className="w-4 h-4 text-neutral-400" />}
+              placeholder={pickLang(
+                language,
+                "Buscar morbo o fetiche...",
+                "Search kink or fetish...",
+                "Buscar fetiche ou desejo..."
+              )}
+              leftIcon={<Search className="w-4 h-4 text-glass-muted" />}
               className="w-full"
             />
             {searchQuery && (
-              <button
+              <BrutalistButton
                 type="button"
+                variant="ghost"
+                size="compact-icon"
                 onClick={() => setSearchQuery("")}
-                aria-label="Limpiar búsqueda"
-                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-glass-secondary hover:text-glass-primary"
+                aria-label={pickLang(language, "Limpiar búsqueda", "Clear search", "Limpar busca")}
+                className="!absolute right-3 top-1/2 -translate-y-1/2 !p-1 !min-h-0 !min-w-0 text-glass-secondary hover:text-glass-primary"
               >
                 <X className="w-3.5 h-3.5" />
-              </button>
+              </BrutalistButton>
             )}
           </div>
 
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none select-none">
             {KINK_CATEGORIES.map((cat) => (
-              <button
+              <BrutalistButton
                 key={cat.id}
                 type="button"
+                variant={selectedCategory === cat.id ? "danger" : "ghost"}
+                size="xs"
                 onClick={() => {
                   setSelectedCategory(cat.id);
                   audioEngine.playPulse();
                 }}
-                className={`py-1.5 px-3 rounded-full text-xs font-mono font-bold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 border-0 ${
+                className={`!py-1.5 !px-3 !min-h-[34px] !rounded-full text-xs font-mono font-bold whitespace-nowrap flex items-center gap-1.5 border-0 ${
                   selectedCategory === cat.id
-                    ? "bg-bloodNeon text-white shadow-blood-glow"
+                    ? "!bg-bloodNeon text-white shadow-blood-glow"
                     : "satin-well-input text-glass-secondary hover:text-glass-primary"
                 }`}
               >
                 <span>{cat.emoji}</span>
                 <span>{cat.label}</span>
-              </button>
+              </BrutalistButton>
             ))}
           </div>
         </div>
@@ -118,7 +149,12 @@ export const KinksTab: React.FC = () => {
         <div className="space-y-2.5 pt-1">
           {filteredKinks.length === 0 ? (
             <div className="p-8 text-center text-xs font-mono text-glass-secondary satin-well-input rounded-[14px]">
-              {language === "es" ? "No se encontraron morbos con ese filtro." : "No kinks found matching this filter."}
+              {pickLang(
+                language,
+                "No se encontraron morbos con ese filtro.",
+                "No kinks found matching this filter.",
+                "Nenhum fetiche encontrado com esse filtro."
+              )}
             </div>
           ) : (
             filteredKinks.map((kink) => {
@@ -168,14 +204,14 @@ export const KinksTab: React.FC = () => {
                           currentPref === "love" ? "!text-black font-black" : "text-emerald-300 font-semibold"
                         }`}
                       >
-                        Me encanta 🔥
+                        {pickLang(language, "Me encanta 🔥", "Love it 🔥", "Curto muito 🔥")}
                       </span>
                     </BrutalistButton>
 
                     <BrutalistButton
                       variant="surface"
                       size="sm"
-                      aria-label="Curiosidad"
+                      aria-label={pickLang(language, "Curiosidad", "Curious", "Curioso")}
                       onClick={() => {
                         audioEngine.playPulse();
                         setKinkPreference(kink.id, "curious");
@@ -196,7 +232,7 @@ export const KinksTab: React.FC = () => {
                           currentPref === "curious" ? "!text-black font-black" : "text-amber-300 font-semibold"
                         }`}
                       >
-                        Curioso 👀
+                        {pickLang(language, "Curioso 👀", "Curious 👀", "Curioso 👀")}
                       </span>
                     </BrutalistButton>
 
@@ -223,7 +259,7 @@ export const KinksTab: React.FC = () => {
                           currentPref === "pass" ? "!text-white font-black" : "text-rose-300 font-semibold"
                         }`}
                       >
-                        Paso ✕
+                        {pickLang(language, "Paso ✕", "Pass ✕", "Passo ✕")}
                       </span>
                     </BrutalistButton>
                   </div>

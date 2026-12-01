@@ -1,5 +1,6 @@
 import { ChatMessage, UserAlbum } from "@/types/vessel";
 import { setInIdb, getFromIdb, removeFromIdb } from "./indexedDbSync";
+import { isDev, isTest } from "@/lib/env";
 
 /**
  * @deprecated AppMode está en proceso de erradicación total. La aplicación opera siempre en modo unificado.
@@ -8,8 +9,8 @@ export type AppMode = "test" | "real";
 
 export const APP_MODE_STORAGE_KEY = "vessel_app_mode";
 
-const isUnitTestEnv = typeof process !== "undefined" && process.env?.NODE_ENV === "test";
-const isDevEnv = typeof process !== "undefined" && process.env?.NODE_ENV === "development";
+const isUnitTestEnv = isTest();
+const isDevEnv = isDev();
 
 export const isLocalEnvironment = (): boolean => {
   if (typeof window === "undefined") {
@@ -84,6 +85,7 @@ export const saveToStorage = <T>(key: string, value: T, _mode?: unknown): void =
   if (
     key === STORAGE_KEYS.ALBUMS ||
     key === STORAGE_KEYS.CHAT_MESSAGES ||
+    key === STORAGE_KEYS.GROUP_MESSAGES ||
     key === STORAGE_KEYS.DIARY ||
     key === STORAGE_KEYS.DOSSIERS ||
     key === STORAGE_KEYS.KNOWN_PROFILES
@@ -363,4 +365,7 @@ export const STORAGE_KEYS = {
   MORNING_REFLECTIONS: "vessel_morning_reflections_v1",
   SIGNAL_FLASH_BOOST: "vessel_signal_flash_boost_v1",
   VENUE_CROWD_REPORTS: "vessel_venue_crowd_reports_v1",
+  GROUPS: "vessel_groups_v1",
+  GROUP_MESSAGES: "vessel_group_messages_v1",
+  GROUP_PREFS: "vessel_group_prefs_v1",
 };

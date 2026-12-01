@@ -33,10 +33,10 @@ export const TelemetryPill: React.FC<TelemetryPillProps> = ({
 
   const surfaceClasses = isCinema
     ? isRemote
-      ? "cinema-satin-pill !bg-[#0A0814]/82 text-purple-300 ring-1 ring-inset ring-purple-500/25"
-      : "cinema-satin-pill text-neutral-200 ring-1 ring-inset ring-white/[0.10]"
+      ? "cinema-satin-pill !bg-[#1A1513]/85 text-[#F79480] ring-1 ring-inset ring-[#EC6B56]/30"
+      : "cinema-satin-pill text-[#F5F0EA] ring-1 ring-inset ring-white/[0.12]"
     : isRemote
-    ? "liquid-glass-pill text-electricViolet-glow ring-1 ring-inset ring-electricViolet/25"
+    ? "liquid-glass-pill text-[var(--vessel-accent-ink)] ring-1 ring-inset ring-electricViolet/25"
     : "liquid-glass-pill text-glass-secondary ring-1 ring-inset ring-glass-rim";
 
   return (
@@ -45,17 +45,17 @@ export const TelemetryPill: React.FC<TelemetryPillProps> = ({
       data-cinema-surface={isCinema ? "true" : undefined}
       onClick={(e) => e.stopPropagation()}
       title={title}
-      className={`flex items-center gap-1.5 px-2.5 py-0.5 rounded-full shadow-sm font-mono text-[10px] font-semibold tracking-[0.02em] border-0 cursor-default select-none transition-all whitespace-nowrap flex-shrink-0 ${surfaceClasses} ${blurClasses} ${className}`.trim()}
+      className={`flex items-center gap-1.5 px-2.5 py-0.5 rounded-full shadow-sm font-sans text-[11px] font-semibold tabular-nums tracking-[-0.01em] border-0 cursor-default select-none transition-all whitespace-nowrap flex-shrink-0 ${surfaceClasses} ${blurClasses} ${className}`.trim()}
     >
       {/* Body State indicator dot */}
       <span
         aria-hidden="true"
         className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${
           bodyState === "open"
-            ? "bg-mintNeon shadow-mint-glow animate-pulse"
+            ? "bg-mintNeon animate-pulse"
             : bodyState === "occupied"
-            ? "bg-bloodNeon shadow-blood-glow"
-            : "bg-purple-400"
+            ? "bg-bloodNeon"
+            : "bg-glass-muted"
         }`}
       />
 

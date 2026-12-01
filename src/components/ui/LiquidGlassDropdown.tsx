@@ -320,8 +320,8 @@ export const LiquidGlassDropdown: React.FC<LiquidGlassDropdownProps> = ({
         onClick={() => (isOpen ? closeMenu(false) : openMenu())}
         onKeyDown={handleKeyDown}
         onPointerMove={updateInteractiveSpecularPointer}
-        className={`w-full flex items-center justify-between gap-2 text-left font-sans font-medium text-glass-primary liquid-glass-interactive transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500/45 disabled:opacity-40 disabled:pointer-events-none cursor-pointer ${variantClasses} ${sizeClasses} ${
-          error ? "ring-1 ring-rose-500/60" : ""
+        className={`w-full flex items-center justify-between gap-2 text-left font-sans font-medium text-glass-primary liquid-glass-interactive transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/45 disabled:opacity-40 disabled:pointer-events-none cursor-pointer ${variantClasses} ${sizeClasses} ${
+          error ? "ring-1 ring-bloodNeon/60" : ""
         } ${triggerClassName}`}
       >
         <span className="flex items-center gap-2 min-w-0 truncate">
@@ -341,7 +341,7 @@ export const LiquidGlassDropdown: React.FC<LiquidGlassDropdownProps> = ({
         <ChevronDown
           aria-hidden="true"
           className={`w-4 h-4 shrink-0 text-glass-muted transition-transform duration-200 ${
-            isOpen ? "rotate-180 text-purple-400" : ""
+            isOpen ? "rotate-180 text-[var(--vessel-accent-ink)]" : ""
           }`}
         />
       </button>
@@ -405,7 +405,7 @@ export const LiquidGlassDropdown: React.FC<LiquidGlassDropdownProps> = ({
                           setActiveIndex(0);
                         }}
                         placeholder={searchPlaceholder}
-                        className="w-full min-h-[36px] pl-8 pr-2.5 py-1.5 rounded-[10px] satin-well-input text-base sm:text-xs font-sans text-glass-primary placeholder:text-glass-muted focus:outline-none focus:ring-1 focus:ring-purple-500/45"
+                        className="w-full min-h-[36px] pl-8 pr-2.5 py-1.5 rounded-[10px] satin-well-input text-base sm:text-xs font-sans text-glass-primary placeholder:text-glass-muted focus:outline-none focus:ring-1 focus:ring-primary/45"
                       />
                     </div>
                   </div>
@@ -485,14 +485,14 @@ export const LiquidGlassDropdown: React.FC<LiquidGlassDropdownProps> = ({
 
                           <span className="flex items-center gap-1.5 shrink-0">
                             {opt.badge && (
-                              <span className="px-1.5 py-0.5 rounded-full text-[10px] font-mono font-semibold liquid-glass-pill text-glass-secondary">
+                              <span className="px-1.5 py-0.5 rounded-full text-[10px] font-sans tabular-nums font-semibold liquid-glass-pill text-glass-secondary">
                                 {opt.badge}
                               </span>
                             )}
                             {isSelected && (
                               <Check
                                 aria-hidden="true"
-                                className="w-4 h-4 text-purple-400 shrink-0"
+                                className="w-4 h-4 text-[var(--vessel-accent-ink)] shrink-0"
                               />
                             )}
                           </span>

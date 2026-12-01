@@ -1,23 +1,22 @@
-"use client";
-
 import { initializeApp, getApps, getApp, FirebaseApp } from "firebase/app";
 import { getAuth, Auth, signInAnonymously, onAuthStateChanged, User } from "firebase/auth";
 import { getFirestore, Firestore } from "firebase/firestore";
 import { getStorage, FirebaseStorage } from "firebase/storage";
+import { getPublicEnv } from "@/lib/env";
 
 const firebaseConfig = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || "",
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || "",
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "",
-  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET || "",
-  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || "",
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID || "",
+  apiKey: getPublicEnv("FIREBASE_API_KEY") || "",
+  authDomain: getPublicEnv("FIREBASE_AUTH_DOMAIN") || "",
+  projectId: getPublicEnv("FIREBASE_PROJECT_ID") || "",
+  storageBucket: getPublicEnv("FIREBASE_STORAGE_BUCKET") || "",
+  messagingSenderId: getPublicEnv("FIREBASE_MESSAGING_SENDER_ID") || "",
+  appId: getPublicEnv("FIREBASE_APP_ID") || "",
 };
 
 // Validación de variables de entorno de seguridad (P0)
 if (typeof window !== "undefined" && (!firebaseConfig.apiKey || !firebaseConfig.projectId)) {
   console.warn(
-    "[VESSEL Security] Faltan variables de entorno NEXT_PUBLIC_FIREBASE_*. Verificá tu archivo .env.local para habilitar sincronización en la nube."
+    "[VESSEL Security] Faltan variables de entorno VITE_FIREBASE_* (o NEXT_PUBLIC_FIREBASE_*). Verificá tu archivo .env.local para habilitar sincronización en la nube."
   );
 }
 
@@ -28,8 +27,8 @@ export const app: FirebaseApp =
 // Inicialización de Auth
 export const auth: Auth = getAuth(app);
 
-// Inicialización de Firestore segura para SSR y Navegador
-const targetDbId = process.env.NEXT_PUBLIC_FIREBASE_DATABASE_ID;
+// Inicialización de Firestore segura para Servidor y Navegador
+const targetDbId = getPublicEnv("FIREBASE_DATABASE_ID");
 export const db: Firestore = targetDbId ? getFirestore(app, targetDbId) : getFirestore(app);
 
 // Inicialización de Storage

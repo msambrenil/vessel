@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo } from "react";
-import { useRouter, useParams } from "next/navigation";
+import { useRouter, useParams } from "@/lib/navigation/router";
 import {
   useRadarMatrix,
   useChat,
@@ -56,7 +56,7 @@ export default function RadarDetailPage({ params: _paramsProp }: RadarDetailPage
   };
 
   return (
-    <div className="w-full h-[100dvh] max-h-[100dvh] flex flex-col bg-transparent overflow-hidden text-glass-primary">
+    <div className="w-full flex-1 h-full max-h-full min-h-0 flex flex-col bg-transparent overflow-hidden text-glass-primary">
       <ProfileDetailModal
         profile={profile}
         onClose={handleClose}

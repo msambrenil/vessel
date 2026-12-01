@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
-import dynamic from "next/dynamic";
+import { lazyComponent } from "@/lib/ui/lazyComponent";
 import { MotionConfig } from "framer-motion";
 import {
   useRadarMatrix,
@@ -13,19 +13,20 @@ import { BrutalistNav } from "@/components/navigation/BrutalistNav";
 import { ModalHost } from "@/components/modals/ModalHost";
 import { BetaVipGateScreen } from "@/components/auth/BetaVipGateScreen";
 import { LiquidGlassFilters } from "@/components/ui/LiquidGlassFilters";
+import { ToastProvider } from "@/components/ui/Toast";
 import { SpatialAmbientCanvas } from "@/components/shell/SpatialAmbientCanvas";
 import { getLocalVipVerification } from "@/lib/firebase/inviteService";
 
-import { usePathname } from "next/navigation";
+import { usePathname } from "@/lib/navigation/router";
 import { ActiveNavView } from "@/types/vessel";
 
-const EnRouteBanner = dynamic(
-  () => import("@/components/radar/EnRouteBanner").then((m) => m.EnRouteBanner),
-  { ssr: false }
+const EnRouteBanner = lazyComponent(() =>
+  import("@/components/radar/EnRouteBanner").then((m) => ({ default: m.EnRouteBanner }))
 );
-const UpcomingEncounterBanner = dynamic(
-  () => import("@/components/radar/UpcomingEncounterBanner").then((m) => m.UpcomingEncounterBanner),
-  { ssr: false }
+const UpcomingEncounterBanner = lazyComponent(() =>
+  import("@/components/radar/UpcomingEncounterBanner").then((m) => ({
+    default: m.UpcomingEncounterBanner,
+  }))
 );
 
 interface AppShellProps {
@@ -42,6 +43,7 @@ export function AppShell({ children, activeViewOverride }: AppShellProps) {
   const [vipGateUnlocked, setVipGateUnlocked] = useState<boolean>(false);
   const [isScrolled, setIsScrolled] = useState<boolean>(false);
   const [isMounted, setIsMounted] = useState<boolean>(false);
+  const [isKeyboardOpen, setIsKeyboardOpen] = useState<boolean>(false);
 
   const isBatteryCritical =
     isMounted &&
@@ -57,7 +59,7 @@ export function AppShell({ children, activeViewOverride }: AppShellProps) {
   }, []);
 
   const currentView: ActiveNavView = useMemo(() => {
-    if (pathname?.startsWith("/chat")) return "chat";
+    if (pathname?.startsWith("/chat") || pathname?.startsWith("/groups")) return "chat";
     if (pathname?.startsWith("/diary")) return "diary";
     if (pathname?.startsWith("/account")) return "account";
     if (pathname?.startsWith("/nightlife")) return "nightlife";
@@ -65,23 +67,56 @@ export function AppShell({ children, activeViewOverride }: AppShellProps) {
     return activeViewOverride || activeView;
   }, [pathname, activeViewOverride, activeView]);
 
-  const isImmersiveSubroute = useMemo(() => {
-    if (!pathname) return false;
+  const showPrimaryNav = useMemo(() => {
+    if (!pathname) return true;
     return (
-      (pathname.startsWith("/radar/") && pathname !== "/radar") ||
-      (pathname.startsWith("/chat/") && pathname !== "/chat") ||
-      (pathname.startsWith("/account/") && pathname !== "/account") ||
-      (pathname.startsWith("/nightlife/") && pathname !== "/nightlife") ||
-      (pathname.startsWith("/diary/") && pathname !== "/diary") ||
-      pathname === "/safety"
+      !pathname.startsWith("/auth") &&
+      !pathname.startsWith("/onboarding")
     );
   }, [pathname]);
 
-  const isChatViewportLocked = useMemo(() => {
+  const showTopHeader = useMemo(() => {
+    if (!pathname) return true;
+    return (
+      pathname === "/" ||
+      pathname === "/radar" ||
+      pathname === "/chat" ||
+      pathname === "/nightlife" ||
+      pathname === "/diary" ||
+      pathname === "/account"
+    );
+  }, [pathname]);
+
+  const isViewportLocked = useMemo(() => {
     if (!pathname) return false;
     const segments = pathname.split("/").filter(Boolean);
-    return segments.length === 2 && segments[0] === "chat";
+    if (
+      segments[0] === "chat" &&
+      (segments.length === 2 || segments[2] === "pact")
+    ) {
+      return true;
+    }
+    if (
+      segments[0] === "groups" &&
+      segments.length === 2 &&
+      segments[1] !== "new"
+    ) {
+      return true;
+    }
+    if (
+      segments[0] === "radar" &&
+      segments.length === 2 &&
+      !["echo", "filters", "travel", "en-route", "places"].includes(segments[1])
+    ) {
+      return true;
+    }
+    return false;
   }, [pathname]);
+
+  const hasFloatingBottomBanner =
+    showTopHeader &&
+    isMounted &&
+    (enRouteState.isActive || currentView === "grid");
 
   useEffect(() => {
     if (currentView !== activeView) {
@@ -95,6 +130,116 @@ export function AppShell({ children, activeViewOverride }: AppShellProps) {
     };
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    if (!showPrimaryNav) {
+      document.documentElement.setAttribute("data-nav-hidden", "true");
+    } else {
+      document.documentElement.removeAttribute("data-nav-hidden");
+    }
+    return () => {
+      document.documentElement.removeAttribute("data-nav-hidden");
+    };
+  }, [showPrimaryNav]);
+
+  // Lock outer document scroll when inside viewport-locked routes (chat, groups chat, radar profile, pact)
+  useEffect(() => {
+    if (typeof document === "undefined" || !isViewportLocked) return;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    const prevBodyOverflow = document.body.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      document.body.style.overflow = prevBodyOverflow;
+    };
+  }, [isViewportLocked]);
+
+  // Mobile virtual keyboard detection + visualViewport height sync (prevents dock from eating composer space)
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof document === "undefined") return;
+
+    let rafId = 0;
+    const isEditableElement = (el: EventTarget | null): boolean => {
+      if (!(el instanceof HTMLElement)) return false;
+      const tag = el.tagName;
+      if (tag === "TEXTAREA" || el.isContentEditable) return true;
+      if (tag === "INPUT") {
+        const type = (el as HTMLInputElement).type;
+        return !["checkbox", "radio", "range", "button", "submit", "reset", "file", "hidden"].includes(type);
+      }
+      return false;
+    };
+
+    const syncKeyboardAndViewport = () => {
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => {
+        const vv = window.visualViewport;
+        const isMobile = window.innerWidth < 1024;
+        if (vv && isMobile) {
+          document.documentElement.style.setProperty(
+            "--vessel-vv-h",
+            `${Math.round(vv.height)}px`
+          );
+        } else {
+          document.documentElement.style.removeProperty("--vessel-vv-h");
+        }
+
+        const activeEditable = isEditableElement(document.activeElement);
+        const heightShrink = vv ? window.innerHeight - vv.height : 0;
+        const keyboardVisible =
+          isMobile &&
+          activeEditable &&
+          (vv ? heightShrink > 120 : true);
+
+        setIsKeyboardOpen(keyboardVisible);
+        if (keyboardVisible) {
+          document.documentElement.setAttribute("data-keyboard-open", "true");
+        } else {
+          document.documentElement.removeAttribute("data-keyboard-open");
+        }
+      });
+    };
+
+    const handleFocusIn = (e: FocusEvent) => {
+      if (isEditableElement(e.target)) {
+        syncKeyboardAndViewport();
+      }
+    };
+
+    const handleFocusOut = () => {
+      window.setTimeout(syncKeyboardAndViewport, 60);
+    };
+
+    window.addEventListener("focusin", handleFocusIn);
+    window.addEventListener("focusout", handleFocusOut);
+    window.addEventListener("resize", syncKeyboardAndViewport, { passive: true });
+    window.visualViewport?.addEventListener("resize", syncKeyboardAndViewport, {
+      passive: true,
+    });
+    window.visualViewport?.addEventListener("scroll", syncKeyboardAndViewport, {
+      passive: true,
+    });
+    syncKeyboardAndViewport();
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener("focusin", handleFocusIn);
+      window.removeEventListener("focusout", handleFocusOut);
+      window.removeEventListener("resize", syncKeyboardAndViewport);
+      window.visualViewport?.removeEventListener(
+        "resize",
+        syncKeyboardAndViewport
+      );
+      window.visualViewport?.removeEventListener(
+        "scroll",
+        syncKeyboardAndViewport
+      );
+      document.documentElement.removeAttribute("data-keyboard-open");
+      document.documentElement.style.removeProperty("--vessel-vv-h");
+    };
   }, []);
 
   useEffect(() => {
@@ -145,61 +290,81 @@ export function AppShell({ children, activeViewOverride }: AppShellProps) {
 
   return (
     <MotionConfig reducedMotion="user">
-      <LiquidGlassFilters disabled={isBatteryCritical} />
-      <div
-        data-battery-critical={isBatteryCritical ? "true" : undefined}
-        className={`flex flex-col flex-1 relative bg-glass-canvas text-glass-primary w-full selection:bg-electricViolet selection:text-white transition-colors duration-200 ${
-          isChatViewportLocked
-            ? "h-[100dvh] max-h-[100dvh] overflow-hidden"
-            : "min-h-[100dvh]"
-        }`}
-      >
-        <SpatialAmbientCanvas disabled={isBatteryCritical} />
-
-        {/* Centered Responsive Container */}
+      <ToastProvider>
+        <LiquidGlassFilters disabled={isBatteryCritical} />
         <div
-          className={`w-full max-w-4xl lg:max-w-5xl xl:max-w-6xl mx-auto flex flex-col flex-1 relative z-10 ${
-            isChatViewportLocked
-              ? "h-[100dvh] max-h-[100dvh] min-h-0 overflow-hidden"
-              : "min-h-[100dvh]"
+          data-battery-critical={isBatteryCritical ? "true" : undefined}
+          className={`flex flex-col flex-1 relative bg-glass-canvas text-glass-primary w-full selection:bg-electricViolet selection:text-white transition-colors duration-200 ${
+            isViewportLocked ? "vessel-viewport-locked" : "min-h-[100dvh]"
           }`}
         >
-          {!isImmersiveSubroute && <BrutalistHeader isCompact={isScrolled} />}
+          <SpatialAmbientCanvas disabled={isBatteryCritical} />
 
-          {/* Route Content */}
-          <main
-            className={`flex-1 flex flex-col view-transition-container px-0 ${
-              isChatViewportLocked
-                ? "min-h-0 overflow-hidden pb-0"
-                : isImmersiveSubroute
-                ? "pb-0"
-                : "sm:px-2 lg:px-4 pb-[calc(5.75rem+env(safe-area-inset-bottom,0px))]"
+          {/* Full-Width Responsive Container */}
+          <div
+            className={`w-full max-w-[2200px] mx-auto flex flex-col flex-1 relative z-10 ${
+              showPrimaryNav ? "lg:pl-[108px] xl:pl-[260px]" : ""
+            } ${
+              isViewportLocked
+                ? "h-full max-h-full min-h-0 overflow-hidden"
+                : "min-h-[100dvh]"
             }`}
           >
-            {children}
-          </main>
+            {showTopHeader && <BrutalistHeader isCompact={isScrolled} />}
 
-          {/* Tactical Bottom Mini-Dock for Active Telemetry Banners in Thumb Zone */}
-          {!isImmersiveSubroute && isMounted && (enRouteState.isActive || currentView === "grid") && (
-            <aside
-              aria-label="Alertas y telemetría activa"
-              style={{ bottom: "calc(5.25rem + env(safe-area-inset-bottom, 0px))" }}
-              className="fixed left-0 right-0 z-30 pointer-events-none"
+            {/* Route Content */}
+            <main
+              className={`flex-1 flex flex-col view-transition-container px-0 ${
+                isViewportLocked
+                  ? "h-full max-h-full min-h-0 overflow-hidden pb-0 lg:p-4 lg:pl-0"
+                  : !showPrimaryNav
+                  ? "pb-0"
+                  : hasFloatingBottomBanner
+                  ? "sm:px-2 lg:px-4 vessel-pb-dock-banner lg:pb-20"
+                  : showTopHeader
+                  ? "sm:px-2 lg:px-4 vessel-pb-dock lg:pb-8"
+                  : "vessel-pb-dock lg:pb-8"
+              }`}
             >
-              <div className="w-full max-w-4xl lg:max-w-5xl xl:max-w-6xl mx-auto px-2 sm:px-4 pointer-events-auto space-y-1.5">
-                {enRouteState.isActive && <EnRouteBanner />}
-                {currentView === "grid" && <UpcomingEncounterBanner />}
-              </div>
-            </aside>
-          )}
+              {isViewportLocked ? (
+                <div
+                  data-testid="desktop-floating-stage"
+                  className="flex-1 flex flex-col min-h-0 h-full max-h-full w-full lg:rounded-[28px] lg:overflow-hidden lg:bg-obsidian-surface/55 lg:backdrop-blur-md lg:ring-1 lg:ring-inset lg:ring-glass-rim/55 lg:shadow-[var(--vessel-glass-chrome-shadow)]"
+                >
+                  {children}
+                </div>
+              ) : (
+                children
+              )}
+            </main>
 
-          {/* 5-Node Floating Liquid Glass Dock */}
-          {!isImmersiveSubroute && <BrutalistNav />}
+            {/* Tactical Bottom Mini-Dock for Active Telemetry Banners in Thumb Zone */}
+            {hasFloatingBottomBanner && (
+              <aside
+                aria-label="Alertas y telemetría activa"
+                style={{ bottom: "calc(5.25rem + env(safe-area-inset-bottom, 0px))" }}
+                className="fixed left-0 right-0 lg:bottom-5 lg:pl-[108px] xl:pl-[260px] z-30 pointer-events-none"
+              >
+                <div className="w-full max-w-[2200px] mx-auto px-2 sm:px-5 lg:px-8 pointer-events-auto space-y-1.5">
+                  {enRouteState.isActive && <EnRouteBanner />}
+                  {currentView === "grid" && <UpcomingEncounterBanner />}
+                </div>
+              </aside>
+            )}
 
-          {/* Decoupled Transactional Overlay Host */}
-          <ModalHost />
+            {/* Mobile Bottom Dock / Desktop Left Rail */}
+            {showPrimaryNav && (
+              <BrutalistNav
+                hasTopHeader={showTopHeader}
+                isHiddenByKeyboard={isKeyboardOpen}
+              />
+            )}
+
+            {/* Decoupled Transactional Overlay Host */}
+            <ModalHost />
+          </div>
         </div>
-      </div>
+      </ToastProvider>
     </MotionConfig>
   );
 }

@@ -21,6 +21,7 @@ import {
   ChatMessage,
 } from "@/types/vessel";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
+import { pickLang } from "@/lib/i18n/translations";
 import {
   encodeGeohash,
   discretizeDistance,
@@ -138,6 +139,8 @@ const INITIAL_MY_KINK_MATRIX: KinkMatrixMap = {
   "raw-carnal": "curious",
 };
 
+export type RadarSortOption = "distance" | "recent" | "affinity";
+
 export interface RadarMatrixContextType {
   profiles: VesselProfile[];
   updateProfile: (profileId: string, updates: Partial<VesselProfile>) => void;
@@ -146,6 +149,8 @@ export interface RadarMatrixContextType {
   filters: FilterState;
   setFilters: React.Dispatch<React.SetStateAction<FilterState>>;
   resetFilters: () => void;
+  radarSortBy: RadarSortOption;
+  setRadarSortBy: React.Dispatch<React.SetStateAction<RadarSortOption>>;
   activeView: ActiveNavView;
   setActiveView: (view: ActiveNavView) => void;
   selectedProfile: VesselProfile | null;
@@ -347,6 +352,8 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
       ...saved,
     };
   });
+
+  const [radarSortBy, setRadarSortBy] = useState<RadarSortOption>("distance");
 
   const setFilters: React.Dispatch<React.SetStateAction<FilterState>> = useCallback(
     (action) => {
@@ -1013,7 +1020,14 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
         isActive: true,
         expiresAt,
         durationMinutes,
-        statusNote: note || (language === "es" ? "Listo ahora // Tengo lugar" : "Ready now // Hosting"),
+        statusNote:
+          note ||
+          pickLang(
+            language,
+            "Listo ahora // Tengo lugar",
+            "Ready now // Hosting",
+            "Disponível agora // Tenho local"
+          ),
         startedAt: new Date().toISOString(),
       };
       setMyOnTheClock(newState);
@@ -1193,7 +1207,7 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
       distanceMeters: 0,
       discretizedDistance: {
         rawMeters: 0,
-        displayLabel: language === "es" ? "VOS" : "YOU",
+        displayLabel: pickLang(language, "VOS", "YOU", "VOCÊ"),
         rangeCategory: "<50m",
         isObfuscated: false,
       },
@@ -1433,8 +1447,8 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
         {
           id: "cluster-now-host",
           intent: "now",
-          title: language === "es" ? "Con lugar propio ya" : "Immediate Hosts Available",
-          subtitle: language === "es" ? "Listos para recibir con privacidad" : "Ready to host with privacy",
+          title: pickLang(language, "Con lugar propio ya", "Immediate Hosts Available", "Com local próprio agora"),
+          subtitle: pickLang(language, "Listos para recibir con privacidad", "Ready to host with privacy", "Prontos para receber com privacidade"),
           icon: "🏠",
           accentColor: "border-electricViolet text-electricViolet",
           profiles: hostProfiles,
@@ -1442,8 +1456,8 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
         {
           id: "cluster-now-ready",
           intent: "now",
-          title: language === "es" ? "Listos para salir" : "Ready to Go",
-          subtitle: language === "es" ? "Disponibilidad inmediata declarada" : "Immediate availability declared",
+          title: pickLang(language, "Listos para salir", "Ready to Go", "Prontos agora"),
+          subtitle: pickLang(language, "Disponibilidad inmediata declarada", "Immediate availability declared", "Disponibilidade imediata declarada"),
           icon: "⚡",
           accentColor: "border-amber-400 text-amber-400",
           profiles: readyProfiles,
@@ -1451,8 +1465,8 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
         {
           id: "cluster-now-mobile",
           intent: "now",
-          title: language === "es" ? "Se mueven / Van a donde estés" : "Ready to Travel",
-          subtitle: language === "es" ? "Van a donde estés o te buscan" : "Have mobility or can travel",
+          title: pickLang(language, "Se mueven / Van a donde estés", "Ready to Travel", "Vão até você"),
+          subtitle: pickLang(language, "Van a donde estés o te buscan", "Have mobility or can travel", "Têm mobilidade ou vão até onde você estiver"),
           icon: "🚗",
           accentColor: "border-cyan-400 text-cyan-400",
           profiles: mobileProfiles,
@@ -1460,8 +1474,8 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
         {
           id: "cluster-now-nearby",
           intent: "now",
-          title: language === "es" ? "Acá al toque" : "Tactical Proximity",
-          subtitle: language === "es" ? "En tu radio de alcance" : "Profiles within your radius",
+          title: pickLang(language, "Acá al toque", "Tactical Proximity", "Bem pertinho"),
+          subtitle: pickLang(language, "En tu radio de alcance", "Profiles within your radius", "Perfis dentro do seu raio"),
           icon: "📍",
           accentColor: "border-zinc-500 text-zinc-400",
           profiles: nearbyProfiles,
@@ -1491,8 +1505,8 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
         {
           id: "cluster-night-venues",
           intent: "nightlife",
-          title: language === "es" ? "Salidas & Joda Hoy" : "Tonight's Venues & Parties",
-          subtitle: language === "es" ? "Clubes, saunas y eventos activos" : "Active clubs, saunas, and venues",
+          title: pickLang(language, "Salidas & Joda Hoy", "Tonight's Venues & Parties", "Baladas & Rolês Hoje"),
+          subtitle: pickLang(language, "Clubes, saunas y eventos activos", "Active clubs, saunas, and venues", "Clubes, saunas e eventos ativos"),
           icon: "🍸",
           accentColor: "border-pink-500 text-pink-400",
           profiles: partyProfiles,
@@ -1500,8 +1514,8 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
         {
           id: "cluster-night-after",
           intent: "nightlife",
-          title: language === "es" ? "Para Continuar la Noche" : "Looking for Late Night Encounters",
-          subtitle: language === "es" ? "Sintonía abierta para la madrugada" : "Open for late night encounters",
+          title: pickLang(language, "Para Continuar la Noche", "Looking for Late Night Encounters", "Para Continuar a Noite"),
+          subtitle: pickLang(language, "Sintonía abierta para la madrugada", "Open for late night encounters", "Sintonia aberta para a madrugada"),
           icon: "🔥",
           accentColor: "border-bloodNeon text-bloodNeon",
           profiles: afterProfiles,
@@ -1509,8 +1523,8 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
         {
           id: "cluster-night-near",
           intent: "nightlife",
-          title: language === "es" ? "Ruta Nocturna Cercana" : "Nearby Night Route",
-          subtitle: language === "es" ? "Perfiles activos en la noche" : "Active profiles tonight",
+          title: pickLang(language, "Ruta Nocturna Cercana", "Nearby Night Route", "Rota Noturna Próxima"),
+          subtitle: pickLang(language, "Perfiles activos en la noche", "Active profiles tonight", "Perfis ativos esta noite"),
           icon: "🌙",
           accentColor: "border-violet-400 text-violet-300",
           profiles: otherNight,
@@ -1545,8 +1559,8 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
         {
           id: "cluster-kink-intense",
           intent: "kink",
-          title: language === "es" ? "Intensidad Máxima (Nivel 3 y 4)" : "Extreme Intensity (Tier 3 & 4)",
-          subtitle: language === "es" ? "Encuentros intensos sin inhibiciones" : "Intense raw carnal dynamics",
+          title: pickLang(language, "Intensidad Máxima (Nivel 3 y 4)", "Extreme Intensity (Tier 3 & 4)", "Intensidade Máxima (Nível 3 e 4)"),
+          subtitle: pickLang(language, "Encuentros intensos sin inhibiciones", "Intense raw carnal dynamics", "Encontros intensos sem inibições"),
           icon: "⛓️",
           accentColor: "border-bloodNeon text-bloodNeon",
           profiles: intenseProfiles,
@@ -1554,8 +1568,8 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
         {
           id: "cluster-kink-roles",
           intent: "kink",
-          title: language === "es" ? "Roles Definidos (Activo / Pasivo / Versátil)" : "Explicit Roles (Top / Bottom / Versatile)",
-          subtitle: language === "es" ? "Dinámicas de poder y posiciones claras" : "Power dynamics and clear roles",
+          title: pickLang(language, "Roles Definidos (Activo / Pasivo / Versátil)", "Explicit Roles (Top / Bottom / Versatile)", "Posições Definidas (Ativo / Passivo / Versátil)"),
+          subtitle: pickLang(language, "Dinámicas de poder y posiciones claras", "Power dynamics and clear roles", "Dinâmicas de poder e posições claras"),
           icon: "🛡️",
           accentColor: "border-electricViolet text-electricViolet",
           profiles: roleSpecific,
@@ -1563,8 +1577,8 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
         {
           id: "cluster-kink-fetish",
           intent: "kink",
-          title: language === "es" ? "Sintonía de Fetiches y Morbo" : "Fetish & Morbo Affinity",
-          subtitle: language === "es" ? "Perfiles con gustos específicos declarados" : "Profiles with declared tastes",
+          title: pickLang(language, "Sintonía de Fetiches y Morbo", "Fetish & Morbo Affinity", "Sintonia de Fetiches e Tesão"),
+          subtitle: pickLang(language, "Perfiles con gustos específicos declarados", "Profiles with declared tastes", "Perfis com gostos específicos declarados"),
           icon: "⚡",
           accentColor: "border-emerald-400 text-emerald-400",
           profiles: otherKink,
@@ -1572,8 +1586,8 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
         {
           id: "cluster-kink-rest",
           intent: "kink",
-          title: language === "es" ? "Exploración de Morbos y Fetiches" : "General Kink Exploration",
-          subtitle: language === "es" ? "Perfiles abiertos a dinámicas" : "Profiles open to explore",
+          title: pickLang(language, "Exploración de Morbos y Fetiches", "General Kink Exploration", "Exploração de Fetiches e Desejos"),
+          subtitle: pickLang(language, "Perfiles abiertos a dinámicas", "Profiles open to explore", "Perfis abertos a novas dinâmicas"),
           icon: "🌐",
           accentColor: "border-zinc-500 text-zinc-400",
           profiles: rest,
@@ -1597,8 +1611,8 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
         {
           id: "cluster-stealth-fog",
           intent: "stealth",
-          title: language === "es" ? "Modo Niebla Activo (Privacidad Facial)" : "Fog Mode Active (Facial Privacy)",
-          subtitle: language === "es" ? "Identidad visual protegida por criptografía" : "Visual identity protected by cipher",
+          title: pickLang(language, "Modo Niebla Activo (Privacidad Facial)", "Fog Mode Active (Facial Privacy)", "Modo Neblina Ativo (Privacidade Facial)"),
+          subtitle: pickLang(language, "Identidad visual protegida por criptografía", "Visual identity protected by cipher", "Identidade visual protegida por criptografia"),
           icon: "🌫️",
           accentColor: "border-cyan-400 text-cyan-300",
           profiles: fogProfiles,
@@ -1606,8 +1620,8 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
         {
           id: "cluster-stealth-antighost",
           intent: "stealth",
-          title: language === "es" ? "Cero Rastro / Cero Plantones Verificado" : "Zero Trace / Verified Anti-Ghost",
-          subtitle: language === "es" ? "Karma de respeto intachable y confidencial" : "High respect karma and discretion",
+          title: pickLang(language, "Cero Rastro / Cero Plantones Verificado", "Zero Trace / Verified Anti-Ghost", "Zero Rastro / Sem Ghosting Verificado"),
+          subtitle: pickLang(language, "Karma de respeto intachable y confidencial", "High respect karma and discretion", "Histórico de respeito e discrição"),
           icon: "🛡️",
           accentColor: "border-emerald-400 text-emerald-400",
           profiles: antiGhostVerified,
@@ -1615,8 +1629,8 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
         {
           id: "cluster-stealth-discreet",
           intent: "stealth",
-          title: language === "es" ? "Perfiles Reservados" : "Discreet Profiles",
-          subtitle: language === "es" ? "Navegación protegida sin exposición" : "Protected navigation without exposure",
+          title: pickLang(language, "Perfiles Reservados", "Discreet Profiles", "Perfis Discretos"),
+          subtitle: pickLang(language, "Navegación protegida sin exposición", "Protected navigation without exposure", "Navegação protegida sem exposição"),
           icon: "🔒",
           accentColor: "border-zinc-500 text-zinc-400",
           profiles: discreetProfiles,
@@ -1643,6 +1657,8 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
       filters,
       setFilters,
       resetFilters,
+      radarSortBy,
+      setRadarSortBy,
       activeView,
       setActiveView,
       selectedProfile,
@@ -1697,6 +1713,7 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
       filteredProfiles,
       filters,
       resetFilters,
+      radarSortBy,
       activeView,
       selectedProfile,
       transmissions,

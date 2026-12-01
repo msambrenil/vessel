@@ -9,21 +9,21 @@ describe("TacticalBadge — Insignia Semántica Táctica", () => {
     const badge = screen.getByText("En línea");
 
     expect(badge).toBeInTheDocument();
-    expect(badge.className).toContain("text-neutral-300");
+    expect(badge.className).toContain("text-glass-secondary");
   });
 
   it("debe aplicar estilos correctos según la variante seleccionada", () => {
     const { rerender } = render(<TacticalBadge variant="amber">Activo</TacticalBadge>);
-    expect(screen.getByText("Activo").className).toContain("text-champagneGold");
+    expect(screen.getByText("Activo").className).toContain("text-[var(--vessel-amber-ink)]");
 
     rerender(<TacticalBadge variant="blood">Alerta</TacticalBadge>);
     expect(screen.getByText("Alerta").className).toContain("text-bloodNeon");
 
     rerender(<TacticalBadge variant="emerald">Verificado</TacticalBadge>);
-    expect(screen.getByText("Verificado").className).toContain("text-emerald-400");
+    expect(screen.getByText("Verificado").className).toContain("text-[var(--vessel-sage-ink)]");
 
     rerender(<TacticalBadge variant="purple">Límites</TacticalBadge>);
-    expect(screen.getByText("Límites").className).toContain("text-purple-300");
+    expect(screen.getByText("Límites").className).toContain("text-[var(--vessel-accent-ink)]");
   });
 
   it("debe mostrar un punto de pulso animado cuando pulse={true}", () => {

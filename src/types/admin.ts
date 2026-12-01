@@ -82,14 +82,13 @@ export type AuditActionType =
   | "SYSTEM_FEATURE_FLAGS_UPDATED";
 
 export interface SystemFeatureFlags {
-  orbNavigationEnabled: boolean;
-  ecoDailyPromptEnabled: boolean;
-  desireResonanceEnabled: boolean;
   pactAgreementEnabled: boolean;
   nocheVivaEnabled: boolean;
+  duoModeEnabled: boolean;
   organizerEventsEnabled: boolean;
   weekendPassEnabled: boolean;
   anonymousStiAlertEnabled: boolean;
+  groupsEnabled: boolean;
 }
 
 export interface AdminAuditLogEntry {

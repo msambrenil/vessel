@@ -1,29 +1,37 @@
 "use client";
 
 import React from "react";
+import { useRouter } from "@/lib/navigation/router";
+import { MapPin } from "lucide-react";
 import { useLogistics, useSettings } from "@/context/VesselContext";
-import { BrutalistButton } from "@/components/ui";
+import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
+import { BrutalistButton, StealthCard, TacticalBadge } from "@/components/ui";
 
 export const EnRouteBanner: React.FC = () => {
-  const { enRouteState, openEnRouteModal, arrivedEnRoute } = useLogistics();
+  const router = useRouter();
+  const { enRouteState, arrivedEnRoute } = useLogistics();
   const { t } = useSettings();
 
   if (!enRouteState.isActive) return null;
 
   return (
-    <div className="w-full rounded-2xl liquid-glass-sheet border-0 px-3 sm:px-4 py-2 flex items-center justify-between shadow-card z-30 select-none text-glass-primary">
+    <StealthCard
+      tone="glass"
+      padding="sm"
+      radius="lg"
+      className="w-full flex items-center justify-between gap-2.5 shadow-card z-30 select-none text-glass-primary"
+    >
       <div className="flex items-center gap-2.5 min-w-0">
-        <span className="w-2 h-2 rounded-full bg-electricViolet animate-ping flex-shrink-0" />
+        <TacticalBadge variant="violet" size="xs" pulse>
+          {t.tacticalSuite.enRoute.onMyWay}
+        </TacticalBadge>
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
-            <span className="font-mono text-xs font-bold text-electricViolet-glow uppercase tracking-wider">
-              {t.tacticalSuite.enRoute.onMyWay}
-            </span>
-            <span className="font-mono text-xs text-glass-primary font-bold">
-              • ~{enRouteState.etaMinutes} min
+            <span className="font-sans text-xs font-bold text-glass-primary tabular-nums">
+              ~{enRouteState.etaMinutes} min
             </span>
           </div>
-          <p className="text-[10px] text-glass-secondary truncate max-w-[180px] sm:max-w-[240px]">
+          <p className="text-[11px] font-sans text-glass-secondary truncate max-w-[180px] sm:max-w-[260px]">
             Hacia {enRouteState.targetCodename || "Encuentro"}
           </p>
         </div>
@@ -36,21 +44,26 @@ export const EnRouteBanner: React.FC = () => {
           size="compact"
           soundEffect="pulse"
           onClick={arrivedEnRoute}
-          className="min-h-[40px] !px-3 !py-1 text-[10px] font-mono font-bold uppercase tracking-wider !rounded-xl shadow-violet-soft"
+          className="min-h-[44px] !px-3.5 !py-1.5 text-xs font-sans font-semibold !rounded-xl shadow-violet-soft flex items-center gap-1.5"
         >
-          {enRouteState.isArrived ? "¡En la puerta!" : "Llegué 📍"}
+          <MapPin className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          <span>{enRouteState.isArrived ? "¡En la puerta!" : "Llegué"}</span>
         </BrutalistButton>
         <BrutalistButton
           type="button"
           variant="ghost"
           size="compact"
           soundEffect="none"
-          onClick={() => openEnRouteModal()}
-          className="min-h-[40px] !px-2.5 !py-1 text-[10px] font-mono uppercase !rounded-xl satin-well-input text-glass-secondary hover:text-glass-primary border-none"
+          onClick={() => {
+            safeStartViewTransition(() => {
+              router.push(`/chat/${enRouteState.targetProfileId || "active"}/en-route`);
+            });
+          }}
+          className="min-h-[44px] !px-3 !py-1.5 text-xs font-sans font-semibold !rounded-xl satin-well-input text-glass-secondary hover:text-glass-primary border-none"
         >
           Ver
         </BrutalistButton>
       </div>
-    </div>
+    </StealthCard>
   );
 };

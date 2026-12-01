@@ -24,29 +24,11 @@ vi.mock("@/lib/audio/SubBassAudioEngine", () => ({
   },
 }));
 
-// Mock de CircleContext y AuthContext para pruebas de UI
-const mockCircleState: {
-  circleMembers: CircleMember[];
-  removeFromCircle: any;
-  isMorningModalOpen: boolean;
-  activeReflectionPact: EncounterPact | null;
-  closeMorningModal: any;
-  submitReflection: any;
-} = {
-  circleMembers: [],
-  removeFromCircle: vi.fn(),
-  isMorningModalOpen: false,
-  activeReflectionPact: null,
-  closeMorningModal: vi.fn(),
-  submitReflection: vi.fn().mockResolvedValue("matched"),
-};
-
 const mockRadarMatrixState = {
   getProfileById: vi.fn().mockReturnValue({ id: "partner_99", codename: "RAMIRO" }),
 };
 
 vi.mock("@/context/VesselContext", () => ({
-  useCircle: () => mockCircleState,
   useAuth: () => ({ currentUserUid: "my_user_id" }),
   useRadarMatrix: () => mockRadarMatrixState,
 }));

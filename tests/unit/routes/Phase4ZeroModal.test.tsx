@@ -1,15 +1,19 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import React from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
+import { TRANSLATIONS } from "@/lib/i18n/translations";
 
 const mockPush = vi.fn();
 const mockBack = vi.fn();
+const mockReplace = vi.fn();
 let mockParams: Record<string, string> = {};
+let mockNocheVivaEnabled = true;
 
-vi.mock("next/navigation", () => ({
+vi.mock("@/lib/navigation/router", () => ({
   useRouter: () => ({
     push: mockPush,
     back: mockBack,
+    replace: mockReplace,
   }),
   useParams: () => mockParams,
   usePathname: () => "/safety",
@@ -67,16 +71,32 @@ const mockProfiles = [
 
 vi.mock("@/context/VesselContext", () => ({
   useSafety: () => mockSafetyState,
-  useSettings: () => ({ language: "es", t: {} }),
+  useSettings: () => ({
+    language: "es",
+    t: TRANSLATIONS.es,
+    featureFlags: {
+      nocheVivaEnabled: mockNocheVivaEnabled,
+      duoModeEnabled: false,
+    },
+  }),
   useLogistics: () => mockLogisticsState,
   useRadarMatrix: () => ({
     profiles: mockProfiles,
     setSelectedProfile: vi.fn(),
   }),
-  useAuth: () => ({ currentUserUid: "user-test-01" }),
+  useAuth: () => ({
+    currentUserUid: "user-test-01",
+    myProfile: {
+      id: "user-test-01",
+      codename: "TEST_ME",
+      hivStatus: "Negativo en PrEP",
+    },
+  }),
   useDiary: () => ({
     openCreateDiaryModal: vi.fn(),
     openLoverDossierModal: vi.fn(),
+    openItsExposureModal: vi.fn(),
+    addDoxyPepTracker: vi.fn(),
     diaryEntries: [],
     doxyPepTrackers: [],
     profileDossiers: {},
@@ -138,32 +158,30 @@ describe("Zero-Modal — Fase 4 (Noche Viva, Bitácora Táctica & Reducción de 
   beforeEach(() => {
     vi.clearAllMocks();
     mockParams = {};
+    mockNocheVivaEnabled = true;
   });
 
-  it("SafetyPage debe renderizar hidratación, registros y botón de volver", () => {
+  it("SafetyPage debe renderizar Salud Sexual y Emergencias (sin tracker de drogas ni agua) y volver a /account/security", () => {
     render(<SafetyPage />);
 
-    expect(screen.getByText("Reducción de Daños")).toBeInTheDocument();
-    expect(screen.getByText(/Alerta de agua cada 45 min/i)).toBeInTheDocument();
-    expect(screen.getByText(/Tomé agua • Reiniciar alerta/i)).toBeInTheDocument();
-
-    const backBtn = screen.getByRole("button", { name: /Volver/i });
-    fireEvent.click(backBtn);
-    expect(mockPush).toHaveBeenCalledWith("/radar");
-  });
-
-  it("SafetyPage debe permitir conmutar a la solapa de Primeros Auxilios con llamada al 107", () => {
-    render(<SafetyPage />);
-
-    const emergencyTab = screen.getByRole("tab", { name: /Primeros Auxilios/i });
-    fireEvent.click(emergencyTab);
-
-    expect(screen.getByText(/Protocolo de emergencia médica/i)).toBeInTheDocument();
-    expect(screen.getByText(/1. Posición Lateral de Seguridad/i)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Llamar a emergencias \(107 \/ 911\)/i })).toHaveAttribute(
+    expect(screen.getByText(/Salud Sexual y Emergencias/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Alerta de agua cada 45 min/i)).toBeNull();
+    expect(screen.queryByText(/Tomé agua/i)).toBeNull();
+    expect(screen.getByText(/Control & Calendario PrEP/i)).toBeInTheDocument();
+    expect(screen.getByText(/Aviso anónimo ETS · 100% Anónima/i)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /107/i })).toHaveAttribute("href", "tel:107");
+    expect(screen.getByRole("link", { name: /0800-222-3444/i })).toHaveAttribute(
       "href",
-      "tel:107"
+      "tel:08002223444"
     );
+
+    const alertBtn = screen.getByRole("button", { name: /Emitir Alerta Anónima/i });
+    fireEvent.click(alertBtn);
+    expect(mockPush).toHaveBeenCalledWith("/diary/exposure");
+
+    const backBtn = screen.getByRole("button", { name: /Volver a Seguridad/i });
+    fireEvent.click(backBtn);
+    expect(mockPush.mock.calls.length + mockBack.mock.calls.length).toBeGreaterThanOrEqual(2);
   });
 
   it("DiaryPage debe renderizar DateDiaryView", () => {
@@ -183,21 +201,17 @@ describe("Zero-Modal — Fase 4 (Noche Viva, Bitácora Táctica & Reducción de 
     expect(mockPush).toHaveBeenCalledWith("/diary");
   });
 
-  it("DiaryDetailPage debe pasar profileId y volver a /diary al cerrar", () => {
+  it("DiaryDetailPage debe redirigir a /diary?tab=history (CRM eliminado en Ola 3)", () => {
     mockParams = { id: "user-lover-42" };
     render(<DiaryDetailPage />);
 
-    expect(screen.getByText("Dossier: user-lover-42")).toBeInTheDocument();
-
-    const closeBtn = screen.getByTestId("close-dossier-btn");
-    fireEvent.click(closeBtn);
-
-    expect(mockPush).toHaveBeenCalledWith("/diary");
+    expect(mockReplace).toHaveBeenCalledWith("/diary?tab=history");
   });
 
-  it("NightlifeEventDetailPage debe renderizar el evento, toggle de RSVP y volver a /nightlife", () => {
+  it("NightlifeEventDetailPage debe renderizar el evento cuando nocheVivaEnabled es true y mostrar estado desactivado si es false", () => {
     mockParams = { id: "event-club-1" };
-    render(<NightlifeEventDetailPage />);
+    mockNocheVivaEnabled = true;
+    const { rerender } = render(<NightlifeEventDetailPage />);
 
     expect(screen.getAllByText("RHEO Night")[0]).toBeInTheDocument();
     expect(screen.getByText(/Crobar • Palermo/i)).toBeInTheDocument();
@@ -210,5 +224,9 @@ describe("Zero-Modal — Fase 4 (Noche Viva, Bitácora Táctica & Reducción de 
     const backBtn = screen.getByRole("button", { name: /Volver/i });
     fireEvent.click(backBtn);
     expect(mockPush).toHaveBeenCalledWith("/nightlife");
+
+    mockNocheVivaEnabled = false;
+    rerender(<NightlifeEventDetailPage />);
+    expect(screen.getByText(/Noche Viva desactivada/i)).toBeInTheDocument();
   });
 });

@@ -244,8 +244,7 @@ export const PactProvider: React.FC<{ children: React.ReactNode }> = ({
         };
       });
 
-      audioEngine.playSubBass(60, 0.45);
-      audioEngine.triggerTacticalPulse();
+      audioEngine.playMilestoneConfirm();
     },
     [currentUserId]
   );

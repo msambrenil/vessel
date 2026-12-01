@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/navigation/router";
 import { Radio, Compass } from "lucide-react";
 import { StealthBadge, StealthButton, StealthCard } from "@/components/ui";
 

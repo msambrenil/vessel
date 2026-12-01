@@ -9,7 +9,7 @@ describe("Reglas de Negocio — FREE_TIER_LIMITS & Cuotas de Usuario", () => {
       expect(FREE_TIER_LIMITS.maxPhotosPerAlbum).toBe(10);
       expect(FREE_TIER_LIMITS.maxBioLength).toBe(280);
       expect(FREE_TIER_LIMITS.canUseVideo).toBe(false);
-      expect(FREE_TIER_LIMITS.maxFreeRadarDistanceMeters).toBe(1000);
+      expect(FREE_TIER_LIMITS.maxFreeRadarDistanceMeters).toBe(10000);
       expect(FREE_TIER_LIMITS.maxFreeProfilesInMatrix).toBe(99);
       expect(FREE_TIER_LIMITS.isGridQuotaEnforced).toBe(false);
       expect(FREE_TIER_LIMITS.partyPassDurationHours).toBe(24);
@@ -24,21 +24,21 @@ describe("Reglas de Negocio — FREE_TIER_LIMITS & Cuotas de Usuario", () => {
       return distanceMeters > FREE_TIER_LIMITS.maxFreeRadarDistanceMeters;
     };
 
-    it("un perfil a 85m, 460m o exactamente 1000m está en radio libre", () => {
+    it("un perfil a 85m, 2400m o exactamente 10000m está en radio libre", () => {
       expect(isProfileDistant(85, false)).toBe(false);
-      expect(isProfileDistant(460, false)).toBe(false);
-      expect(isProfileDistant(1000, false)).toBe(false);
+      expect(isProfileDistant(2400, false)).toBe(false);
+      expect(isProfileDistant(10000, false)).toBe(false);
     });
 
-    it("un perfil a más de 1000m (ej. 1001m, 1100m, 2400m) requiere sintonía o Unlimited en Free", () => {
-      expect(isProfileDistant(1001, false)).toBe(true);
-      expect(isProfileDistant(1100, false)).toBe(true);
-      expect(isProfileDistant(2400, false)).toBe(true);
+    it("un perfil a más de 10000m (ej. 10001m, 12500m, 24000m) requiere sintonía o Unlimited en Free", () => {
+      expect(isProfileDistant(10001, false)).toBe(true);
+      expect(isProfileDistant(12500, false)).toBe(true);
+      expect(isProfileDistant(24000, false)).toBe(true);
     });
 
     it("un usuario Unlimited accede sin restricción a perfiles a cualquier distancia", () => {
-      expect(isProfileDistant(1500, true)).toBe(false);
-      expect(isProfileDistant(5000, true)).toBe(false);
+      expect(isProfileDistant(12500, true)).toBe(false);
+      expect(isProfileDistant(50000, true)).toBe(false);
     });
   });
 

@@ -1,52 +1,52 @@
 ---
 name: VESSEL
-version: "5.0"
-description: Apple Liquid Glass & Liquid Morph Dual-Appearance Design System (iOS 26 Web Craft)
+version: "6.0"
+description: Editorial Warmth (Linen & Espresso Velvet) + Clean iOS 26 Sans-Serif Dual-Appearance Design System
 colors:
-  obsidian-deep: "#040406"
-  obsidian: "#060608"
-  obsidian-surface: "#0D0D12"
-  obsidian-card: "#14141C"
-  obsidian-hover: "#1C1C26"
-  concrete: "#242430"
-  pearl-canvas: "#F2F4F8"
-  pearl-deep: "#E8ECF3"
-  pearl-surface: "rgba(255, 255, 255, 0.74)"
-  pearl-card: "rgba(255, 255, 255, 0.68)"
-  graphite-ink: "#0F111A"
-  graphite-secondary: "#3B3F51"
-  graphite-muted: "#5E6478"
-  primary: "#8B5CF6"
-  primary-glow: "#A78BFA"
-  primary-dim: "#6D28D9"
-  primary-subtle: "rgba(139, 92, 246, 0.14)"
-  crimson: "#F43F5E"
-  crimson-glow: "#FB7185"
-  crimson-dim: "#BE123C"
-  crimson-subtle: "rgba(244, 63, 94, 0.15)"
-  emerald: "#10B981"
-  emerald-glow: "#34D399"
-  emerald-dim: "#059669"
-  emerald-subtle: "rgba(16, 185, 129, 0.15)"
-  amber: "#F59E0B"
-  amber-glow: "#FBBF24"
-  amber-dim: "#B45309"
-  amber-subtle: "rgba(245, 158, 11, 0.14)"
+  obsidian-deep: "#110E0D"
+  obsidian: "#161311"
+  obsidian-surface: "#201C19"
+  obsidian-card: "#241F1C"
+  obsidian-hover: "#2E2824"
+  concrete: "#38302B"
+  pearl-canvas: "#FAF7F2"
+  pearl-deep: "#F1ECE4"
+  pearl-surface: "rgba(255, 255, 255, 0.90)"
+  pearl-card: "rgba(255, 253, 250, 0.92)"
+  graphite-ink: "#181512"
+  graphite-secondary: "#574F47"
+  graphite-muted: "#786E65"
+  primary: "#E05A47"
+  primary-glow: "#B83B2A"
+  primary-dim: "#C44331"
+  primary-subtle: "rgba(224, 90, 71, 0.12)"
+  crimson: "#D63D42"
+  crimson-glow: "#B22A30"
+  crimson-dim: "#9E2328"
+  crimson-subtle: "rgba(214, 61, 66, 0.12)"
+  emerald: "#2E7D5B"
+  emerald-glow: "#1F5C41"
+  emerald-dim: "#184833"
+  emerald-subtle: "rgba(46, 125, 91, 0.12)"
+  amber: "#C47424"
+  amber-glow: "#8F4F0E"
+  amber-dim: "#78350F"
+  amber-subtle: "rgba(196, 116, 36, 0.12)"
 typography:
   display:
-    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', sans-serif"
+    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', system-ui, sans-serif"
     fontSize: "1.375rem"
     fontWeight: 800
     lineHeight: 1.15
     letterSpacing: "-0.02em"
   title:
-    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', sans-serif"
+    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', system-ui, sans-serif"
     fontSize: "1.0625rem"
     fontWeight: 700
     lineHeight: 1.25
     letterSpacing: "-0.015em"
   body:
-    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', sans-serif"
+    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 500
     lineHeight: 1.45
@@ -73,9 +73,9 @@ spacing:
   2xl: "28px"
 ---
 
-# DESIGN.md — Sistema de Diseño Apple Liquid Glass & Liquid Morph v5.0 (Dual Appearance)
+# DESIGN.md — Sistema de Diseño VESSEL v6.0: Editorial Warmth (Lino & Terciopelo) + Clean Sans-Serif
 
-Documento normativo de tokens, física óptica y especificación visual canónica para **VESSEL**. Establece el sistema de diseño **Apple Liquid Glass & Liquid Morph (iOS 26 Web Craft)** con **Apariencia Dual**: **Liquid Glass Oscuro (`dark`) por defecto** y **Liquid Glass Claro (`light`) + `Automático` (`system`)** seleccionables desde Ajustes, junto con aislamiento **Cinema (`data-cinema-surface="true"`)** para visores multimedia inmersivos y HUDs superpuestos sobre fotografía.
+Documento normativo de tokens, física óptica y especificación visual canónica para **VESSEL**. Establece el sistema de diseño **Editorial Warmth Dual Appearance + Clean iOS 26 Sans-Serif**: **Automático (`system`)** por defecto (resolviendo **Claro · Lino `#FAF7F2`** de día y **Oscuro · Terciopelo Espresso `#161311`** de noche), con selector rápido de 1 toque en cabecera y completo en Ajustes, más aislamiento **Cinema (`data-cinema-surface="true"`, `#120F0E`)** para visores multimedia inmersivos y HUDs superpuestos sobre fotografía.
 
 ---
 
@@ -98,25 +98,27 @@ Documento normativo de tokens, física óptica y especificación visual canónic
 
 ---
 
-## 2. Arquitectura de Apariencia Dual (`Oscuro` por Defecto + `Claro` Opción A + `Cinema`)
+## 2. Arquitectura de Apariencia Dual (`Automático` por Defecto: `Claro · Lino` + `Oscuro · Terciopelo` + `Cinema`)
 
-El atributo raíz `html[data-glass-theme="dark" | "light"]` (con `"dark"` como valor predeterminado e inicializado sin parpadeo mediante script inline Zero-FOUC en `layout.tsx`) gobierna los tokens semánticos de toda la aplicación:
+El atributo raíz `html[data-glass-theme="light" | "dark"]` (con `"system"` como preferencia inicial e inicializado sin parpadeo mediante script inline Zero-FOUC en `layout.tsx`) gobierna los tokens semánticos de toda la aplicación:
 
-| Variable CSS Semántica | Liquid Glass Oscuro (`dark` — Por Defecto) | Liquid Glass Claro (`light` — Opción A) | Excepción Cinema (`[data-cinema-surface="true"]`) |
+| Variable CSS Semántica | Modo Claro (`light` — Lino & Espresso) | Modo Oscuro (`dark` — Terciopelo Espresso) | Excepción Cinema (`[data-cinema-surface="true"]`) |
 | :--- | :--- | :--- | :--- |
-| `--vessel-bg-canvas` | `#060608` (Obsidiana espacial) | `#F2F4F8` (Alabastro perlado iOS 26) | `#040406` (Azabache puro) |
-| `--vessel-bg-deep` | `#040406` | `#E8ECF3` | `#040406` |
-| `--vessel-bg-surface` | `rgba(14, 14, 22, 0.78)` | `rgba(255, 255, 255, 0.78)` | `rgba(10, 10, 16, 0.78)` |
-| `--vessel-bg-card` | `rgba(22, 22, 32, 0.72)` | `rgba(255, 255, 255, 0.70)` | `rgba(14, 14, 22, 0.74)` |
-| `--vessel-bg-well` | `rgba(8, 8, 13, 0.76)` | `rgba(15, 23, 42, 0.055)` | `rgba(8, 8, 13, 0.80)` |
-| `--vessel-glass-chrome` | `rgba(12, 12, 20, 0.64)` + `blur(28px) saturate(190%)` | `rgba(255, 255, 255, 0.66)` + `blur(28px) saturate(195%)` | `rgba(10, 10, 16, 0.68)` + `blur(28px) saturate(190%)` |
-| `--vessel-glass-sheet` | `rgba(15, 15, 24, 0.76)` + `blur(36px) saturate(195%)` | `rgba(255, 255, 255, 0.82)` + `blur(36px) saturate(200%)` | `rgba(10, 10, 16, 0.84)` + `blur(36px)` |
-| `--vessel-glass-pill` | `rgba(255, 255, 255, 0.065)` + `blur(20px)` | `rgba(255, 255, 255, 0.72)` + `blur(20px)` | `rgba(10, 10, 16, 0.65)` + `blur(20px)` |
-| `--vessel-specular-top` | `rgba(255, 255, 255, 0.18)` | `rgba(255, 255, 255, 0.96)` | `rgba(255, 255, 255, 0.18)` |
-| `--vessel-specular-rim` | `rgba(255, 255, 255, 0.075)` | `rgba(15, 23, 42, 0.085)` | `rgba(255, 255, 255, 0.09)` |
-| `--vessel-text-primary` | `#FFFFFF` (>18:1) | `#0F111A` (Tinta grafito profunda, >14.5:1) | `#FFFFFF` |
-| `--vessel-text-secondary` | `#D4D4DF` (>11:1) | `#3B3F51` (>8.2:1) | `#E2E2EC` |
-| `--vessel-text-muted` | `#9696A8` (>5.3:1) | `#5E6478` (>4.9:1 WCAG AA) | `#A3A3B5` |
+| `--vessel-bg-canvas` | `#FAF7F2` (Lino cálido) | `#161311` (Terciopelo espresso) | `#120F0E` (Cacao profundo) |
+| `--vessel-bg-deep` | `#F1ECE4` | `#110E0D` | `#0E0C0B` |
+| `--vessel-bg-surface` | `rgba(255, 255, 255, 0.90)` | `rgba(32, 28, 25, 0.88)` | `rgba(20, 17, 15, 0.80)` |
+| `--vessel-bg-card` | `rgba(255, 253, 250, 0.92)` | `rgba(36, 31, 28, 0.88)` | `rgba(28, 24, 21, 0.78)` |
+| `--vessel-bg-well` | `#EFEAE2` | `#1B1715` | `rgba(16, 13, 12, 0.82)` |
+| `--vessel-glass-chrome-bg` | `rgba(255, 253, 250, 0.86)` + `blur(28px)` | `rgba(30, 26, 23, 0.84)` + `blur(28px)` | `rgba(18, 15, 14, 0.72)` + `blur(28px)` |
+| `--vessel-glass-sheet-bg` | `rgba(252, 249, 244, 0.96)` + `blur(36px)` | `rgba(32, 28, 25, 0.92)` + `blur(36px)` | `rgba(18, 15, 14, 0.86)` + `blur(36px)` |
+| `--vessel-glass-pill-bg` | `rgba(255, 255, 255, 0.90)` + `blur(20px)` | `rgba(38, 33, 30, 0.86)` + `blur(20px)` | `rgba(22, 19, 17, 0.72)` + `blur(20px)` |
+| `--vessel-accent-primary` | `#E05A47` (Terracota coral) | `#EC6B56` (Coral ámbar) | `#EC6B56` |
+| `--vessel-accent-ink` | `#B83B2A` (Contraste AAA sobre claro) | `#F79480` (Contraste sobre oscuro) | `#F79480` |
+| `--vessel-sage` / `--vessel-sage-ink` | `#2E7D5B` / `#1F5C41` | `#52C48E` / `#74DBA9` | `#52C48E` / `#74DBA9` |
+| `--vessel-amber` / `--vessel-amber-ink` | `#C47424` / `#8F4F0E` | `#E59A46` / `#F3B56B` | `#E59A46` / `#F3B56B` |
+| `--vessel-text-primary` | `#181512` (>15.8:1) | `#F5F0EA` (Cero halación ocular) | `#FFFFFF` |
+| `--vessel-text-secondary` | `#574F47` (>7.4:1) | `#C7BCB1` | `#E8E1D9` |
+| `--vessel-text-muted` | `#786E65` (>4.7:1 WCAG AA) | `#968B80` | `#B5AAA0` |
 
 ### Alcance de Opción A (Modo Claro Nativo + Aislamiento Cinema)
 1. **Superficies Adaptativas (`Operate`, `Read`, `Persuade`)**: `Radar`, `Hilos / Chat` (incluyendo sala `/chat/[id]` estilo iMessage iOS 26), `Noche`, `Agenda`, `Perfil`, `Ajustes`, `Seguridad`, `Onboarding`, `Upgrade` y `Admin`, así como barras flotantes, menús desplegables y hojas transaccionales, se adaptan íntegramente entre Liquid Glass Oscuro y Liquid Glass Claro.
@@ -127,8 +129,8 @@ El atributo raíz `html[data-glass-theme="dark" | "light"]` (con `"dark"` como v
 
 ## 3. Disciplina Tipográfica, Iconografía & Ergonomía
 
-* **Sans UI (`font-sans`, Sentence case):** `-apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", sans-serif`. Prohibido usar `font-mono uppercase tracking-wider` en botones, pestañas, chips, etiquetas o títulos.
-* **Mono Quirúrgico (`font-mono`):** `'JetBrains Mono', 'SF Mono', monospace`, reservado exclusivamente para telemetría (distancias S2 `~150m`, PIN de 4 dígitos, timers, coordenadas, contadores y versiones).
+* **Sans UI (`font-sans`, Sentence case + `tabular-nums`):** `-apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", system-ui, sans-serif` con `font-feature-settings: "cv02", "cv03", "cv04", "cv11"`. Prohibido usar `font-mono uppercase tracking-wider` en botones, pestañas, chips, badges, etiquetas, distancias o títulos.
+* **Mono Quirúrgico (`font-mono`):** `'JetBrains Mono', 'SF Mono', monospace`, reservado exclusivamente para códigos alfanuméricos literales (invitaciones VIP o hashes criptográficos).
 * **Seguridad Mobile 16px:** Todo `input`, `select` y `textarea` aplica `text-base sm:text-sm` (≥16px en móvil) para impedir el auto-zoom de iOS Safari.
 * **Iconografía 100% Vectorial:** Exclusivamente `lucide-react` (`stroke-[1.75]` a `stroke-[2.25]`); cero emojis estructurales.
 * **Ergonomía Thumb-First & Contención de Viewport:**

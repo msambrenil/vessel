@@ -1,9 +1,12 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { Play, Pause } from "lucide-react";
 import { VoiceSnippet } from "@/types/vessel";
 import { useLogistics, useSettings } from "@/context/VesselContext";
 import { audioPlayerService } from "@/lib/audio/audioPlayerService";
+import { pickLang } from "@/lib/i18n/translations";
+import { BrutalistButton, StealthCard, TacticalBadge } from "@/components/ui";
 
 interface VoiceVibePlayerProps {
   voice?: VoiceSnippet;
@@ -49,21 +52,26 @@ export const VoiceVibePlayer: React.FC<VoiceVibePlayerProps> = ({ voice, compact
 
   if (compact) {
     return (
-      <button
+      <BrutalistButton
         type="button"
+        variant={isPlaying ? "primary" : "glass"}
+        size="sm"
         onClick={handleTogglePlay}
-        className={`inline-flex items-center gap-1.5 px-3 py-2 min-h-[44px] min-w-[44px] rounded-lg text-[10px] font-mono tracking-wider uppercase border-0 transition-all cursor-pointer shadow-sm ${
-          isPlaying
-            ? "bg-electricViolet text-white font-bold shadow-violet-soft animate-pulse"
-            : "satin-well-input text-glass-primary hover:brightness-110"
+        className={`inline-flex items-center gap-1.5 !px-3 !py-2 !min-h-[44px] !min-w-[44px] !rounded-lg text-xs font-sans font-semibold tabular-nums border-0 shadow-sm ${
+          isPlaying ? "shadow-violet-soft animate-pulse" : ""
         }`}
         title={isPlaying ? t.tacticalSuite.voiceVibe.playing : t.tacticalSuite.voiceVibe.listen}
+        aria-label={isPlaying ? "Pausar nota de voz" : "Reproducir nota de voz"}
       >
-        <span>{isPlaying ? "⏸" : "▶"}</span>
+        {isPlaying ? (
+          <Pause className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
+        ) : (
+          <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
+        )}
         <span>{voice.durationSeconds || 5}s</span>
-        <span className="flex items-end gap-0.5 h-2.5">
+        <span className="flex items-end gap-0.5 h-2.5" aria-hidden="true">
           {[40, 90, 60].map((h, i) => {
-            const isPassed = progress >= (i / 3);
+            const isPassed = progress >= i / 3;
             return (
               <span
                 key={i}
@@ -75,78 +83,69 @@ export const VoiceVibePlayer: React.FC<VoiceVibePlayerProps> = ({ voice, compact
             );
           })}
         </span>
-      </button>
+      </BrutalistButton>
     );
   }
 
   return (
-    <div
-      role="button"
-      tabIndex={0}
-      onClick={handleTogglePlay}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          handleTogglePlay(e as unknown as React.MouseEvent);
-        }
-      }}
-      className={`w-full p-2.5 rounded-xl border-0 cursor-pointer transition-all shadow-sm ${
-        isPlaying
-          ? "bg-gradient-to-r from-purple-950/40 via-purple-900/20 to-transparent shadow-violet-soft text-glass-primary"
-          : "satin-surface-card text-glass-primary"
-      }`}
+    <StealthCard
+      tone={isPlaying ? "violet" : "card"}
+      padding="sm"
+      radius="md"
+      elevated={false}
+      className="flex items-center justify-between gap-3 transition-all"
     >
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <button
-            type="button"
-            aria-label={isPlaying ? "Pausar nota de voz" : "Reproducir nota de voz"}
-            className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center font-mono text-xs transition-all shrink-0 ${
-              isPlaying
-                ? "bg-electricViolet text-white shadow-violet-soft"
-                : "satin-well-input text-glass-primary hover:brightness-110"
-            }`}
-          >
-            {isPlaying ? "⏸" : "▶"}
-          </button>
-          <div>
-            <div className="flex items-center gap-1.5">
-              <span className="font-mono text-xs font-bold text-glass-primary uppercase tracking-wider">
-                {language === "es" ? "Audio de Presentación" : "Voice Note"}
-              </span>
-              <span className="px-1.5 py-0.2 rounded satin-well-input font-mono text-[9px] text-electricViolet-glow">
-                {voice.durationSeconds || 5}s
-              </span>
-            </div>
-            <p className="text-[11px] text-glass-secondary truncate max-w-[180px]">
-              {voice.label || "Nota de voz auténtica"}
-            </p>
+      <div className="flex items-center gap-2.5 min-w-0">
+        <BrutalistButton
+          type="button"
+          variant={isPlaying ? "primary" : "glass"}
+          size="icon"
+          onClick={handleTogglePlay}
+          aria-label={isPlaying ? "Pausar nota de voz" : "Reproducir nota de voz"}
+          className="!rounded-xl shrink-0"
+        >
+          {isPlaying ? (
+            <Pause className="w-4 h-4 fill-current" aria-hidden="true" />
+          ) : (
+            <Play className="w-4 h-4 fill-current" aria-hidden="true" />
+          )}
+        </BrutalistButton>
+        <div className="min-w-0">
+          <div className="flex items-center gap-1.5">
+            <span className="font-sans text-xs font-bold text-glass-primary truncate">
+              {pickLang(language, "Audio de presentación", "Voice Note", "Áudio de apresentação")}
+            </span>
+            <TacticalBadge variant="violet" size="xs">
+              {voice.durationSeconds || 5}s
+            </TacticalBadge>
           </div>
-        </div>
-
-        {/* Ecualizador / Waveform visual brutalista */}
-        <div className="flex items-end gap-1 h-6 pr-1 relative overflow-hidden">
-          {/* Fondo para indicar progreso opcional (opcional: o solo colorear barras) */}
-          {waveform.map((val, idx) => {
-            const isPassed = progress >= (idx / waveform.length);
-            return (
-              <span
-                key={idx}
-                className={`w-1 rounded-full transition-all duration-150 ${
-                  isPlaying 
-                    ? isPassed 
-                      ? "bg-electricViolet shadow-sm shadow-electricViolet" 
-                      : "bg-electricViolet/30"
-                    : "bg-glass-card/40"
-                }`}
-                style={{
-                  height: `${isPlaying ? (isPassed ? val : Math.max(15, val * 0.6)) : val}%`,
-                }}
-              />
-            );
-          })}
+          <p className="text-[11px] font-sans text-glass-secondary truncate max-w-[180px]">
+            {voice.label || pickLang(language, "Nota de voz auténtica", "Authentic voice note", "Áudio autêntico")}
+          </p>
         </div>
       </div>
-    </div>
+
+      {/* Ecualizador visual */}
+      <div className="flex items-end gap-1 h-6 pr-1 relative overflow-hidden shrink-0" aria-hidden="true">
+        {waveform.map((val, idx) => {
+          const isPassed = progress >= idx / waveform.length;
+          return (
+            <span
+              key={idx}
+              className={`w-1 rounded-full transition-all duration-150 ${
+                isPlaying
+                  ? isPassed
+                    ? "bg-electricViolet shadow-sm shadow-electricViolet"
+                    : "bg-electricViolet/30"
+                  : "bg-glass-rim"
+              }`}
+              style={{
+                height: `${isPlaying ? (isPassed ? val : Math.max(15, val * 0.6)) : val}%`,
+              }}
+            />
+          );
+        })}
+      </div>
+    </StealthCard>
   );
 };

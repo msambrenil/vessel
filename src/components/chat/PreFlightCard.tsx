@@ -1,104 +1,175 @@
 "use client";
 
 import React from "react";
+import {
+  ClipboardCheck,
+  Flame,
+  Zap,
+  ShieldCheck,
+  HeartHandshake,
+  Droplets,
+  Wine,
+  Leaf,
+  Check,
+} from "lucide-react";
 import { useSettings } from "@/context/VesselContext";
 import { PreFlightChecklist } from "@/types/vessel";
+import { pickLang } from "@/lib/i18n/translations";
+import { StealthCard, TacticalBadge } from "@/components/ui";
 
 interface PreFlightCardProps {
   data: PreFlightChecklist;
   isCurrentUser: boolean;
 }
 
-export const PreFlightCard: React.FC<PreFlightCardProps> = ({ data, isCurrentUser }) => {
+export const PreFlightCard: React.FC<PreFlightCardProps> = ({
+  data,
+  isCurrentUser,
+}) => {
   const { t, language } = useSettings();
-  const tempoLabels: Record<string, string> = {
-    fast_carnal: language === "es" ? "⚡ Rápido & Carnal" : "⚡ Fast & Carnal",
-    sensual_slow: language === "es" ? "🔥 Sensual & Pausado" : "🔥 Sensual & Slow",
-    rough_dom: language === "es" ? "⛓️ Dominación & Fuerte" : "⛓️ Dom & Intense",
-    chill: language === "es" ? "🫂 Tranqui / Mimos" : "🫂 Chill / Cuddle",
-  };
+
+  const tempoConfig: Record<string, { label: string; icon: React.ReactNode }> =
+    {
+      fast_carnal: {
+        label: pickLang(language, "Rápido & Carnal", "Fast & Carnal", "Rápido & Intenso"),
+        icon: <Zap className="w-3.5 h-3.5 text-[var(--vessel-amber-ink)]" />,
+      },
+      sensual_slow: {
+        label: pickLang(language, "Sensual & Pausado", "Sensual & Slow", "Sensual & Sem Pressa"),
+        icon: <Flame className="w-3.5 h-3.5 text-electricViolet" />,
+      },
+      rough_dom: {
+        label: pickLang(language, "Dominación & Fuerte", "Dom & Intense", "Dominação & Firme"),
+        icon: <ShieldCheck className="w-3.5 h-3.5 text-bloodNeon" />,
+      },
+      chill: {
+        label: pickLang(language, "Tranqui / Mimos", "Chill / Cuddle", "De boa / Carinho"),
+        icon: (
+          <HeartHandshake className="w-3.5 h-3.5 text-[var(--vessel-sage-ink)]" />
+        ),
+      },
+    };
 
   const protectionLabels: Record<string, string> = {
-    bareback_prep: language === "es" ? "PrEP e I=I" : "PrEP + U=U",
-    prep_doxypep: language === "es" ? "PrEP + Doxy-PEP" : "PrEP + Doxy-PEP",
-    condoms: language === "es" ? "Preservativo estricto" : "Strict Condoms",
-    discuss: language === "es" ? "Conversar en persona" : "Discuss in person",
+    bareback_prep: pickLang(language, "PrEP e I=I", "PrEP + U=U", "PrEP e I=I"),
+    prep_doxypep: "PrEP + Doxy-PEP",
+    condoms: pickLang(language, "Preservativo estricto", "Strict Condoms", "Camisinha sempre"),
+    discuss: pickLang(language, "Conversar en persona", "Discuss in person", "Conversar pessoalmente"),
   };
 
-  const vibeLabels: Record<string, string> = {
-    "100_sober": language === "es" ? "100% Sobrio 💧" : "100% Sober 💧",
-    drinks: language === "es" ? "Un trago 🍸" : "Drinks 🍸",
-    "420_friendly": language === "es" ? "Cannabis / Flores 🌿" : "Cannabis Friendly 🌿",
+  const vibeConfig: Record<string, { label: string; icon: React.ReactNode }> = {
+    "100_sober": {
+      label: pickLang(language, "100% Sobrio", "100% Sober", "100% Sóbrio"),
+      icon: <Droplets className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />,
+    },
+    drinks: {
+      label: pickLang(language, "Un trago", "Drinks", "Uns drinks"),
+      icon: <Wine className="w-3.5 h-3.5 text-[var(--vessel-amber-ink)]" />,
+    },
+    "420_friendly": {
+      label: pickLang(language, "Cannabis / Flores", "Cannabis Friendly", "420 / Erva"),
+      icon: <Leaf className="w-3.5 h-3.5 text-[var(--vessel-sage-ink)]" />,
+    },
   };
+
+  const dynamicLabels: Record<string, string> = {
+    oral_focus: "Oral",
+    penetration: pickLang(language, "Penetración", "Penetration", "Penetração"),
+    massage: pickLang(language, "Masaje", "Massage", "Massagem"),
+    kink_gear: pickLang(language, "Fetiche / Juego", "Kink", "Fetiche / Jogo"),
+    sensual_kiss: pickLang(language, "Besos", "Kissing", "Beijos"),
+    voyeur_jerk: "Voyeur",
+  };
+
+  const tempoItem = tempoConfig[data.tempo];
+  const vibeItem = vibeConfig[data.vibe];
 
   return (
-    <div className="w-full max-w-sm rounded-xl liquid-glass-sheet border-none p-3 shadow-card text-left text-glass-primary">
-      <div className="flex items-center justify-between border-b border-glass-edge pb-2 mb-2.5">
-        <div className="flex items-center gap-1.5">
-          <span className="text-sm">📋</span>
-          <span className="font-mono text-xs font-bold uppercase tracking-wider text-electricViolet-glow">
-            {t.tacticalSuite?.preFlight?.title || "Sintonía Previa de Encuentro"}
+    <StealthCard
+      tone="card"
+      padding="md"
+      radius="lg"
+      className="w-full max-w-sm text-left text-glass-primary space-y-3"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <ClipboardCheck
+            className="w-4 h-4 text-[var(--vessel-accent-ink)] shrink-0"
+            aria-hidden="true"
+          />
+          <span className="font-sans text-xs font-bold text-glass-primary truncate">
+            {t.tacticalSuite?.preFlight?.title ||
+              pickLang(language, "Sintonía Previa de Encuentro", "Pre-Flight Accord", "Sintonia Prévia")}
           </span>
         </div>
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-electricViolet/20 border border-electricViolet/40 text-[10px] font-mono font-bold text-electricViolet-glow uppercase">
-          <span>🔥</span> {language === "es" ? "Sintonía Mutua" : "Mutual Accord"}
-        </span>
+        <TacticalBadge
+          variant="violet"
+          size="xs"
+          icon={<Flame className="w-3 h-3 fill-current" />}
+        >
+          {pickLang(language, "Sintonía Mutua", "Mutual Accord", "Acordo Mútuo")}
+        </TacticalBadge>
       </div>
 
-      <div className="space-y-2 text-xs">
-        {/* Ritmo */}
-        <div className="flex items-center justify-between text-glass-primary">
-          <span className="font-mono text-[10px] text-glass-secondary uppercase">{language === "es" ? "Ritmo:" : "Tempo:"}</span>
-          <span className="font-mono font-bold text-glass-primary">
-            {tempoLabels[data.tempo] || data.tempo}
+      <div className="space-y-2 text-xs font-sans">
+        <div className="flex items-center justify-between gap-2 p-2 rounded-xl satin-well-input">
+          <span className="text-glass-muted">
+            {pickLang(language, "Ritmo", "Tempo", "Ritmo")}
+          </span>
+          <span className="font-semibold text-glass-primary inline-flex items-center gap-1.5">
+            {tempoItem?.icon}
+            <span>{tempoItem?.label || data.tempo}</span>
           </span>
         </div>
 
-        {/* Protección */}
-        <div className="flex items-center justify-between text-glass-primary">
-          <span className="font-mono text-[10px] text-glass-secondary uppercase">{language === "es" ? "Salud / Barrera:" : "Health / Barrier:"}</span>
-          <span className="font-mono text-purple-400 font-bold">
+        <div className="flex items-center justify-between gap-2 p-2 rounded-xl satin-well-input">
+          <span className="text-glass-muted">
+            {pickLang(language, "Salud / Barrera", "Health / Barrier", "Saúde / Proteção")}
+          </span>
+          <span className="font-semibold text-[var(--vessel-accent-ink)]">
             {protectionLabels[data.protection] || data.protection}
           </span>
         </div>
 
-        {/* Vibe */}
-        <div className="flex items-center justify-between text-glass-primary">
-          <span className="font-mono text-[10px] text-glass-secondary uppercase">{language === "es" ? "Sustancias:" : "Substances:"}</span>
-          <span className="font-mono text-glass-primary">
-            {vibeLabels[data.vibe] || data.vibe}
+        <div className="flex items-center justify-between gap-2 p-2 rounded-xl satin-well-input">
+          <span className="text-glass-muted">
+            {pickLang(language, "Sustancias", "Substances", "Clima / Bebida")}
+          </span>
+          <span className="font-medium text-glass-primary inline-flex items-center gap-1.5">
+            {vibeItem?.icon}
+            <span>{vibeItem?.label || data.vibe}</span>
           </span>
         </div>
 
-        {/* Dinámicas / Prácticas */}
         {data.dynamics && data.dynamics.length > 0 && (
-          <div className="pt-1.5 border-t border-neutral-800/80">
-            <span className="font-mono text-[10px] text-neutral-500 uppercase block mb-1">
-              {language === "es" ? "Prácticas en sintonía:" : "Agreed practices:"}
+          <div className="pt-1 space-y-1.5">
+            <span className="text-[11px] font-sans text-glass-muted block">
+              {pickLang(language, "Prácticas en sintonía:", "Agreed practices:", "Práticas combinadas:")}
             </span>
-            <div className="flex flex-wrap gap-1">
+            <div className="flex flex-wrap gap-1.5">
               {data.dynamics.map((dyn) => (
-                <span
-                  key={dyn}
-                  className="px-1.5 py-0.5 rounded bg-neutral-900 border border-neutral-800 text-[10px] font-mono text-neutral-300"
-                >
-                  {dyn === "oral_focus" && (language === "es" ? "👅 Oral" : "👅 Oral")}
-                  {dyn === "penetration" && (language === "es" ? "🍆 Penetración" : "🍆 Penetration")}
-                  {dyn === "massage" && (language === "es" ? "💆 Masaje" : "💆 Massage")}
-                  {dyn === "kink_gear" && (language === "es" ? "⛓️ Fetiche" : "⛓️ Kink")}
-                  {dyn === "sensual_kiss" && (language === "es" ? "💋 Besos" : "💋 Kissing")}
-                  {dyn === "voyeur_jerk" && (language === "es" ? "👁️ Voyeur" : "👁️ Voyeur")}
-                </span>
+                <TacticalBadge key={dyn} variant="neutral" size="xs">
+                  {dynamicLabels[dyn] || dyn}
+                </TacticalBadge>
               ))}
             </div>
           </div>
         )}
       </div>
 
-      <div className="mt-2.5 pt-2 border-t border-electricViolet/10 flex items-center justify-between text-[10px] font-mono text-neutral-500">
-        <span>{isCurrentUser ? (language === "es" ? "Emitido por vos" : "Issued by you") : (language === "es" ? "Propuesto para el encuentro" : "Proposed for encounter")}</span>
-        <span className="text-electricViolet-glow">{language === "es" ? "Acuerdo de Sintonía ✓" : "Tuning Accord ✓"}</span>
+      <div className="pt-1 flex items-center justify-between text-[11px] font-sans text-glass-muted">
+        <span>
+          {isCurrentUser
+            ? pickLang(language, "Emitido por vos", "Issued by you", "Enviado por você")
+            : pickLang(language, "Propuesto para el encuentro", "Proposed for encounter", "Proposto para o encontro")}
+        </span>
+        <span className="text-[var(--vessel-sage-ink)] font-semibold inline-flex items-center gap-1">
+          <Check className="w-3 h-3" aria-hidden="true" />
+          <span>
+            {pickLang(language, "Acuerdo de Sintonía", "Tuning Accord", "Acordo Confirmado")}
+          </span>
+        </span>
       </div>
-    </div>
+    </StealthCard>
   );
 };

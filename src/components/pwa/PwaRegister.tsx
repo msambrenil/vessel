@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { isDev } from "@/lib/env";
 import {
   CURRENT_SYSTEM_VERSION,
   SYSTEM_BUILD_TIMESTAMP,
@@ -40,7 +41,7 @@ export const isDevEnvironment = (): boolean => {
   if (typeof window === "undefined") return false;
   const host = window.location.hostname;
   return (
-    process.env.NODE_ENV === "development" ||
+    isDev() ||
     host === "localhost" ||
     host === "127.0.0.1" ||
     host.endsWith(".local")

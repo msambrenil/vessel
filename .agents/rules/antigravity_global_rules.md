@@ -20,7 +20,7 @@ Este documento define las reglas de operación, calidad, contexto y arquitectura
 
 ## 2. Tech Stack & Invariantes de VESSEL
 
-* **Frontend & Framework:** Next.js 16 (App Router, SPA híbrida) + React 19 + HTML5 semántico (Servidor Dev obligatorio en puerto `3001`).
+* **Frontend & Framework:** React 19 + Vite 8 + React Router v7 + Vercel Functions (`/api/*`) + HTML5 semántico (Servidor Dev obligatorio en puerto `3001`).
 * **Lenguaje:** TypeScript 7.0+ con tipado estricto, uniones discriminadas y cero `any`.
 * **Estado Global:** Context API centralizada (`src/context/VesselContext.tsx`) con persistencia local y sincronización reactiva.
 * **Estilos & UI:** Tailwind CSS v4.3 + Framer Motion 13 con tokens semánticos **Apple Liquid Glass & Liquid Morph v5.0 (Dual Appearance)**: modo **Liquid Glass Oscuro (`dark`) por defecto** (`#060608` obsidiana espacial + cristal ahumado) y modo **Liquid Glass Claro (`light`) + `Automático` (`system`)** (`#F2F4F8` alabastro perlado + cristal esmerilado luminoso + tinta grafito `#0F111A`), con aislamiento `data-cinema-surface="true"` en visores multimedia y HUDs fotográficos, micro-reflejos especulares `.interactive()`, acento `primary` ultravioleta `#8B5CF6` y los 5 estados obligatorios de componentes (*Default, Hover, Active, Focus, Disabled*).
@@ -36,11 +36,11 @@ Este documento define las reglas de operación, calidad, contexto y arquitectura
 Antes de dar por concluida cualquier tarea:
 
 1. **Explicación Clara (Why & How):** Justificar la solución técnica adoptada y el cambio realizado. Explicitar impacto en arquetipos únicamente cuando se trate de features de producto o cambios de UX.
-2. **Integridad de Código:** Validación estricta de tipos (`npm run typecheck` o `npx tsc --noEmit`) y ejecución de pruebas (`npm run test`).
-   - ⛔ **PROHIBICIÓN ESTRICTA:** **NUNCA ejecutar `npm run build` (`next build`) en caliente mientras el servidor de desarrollo (`npm run dev`) esté corriendo**. Esto sobreescribe `.next/` con manifiestos de producción, rompiendo la entrega de CSS y JS dev en el servidor local y dejando la app en pantalla blanca sin estilos (Gotcha #8 / #12). Para validación de tipos y compilación en caliente, usar exclusivamente `npm run typecheck`.
+2. **Integridad de Código:** Validación estricta de tipos (`npm run typecheck` o `npx tsc --noEmit`), linting (`npm run lint`), pruebas (`npm run test`) y build limpio (`npm run build`).
 3. **Sin Capturas Obligatorias de UI:** A petición expresa del usuario, NO tomar capturas de pantalla de antes/después al modificar características de la app.
 4. **Higiene de Código:** No dejar archivos basura, logs temporales ni código comentado sin justificación.
 5. **No Regresión en Perfiles Sensibles:** Corroborar que la solución no degrade el rendimiento en dispositivos con batería baja (`BatteryStateEngine`), con datos móviles medidos ni vulnere la discreción de perfiles reservados.
+6. **Reinicio Limpio del Servidor Dev & Purga de Caché (OBLIGATORIO TRAS CADA CAMBIO):** Siempre que se realicen cambios en el código de la app, antes de cerrar la entrega se debe detener el proceso que escucha en el puerto `3001` (`lsof -nP -ti :3001 -sTCP:LISTEN` — sin matar sockets del navegador), eliminar `node_modules/.cache` y `node_modules/.vite` (si existen), permitir que el watcher local reinicie `npm run dev` (o levantarlo como daemon si el puerto `3001` queda libre tras 2s), y verificar respuesta HTTP `200` en `http://localhost:3001/api/system/version` y `/radar`.
 
 ---
 
@@ -92,7 +92,7 @@ El contexto vivo del proyecto se mantiene en la carpeta `docs/contexto/`:
   - **Liquid Glass Claro (`light`) + `Automático` (`system`)** configurables en `/account/settings` (Opción A: adaptación nativa completa en superficies `Operate`, `Read` y `Persuade`, incluyendo `/chat/[id]`).
   - **Aislamiento Cinema (`data-cinema-surface="true"`)** en visores multimedia/cámara fullscreen (`ChatMediaViewerModal`, `AlbumDetailModal` lightbox, `LivenessVerificationModal`, `VesselWrappedModal`) y HUDs superpuestos directamente sobre fotografía (`ProfileCard` HUD, `ProfileGlanceHero`, portada de eventos y retratos `4:5`), garantizando contraste fotográfico en ambos temas.
 * **Arquitectura Zero-Modal & Rutas Nativas (Obligatoria):**
-  - Toda interacción compleja, formulario, ficha o flujo secundario DEBE ser una subruta nativa de Next.js 16 App Router (`/radar/[id]`, `/radar/echo`, `/radar/filters`, `/radar/travel`, `/chat/[id]`, `/chat/[id]/pact`, `/chat/[id]/boundaries`, `/nightlife/[id]`, `/diary/new`, `/diary/[id]`, `/diary/exposure`, `/diary/backup`, `/safety`, `/account/*`, `/upgrade`).
+  - Toda interacción compleja, formulario, ficha o flujo secundario DEBE ser una subruta real de React Router v7 (`/radar/[id]`, `/radar/echo`, `/radar/filters`, `/radar/travel`, `/chat/[id]`, `/chat/[id]/pact`, `/chat/[id]/boundaries`, `/nightlife/[id]`, `/diary/new`, `/diary/[id]`, `/diary/exposure`, `/diary/backup`, `/safety`, `/account/*`, `/upgrade`).
   - Queda prohibido atrapar flujos en ventanas modales secundarias o sheets apilados. En las contadas hojas tácticas transaccionales de 1-tap (`TacticalBottomSheet` o menús de acción), se garantiza contención estricta (`max-height: min(88dvh, ...)`), header fijo con cierre accesible, footer fijo y scroll confinado.
 * **Pantalla Principal de Radar (`/radar`):** CERO carruseles de stories/historias. La Marea se expresa mediante el feed geoespacial ponderado por presencia viva y el botón táctil compacto con Liquid Morph **"Enviar ECO"** ↔ **"ECO (Xm)"** (`/radar/echo`), acompañado por el carrusel 1-tap de filtros rápidos con iconos vectoriales `lucide-react` y acceso a `/radar/filters`.
 * **Modos de Superficie Obligatorios:**
@@ -116,7 +116,7 @@ El contexto vivo del proyecto se mantiene en la carpeta `docs/contexto/`:
 
 * **Actualización Mandatoria en Push a `main`:** Cada vez que se sube una entrega o actualización de la app a la rama `main` de Git, **ES OBLIGATORIO E INELUDIBLE** que la versión del sistema sea actualizada e incrementada (`CURRENT_SYSTEM_VERSION`, `SYSTEM_BUILD_TIMESTAMP`, `SYSTEM_BUILD_FORMATTED` y la entrada correspondiente en `SYSTEM_CHANGELOG` en `src/lib/version/systemVersion.ts`).
 * **Sincronización Automática (`npm run version:sync`):** Antes de confirmar o validar el despliegue, debe ejecutarse `npm run version:sync` para sincronizar `public/sw.js` (`VESSEL_VERSION` y `CACHE_NAME`) y `package.json`, asegurando que el Service Worker detecte el byte-diff en el cliente.
-* **Forzado Inmediato en Navegadores Clientes:** Todo usuario que ingrese a la app desde el navegador (o reanude una pestaña en segundo plano / Safari bfcache) debe ser forzado a cargar la última versión. La combinación de cabeceras HTTP `no-cache, no-store, must-revalidate` en `next.config.ts`, la estrategia `Network-First` en `sw.js` y el vigilante `PwaRegister.tsx` (que compara versión y `buildTimestamp` contra `/api/system/version`) purgará automáticamente el CacheStorage local y forzará la recarga inmediata de la última build.
+* **Forzado Inmediato en Navegadores Clientes:** Todo usuario que ingrese a la app desde el navegador (o reanude una pestaña en segundo plano / Safari bfcache) debe ser forzado a cargar la última versión. La combinación de cabeceras HTTP `no-cache, no-store, must-revalidate` en `vercel.json`, la estrategia `Network-First` en `sw.js` y el vigilante `PwaRegister.tsx` (que compara versión y `buildTimestamp` contra `/api/system/version`) purgará automáticamente el CacheStorage local y forzará la recarga inmediata de la última build.
 * **Visibilidad en Consola de Administración:** La nueva versión desplegada debe verse reflejada inmediatamente en la app del administrador bajo la pestaña **"Versión & Despliegues"** (`/admin` ➔ `SystemVersionTab.tsx`), mostrando la `BUILD ACTIVA`, la fecha/hora en formato argentino, y el historial de cambios oficial.
 
 ---
@@ -164,13 +164,13 @@ De ahora en más, **CADA CAMBIO, FEATURE, REFACTOR O BUGFIX** debe cumplir oblig
 * **Aislamiento de Alta Frecuencia:** Eventos volátiles de alta frecuencia (mensajes de chat entrantes, ticks GPS, pulsos de audio) NUNCA deben mutar el contexto de la grilla de perfiles ni disparar renders en cascada por todo el árbol.
 * **Componentes Puros Desacoplados:** Componentes de alta densidad (`ProfileCard`, `PulseCard`, `ProfileGrid`) deben mantenerse como componentes puros (`PureProfileCard`) recibiendo props atómicas memorizadas, garantizando que `React.memo` no sea invalidado por hooks internos parásitos.
 
-### 2. Aprovechamiento Real de Next.js 16 y Web Platform (Rutas App Router & View Transitions)
-* **Cero SPAs Artificiales:** Prohibido atrapar vistas en `useState(activeView)` dentro de `page.tsx`. Toda vista principal o secundaria debe mapearse a rutas reales del App Router (`/radar`, `/chat`, `/nightlife`, `/diary`, `/account`, `/safety`, `/upgrade`), alojadas bajo un layout compartido (`AppShell`).
-* **Navegación de Plataforma:** La navegación debe ejecutarse mediante `useRouter().push(targetPath)` y `usePathname()` de `next/navigation`, integrando de forma nativa la API de `startViewTransition` del navegador (`document.startViewTransition`).
+### 2. Aprovechamiento Real de React Router v7 y Web Platform (Rutas Reales & View Transitions)
+* **Cero SPAs Artificiales:** Prohibido atrapar vistas en `useState(activeView)` dentro de `page.tsx`. Toda vista principal o secundaria debe mapearse a rutas reales en `src/router.tsx` (`/radar`, `/chat`, `/nightlife`, `/diary`, `/account`, `/safety`, `/upgrade`), alojadas bajo un layout compartido (`AppShell`).
+* **Navegación de Plataforma:** La navegación debe ejecutarse mediante `useRouter().push(targetPath)` y `usePathname()` de `@/lib/navigation/router`, integrando de forma nativa la API de `startViewTransition` del navegador (`document.startViewTransition`).
 * **Deep-Linking & Historial Intacto:** El botón "Atrás/Adelante" del navegador móvil y el refresco directo de URLs específicas deben funcionar de forma nativa e inmediata en cualquier ruta sin resetear forzadamente a la pantalla inicial.
 
 ### 3. Protección del Hilo Principal (Main Thread), Assets Crudos & I/O Asíncrona
-* **Imágenes Optimizadas & Fallback Resiliente:** En producción, las imágenes remotas deben optimizarse mediante `<Image>` de Next.js con formatos WebP/AVIF y dimensionado adaptativo (`w=400`), mientras que en desarrollo local (`NODE_ENV !== "production"`) deben usar `unoptimized={true}` o fallback de doble escalón (`useDirectUrl`) para evitar bloqueos del proxy de Node.js.
+* **Imágenes Optimizadas & Fallback Resiliente:** Las imágenes remotas deben renderizarse mediante `<ResponsiveImage>` (`src/components/ui/ResponsiveImage.tsx`) con carga perezosa, prioridad LCP (`fetchPriority="high"`) y fallback resiliente de doble escalón (`useDirectUrl`).
 * **Web Workers para Computación Pesada:** Operaciones intensivas de CPU o matemáticas complejas (como el procesamiento masivo de distancias Haversine o algoritmos de proximidad de radar) deben delegarse a hilos secundarios vía Web Workers (`proximityWorkerClient.ts`), protegiendo el event loop de la UI y del sintetizador analógico `SubBassAudioEngine`.
 * **I/O Asíncrona en IndexedDB:** Las sincronizaciones pesadas, colas de mutaciones offline (`offlineMutationQueue.ts`) y almacenamiento voluminoso deben desacoplarse del `localStorage` síncrono (que bloquea el Main Thread y sube la métrica INP) delegándolos a IndexedDB.
 

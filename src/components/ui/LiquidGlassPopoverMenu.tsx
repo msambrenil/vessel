@@ -371,9 +371,9 @@ export const LiquidGlassPopoverMenu: React.FC<LiquidGlassPopoverMenuProps> = ({
                                     aria-hidden="true"
                                     className={`shrink-0 ${
                                       item.destructive
-                                        ? "text-rose-500"
+                                        ? "text-bloodNeon"
                                         : item.active
-                                          ? "text-purple-400"
+                                          ? "text-[var(--vessel-accent-ink)]"
                                           : "text-glass-secondary"
                                     }`}
                                   >
@@ -397,7 +397,7 @@ export const LiquidGlassPopoverMenu: React.FC<LiquidGlassPopoverMenuProps> = ({
                                 {item.active && (
                                   <Check
                                     aria-hidden="true"
-                                    className="w-4 h-4 text-purple-400 shrink-0"
+                                    className="w-4 h-4 text-[var(--vessel-accent-ink)] shrink-0"
                                   />
                                 )}
                               </span>

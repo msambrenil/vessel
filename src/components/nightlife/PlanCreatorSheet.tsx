@@ -2,195 +2,234 @@
 
 import React, { useState } from "react";
 import {
-  Sparkles,
-  MapPin,
-  Users,
   Clock,
-  Wine,
-  Zap,
-  Moon,
-  EyeOff,
   Coffee,
-  Dumbbell,
+  EyeOff,
+  MapPin,
+  Moon,
+  PartyPopper,
+  Sparkles,
+  Users,
+  Wine,
 } from "lucide-react";
+import { useNocheViva } from "@/context/VesselContext";
 import { SpontaneousPlanType } from "@/types/vessel";
-import { useNocheViva } from "@/context/domains/NocheVivaContext";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import {
-  StealthDrawer,
-  StealthButton,
-  StealthChoiceChip,
-  StealthInput,
-  StealthTextarea,
-  StealthSelect,
+  BrutalistButton,
+  BrutalistInput,
+  BrutalistModal,
+  BrutalistTextarea,
+  FilterPill,
 } from "@/components/ui";
 
-const NEIGHBORHOOD_OPTIONS = [
-  { value: "Palermo Soho", label: "Palermo Soho" },
-  { value: "San Telmo", label: "San Telmo" },
-  { value: "Recoleta", label: "Recoleta" },
-  { value: "Chacarita", label: "Chacarita" },
-  { value: "Almagro", label: "Almagro" },
-  { value: "Saavedra / Núñez", label: "Saavedra / Núñez" },
-  { value: "Río Cuarto Centro", label: "Río Cuarto Centro" },
+const PLAN_OPTIONS: Array<{
+  type: SpontaneousPlanType;
+  label: string;
+  icon: React.ReactNode;
+}> = [
+  { type: "previa", label: "Previa", icon: <Wine className="h-3.5 w-3.5" /> },
+  { type: "boliche", label: "Boliche", icon: <PartyPopper className="h-3.5 w-3.5" /> },
+  { type: "cruising", label: "Cruising", icon: <EyeOff className="h-3.5 w-3.5" /> },
+  { type: "after", label: "After", icon: <Moon className="h-3.5 w-3.5" /> },
+  { type: "chill", label: "Chill", icon: <Coffee className="h-3.5 w-3.5" /> },
 ];
 
-const CAPACITY_OPTIONS = [
-  { value: "2", label: "2 personas" },
-  { value: "4", label: "4 personas" },
-  { value: "6", label: "6 personas" },
-  { value: "8", label: "8 personas" },
-  { value: "10", label: "10 personas" },
-];
-
-const DURATION_OPTIONS = [
-  { value: "2", label: "2 horas" },
-  { value: "4", label: "4 horas" },
-  { value: "6", label: "6 horas" },
-];
+const CAPACITY_OPTIONS = [2, 3, 4, 6, 8];
+const DURATION_OPTIONS = [2, 4, 6];
 
 export const PlanCreatorSheet: React.FC = () => {
-  const { isPlanCreatorOpen, closePlanCreator, createPlan } = useNocheViva();
+  const { isPlanCreatorOpen, closePlanCreator, createPlan, heatZones } =
+    useNocheViva();
+
+  const defaultZone =
+    Array.isArray(heatZones) && heatZones.length > 0
+      ? heatZones[0].neighborhoodName
+      : "Palermo Soho";
 
   const [type, setType] = useState<SpontaneousPlanType>("previa");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [zoneNeighborhood, setZoneNeighborhood] = useState("Palermo Soho");
+  const [zoneNeighborhood, setZoneNeighborhood] = useState(defaultZone);
   const [capacity, setCapacity] = useState(4);
   const [durationHours, setDurationHours] = useState(4);
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const planTypes: { id: SpontaneousPlanType; label: string; icon: React.ReactNode }[] = [
-    { id: "previa", label: "Previa", icon: <Wine className="w-3.5 h-3.5" /> },
-    { id: "boliche", label: "Boliche", icon: <Zap className="w-3.5 h-3.5" /> },
-    { id: "after", label: "After", icon: <Moon className="w-3.5 h-3.5" /> },
-    { id: "cruising", label: "Cruising", icon: <EyeOff className="w-3.5 h-3.5" /> },
-    { id: "chill", label: "Chill", icon: <Coffee className="w-3.5 h-3.5" /> },
-    { id: "sport", label: "Deporte", icon: <Dumbbell className="w-3.5 h-3.5" /> },
-  ];
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim() || isSubmitting) return;
+    if (title.trim().length < 4) {
+      setErrorMsg("Escribí un título claro de al menos 4 caracteres.");
+      return;
+    }
+    if (zoneNeighborhood.trim().length < 2) {
+      setErrorMsg("Indicá el barrio o zona aproximada.");
+      return;
+    }
 
+    setErrorMsg(null);
     setIsSubmitting(true);
     try {
       await createPlan({
         type,
-        title,
-        description,
-        zoneNeighborhood,
+        title: title.trim(),
+        description:
+          description.trim() || "Plan espontáneo abierto por sintonía mutua.",
+        zoneNeighborhood: zoneNeighborhood.trim(),
         capacity,
         durationHours,
       });
+      audioEngine.playSuccess();
       setTitle("");
       setDescription("");
+      closePlanCreator();
+    } catch {
+      setErrorMsg("No pudimos publicar el plan. Probá de nuevo.");
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <StealthDrawer
+    <BrutalistModal
       isOpen={isPlanCreatorOpen}
       onClose={closePlanCreator}
-      side="bottom"
-      title="Publicar plan táctico"
-      subtitle="Punto de encuentro espontáneo generado por vos"
-      icon={<Sparkles className="w-5 h-5 text-electricViolet-glow" />}
-      closeButtonAriaLabel="Cerrar creador de plan"
-      testId="plan-creator-sheet"
+      title="Armar plan espontáneo"
+      subtitle="Se borra automáticamente al cumplirse el horario elegido."
+      icon={<Sparkles className="h-5 w-5 text-[var(--vessel-accent-ink)]" />}
+      maxWidth="md"
+      footer={
+        <div className="flex w-full items-center gap-2">
+          <BrutalistButton
+            type="button"
+            variant="ghost"
+            size="md"
+            onClick={closePlanCreator}
+            className="min-h-[44px] flex-1 rounded-xl"
+          >
+            Cancelar
+          </BrutalistButton>
+          <BrutalistButton
+            type="submit"
+            form="plan-creator-form"
+            variant="primary"
+            size="md"
+            disabled={isSubmitting}
+            isLoading={isSubmitting}
+            className="min-h-[44px] flex-1 rounded-xl"
+          >
+            Publicar plan
+          </BrutalistButton>
+        </div>
+      }
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
-        {/* Plan Type */}
-        <div className="space-y-2">
-          <label className="font-sans text-xs font-medium tracking-[-0.01em] text-neutral-300 block">
-            Tipo de plan
-          </label>
-          <div className="grid grid-cols-3 gap-2">
-            {planTypes.map((pt) => (
-              <StealthChoiceChip
-                key={pt.id}
-                selected={type === pt.id}
-                soundEffect="none"
-                onClick={() => {
-                  audioEngine.playSubBass(50, 0.1);
-                  setType(pt.id);
-                }}
+      <form
+        id="plan-creator-form"
+        onSubmit={handleSubmit}
+        className="flex flex-col gap-4 py-1"
+      >
+        <div className="flex flex-col gap-2">
+          <span className="text-xs font-semibold text-glass-secondary">
+            Tipo de salida
+          </span>
+          <div className="flex flex-wrap gap-2">
+            {PLAN_OPTIONS.map((opt) => (
+              <FilterPill
+                key={opt.type}
+                label={opt.label}
+                icon={opt.icon}
+                active={type === opt.type}
                 variant="violet"
-                activeStyle="tinted"
-                icon={pt.icon}
-                label={pt.label}
-                className="w-full rounded-[14px]"
+                size="sm"
+                onClick={() => {
+                  audioEngine.playPulse();
+                  setType(opt.type);
+                }}
               />
             ))}
           </div>
         </div>
 
-        {/* Title */}
-        <StealthInput
+        <BrutalistInput
           label="Título del plan"
-          type="text"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          placeholder="Ej: Previa con gin & música antes de ir a Crobar"
+          placeholder="Ej: Previa tranquila con música antes de salir"
+          maxLength={80}
           required
-          maxLength={70}
         />
 
-        {/* Description */}
-        <StealthTextarea
-          label="Detalles / qué onda"
+        <BrutalistTextarea
+          label="Detalles y onda"
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          placeholder="Explicá el clima del plan, requisitos de sintonía, si hay terraza o consumición."
+          placeholder="Contá brevemente la vibra, si ya tenés lugar o qué buscás sumar..."
           rows={3}
-          maxLength={200}
+          maxLength={240}
         />
 
-        {/* Neighborhood & Capacity */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <StealthSelect
-            label="Barrio / zona"
-            icon={<MapPin className="w-3.5 h-3.5 text-electricViolet-glow" />}
-            value={zoneNeighborhood}
-            onChange={(val) => setZoneNeighborhood(val)}
-            options={NEIGHBORHOOD_OPTIONS}
-          />
-
-          <StealthSelect
-            label={`Cupos (${capacity})`}
-            icon={<Users className="w-3.5 h-3.5 text-emerald-400" />}
-            value={String(capacity)}
-            onChange={(val) => setCapacity(Number(val))}
-            options={CAPACITY_OPTIONS}
-          />
-        </div>
-
-        {/* Expiration */}
-        <StealthSelect
-          label="Expira en"
-          icon={<Clock className="w-3.5 h-3.5 text-amber-400" />}
-          value={String(durationHours)}
-          onChange={(val) => setDurationHours(Number(val))}
-          options={DURATION_OPTIONS}
+        <BrutalistInput
+          label="Barrio o zona aproximada"
+          leftIcon={<MapPin className="h-4 w-4 text-[var(--vessel-accent-ink)]" />}
+          value={zoneNeighborhood}
+          onChange={(e) => setZoneNeighborhood(e.target.value)}
+          placeholder="Palermo Soho"
+          maxLength={60}
+          required
         />
 
-        {/* Submit CTA */}
-        <div className="pt-2">
-          <StealthButton
-            type="submit"
-            variant="primary"
-            size="lg"
-            isLoading={isSubmitting}
-            disabled={isSubmitting || !title.trim()}
-            className="w-full"
-          >
-            <Sparkles className="w-4 h-4" aria-hidden="true" />
-            <span>{isSubmitting ? "Publicando..." : "Publicar plan ahora"}</span>
-          </StealthButton>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="flex flex-col gap-2">
+            <span className="flex items-center gap-1.5 text-xs font-semibold text-glass-secondary">
+              <Users className="h-3.5 w-3.5 text-[var(--vessel-sage-ink)]" />
+              <span>Cupo máximo</span>
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              {CAPACITY_OPTIONS.map((cap) => (
+                <FilterPill
+                  key={cap}
+                  label={`${cap}`}
+                  active={capacity === cap}
+                  variant="emerald"
+                  size="sm"
+                  onClick={() => {
+                    audioEngine.playPulse();
+                    setCapacity(cap);
+                  }}
+                />
+              ))}
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <span className="flex items-center gap-1.5 text-xs font-semibold text-glass-secondary">
+              <Clock className="h-3.5 w-3.5 text-[var(--vessel-amber-ink)]" />
+              <span>Vigencia</span>
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              {DURATION_OPTIONS.map((hrs) => (
+                <FilterPill
+                  key={hrs}
+                  label={`${hrs}h`}
+                  active={durationHours === hrs}
+                  variant="amber"
+                  size="sm"
+                  onClick={() => {
+                    audioEngine.playPulse();
+                    setDurationHours(hrs);
+                  }}
+                />
+              ))}
+            </div>
+          </div>
         </div>
+
+        {errorMsg && (
+          <p className="text-xs font-semibold text-[var(--vessel-crimson-ink)]">
+            {errorMsg}
+          </p>
+        )}
       </form>
-    </StealthDrawer>
+    </BrutalistModal>
   );
 };

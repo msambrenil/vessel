@@ -23,11 +23,9 @@ vi.mock("@/context/VesselContext", () => {
     language: "es",
     t: {
       boundaries: {
-        modalTitle: "Límites & Desconexión Gradual",
+        modalTitle: "Límites del Chat",
         modalSub: "Gestión de Privacidad",
-        restoreBtn: "Restaurar Conexión",
-        tabPresets: "Protocolos 1-Tap",
-        tabCustom: "A Medida",
+        restoreBtn: "Restaurar conexión",
       },
     },
   });
@@ -43,24 +41,26 @@ vi.mock("@/context/VesselContext", () => {
   };
 });
 
-describe("BoundaryManagerModal — Desconexión Gradual y Humanización en Español", () => {
+describe("BoundaryManagerModal — 3 Acciones Claras (Silenciar, Despedirse, Bloquear)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockExistingBoundary = null;
   });
 
-  it("renderiza el modal con el nombre del perfil y los presets éticos de 1 toque", () => {
+  it("renderiza las 3 opciones simples de 1 toque sin pestañas ni matriz compleja", () => {
     render(<BoundaryManagerModal profileId="target-1" onClose={mockOnClose} />);
 
     expect(screen.getByText(/LEO_PALERMO/i)).toBeInTheDocument();
-    expect(screen.getByText("Cierre Amable y Archivo")).toBeInTheDocument();
-    expect(screen.getByText("Pausa Temporal")).toBeInTheDocument();
-    expect(screen.getByText("Desvanecimiento Silencioso")).toBeInTheDocument();
-    expect(screen.getByText("Límite Estricto")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Silenciar$/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /^Despedirse con buena onda$/i })
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Bloquear$/i })).toBeInTheDocument();
     expect(screen.getByText("+5 Respeto")).toBeInTheDocument();
+    expect(screen.queryByText(/A Medida/i)).toBeNull();
   });
 
-  it("cuando hay un protocolo activo, muestra la etiqueta humana sin tokens crudos en inglés (POLITE_ARCHIVE)", () => {
+  it("cuando hay un protocolo activo, muestra etiquetas humanas sin tokens crudos y permite restaurar", () => {
     mockExistingBoundary = {
       protocol: "polite_archive",
       chatStatus: "readonly",
@@ -72,24 +72,59 @@ describe("BoundaryManagerModal — Desconexión Gradual y Humanización en Espa�
 
     render(<BoundaryManagerModal profileId="target-1" onClose={mockOnClose} />);
 
-    expect(screen.getByText(/Protocolo Activo: Cierre Respetuoso/i)).toBeInTheDocument();
-    expect(screen.getByText(/Chat: Solo Lectura • Radar: Atenuado/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Protocolo Activo: Despedida con buena onda/i)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Chat: Solo Lectura • Radar: Atenuado/i)
+    ).toBeInTheDocument();
     expect(screen.queryByText("POLITE_ARCHIVE")).not.toBeInTheDocument();
     expect(screen.queryByText("readonly")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Restaurar conexión/i }));
+    expect(mockRemoveBoundaryProtocol).toHaveBeenCalledWith("target-1");
   });
 
-  it("al presionar el botón de aplicar protocolo, invoca applyBoundaryProtocol con el preset seleccionado", () => {
+  it("aplica Silenciar en 1 toque", () => {
     render(<BoundaryManagerModal profileId="target-1" onClose={mockOnClose} />);
 
-    const applyBtn = screen.getByRole("button", { name: /Aplicar Protocolo de Cierre/i });
-    fireEvent.click(applyBtn);
+    fireEvent.click(screen.getByRole("button", { name: /^Silenciar$/i }));
+    expect(mockApplyBoundaryProtocol).toHaveBeenCalledWith(
+      "target-1",
+      expect.objectContaining({
+        protocol: "cooldown",
+        chatStatus: "muted",
+        radarVisibility: "normal",
+      })
+    );
+  });
 
+  it("aplica Despedirse con buena onda (+5 Respeto) en 1 toque", () => {
+    render(<BoundaryManagerModal profileId="target-1" onClose={mockOnClose} />);
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /^Despedirse con buena onda$/i })
+    );
     expect(mockApplyBoundaryProtocol).toHaveBeenCalledWith(
       "target-1",
       expect.objectContaining({
         protocol: "polite_archive",
         chatStatus: "readonly",
         radarVisibility: "attenuated",
+      })
+    );
+  });
+
+  it("aplica Bloquear en 1 toque", () => {
+    render(<BoundaryManagerModal profileId="target-1" onClose={mockOnClose} />);
+
+    fireEvent.click(screen.getByRole("button", { name: /^Bloquear$/i }));
+    expect(mockApplyBoundaryProtocol).toHaveBeenCalledWith(
+      "target-1",
+      expect.objectContaining({
+        protocol: "hard_boundary",
+        chatStatus: "disconnected",
+        radarVisibility: "hidden",
       })
     );
   });

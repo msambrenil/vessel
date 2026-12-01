@@ -5,6 +5,7 @@ import { useSettings, FREE_TIER_LIMITS } from "@/context/VesselContext";
 import { AlbumPrivacy, MediaType } from "@/types/vessel";
 import { compressImage } from "@/lib/firebase/storageService";
 import { getLocalTodayIso } from "@/lib/calendar/dateLocale";
+import { pickLang } from "@/lib/i18n/translations";
 import {
   X,
   Globe,
@@ -87,9 +88,12 @@ export const CreateAlbumModal: React.FC<CreateAlbumModalProps> = ({
 
       if (file.size > 50 * 1024 * 1024) {
         setErrorMessage(
-          language === "es"
-            ? `El archivo "${file.name}" supera el límite máximo de 50MB.`
-            : `File "${file.name}" exceeds 50MB limit.`
+          pickLang(
+            language,
+            `El archivo "${file.name}" supera el límite máximo de 50MB.`,
+            `File "${file.name}" exceeds 50MB limit.`,
+            `O arquivo "${file.name}" ultrapassa o limite máximo de 50MB.`
+          )
         );
         continue;
       }
@@ -165,9 +169,12 @@ export const CreateAlbumModal: React.FC<CreateAlbumModalProps> = ({
 
     if (isCurrentSelectionBlocked) {
       setErrorMessage(
-        language === "es"
-          ? "Alcanzaste el límite de álbumes para tu plan actual."
-          : "You have reached the album limit for your current plan."
+        pickLang(
+          language,
+          "Alcanzaste el límite de álbumes para tu plan actual.",
+          "You have reached the album limit for your current plan.",
+          "Você atingiu o limite de álbuns do seu plano atual."
+        )
       );
       return;
     }
@@ -175,9 +182,12 @@ export const CreateAlbumModal: React.FC<CreateAlbumModalProps> = ({
     const finalTitle = title.trim();
     if (!finalTitle) {
       setErrorMessage(
-        language === "es"
-          ? "Por favor ingresá un nombre para el álbum."
-          : "Please enter a name for the album."
+        pickLang(
+          language,
+          "Por favor ingresá un nombre para el álbum.",
+          "Please enter a name for the album.",
+          "Digite um nome para o álbum."
+        )
       );
       return;
     }
@@ -208,12 +218,30 @@ export const CreateAlbumModal: React.FC<CreateAlbumModalProps> = ({
       isOpen={true}
       onClose={onClose}
       embedded={embedded}
-      title={t?.account?.createAlbumModalTitle || (language === "es" ? "Crear Nuevo Álbum" : "Create New Album")}
-      subtitle={language === "es" ? "Fotos y videos desde tu galería o cámara" : "Photos and videos from your gallery"}
+      title={
+        t?.account?.createAlbumModalTitle ||
+        pickLang(
+          language,
+          "Crear Nuevo Álbum",
+          "Create New Album",
+          "Criar Novo Álbum"
+        )
+      }
+      subtitle={pickLang(
+        language,
+        "Fotos y videos desde tu galería o cámara",
+        "Photos and videos from your gallery",
+        "Fotos e vídeos da sua galeria ou câmera"
+      )}
       icon={<UploadCloud className="w-5 h-5 text-electricViolet-glow" />}
       maxWidth="xl"
       testId="create-album-modal"
-      closeButtonAriaLabel="Cerrar modal"
+      closeButtonAriaLabel={pickLang(
+        language,
+        "Cerrar modal",
+        "Close modal",
+        "Fechar modal"
+      )}
       noBodyPadding={true}
     >
       <form onSubmit={handleSubmit} className="p-4 space-y-4 text-xs font-mono">
@@ -231,12 +259,15 @@ export const CreateAlbumModal: React.FC<CreateAlbumModalProps> = ({
               <div>
                 <div className="flex items-center gap-1.5 text-electricViolet-glow font-bold text-xs uppercase tracking-wider">
                   <Crown className="w-4 h-4" />
-                  <span>{language === "es" ? "Cuota Gratuita Alcanzada" : "Free Quota Reached"}</span>
+                  <span>{pickLang(language, "Cuota Gratuita Alcanzada", "Free Quota Reached", "Limite Gratuito Atingido")}</span>
                 </div>
                 <p className="text-[11px] text-neutral-300 mt-0.5">
-                  {language === "es"
-                    ? "Activá VESSEL TOTAL para álbumes y fotos con llave ilimitadas."
-                    : "Upgrade to VESSEL TOTAL for unlimited albums and locked keys."}
+                  {pickLang(
+                    language,
+                    "Activá VESSEL TOTAL para álbumes y fotos con llave ilimitadas.",
+                    "Upgrade to VESSEL TOTAL for unlimited albums and locked keys.",
+                    "Ative o VESSEL TOTAL para ter álbuns e fotos com chave ilimitados."
+                  )}
                 </p>
               </div>
               <BrutalistButton
@@ -245,7 +276,7 @@ export const CreateAlbumModal: React.FC<CreateAlbumModalProps> = ({
                 onClick={() => setUserPlan("unlimited")}
               >
                 <Crown className="w-3.5 h-3.5 mr-1" />
-                <span>{language === "es" ? "Activar Total" : "Activate Total"}</span>
+                <span>{pickLang(language, "Activar Total", "Activate Total", "Ativar Total")}</span>
               </BrutalistButton>
             </div>
           )}
@@ -253,21 +284,22 @@ export const CreateAlbumModal: React.FC<CreateAlbumModalProps> = ({
           {/* 1. Selector de Privacidad */}
           <div className="space-y-2">
             <label className="text-xs font-bold text-white uppercase tracking-wider block">
-              {language === "es" ? "Tipo de Álbum" : "Album Type"}
+              {pickLang(language, "Tipo de Álbum", "Album Type", "Tipo de Álbum")}
             </label>
             <div className="grid grid-cols-2 gap-2.5">
               {/* Opción Pública */}
-              <button
+              <BrutalistButton
                 type="button"
+                variant={privacy === "public" ? "primary" : "ghost"}
                 onClick={() => {
                   setPrivacy("public");
                   setErrorMessage(null);
                 }}
                 aria-pressed={privacy === "public"}
-                className={`min-h-[44px] p-3 rounded-2xl border-0 text-left transition-all relative flex flex-col justify-between cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet ${
+                className={`!min-h-[44px] !p-3 !rounded-2xl border-0 !text-left transition-all relative !flex !flex-col !items-stretch !justify-between ${
                   privacy === "public"
-                    ? "bg-electricViolet text-white shadow-violet-soft font-bold"
-                    : "bg-obsidian-surface text-neutral-400 hover:text-white shadow-sm"
+                    ? "!bg-electricViolet text-white shadow-violet-soft font-bold"
+                    : "!bg-obsidian-surface text-neutral-400 hover:text-white shadow-sm"
                 }`}
               >
                 <div className="flex items-center justify-between mb-1.5">
@@ -282,36 +314,40 @@ export const CreateAlbumModal: React.FC<CreateAlbumModalProps> = ({
                   </div>
                   <TacticalBadge variant={privacy === "public" ? "violet" : "neutral"} size="sm">
                     {isUnlimited
-                      ? "Ilimitado"
+                      ? pickLang(language, "Ilimitado", "Unlimited", "Ilimitado")
                       : isPublicLimitReached
-                      ? "1/1 Límite"
+                      ? pickLang(language, "1/1 Límite", "1/1 Limit", "1/1 Limite")
                       : `${publicCount}/1`}
                   </TacticalBadge>
                 </div>
                 <div>
                   <div className="font-bold text-xs text-white">
-                    {language === "es" ? "Álbum Público" : "Public Album"}
+                    {pickLang(language, "Álbum Público", "Public Album", "Álbum Público")}
                   </div>
                   <div className="text-[10px] text-neutral-400 mt-0.5 leading-tight">
-                    {language === "es"
-                      ? "Visible en tu ficha para quienes te vean en la matrix."
-                      : "Visible on your card for all matches."}
+                    {pickLang(
+                      language,
+                      "Visible en tu ficha para quienes te vean en la matrix.",
+                      "Visible on your card for all matches.",
+                      "Visível no seu perfil para quem vê você no radar."
+                    )}
                   </div>
                 </div>
-              </button>
+              </BrutalistButton>
 
               {/* Opción Privada */}
-              <button
+              <BrutalistButton
                 type="button"
+                variant={privacy === "private" ? "danger" : "ghost"}
                 onClick={() => {
                   setPrivacy("private");
                   setErrorMessage(null);
                 }}
                 aria-pressed={privacy === "private"}
-                className={`min-h-[44px] p-3 rounded-2xl border-0 text-left transition-all relative flex flex-col justify-between cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bloodNeon ${
+                className={`!min-h-[44px] !p-3 !rounded-2xl border-0 !text-left transition-all relative !flex !flex-col !items-stretch !justify-between ${
                   privacy === "private"
-                    ? "bg-bloodNeon text-white shadow-blood-glow font-bold"
-                    : "bg-obsidian-surface text-neutral-400 hover:text-white shadow-sm"
+                    ? "!bg-bloodNeon text-white shadow-blood-glow font-bold"
+                    : "!bg-obsidian-surface text-neutral-400 hover:text-white shadow-sm"
                 }`}
               >
                 <div className="flex items-center justify-between mb-1.5">
@@ -333,48 +369,52 @@ export const CreateAlbumModal: React.FC<CreateAlbumModalProps> = ({
 
                   <TacticalBadge variant={privacy === "private" ? "blood" : "neutral"} size="sm">
                     {isUnlimited
-                      ? "Ilimitado"
+                      ? pickLang(language, "Ilimitado", "Unlimited", "Ilimitado")
                       : isPrivateLimitReached
-                      ? "1/1 Límite"
+                      ? pickLang(language, "1/1 Límite", "1/1 Limit", "1/1 Limite")
                       : `${privateCount}/1`}
                   </TacticalBadge>
                 </div>
                 <div>
                   <div className="font-bold text-xs text-white">
-                    {language === "es" ? "Álbum con Llave 🔑" : "Key-Locked Album 🔑"}
+                    {pickLang(language, "Álbum con Llave 🔑", "Key-Locked Album 🔑", "Álbum com Chave 🔑")}
                   </div>
                   <div className="text-[10px] text-neutral-400 mt-0.5 leading-tight">
-                    {language === "es"
-                      ? "Protegido. Solo visible si das llave en un chat."
-                      : "Protected. Only visible if you grant a key."}
+                    {pickLang(
+                      language,
+                      "Protegido. Solo visible si das llave en un chat.",
+                      "Protected. Only visible if you grant a key.",
+                      "Protegido. Só aparece se você liberar a chave no chat."
+                    )}
                   </div>
                 </div>
-              </button>
+              </BrutalistButton>
             </div>
           </div>
 
           {/* 2. Título del Álbum */}
           <BrutalistInput
-            label={language === "es" ? "Nombre del Álbum" : "Album Name"}
+            label={pickLang(language, "Nombre del Álbum", "Album Name", "Nome do Álbum")}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder={
               privacy === "public"
-                ? (language === "es" ? "Ej: Salida de noche, Palermo..." : "e.g., Night out...")
-                : (language === "es" ? "Ej: Fotos íntimas, arnés..." : "e.g., Intimate, gear...")
+                ? pickLang(language, "Ej: Salida de noche, Palermo...", "e.g., Night out...", "Ex: Rolê à noite, Pinheiros...")
+                : pickLang(language, "Ej: Fotos íntimas, arnés...", "e.g., Intimate, gear...", "Ex: Fotos íntimas, harness...")
             }
           />
 
           {/* 3. Descripción */}
           <BrutalistTextarea
-            label={language === "es" ? "Descripción (Opcional)" : "Description (Optional)"}
+            label={pickLang(language, "Descripción (Opcional)", "Description (Optional)", "Descrição (Opcional)")}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder={
-              language === "es"
-                ? "Agregá detalles o requisitos de acceso..."
-                : "Add details or access context..."
-            }
+            placeholder={pickLang(
+              language,
+              "Agregá detalles o requisitos de acceso...",
+              "Add details or access context...",
+              "Adicione detalhes ou contexto de acesso..."
+            )}
             rows={2}
           />
 
@@ -383,10 +423,10 @@ export const CreateAlbumModal: React.FC<CreateAlbumModalProps> = ({
             <div className="flex items-center justify-between">
               <label className="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-1.5">
                 <UploadCloud className="w-4 h-4 text-electricViolet-glow" />
-                <span>{language === "es" ? "Fotos o Videos" : "Photos or Videos"}</span>
+                <span>{pickLang(language, "Fotos o Videos", "Photos or Videos", "Fotos ou Vídeos")}</span>
               </label>
               <span className="text-[10px] text-neutral-400">
-                {selectedMedia.length} {language === "es" ? "archivos listos" : "ready"}
+                {selectedMedia.length} {pickLang(language, "archivos listos", "ready", "arquivos prontos")}
               </span>
             </div>
 
@@ -424,19 +464,25 @@ export const CreateAlbumModal: React.FC<CreateAlbumModalProps> = ({
             >
               <UploadCloud className="w-8 h-8 text-electricViolet-glow" />
               <span className="text-xs font-bold text-white">
-                {language === "es"
-                  ? "Tocá para elegir fotos o videos de tu galería"
-                  : "Tap to select photos or videos"}
+                {pickLang(
+                  language,
+                  "Tocá para elegir fotos o videos de tu galería",
+                  "Tap to select photos or videos",
+                  "Toque para escolher fotos ou vídeos da galeria"
+                )}
               </span>
               <span className="text-[10px] text-neutral-400">
-                {language === "es"
-                  ? "Compresión optimizada en tu dispositivo"
-                  : "Optimized compression"}
+                {pickLang(
+                  language,
+                  "Compresión optimizada en tu dispositivo",
+                  "Optimized compression",
+                  "Compressão otimizada no seu aparelho"
+                )}
               </span>
 
               {isProcessingFiles && (
                 <div className="text-xs text-electricViolet-glow font-bold animate-pulse mt-1">
-                  {language === "es" ? "Optimizando archivos..." : "Optimizing files..."}
+                  {pickLang(language, "Optimizando archivos...", "Optimizing files...", "Otimizando arquivos...")}
                 </div>
               )}
             </div>
@@ -447,9 +493,12 @@ export const CreateAlbumModal: React.FC<CreateAlbumModalProps> = ({
             <div className="space-y-2 pt-2 border-0">
               <div className="flex items-center justify-between">
                 <span className="text-[10px] text-white uppercase font-bold tracking-wider">
-                  {language === "es"
-                    ? `Contenido (${selectedMedia.length}):`
-                    : `Content (${selectedMedia.length}):`}
+                  {pickLang(
+                    language,
+                    `Contenido (${selectedMedia.length}):`,
+                    `Content (${selectedMedia.length}):`,
+                    `Conteúdo (${selectedMedia.length}):`
+                  )}
                 </span>
               </div>
 
@@ -483,14 +532,16 @@ export const CreateAlbumModal: React.FC<CreateAlbumModalProps> = ({
                       />
                     )}
 
-                    <button
+                    <BrutalistButton
                       type="button"
+                      variant="ghost"
+                      size="compact-icon"
                       onClick={() => handleRemoveMedia(index)}
                       aria-label="Eliminar archivo"
-                      className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 flex items-center justify-center text-red-400 transition-opacity cursor-pointer border-0"
+                      className="!absolute inset-0 !w-full !h-full !rounded-none !bg-black/60 opacity-0 group-hover:opacity-100 flex items-center justify-center !text-red-400 transition-opacity border-0"
                     >
                       <Trash2 className="w-5 h-5" />
-                    </button>
+                    </BrutalistButton>
                   </div>
                 ))}
               </div>
@@ -504,7 +555,7 @@ export const CreateAlbumModal: React.FC<CreateAlbumModalProps> = ({
               onClick={onClose}
               className="flex-1"
             >
-              {language === "es" ? "Cancelar" : "Cancel"}
+              {pickLang(language, "Cancelar", "Cancel", "Cancelar")}
             </BrutalistButton>
             <BrutalistButton
               variant="primary"
@@ -514,9 +565,12 @@ export const CreateAlbumModal: React.FC<CreateAlbumModalProps> = ({
             >
               <Plus className="w-4 h-4 mr-1 stroke-[3]" />
               <span>
-                {language === "es"
-                  ? `Guardar Álbum (${selectedMedia.length})`
-                  : `Save Album (${selectedMedia.length})`}
+                {pickLang(
+                  language,
+                  `Guardar Álbum (${selectedMedia.length})`,
+                  `Save Album (${selectedMedia.length})`,
+                  `Salvar Álbum (${selectedMedia.length})`
+                )}
               </span>
             </BrutalistButton>
           </div>

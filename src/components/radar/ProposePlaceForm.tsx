@@ -10,6 +10,7 @@ import {
   BrutalistTextarea,
 } from "@/components/ui";
 import { HotspotCategory } from "@/types/vessel";
+import { pickLang } from "@/lib/i18n/translations";
 
 interface ProposePlaceFormProps {
   embedded?: boolean;
@@ -37,11 +38,15 @@ export const ProposePlaceForm: React.FC<ProposePlaceFormProps> = ({
   const handleProposeSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!proposeName.trim()) {
-      setProposeError(language === "es" ? "El nombre del lugar es obligatorio." : "Place name is required.");
+      setProposeError(
+        pickLang(language, "El nombre del lugar es obligatorio.", "Place name is required.", "O nome do local é obrigatório.")
+      );
       return;
     }
     if (!proposeAddress.trim()) {
-      setProposeError(language === "es" ? "La dirección o zona aproximada es obligatoria." : "Address or zone is required.");
+      setProposeError(
+        pickLang(language, "La dirección o zona aproximada es obligatoria.", "Address or zone is required.", "O endereço ou região aproximada é obrigatório.")
+      );
       return;
     }
 
@@ -64,13 +69,15 @@ export const ProposePlaceForm: React.FC<ProposePlaceFormProps> = ({
       if (onSuccess) onSuccess();
       onClose();
     } catch {
-      setProposeError(language === "es" ? "Error al enviar propuesta." : "Error submitting proposal.");
+      setProposeError(
+        pickLang(language, "Error al enviar propuesta.", "Error submitting proposal.", "Erro ao enviar sugestão.")
+      );
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const title = language === "es" ? "Proponer Nuevo Punto Táctico" : "Propose Tactical Hotspot";
+  const title = pickLang(language, "Proponer Nuevo Punto Táctico", "Propose Tactical Hotspot", "Sugerir Novo Ponto Tático");
 
   const formFields = (
     <form onSubmit={handleProposeSubmit} className="space-y-4 font-sans text-xs">
@@ -84,9 +91,14 @@ export const ProposePlaceForm: React.FC<ProposePlaceFormProps> = ({
       {/* Fila 1: Nombre del Espacio */}
       <div>
         <BrutalistInput
-          label={language === "es" ? "Nombre del Punto / Espacio *" : "Spot / Venue Name *"}
+          label={pickLang(language, "Nombre del Punto / Espacio *", "Spot / Venue Name *", "Nome do Ponto / Local *")}
           required
-          placeholder={language === "es" ? "Ej. Bosques de Palermo Cruising, Sauna Dédalo..." : "E.g. Central Park Cruising, Club X..."}
+          placeholder={pickLang(
+            language,
+            "Ej. Bosques de Palermo Cruising, Sauna Dédalo...",
+            "E.g. Central Park Cruising, Club X...",
+            "Ex: Parque Ibirapuera Cruising, Sauna X..."
+          )}
           value={proposeName}
           onChange={(e) => setProposeName(e.target.value)}
         />
@@ -95,11 +107,11 @@ export const ProposePlaceForm: React.FC<ProposePlaceFormProps> = ({
       {/* Fila 2: Categoría + Discreción (2 columnas en tablet/desktop) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
         <BrutalistSelect
-          label={language === "es" ? "Categoría *" : "Category *"}
+          label={pickLang(language, "Categoría *", "Category *", "Categoria *")}
           value={proposeCategory}
           onChange={(val) => setProposeCategory(val as HotspotCategory)}
           options={[
-            { value: "cruising_area", label: language === "es" ? "Áreas de Cruising" : "Cruising Areas" },
+            { value: "cruising_area", label: pickLang(language, "Áreas de Cruising", "Cruising Areas", "Áreas de Cruising") },
             { value: "darkroom_club", label: "Darkroom / Club" },
             { value: "sauna", label: "Sauna Gay" },
             { value: "queer_bar", label: "Bar Queer" },
@@ -107,13 +119,13 @@ export const ProposePlaceForm: React.FC<ProposePlaceFormProps> = ({
         />
 
         <BrutalistSelect
-          label={language === "es" ? "Discreción Requerida" : "Discretion Level"}
+          label={pickLang(language, "Discreción Requerida", "Discretion Level", "Nível de Discrição")}
           value={proposeDiscretion}
           onChange={(val) => setProposeDiscretion(val as "high" | "medium" | "low")}
           options={[
-            { value: "high", label: language === "es" ? "Alta (Zona oculta)" : "High (Hidden area)" },
-            { value: "medium", label: language === "es" ? "Media (Comercial)" : "Medium (Commercial)" },
-            { value: "low", label: language === "es" ? "Baja (Abierto)" : "Low (Open space)" },
+            { value: "high", label: pickLang(language, "Alta (Zona oculta)", "High (Hidden area)", "Alta (Área reservada)") },
+            { value: "medium", label: pickLang(language, "Media (Comercial)", "Medium (Commercial)", "Média (Comercial)") },
+            { value: "low", label: pickLang(language, "Baja (Abierto)", "Low (Open space)", "Baixa (Espaço aberto)") },
           ]}
         />
       </div>
@@ -121,16 +133,16 @@ export const ProposePlaceForm: React.FC<ProposePlaceFormProps> = ({
       {/* Fila 3: Dirección + Horarios (2 columnas en tablet/desktop) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
         <BrutalistInput
-          label={language === "es" ? "Dirección o Zona Aproximada *" : "Address or Area *"}
+          label={pickLang(language, "Dirección o Zona Aproximada *", "Address or Area *", "Endereço ou Região Aproximada *")}
           required
-          placeholder={language === "es" ? "Ej. Av. Sarmiento & Av. Figueroa Alcorta" : "E.g. 5th Ave & 42nd St"}
+          placeholder={pickLang(language, "Ej. Av. Sarmiento & Av. Figueroa Alcorta", "E.g. 5th Ave & 42nd St", "Ex: Av. Paulista & Rua Augusta")}
           value={proposeAddress}
           onChange={(e) => setProposeAddress(e.target.value)}
         />
 
         <BrutalistInput
-          label={language === "es" ? "Mejores Horarios" : "Best Hours / Days"}
-          placeholder={language === "es" ? "Ej. 23:00 a 04:00 hs, fines de semana" : "E.g. 11 PM to 4 AM, weekends"}
+          label={pickLang(language, "Mejores Horarios", "Best Hours / Days", "Melhores Horários")}
+          placeholder={pickLang(language, "Ej. 23:00 a 04:00 hs, fines de semana", "E.g. 11 PM to 4 AM, weekends", "Ex: 23h às 04h, fins de semana")}
           value={proposeBestHours}
           onChange={(e) => setProposeBestHours(e.target.value)}
         />
@@ -139,9 +151,14 @@ export const ProposePlaceForm: React.FC<ProposePlaceFormProps> = ({
       {/* Fila 4: Descripción táctica y códigos de acceso */}
       <div>
         <BrutalistTextarea
-          label={language === "es" ? "Descripción Táctica & Códigos de Acceso" : "Tactical Notes & Access Codes"}
+          label={pickLang(language, "Descripción Táctica & Códigos de Acceso", "Tactical Notes & Access Codes", "Descrição Tática & Dicas de Acesso")}
           rows={3}
-          placeholder={language === "es" ? "Indicaciones para ingresar, poca luz, códigos de contacto, referencias clave..." : "Access instructions, lighting, contact codes, entry tips..."}
+          placeholder={pickLang(
+            language,
+            "Indicaciones para ingresar, poca luz, códigos de contacto, referencias clave...",
+            "Access instructions, lighting, contact codes, entry tips...",
+            "Como entrar, iluminação, referências do ponto e dicas importantes..."
+          )}
           value={proposeDescription}
           onChange={(e) => setProposeDescription(e.target.value)}
         />
@@ -157,7 +174,7 @@ export const ProposePlaceForm: React.FC<ProposePlaceFormProps> = ({
           onClick={onClose}
           className="!px-5 !py-2.5 !rounded-xl !border-0 text-glass-muted hover:text-glass-primary font-mono text-xs min-h-[44px]"
         >
-          {language === "es" ? "Cancelar" : "Cancel"}
+          {pickLang(language, "Cancelar", "Cancel", "Cancelar")}
         </BrutalistButton>
         <BrutalistButton
           type="submit"
@@ -168,8 +185,8 @@ export const ProposePlaceForm: React.FC<ProposePlaceFormProps> = ({
           className="!px-6 !py-2.5 !rounded-xl font-mono text-xs font-bold min-h-[44px]"
         >
           {isSubmitting
-            ? (language === "es" ? "Enviando..." : "Submitting...")
-            : (language === "es" ? "Enviar a Validación" : "Submit for Validation")}
+            ? pickLang(language, "Enviando...", "Submitting...", "Enviando...")
+            : pickLang(language, "Enviar a Validación", "Submit for Validation", "Enviar para Validação")}
         </BrutalistButton>
       </div>
     </form>
@@ -182,14 +199,16 @@ export const ProposePlaceForm: React.FC<ProposePlaceFormProps> = ({
         {/* Cabecera superior sticky */}
         <header className="h-12 border-b border-glass-rim liquid-glass-sticky-bar flex items-center justify-between px-3 sm:px-6 shrink-0 sticky top-0 z-20">
           <div className="flex items-center gap-2">
-            <button
+            <BrutalistButton
               type="button"
+              variant="ghost"
+              size="compact-icon"
               onClick={onClose}
-              className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full text-glass-muted hover:text-glass-primary active:scale-95 transition-transform"
-              aria-label={language === "es" ? "Volver" : "Back"}
+              className="!p-2 !min-w-[44px] !min-h-[44px] flex items-center justify-center !rounded-full text-glass-muted hover:text-glass-primary"
+              aria-label={pickLang(language, "Volver", "Back", "Voltar")}
             >
               <ChevronLeft className="w-5 h-5 stroke-[2.5]" />
-            </button>
+            </BrutalistButton>
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-electricViolet animate-pulse" />
               <h1 className="text-xs sm:text-sm font-mono font-bold uppercase tracking-wider text-glass-primary">
@@ -210,12 +229,15 @@ export const ProposePlaceForm: React.FC<ProposePlaceFormProps> = ({
                 </span>
                 <div>
                   <h2 className="text-sm sm:text-base font-bold font-sans tracking-[-0.01em] text-glass-primary">
-                    {language === "es" ? "Sumar Espacio a la Comunidad" : "Add Venue to Community"}
+                    {pickLang(language, "Sumar Espacio a la Comunidad", "Add Venue to Community", "Adicionar Local à Comunidade")}
                   </h2>
                   <p className="text-[11px] sm:text-xs text-glass-muted font-sans mt-0.5 leading-relaxed">
-                    {language === "es"
-                      ? "Aportá un punto de cruising, sauna o espacio nocturno para revisión y georreferenciación."
-                      : "Submit a cruising area, sauna, or nightlife hotspot for community geo-validation."}
+                    {pickLang(
+                      language,
+                      "Aportá un punto de cruising, sauna o espacio nocturno para revisión y georreferenciación.",
+                      "Submit a cruising area, sauna, or nightlife hotspot for community geo-validation.",
+                      "Sugira uma área de cruising, sauna ou balada para revisão e geolocalização."
+                    )}
                   </p>
                 </div>
               </div>
@@ -255,7 +277,7 @@ export const ProposePlaceForm: React.FC<ProposePlaceFormProps> = ({
             size="compact-icon"
             soundEffect="none"
             onClick={onClose}
-            aria-label={language === "es" ? "Cerrar modal de propuesta" : "Close proposal modal"}
+            aria-label={pickLang(language, "Cerrar modal de propuesta", "Close proposal modal", "Fechar modal de sugestão")}
             className="!p-1 !rounded-lg text-glass-muted hover:text-glass-primary min-w-[44px] min-h-[44px]"
           >
             <X className="w-4 h-4" />

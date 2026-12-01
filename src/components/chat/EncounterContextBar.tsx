@@ -3,17 +3,15 @@
 import React, { useMemo } from "react";
 import { useChat, useDiary, useSettings } from "@/context/VesselContext";
 import { VesselProfile } from "@/types/vessel";
-import {
-  Calendar,
-  Navigation,
-  MapPin,
-  Clock,
-  X,
-  Sparkles,
-} from "lucide-react";
+import { Calendar, Navigation, MapPin, X } from "lucide-react";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import { getLocalTodayIso } from "@/lib/calendar/dateLocale";
-import { BrutalistButton } from "@/components/ui/BrutalistButton";
+import { pickLang } from "@/lib/i18n/translations";
+import {
+  BrutalistButton,
+  StealthButton,
+  TacticalBadge,
+} from "@/components/ui";
 
 interface EncounterContextBarProps {
   profile: VesselProfile;
@@ -25,18 +23,15 @@ interface EncounterContextBarProps {
 
 export const EncounterContextBar: React.FC<EncounterContextBarProps> = ({
   profile,
-  onOpenRendezvousSheet,
   onOpenEnRoute,
   onCancelRendezvousPin,
-  onOpenDossier,
 }) => {
   const { activeRendezvous } = useChat();
   const { diaryEntries } = useDiary();
-  const { language, t } = useSettings();
+  const { language } = useSettings();
 
   const isRendezvousActive = activeRendezvous?.profileId === profile.id;
 
-  // Cita de hoy con este perfil específico
   const todayDateWithProfile = useMemo(() => {
     const todayIso = getLocalTodayIso();
     return (diaryEntries || []).find(
@@ -47,51 +42,54 @@ export const EncounterContextBar: React.FC<EncounterContextBarProps> = ({
     );
   }, [diaryEntries, profile?.id]);
 
-  // Si no hay cita hoy ni PIN activo, no mostramos barra invasiva
   if (!isRendezvousActive && !todayDateWithProfile) {
     return null;
   }
 
   return (
-    <div className="w-full liquid-glass-sheet border-b border-glass-rim shadow-card px-3 py-1.5 flex items-center justify-between gap-2 z-10 select-none animate-in fade-in duration-200 text-glass-primary">
-      {/* ESTADO 1: PIN ACTIVO (MÁXIMA PRIORIDAD) */}
+    <div className="w-full liquid-glass-sheet border-0 shadow-card px-3 py-2 flex items-center justify-between gap-2 z-10 select-none text-glass-primary">
+      {/* STATE 1: LIVE RENDEZVOUS PIN */}
       {isRendezvousActive ? (
-        <div className="flex items-center justify-between w-full gap-2">
+        <div className="flex items-center justify-between w-full gap-2 min-w-0">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="w-2.5 h-2.5 rounded-full bg-bloodNeon animate-ping flex-shrink-0" />
-            <div className="min-w-0">
-              <span className="text-xs font-mono font-black text-bloodNeon uppercase tracking-wider flex items-center gap-1 truncate">
-                <MapPin className="w-3.5 h-3.5 flex-shrink-0" />
-                <span>
-                  {language === "es" ? "Encuentro Activo" : "Active Meeting"}
-                </span>
+            <TacticalBadge
+              variant="danger"
+              size="xs"
+              pulse
+              icon={<MapPin className="w-3 h-3" />}
+            >
+              {pickLang(language, "Encuentro Activo", "Active Meeting", "Encontro Ativo")}
+            </TacticalBadge>
+            {activeRendezvous?.locationName && (
+              <span className="text-xs font-sans font-medium text-glass-secondary truncate">
+                {activeRendezvous.locationName}
               </span>
-              {activeRendezvous?.locationName && (
-                <span className="text-[10px] text-glass-muted font-mono block truncate">
-                  {activeRendezvous.locationName}
-                </span>
-              )}
-            </div>
+            )}
           </div>
 
           <div className="flex items-center gap-1.5 flex-shrink-0">
             <BrutalistButton
               type="button"
               variant="glass"
-              size="xs"
+              size="compact"
               onClick={() => {
                 audioEngine.playPulse();
                 onOpenEnRoute();
               }}
-              className="px-2.5 py-1 rounded-xl text-glass-primary font-mono text-[10px] font-bold uppercase transition-all flex items-center gap-1 cursor-pointer active:scale-95 h-auto"
-              title={language === "es" ? "Avisar que estoy en viaje" : "En route"}
+              className="gap-1.5 text-xs"
+              title={pickLang(language, "Avisar que estoy en viaje", "En route", "Avisar que estou a caminho")}
             >
-              <Navigation className="w-3 h-3 text-cyan-400" />
-              <span className="hidden sm:inline">{language === "es" ? "En camino" : "En route"}</span>
+              <Navigation
+                className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400"
+                aria-hidden="true"
+              />
+              <span className="hidden sm:inline">
+                {pickLang(language, "En camino", "En route", "A caminho")}
+              </span>
             </BrutalistButton>
 
-            {onCancelRendezvousPin && isRendezvousActive && (
-              <BrutalistButton
+            {onCancelRendezvousPin && (
+              <StealthButton
                 type="button"
                 variant="ghost"
                 size="icon"
@@ -99,52 +97,62 @@ export const EncounterContextBar: React.FC<EncounterContextBarProps> = ({
                   audioEngine.playPulse();
                   onCancelRendezvousPin();
                 }}
-                className="p-1.5 rounded-xl hover:bg-white/10 text-neutral-400 hover:text-white transition-all cursor-pointer h-7 w-7"
-                title={language === "es" ? "Finalizar PIN de encuentro" : "Cancel meeting"}
+                aria-label={pickLang(
+                  language,
+                  "Finalizar PIN de encuentro",
+                  "Cancel meeting",
+                  "Encerrar PIN do encontro"
+                )}
+                title={pickLang(
+                  language,
+                  "Finalizar PIN de encuentro",
+                  "Cancel meeting",
+                  "Encerrar PIN do encontro"
+                )}
+                className="text-glass-muted hover:text-bloodNeon"
               >
-                <X className="w-3.5 h-3.5" />
-              </BrutalistButton>
+                <X className="w-4 h-4" aria-hidden="true" />
+              </StealthButton>
             )}
           </div>
         </div>
       ) : (
-        /* ESTADO 2: CITA PACTADA PARA HOY */
-        <div className="flex items-center justify-between w-full gap-2">
+        /* STATE 2: SCHEDULED DATE FOR TODAY */
+        <div className="flex items-center justify-between w-full gap-2 min-w-0">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="w-2 h-2 rounded-full bg-electricViolet animate-pulse flex-shrink-0" />
-            <div className="flex items-center gap-1.5 text-xs font-mono truncate">
-              <span className="text-electricViolet-glow font-black uppercase tracking-wider flex items-center gap-1">
-                <Calendar className="w-3.5 h-3.5 text-electricViolet flex-shrink-0" />
-                <span>{language === "es" ? "Cita hoy" : "Date today"}</span>
+            <TacticalBadge
+              variant="emerald"
+              size="xs"
+              pulse
+              icon={<Calendar className="w-3 h-3" />}
+            >
+              {pickLang(language, "Cita hoy", "Date today", "Encontro hoje")}
+            </TacticalBadge>
+            {todayDateWithProfile?.time && (
+              <span className="text-xs font-sans font-bold tabular-nums text-glass-primary shrink-0">
+                {todayDateWithProfile.time} hs
               </span>
-              {todayDateWithProfile?.time && (
-                <span className="text-glass-primary font-bold">
-                  {todayDateWithProfile.time} hs
-                </span>
-              )}
-              {todayDateWithProfile?.location?.name && (
-                <span className="text-glass-muted truncate hidden sm:inline">
-                  · {todayDateWithProfile.location.name}
-                </span>
-              )}
-            </div>
+            )}
+            {todayDateWithProfile?.location?.name && (
+              <span className="text-xs font-sans text-glass-secondary truncate hidden sm:inline">
+                · {todayDateWithProfile.location.name}
+              </span>
+            )}
           </div>
 
-          <div className="flex items-center gap-1.5 flex-shrink-0">
-            <BrutalistButton
-              type="button"
-              variant="glass"
-              size="xs"
-              onClick={() => {
-                audioEngine.playPulse();
-                onOpenEnRoute();
-              }}
-              className="px-2.5 py-1 rounded-xl bg-electricViolet/20 hover:bg-electricViolet/30 ring-1 ring-electricViolet/40 text-electricViolet-glow font-mono text-[10px] font-bold uppercase transition-all flex items-center gap-1 cursor-pointer active:scale-95 shadow-violet-soft h-auto border-0"
-            >
-              <Navigation className="w-3 h-3" />
-              <span>{language === "es" ? "Estoy yendo" : "On my way"}</span>
-            </BrutalistButton>
-          </div>
+          <BrutalistButton
+            type="button"
+            variant="primary"
+            size="compact"
+            onClick={() => {
+              audioEngine.playPulse();
+              onOpenEnRoute();
+            }}
+            className="gap-1.5 text-xs shrink-0 shadow-violet-soft"
+          >
+            <Navigation className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>{pickLang(language, "Estoy yendo", "On my way", "Tô indo")}</span>
+          </BrutalistButton>
         </div>
       )}
     </div>

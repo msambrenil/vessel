@@ -1,10 +1,9 @@
 // VESSEL // Core Service Worker - Offline Shell, Guaranteed Latest Version & Tactical Caching
-const VESSEL_VERSION = "v2.17.3-20261102-0317";
+const VESSEL_VERSION = "v2.19.0-20261201-1532";
 const CACHE_NAME = `vessel-shell-${VESSEL_VERSION}`;
 const PRECACHE_ASSETS = [
   "/manifest.json",
-  "/icon.svg",
-  "/favicon.ico"
+  "/icon.svg"
 ];
 
 // Instalación: precarga del shell táctico y omisión inmediata de espera
@@ -37,12 +36,15 @@ self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);
 
-  // Ignorar llamadas de Firebase / Google APIs o extensiones de navegador
+  // Ignorar entorno local (dev server / HMR / CSS en caliente), Firebase / Google APIs o extensiones
   if (
+    url.hostname === "localhost" ||
+    url.hostname === "127.0.0.1" ||
     url.hostname.includes("firestore.googleapis.com") ||
     url.hostname.includes("identitytoolkit.googleapis.com") ||
     url.hostname.includes("firebasestorage.googleapis.com") ||
     url.pathname.startsWith("/api/system/version") ||
+    url.pathname.startsWith("/api/admin/") ||
     url.protocol.startsWith("chrome-extension")
   ) {
     return;
@@ -71,9 +73,9 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Activos estáticos de Next.js (_next/static, imágenes, SVG): Stale-While-Revalidate con auto-reparación
+  // Activos estáticos de Vite (/assets/*, imágenes, SVG): Stale-While-Revalidate con auto-reparación
   if (
-    url.pathname.startsWith("/_next/static/") ||
+    url.pathname.startsWith("/assets/") ||
     url.pathname.endsWith(".svg") ||
     url.pathname.endsWith(".ico") ||
     url.pathname.endsWith(".png")

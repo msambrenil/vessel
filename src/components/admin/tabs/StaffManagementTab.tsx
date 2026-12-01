@@ -2,11 +2,18 @@
 
 import React, { useState } from "react";
 import { StaffMember, StaffRole, AuditActionType } from "@/types/admin";
-import { BrutalistButton } from "@/components/ui/BrutalistButton";
 import {
+  AdminPageHeader,
+  Avatar,
+  Badge,
+  BrutalistButton,
+  BrutalistModal,
+  DataTable,
+  Input,
   LiquidGlassDropdown,
   LiquidGlassDropdownOption,
-} from "@/components/ui/LiquidGlassDropdown";
+  StealthCard,
+} from "@/components/ui";
 import {
   UserCog,
   UserPlus,
@@ -15,7 +22,6 @@ import {
   CheckCircle2,
   XCircle,
   Key,
-  Lock,
 } from "lucide-react";
 
 interface StaffManagementTabProps {
@@ -67,7 +73,7 @@ export const StaffManagementTab: React.FC<StaffManagementTabProps> = ({
     onSaveStaffList(updated);
     onLogAction(
       "STAFF_CREATED",
-      `Nuevo empleado creado: ${newMember.name} con rol ${newMember.role.toUpperCase()}`
+      `Nuevo operador creado: ${newMember.name} con rol ${newMember.role.toUpperCase()}`
     );
 
     setIsAddModalOpen(false);
@@ -78,12 +84,7 @@ export const StaffManagementTab: React.FC<StaffManagementTabProps> = ({
   };
 
   const handleToggleStatus = (id: string) => {
-    const updated = staffList.map((m) => {
-      if (m.id === id) {
-        return { ...m, isActive: !m.isActive };
-      }
-      return m;
-    });
+    const updated = staffList.map((m) => (m.id === id ? { ...m, isActive: !m.isActive } : m));
     onSaveStaffList(updated);
     onLogAction(
       "STAFF_ROLE_CHANGED",
@@ -92,247 +93,216 @@ export const StaffManagementTab: React.FC<StaffManagementTabProps> = ({
   };
 
   const handleChangeRole = (id: string, role: StaffRole) => {
-    const updated = staffList.map((m) => {
-      if (m.id === id) {
-        return { ...m, role };
-      }
-      return m;
-    });
+    const updated = staffList.map((m) => (m.id === id ? { ...m, role } : m));
     onSaveStaffList(updated);
     onLogAction("STAFF_ROLE_CHANGED", `Rol del operador ID ${id} actualizado a ${role.toUpperCase()}`);
   };
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-200 font-mono text-xs">
-      {/* CABECERA & BOTÓN AGREGAR */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-base font-bold text-white uppercase tracking-wider flex items-center gap-2">
-            <UserCog className="w-5 h-5 text-electricViolet-glow" />
-            Equipo & Roles Operativos (RBAC)
-          </h2>
-          <p className="text-neutral-400 mt-0.5">
-            Administración del personal táctico, niveles de autorización y control de acceso.
-          </p>
-        </div>
+    <div className="space-y-6 font-sans text-xs">
+      <AdminPageHeader
+        title="Equipo y roles operativos (RBAC)"
+        subtitle="Administración del personal operativo, niveles de autorización y control de acceso."
+        icon={<UserCog className="w-5 h-5" />}
+        actions={
+          <BrutalistButton
+            variant="primary"
+            size="sm"
+            onClick={() => setIsAddModalOpen(true)}
+          >
+            <UserPlus className="w-4 h-4" />
+            <span>Alta de operador</span>
+          </BrutalistButton>
+        }
+      />
 
-        <BrutalistButton
-          variant="primary"
-          onClick={() => setIsAddModalOpen(true)}
-          className="flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl bg-electricViolet text-white font-bold hover:bg-electricViolet-glow transition-colors cursor-pointer shadow-violet-soft touch-manipulation"
-        >
-          <UserPlus className="w-4 h-4" />
-          <span>Alta de Operador</span>
-        </BrutalistButton>
-      </div>
-
-      {/* GUÍA DE ROLES & PERMISOS */}
+      {/* Guía de roles */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="p-4 rounded-xl bg-white/5 border border-electricViolet/30 space-y-2">
-          <div className="text-xs font-bold text-electricViolet-glow flex items-center gap-2">
+        <StealthCard tone="violet" padding="md" radius="lg" className="space-y-1.5">
+          <div className="text-xs font-bold text-[var(--vessel-accent-ink)] flex items-center gap-2">
             <Key className="w-4 h-4" />
-            SUPERADMIN (ROOT)
+            <span>Superadmin (Root)</span>
           </div>
-          <p className="text-[11px] text-neutral-300 leading-relaxed font-sans">
-            Acceso absoluto e irrestricto. Configuración de cuotas maestras, métricas financieras, altas/bajas de personal y auditoría general.
+          <p className="text-xs text-glass-secondary leading-relaxed">
+            Acceso completo: Feature Flags, cuotas, equipo, moderación y control remoto de versión.
           </p>
-        </div>
+        </StealthCard>
 
-        <div className="p-4 rounded-xl bg-white/5 border border-blue-500/30 space-y-2">
-          <div className="text-xs font-bold text-blue-400 flex items-center gap-2">
+        <StealthCard tone="card" padding="md" radius="lg" className="space-y-1.5">
+          <div className="text-xs font-bold text-[var(--vessel-accent-ink)] flex items-center gap-2">
             <Shield className="w-4 h-4" />
-            MODERACIÓN & SEGURIDAD (TRUST & SAFETY)
+            <span>Moderación (Trust & Safety)</span>
           </div>
-          <p className="text-[11px] text-neutral-300 leading-relaxed font-sans">
-            Verificación biométrica de identidades, resolución de reportes, sanciones disciplinarias, ajuste de Respect Karma y forzado de Modo Niebla.
+          <p className="text-xs text-glass-secondary leading-relaxed">
+            Verificación de identidades, resolución de denuncias, sanciones, Respect Karma y Modo Niebla.
           </p>
-        </div>
+        </StealthCard>
 
-        <div className="p-4 rounded-xl bg-white/5 border border-emerald-500/30 space-y-2">
-          <div className="text-xs font-bold text-emerald-400 flex items-center gap-2">
+        <StealthCard tone="emerald" padding="md" radius="lg" className="space-y-1.5">
+          <div className="text-xs font-bold text-[var(--vessel-sage-ink)] flex items-center gap-2">
             <ShieldCheck className="w-4 h-4" />
-            SOPORTE & CARE (SUPPORT)
+            <span>Soporte (Care & Ops)</span>
           </div>
-          <p className="text-[11px] text-neutral-300 leading-relaxed font-sans">
-            Atención al usuario, consulta de perfiles 360°, resolución de problemas con cuentas y concesión de membresías VESSEL UNLIMITED de cortesía.
+          <p className="text-xs text-glass-secondary leading-relaxed">
+            Consulta de fichas 360°, asistencia de cuentas, invitaciones VIP y cortesías de membresía.
           </p>
-        </div>
+        </StealthCard>
       </div>
 
-      {/* TABLA DE PERSONAL */}
-      <div className="satin-surface-card rounded-2xl overflow-hidden shadow-card-elevation text-glass-primary border-0">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left">
-            <thead className="satin-well-input border-b border-glass-rim text-glass-muted uppercase tracking-wider text-[10px]">
-              <tr>
-                <th className="py-3 px-4">Operador</th>
-                <th className="py-3 px-4">Email</th>
-                <th className="py-3 px-4">Nivel / Rol</th>
-                <th className="py-3 px-4">Estado</th>
-                <th className="py-3 px-4">Último Acceso</th>
-                <th className="py-3 px-4 text-right">Acciones</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-glass-rim">
-              {staffList.map((member) => (
-                <tr key={member.id} className="hover:bg-white/[0.04] transition-colors">
-                  {/* Operador */}
-                  <td className="py-3 px-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-full overflow-hidden satin-well-input border-0">
-                        {member.avatarUrl ? (
-                          <img
-                            src={member.avatarUrl}
-                            alt={member.name}
-                            referrerPolicy="no-referrer"
-                            crossOrigin="anonymous"
-                            className="w-full h-full object-cover"
-                          />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center font-bold text-electricViolet-glow">
-                            {member.name[0]}
-                          </div>
-                        )}
-                      </div>
-                      <div>
-                        <div className="font-bold text-glass-primary">{member.name}</div>
-                        <div className="text-[10px] text-glass-muted">ID: {member.id}</div>
-                      </div>
-                    </div>
-                  </td>
-
-                  {/* Email */}
-                  <td className="py-3 px-4 text-neutral-300">{member.email}</td>
-
-                  {/* Selector de Rol */}
-                  <td className="py-3 px-4">
-                    <LiquidGlassDropdown
-                      value={member.role}
-                      onChange={(val) => handleChangeRole(member.id, val as StaffRole)}
-                      disabled={member.id === currentStaff.id}
-                      options={STAFF_ROLE_OPTIONS}
-                      size="sm"
-                      variant="well"
-                      aria-label="Rol de personal"
-                    />
-                  </td>
-
-                  {/* Estado */}
-                  <td className="py-3 px-4">
-                    {member.isActive ? (
-                      <span className="flex items-center gap-1 text-emerald-400 font-bold text-[11px]">
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        Activo
-                      </span>
-                    ) : (
-                      <span className="flex items-center gap-1 text-neutral-500 text-[11px]">
-                        <XCircle className="w-3.5 h-3.5" />
-                        Inactivo
-                      </span>
-                    )}
-                  </td>
-
-                  {/* Último Acceso */}
-                  <td className="py-3 px-4 text-neutral-400">{member.lastLoginAt}</td>
-
-                  {/* Acciones */}
-                  <td className="py-3 px-4 text-right">
-                    {member.id !== currentStaff.id && (
-                      <BrutalistButton
-                        variant="ghost"
-                        onClick={() => handleToggleStatus(member.id)}
-                        className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border transition-colors cursor-pointer ${
-                          member.isActive
-                            ? "bg-bloodNeon/10 text-bloodNeon border-bloodNeon/30 hover:bg-bloodNeon/20"
-                            : "bg-emerald-500/10 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/20"
-                        }`}
-                      >
-                        {member.isActive ? "Desactivar" : "Activar"}
-                      </BrutalistButton>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* MODAL DE ALTA DE EMPLEADO */}
-      {isAddModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md liquid-glass-sheet border-0 rounded-2xl p-5 space-y-4 shadow-2xl text-glass-primary">
-            <h3 className="text-sm font-bold text-glass-primary uppercase tracking-wider flex items-center gap-2">
-              <UserPlus className="w-4 h-4 text-electricViolet-glow" />
-              Nuevo Miembro del Equipo Operativo
-            </h3>
-
-            <div className="space-y-3">
-              <div>
-                <label className="text-[10px] text-glass-muted uppercase font-mono font-bold">Nombre & Codename</label>
-                <input
-                  type="text"
-                  value={newName}
-                  onChange={(e) => setNewName(e.target.value)}
-                  placeholder="Ej: FRAN - OPERACIONES_SEGURIDAD"
-                  className="w-full satin-well-input border-0 rounded-xl px-3 py-2 text-glass-primary placeholder:text-glass-muted focus:outline-none focus:ring-1 focus:ring-electricViolet"
-                />
-              </div>
-
-              <div>
-                <label className="text-[10px] text-glass-muted uppercase font-mono font-bold">Email Corporativo</label>
-                <input
-                  type="email"
-                  value={newEmail}
-                  onChange={(e) => setNewEmail(e.target.value)}
-                  placeholder="ejemplo@vessel.network"
-                  className="w-full satin-well-input border-0 rounded-xl px-3 py-2 text-glass-primary placeholder:text-glass-muted focus:outline-none focus:ring-1 focus:ring-electricViolet"
-                />
-              </div>
-
-              <div>
+      {/* Tabla de personal */}
+      <div className="satin-surface-card rounded-2xl overflow-hidden shadow-card-elevation">
+        <DataTable
+          data={staffList}
+          rowKey={(m) => m.id}
+          caption="Equipo operativo de plataforma"
+          columns={[
+            {
+              key: "operator",
+              header: "Operador",
+              sortValue: (m) => m.name,
+              cell: (member) => (
+                <div className="flex items-center gap-3">
+                  <Avatar
+                    src={member.avatarUrl}
+                    alt={member.name}
+                    codename={member.name}
+                    size="xs"
+                    borderVariant="violet"
+                    soundEffect="none"
+                  />
+                  <div>
+                    <div className="font-bold text-glass-primary">{member.name}</div>
+                    <div className="text-[11px] text-glass-muted tabular-nums">ID: {member.id}</div>
+                  </div>
+                </div>
+              ),
+            },
+            {
+              key: "email",
+              header: "Email",
+              sortValue: (m) => m.email,
+              cell: (member) => <span className="text-glass-secondary">{member.email}</span>,
+            },
+            {
+              key: "role",
+              header: "Rol",
+              cell: (member) => (
                 <LiquidGlassDropdown
-                  value={newRole}
-                  onChange={(val) => setNewRole(val as StaffRole)}
-                  options={NEW_ROLE_OPTIONS}
-                  size="md"
+                  value={member.role}
+                  onChange={(val) => handleChangeRole(member.id, val as StaffRole)}
+                  disabled={member.id === currentStaff.id}
+                  options={STAFF_ROLE_OPTIONS}
+                  size="sm"
                   variant="well"
-                  label="Rol Asignado"
+                  aria-label="Rol de personal"
                 />
-              </div>
+              ),
+            },
+            {
+              key: "status",
+              header: "Estado",
+              cell: (member) =>
+                member.isActive ? (
+                  <Badge variant="emerald" size="xs" icon={<CheckCircle2 className="w-3 h-3" />}>
+                    Activo
+                  </Badge>
+                ) : (
+                  <Badge variant="neutral" size="xs" icon={<XCircle className="w-3 h-3" />}>
+                    Inactivo
+                  </Badge>
+                ),
+            },
+            {
+              key: "lastLogin",
+              header: "Último acceso",
+              cell: (member) => <span className="text-glass-muted tabular-nums">{member.lastLoginAt}</span>,
+            },
+            {
+              key: "actions",
+              header: "Acciones",
+              align: "right",
+              cell: (member) =>
+                member.id !== currentStaff.id ? (
+                  <BrutalistButton
+                    variant={member.isActive ? "danger" : "secondary"}
+                    size="sm"
+                    onClick={() => handleToggleStatus(member.id)}
+                  >
+                    {member.isActive ? "Desactivar" : "Activar"}
+                  </BrutalistButton>
+                ) : null,
+            },
+          ]}
+        />
+      </div>
 
-              <div>
-                <label className="text-[10px] text-glass-muted uppercase font-mono font-bold">Notas & Responsabilidades</label>
-                <input
-                  type="text"
-                  value={newNotes}
-                  onChange={(e) => setNewNotes(e.target.value)}
-                  placeholder="Ej: Encargado de verificación nocturna..."
-                  className="w-full satin-well-input border-0 rounded-xl px-3 py-2 text-glass-primary placeholder:text-glass-muted focus:outline-none focus:ring-1 focus:ring-electricViolet"
-                />
-              </div>
-            </div>
+      {/* Modal Alta de Empleado */}
+      <BrutalistModal
+        isOpen={isAddModalOpen}
+        onClose={() => setIsAddModalOpen(false)}
+        title="Nuevo operador"
+        icon={<UserPlus className="w-4 h-4 text-[var(--vessel-accent-ink)]" />}
+        maxWidth="md"
+      >
+        <div className="space-y-4 font-sans">
+          <div className="space-y-3">
+            <Input
+              label="Nombre y alias *"
+              type="text"
+              required
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+              placeholder="Ej: FRAN · MODERACIÓN"
+            />
 
-            <div className="flex items-center gap-2 pt-2">
-              <BrutalistButton
-                variant="ghost"
-                onClick={() => setIsAddModalOpen(false)}
-                className="flex-1 py-2 rounded-xl satin-well-input text-glass-muted hover:text-glass-primary font-bold transition-colors cursor-pointer border-0"
-              >
-                Cancelar
-              </BrutalistButton>
-              <BrutalistButton
-                variant="primary"
-                onClick={handleAddStaff}
-                disabled={!newName.trim() || !newEmail.trim()}
-                className="flex-1 py-2 rounded-xl bg-electricViolet disabled:opacity-40 text-white font-bold hover:bg-electricViolet-glow transition-colors cursor-pointer shadow-violet-soft"
-              >
-                Crear Cuenta
-              </BrutalistButton>
-            </div>
+            <Input
+              label="Email corporativo *"
+              type="email"
+              required
+              value={newEmail}
+              onChange={(e) => setNewEmail(e.target.value)}
+              placeholder="ejemplo@vessel.network"
+            />
+
+            <LiquidGlassDropdown
+              value={newRole}
+              onChange={(val) => setNewRole(val as StaffRole)}
+              options={NEW_ROLE_OPTIONS}
+              size="md"
+              variant="well"
+              label="Rol asignado"
+            />
+
+            <Input
+              label="Notas y responsabilidades"
+              type="text"
+              value={newNotes}
+              onChange={(e) => setNewNotes(e.target.value)}
+              placeholder="Ej: Verificación nocturna..."
+            />
+          </div>
+
+          <div className="flex items-center gap-2 pt-2">
+            <BrutalistButton
+              type="button"
+              variant="ghost"
+              onClick={() => setIsAddModalOpen(false)}
+              className="flex-1"
+            >
+              Cancelar
+            </BrutalistButton>
+            <BrutalistButton
+              type="button"
+              variant="primary"
+              onClick={handleAddStaff}
+              disabled={!newName.trim() || !newEmail.trim()}
+              className="flex-1"
+            >
+              Crear operador
+            </BrutalistButton>
           </div>
         </div>
-      )}
+      </BrutalistModal>
     </div>
   );
 };

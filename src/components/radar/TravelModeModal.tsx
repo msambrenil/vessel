@@ -1,8 +1,14 @@
 "use client";
 
 import React from "react";
+import { Plane } from "lucide-react";
 import { useLogistics, useSettings } from "@/context/VesselContext";
-import { BrutalistButton, BrutalistModal } from "@/components/ui";
+import {
+  AlertBanner,
+  BrutalistButton,
+  BrutalistModal,
+  TacticalBadge,
+} from "@/components/ui";
 
 interface TravelModeModalProps {
   embedded?: boolean;
@@ -25,15 +31,15 @@ export const TravelModeModal: React.FC<TravelModeModalProps> = ({
   const handleClose = onClose || closeTravelModal;
 
   const cities = [
-    { name: "Río Cuarto", country: "Argentina", coords: { lat: -33.1325, lng: -64.3470 }, flag: "🇦🇷" },
-    { name: "Buenos Aires", country: "Argentina", coords: { lat: -34.5885, lng: -58.4376 }, flag: "🇦🇷" },
-    { name: "Córdoba", country: "Argentina", coords: { lat: -31.4201, lng: -64.1888 }, flag: "🇦🇷" },
-    { name: "Rosario", country: "Argentina", coords: { lat: -32.9468, lng: -60.6393 }, flag: "🇦🇷" },
-    { name: "Mendoza", country: "Argentina", coords: { lat: -32.8895, lng: -68.8458 }, flag: "🇦🇷" },
-    { name: "Mar del Plata", country: "Argentina", coords: { lat: -38.0055, lng: -57.5562 }, flag: "🇦🇷" },
-    { name: "São Paulo", country: "Brasil", coords: { lat: -23.5505, lng: -46.6333 }, flag: "🇧🇷" },
-    { name: "Madrid", country: "España", coords: { lat: 40.4168, lng: -3.7038 }, flag: "🇪🇸" },
-    { name: "Berlín", country: "Alemania", coords: { lat: 52.52, lng: 13.405 }, flag: "🇩🇪" },
+    { name: "Río Cuarto", country: "Argentina", coords: { lat: -33.1325, lng: -64.3470 }, code: "AR" },
+    { name: "Buenos Aires", country: "Argentina", coords: { lat: -34.5885, lng: -58.4376 }, code: "AR" },
+    { name: "Córdoba", country: "Argentina", coords: { lat: -31.4201, lng: -64.1888 }, code: "AR" },
+    { name: "Rosario", country: "Argentina", coords: { lat: -32.9468, lng: -60.6393 }, code: "AR" },
+    { name: "Mendoza", country: "Argentina", coords: { lat: -32.8895, lng: -68.8458 }, code: "AR" },
+    { name: "Mar del Plata", country: "Argentina", coords: { lat: -38.0055, lng: -57.5562 }, code: "AR" },
+    { name: "São Paulo", country: "Brasil", coords: { lat: -23.5505, lng: -46.6333 }, code: "BR" },
+    { name: "Madrid", country: "España", coords: { lat: 40.4168, lng: -3.7038 }, code: "ES" },
+    { name: "Berlín", country: "Alemania", coords: { lat: 52.52, lng: 13.405 }, code: "DE" },
   ];
 
   return (
@@ -41,7 +47,7 @@ export const TravelModeModal: React.FC<TravelModeModalProps> = ({
       isOpen={embedded || isTravelModalOpen}
       onClose={handleClose}
       embedded={embedded}
-      icon="✈️"
+      icon={<Plane className="w-4 h-4 text-[var(--vessel-accent-ink)]" aria-hidden="true" />}
       title={t.tacticalSuite.unlimited.travelMode}
       subtitle="Teleporta tu presencia a otra ciudad antes de aterrizar"
       maxWidth="md"
@@ -49,31 +55,30 @@ export const TravelModeModal: React.FC<TravelModeModalProps> = ({
       contentClassName="p-5 space-y-4 text-xs"
     >
       {travelMode.isActive && (
-        <div className="p-3 bg-amber-500/14 ring-1 ring-amber-500/35 rounded-xl flex items-center justify-between">
-          <div>
-            <span className="font-mono text-amber-400 font-bold uppercase block text-xs">
-              TELEPORTACIÓN ACTIVA
-            </span>
-            <span className="text-[11px] text-glass-secondary font-mono">
-              {travelMode.cityName}, {travelMode.country}
-            </span>
-          </div>
-          <BrutalistButton
-            type="button"
-            variant="glass"
-            size="compact"
-            soundEffect="none"
-            onClick={resetTravelMode}
-            className="!px-2.5 !py-1.5 text-glass-primary font-mono text-[10px] uppercase !rounded-lg"
-          >
-            Restablecer GPS Real
-          </BrutalistButton>
-        </div>
+        <AlertBanner
+          tone="warning"
+          icon={<Plane className="w-4 h-4" aria-hidden="true" />}
+          title="Teleportación activa"
+          description={`${travelMode.cityName}, ${travelMode.country}`}
+          className="!p-3"
+          actions={
+            <BrutalistButton
+              type="button"
+              variant="glass"
+              size="compact"
+              soundEffect="none"
+              onClick={resetTravelMode}
+              className="!px-3 !py-1.5 text-glass-primary font-sans font-semibold text-xs !rounded-lg min-h-[40px]"
+            >
+              Restablecer GPS Real
+            </BrutalistButton>
+          }
+        />
       )}
 
-      <div className="space-y-1.5">
-        <span className="font-mono text-[11px] text-glass-muted uppercase tracking-wider block mb-2">
-          Ciudades Tácticas Disponibles:
+      <div className="space-y-2">
+        <span className="font-sans text-xs font-semibold text-glass-secondary block">
+          Ciudades disponibles:
         </span>
         <div className="grid grid-cols-2 gap-2">
           {cities.map((city) => {
@@ -91,10 +96,18 @@ export const TravelModeModal: React.FC<TravelModeModalProps> = ({
                     : "text-glass-primary"
                 }`}
               >
-                <span className="text-xl shrink-0">{city.flag}</span>
+                <TacticalBadge
+                  variant={isCurrent ? "neutral" : "amber"}
+                  size="xs"
+                  className={isCurrent ? "!bg-black/20 !text-white !ring-0" : ""}
+                >
+                  {city.code}
+                </TacticalBadge>
                 <div className="truncate min-w-0">
-                  <div className="font-mono font-bold text-xs truncate">{city.name}</div>
-                  <div className={`text-[10px] truncate ${isCurrent ? "text-white/80" : "text-glass-muted"}`}>{city.country}</div>
+                  <div className="font-sans font-bold text-xs truncate">{city.name}</div>
+                  <div className={`text-[11px] font-sans truncate ${isCurrent ? "text-white/85" : "text-glass-muted"}`}>
+                    {city.country}
+                  </div>
                 </div>
               </BrutalistButton>
             );
@@ -102,7 +115,7 @@ export const TravelModeModal: React.FC<TravelModeModalProps> = ({
         </div>
       </div>
 
-      <p className="text-[11px] text-glass-muted">
+      <p className="text-[11px] font-sans text-glass-muted leading-relaxed">
         Al activar Modo Viaje, el radar busca perfiles en la ciudad que elijas.
       </p>
     </BrutalistModal>

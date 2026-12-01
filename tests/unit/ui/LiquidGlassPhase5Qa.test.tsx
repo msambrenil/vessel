@@ -16,14 +16,21 @@ import {
 import { BrutalistHeader } from "@/components/brand/BrutalistHeader";
 import { BrutalistNav } from "@/components/navigation/BrutalistNav";
 
-vi.mock("next/navigation", () => ({
-  usePathname: () => "/radar",
-  useRouter: () => ({
-    push: vi.fn(),
-    replace: vi.fn(),
-    back: vi.fn(),
-  }),
-}));
+vi.mock("@/lib/navigation/router", async () => {
+  const React = await import("react");
+  const MockLink = ({ children, href, to, prefetch: _prefetch, ...rest }: any) =>
+    React.createElement("a", { href: to ?? href ?? "/", ...rest }, children);
+  return {
+    default: MockLink,
+    Link: MockLink,
+    usePathname: () => "/radar",
+    useRouter: () => ({
+      push: vi.fn(),
+      replace: vi.fn(),
+      back: vi.fn(),
+    }),
+  };
+});
 
 const mockAudioEngine = vi.hoisted(() => ({
   isMuted: false,
@@ -59,6 +66,7 @@ vi.mock("@/context/VesselContext", () => ({
   useSettings: () => ({
     language: "es",
     appSettings: { soundEnabled: true },
+    featureFlags: { nocheVivaEnabled: false, duoModeEnabled: false },
     updateAppSettings: vi.fn(),
     t: {
       nav: {
@@ -215,41 +223,38 @@ describe("Liquid Glass Phase 5 QA — Ergonomics, 120 FPS Architecture & WCAG St
   });
 
   describe("4. Global Floating Chrome (BrutalistHeader & BrutalistNav)", () => {
-    it("renders BrutalistHeader as a floating liquid-glass capsule with accessible action cluster", () => {
+    it("renders BrutalistHeader as a clean floating liquid-glass capsule without clutter buttons", () => {
       render(<BrutalistHeader />);
 
       const header = screen.getByRole("banner");
       expect(header.querySelector(".liquid-glass-chrome")).not.toBeNull();
 
-      const audioBtn = screen.getByRole("button", { name: /Silenciar|Activar sonido|Audio/i });
-      const safetyBtn = screen.getByRole("button", { name: /Cuidado y Reducción de Daños|Reducción de daños/i });
-      const qrBtn = screen.getByRole("button", { name: /Mi Pase QR|Compartir mi perfil/i });
-
-      expect(audioBtn).toBeInTheDocument();
-      expect(safetyBtn).toBeInTheDocument();
-      expect(qrBtn).toBeInTheDocument();
-
-      expect(audioBtn.className).toMatch(/min-h-\[44px\]|min-w-\[44px\]/);
-      expect(safetyBtn.className).toMatch(/min-h-\[44px\]|min-w-\[44px\]/);
-      expect(qrBtn.className).toMatch(/min-h-\[44px\]|min-w-\[44px\]/);
+      const logoBtn = screen.getByTitle(/VESSEL · Radar/i);
+      expect(logoBtn).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /Silenciar|Activar sonido|Audio/i })).toBeNull();
+      expect(screen.queryByRole("button", { name: /Cuidado y Reducción de Daños|Reducción de daños/i })).toBeNull();
+      expect(screen.queryByTestId("header-user-menu-btn")).toBeNull();
     });
 
-    it("renders BrutalistNav dock with 5 accessible navigation nodes", () => {
+    it("renders BrutalistNav dock with 4 accessible navigation nodes by default", () => {
       render(<BrutalistNav />);
 
       const nav = screen.getByRole("navigation");
       expect(nav).toBeInTheDocument();
       expect(nav.querySelector(".liquid-glass-chrome")).not.toBeNull();
 
-      const links = screen.getAllByRole("link");
-      expect(links).toHaveLength(5);
+      const allLinks = screen.getAllByRole("link");
+      const primaryLinks = allLinks.filter(
+        (l) => !l.closest('[data-testid^="desktop-submenu-"]')
+      );
+      expect(primaryLinks).toHaveLength(4);
 
-      const labels = links.map((l) => l.getAttribute("aria-label"));
+      const labels = primaryLinks.map((l) => l.getAttribute("aria-label"));
       expect(labels).toContain("Radar");
       expect(labels).toContain("Hilos");
-      expect(labels).toContain("Noche");
       expect(labels).toContain("Agenda");
       expect(labels).toContain("Perfil");
+      expect(labels).not.toContain("Noche");
     });
   });
 

@@ -19,7 +19,6 @@ import { db } from "./config";
 import { ChatMessage, UserBoundarySetting } from "@/types/vessel";
 
 const CHATS_COLLECTION = "vessel_chats";
-const BOUNDARIES_COLLECTION = "vessel_boundaries";
 
 /**
  * Escucha los mensajes en tiempo real de una conversación

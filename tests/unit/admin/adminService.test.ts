@@ -218,7 +218,7 @@ describe("adminService — Consola Administrativa & Autorización RBAC", () => {
 
   describe("Pista de Auditoría (Audit Trail)", () => {
     it("debe registrar acciones del operador y recuperarlas en orden cronológico inverso", () => {
-      const initialLogsCount = getAdminAuditLogs("test").length;
+      const initialLogsCount = getAdminAuditLogs().length;
 
       logAdminAction({
         operatorId: "staff-01",
@@ -230,7 +230,7 @@ describe("adminService — Consola Administrativa & Autorización RBAC", () => {
         details: "Advertencia preventiva por fotos no aptas",
       });
 
-      const updatedLogs = getAdminAuditLogs("test");
+      const updatedLogs = getAdminAuditLogs();
       expect(updatedLogs.length).toBe(initialLogsCount + 1);
       expect(updatedLogs[0].action).toBe("USER_WARNED");
       expect(updatedLogs[0].targetUserId).toBe("usr-999");

@@ -1,22 +1,33 @@
 "use client";
 
 import React from "react";
-import dynamic from "next/dynamic";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/navigation/router";
 import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
 import {
   useRadarMatrix,
   useSettings,
   useAuth,
   useLogistics,
-  usePact,
 } from "@/context/VesselContext";
 import { useSignalOptional } from "@/context/domains/SignalContext";
-import { VesselProfile, HotspotCategory, KinkMutualMatch, UserSignal } from "@/types/vessel";
+import {
+  VesselProfile,
+  KinkMutualMatch,
+  UserSignal,
+  RoleType,
+} from "@/types/vessel";
 import { ProfileCard } from "./ProfileCard";
 import { MatrixUnlimitedPromoCard } from "./MatrixUnlimitedPromoCard";
-import { RadarBottomCommandBar } from "./RadarBottomCommandBar";
 import { FREE_TIER_LIMITS } from "@/lib/business/freeTierLimits";
+import { isProfileAvailableNow } from "@/lib/presence/availability";
+import {
+  countActiveRadarFilters,
+  hasDeepRadarFilters,
+} from "@/lib/radar/radarFilters";
+import { getRoleDisplayLabel } from "@/data/roleActionCatalog";
+import { KINK_CATALOG } from "@/data/kinkCatalog";
+import { getKinkLocalizedLabel } from "@/lib/kinks/kinkAdminService";
+import { pickLang } from "@/lib/i18n/translations";
 
 import {
   Search,
@@ -27,22 +38,22 @@ import {
   ShieldCheck,
   Radio,
   UserPlus,
-  FlaskConical,
   Plane,
-  Plus,
   Star,
-  LayoutGrid,
   Sparkles,
-  Ghost,
+  X,
 } from "lucide-react";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import {
-  TacticalSearchInput,
-  FilterPill,
-  SortSegmentedControl,
+  AlertBanner,
   BrutalistButton,
+  EmptyState,
+  FilterPill,
   GlassEffectContainer,
+  GlassEffectUnion,
+  HorizontalScrollRail,
   LiquidMorphTransition,
+  TacticalBadge,
   VESSEL_TOKENS,
 } from "@/components/ui";
 
@@ -63,125 +74,66 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
     filters,
     setFilters,
     resetFilters,
-    setIsFilterDrawerOpen,
     isOnTheClockFilterActive,
     setIsOnTheClockFilterActive,
-    matrixTab,
-    setMatrixTab,
     favoriteProfileIds: favIdsProp,
-    operatingIntent = "now",
-    setOperatingIntent,
-    intentClusters = [],
     transmissions = {},
     transmitSignal,
     toggleFavoriteProfile,
     boundaries = {},
     profileDossiers = {},
     getMutualKinkMatches,
+    radarSortBy,
   } = useRadarMatrix();
+  const sortBy = radarSortBy ?? "distance";
   const favoriteProfileIds = favIdsProp || [];
-  const { language, t, isUnlimited, openUnlimitedModal } = useSettings();
+  const { language, t, isUnlimited, openUnlimitedModal, featureFlags } = useSettings();
+  const duoModeEnabled = Boolean(featureFlags?.duoModeEnabled);
   const { openAuthModal, currentUserUid } = useAuth();
-  const {
-    travelMode,
-    openTravelModal,
-    tacticalHotspots,
-    geoError,
-  } = useLogistics();
-
-  const { openPactSheet } = usePact();
+  const { geoError } = useLogistics();
 
   const handleOpenRendezvous = React.useCallback(
     (target: VesselProfile) => {
-      openPactSheet(target.id, target.id);
+      safeStartViewTransition(() => {
+        router.push(`/chat/${target.id}/pact`);
+      });
     },
-    [openPactSheet]
+    [router]
   );
 
   const signalContext = useSignalOptional();
-  const viewMode = signalContext?.viewMode ?? "grid";
-  const setViewMode = signalContext?.setViewMode;
-  const isSignalActive = signalContext?.isSignalActive ?? false;
-  const mySignal = signalContext?.mySignal;
-  const remainingMinutes = signalContext?.remainingMinutes ?? 0;
 
-  // Estados locales para la pestaña Lugares & Fiestas
-  const [placesSearchQuery, setPlacesSearchQuery] = React.useState("");
-  const [placesCategory, setPlacesCategory] = React.useState<"all" | HotspotCategory | "nightlife">("all");
-  const [placesSortBy, setPlacesSortBy] = React.useState<"distance" | "rating" | "activity">("distance");
-  const [isProposeOpen, setIsProposeOpen] = React.useState(false);
-
-  const placesCategories: { id: "all" | HotspotCategory | "nightlife"; label: string; icon: string }[] = [
-    { id: "all", label: language === "es" ? "Todos" : "All", icon: "🌐" },
-    { id: "cruising_area", label: language === "es" ? "Áreas de Cruising" : "Cruising Areas", icon: "🌲" },
-    { id: "nightlife", label: language === "es" ? "Fiestas" : "Nightlife", icon: "🎉" },
-    { id: "darkroom_club", label: language === "es" ? "Darkrooms" : "Darkrooms", icon: "⚡" },
-    { id: "sauna", label: language === "es" ? "Saunas" : "Saunas", icon: "🧖" },
-    { id: "queer_bar", label: language === "es" ? "Bares" : "Bars", icon: "🍸" },
-  ];
-
-  const [sortBy, setSortBy] = React.useState<"distance" | "recent" | "affinity">("distance");
   const [searchValue, setSearchValue] = React.useState(filters.searchQuery);
 
   React.useEffect(() => {
     setSearchValue(filters.searchQuery);
   }, [filters.searchQuery]);
 
-  const handleSearchChange = (val: string) => {
-    setSearchValue(val);
-    React.startTransition(() => {
-      setFilters((prev) => ({ ...prev, searchQuery: val }));
-    });
-  };
-
-  const activeFiltersCount =
-    (filters.bodyStates.length < 3 ? 1 : 0) +
-    filters.roles.length +
-    (filters.minIntensity > 1 ? 1 : 0) +
-    (filters.immediateHostOnly ? 1 : 0) +
-    filters.selectedKinks.length +
-    (filters.onlyAntiGhost ? 1 : 0) +
-    (filters.onlyVerified ? 1 : 0) +
-    (filters.onlyMutualKinks ? 1 : 0) +
-    (filters.onlyFavorites ? 1 : 0) +
-    ((filters.substanceAtmospheres && filters.substanceAtmospheres.length > 0) ? 1 : 0) +
-    (filters.searchQuery.trim() !== "" ? 1 : 0) +
-    (isOnTheClockFilterActive ? 1 : 0);
+  const activeFiltersCount = React.useMemo(
+    () => countActiveRadarFilters(filters, isOnTheClockFilterActive),
+    [filters, isOnTheClockFilterActive]
+  );
 
   const hasActiveFilters = activeFiltersCount > 0;
+  const showDeepFiltersStrip = React.useMemo(
+    () => hasDeepRadarFilters(filters),
+    [filters]
+  );
 
   // Quick Filter Helpers
   const isFavoritesActive = !!filters.onlyFavorites;
-  const isOnlyOpenActive =
-    filters.bodyStates.length === 1 && filters.bodyStates[0] === "open";
   const isHostOnlyActive = filters.immediateHostOnly;
-  const isAntiGhostActive = filters.onlyAntiGhost;
   const isVerifiedActive = !!filters.onlyVerified;
   const isMutualKinksActive = !!filters.onlyMutualKinks;
-  const isSoberActive = !!(filters.substanceAtmospheres && filters.substanceAtmospheres.includes("sober"));
-  const isHighIntensityActive = filters.minIntensity >= 3;
-  const isTopActive =
-    filters.roles.length > 0 &&
-    filters.roles.every((r) => r === "Top" || r === "Vers Top");
-  const isBottomActive =
-    filters.roles.length > 0 &&
-    filters.roles.every((r) => r === "Bottom" || r === "Vers Bottom");
-  const isVersActive =
-    filters.roles.length === 1 && filters.roles[0] === "Versatile";
 
-  const toggleQuickFilter = (type: string) => {
+  const toggleQuickFilter = (
+    type: "favorites" | "host" | "verified" | "mutualKinks"
+  ) => {
     audioEngine.playPulse();
     if (type === "favorites") {
       setFilters((prev) => ({
         ...prev,
         onlyFavorites: !prev.onlyFavorites,
-      }));
-    } else if (type === "open") {
-      setFilters((prev) => ({
-        ...prev,
-        bodyStates: isOnlyOpenActive
-          ? ["open", "occupied", "dormant"]
-          : ["open"],
       }));
     } else if (type === "host") {
       setFilters((prev) => ({
@@ -198,41 +150,25 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
         ...prev,
         onlyMutualKinks: !prev.onlyMutualKinks,
       }));
-    } else if (type === "sober") {
-      setFilters((prev) => ({
-        ...prev,
-        substanceAtmospheres: isSoberActive ? [] : ["sober", "social_drinks"],
-      }));
-    } else if (type === "antiGhost") {
-      setFilters((prev) => ({
-        ...prev,
-        onlyAntiGhost: !prev.onlyAntiGhost,
-      }));
-    } else if (type === "intensity") {
-      setFilters((prev) => ({
-        ...prev,
-        minIntensity: isHighIntensityActive ? 1 : 3,
-      }));
-    } else if (type === "top") {
-      setFilters((prev) => ({
-        ...prev,
-        roles: isTopActive ? [] : ["Top", "Vers Top"],
-      }));
-    } else if (type === "bottom") {
-      setFilters((prev) => ({
-        ...prev,
-        roles: isBottomActive ? [] : ["Bottom", "Vers Bottom"],
-      }));
-    } else if (type === "vers") {
-      setFilters((prev) => ({
-        ...prev,
-        roles: isVersActive ? [] : ["Versatile"],
-      }));
     }
   };
 
-  // Jerarquía de visualización táctica y comercial:
-  // Tier 4: Miembro Unlimited CON Listo YA activo (Máxima visibilidad de todo el sistema)
+  const removeRoleFilter = (role: RoleType) => {
+    audioEngine.playPulse();
+    setFilters((prev) => ({
+      ...prev,
+      roles: prev.roles.filter((r) => r !== role),
+    }));
+  };
+
+  const removeKinkFilter = (kinkId: string) => {
+    audioEngine.playPulse();
+    setFilters((prev) => ({
+      ...prev,
+      selectedKinks: prev.selectedKinks.filter((k) => k !== kinkId),
+    }));
+  };
+
   // Mapa O(1) de señales activas de la Marea por ID de perfil
   const activeSignalsMap = React.useMemo(() => {
     const map = new Map<string, UserSignal>();
@@ -245,22 +181,18 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
     return map;
   }, [signalContext?.tideCards]);
 
-  // Prioridades de visibilidad táctica (La Marea Viva & Jerarquía de Presencia):
-  // Tier 5: Miembro Unlimited CON Listo YA o Señal en Marea activa
-  // Tier 4: Miembro Unlimited
-  // Tier 3: Usuario con Listo YA activo
-  // Tier 2: Usuario con Señal Viva en Marea activa (gravitación gravitacional)
-  // Tier 1: Usuario Estándar normal
+  // Prioridades de visibilidad táctica (La Marea Viva & Jerarquía de Presencia)
   const getPriorityTier = React.useCallback(
     (p: VesselProfile): number => {
       const isMember = Boolean(
         p.isUnlimited ||
-        p.userPlan === "unlimited" ||
-        p.userPlan === "pro" ||
-        (p.isCurrentUser && isUnlimited)
+          p.userPlan === "unlimited" ||
+          p.userPlan === "pro" ||
+          (p.isCurrentUser && isUnlimited)
       );
-      const isReadyNow = Boolean(p.onTheClock?.isActive);
-      const hasActiveSignal = Boolean(activeSignalsMap.get(p.id));
+      const activeSignal = activeSignalsMap.get(p.id);
+      const isReadyNow = isProfileAvailableNow(p, activeSignal);
+      const hasActiveSignal = Boolean(activeSignal);
 
       if (isMember && (isReadyNow || hasActiveSignal)) return 5;
       if (isMember) return 4;
@@ -282,7 +214,7 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
     return map;
   }, [filteredProfiles, getMutualKinkMatches]);
 
-  // Ordenamiento reactivo según criterio táctico y jerarquía comercial (Resonancia Recíproca como filtro primario)
+  // Ordenamiento reactivo según criterio táctico y jerarquía comercial
   const sortedProfiles = React.useMemo(() => {
     const list = [...filteredProfiles];
 
@@ -291,21 +223,18 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
         if (a.isCurrentUser) return -1;
         if (b.isCurrentUser) return 1;
 
-        // 1. Jerarquía de visibilidad: Miembros > Boost/Listo YA > Estándar
         const tierA = getPriorityTier(a);
         const tierB = getPriorityTier(b);
         if (tierA !== tierB) {
           return tierB - tierA;
         }
 
-        // 2. Prioridad de Resonancia Recíproca (matches de Kink / Deseo mutuo)
         const resonanceA = mutualMatchesMap.get(a.id)?.length || 0;
         const resonanceB = mutualMatchesMap.get(b.id)?.length || 0;
         if (resonanceB !== resonanceA) {
           return resonanceB - resonanceA;
         }
 
-        // 3. Proximidad física (distancia euclidiana como desempate táctico)
         return a.distanceMeters - b.distanceMeters;
       });
     }
@@ -315,14 +244,12 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
         if (a.isCurrentUser) return -1;
         if (b.isCurrentUser) return 1;
 
-        // 1. Jerarquía de visibilidad: Miembros > Boost/Listo YA > Estándar
         const tierA = getPriorityTier(a);
         const tierB = getPriorityTier(b);
         if (tierA !== tierB) {
           return tierB - tierA;
         }
 
-        // 2. Si comparten tier, priorizar disponibilidad inmediata ('open' vs 'occupied'/'dormant')
         const aOpen = a.bodyState === "open" ? 1 : 0;
         const bOpen = b.bodyState === "open" ? 1 : 0;
         if (aOpen !== bOpen) {
@@ -350,14 +277,12 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
         if (a.isCurrentUser) return -1;
         if (b.isCurrentUser) return 1;
 
-        // 1. Jerarquía de visibilidad: Miembros > Boost/Listo YA > Estándar
         const tierA = getPriorityTier(a);
         const tierB = getPriorityTier(b);
         if (tierA !== tierB) {
           return tierB - tierA;
         }
 
-        // 2. Si comparten tier, ordenar por afinidad en Kink Matrix
         const scoreA = affinityScores.get(a.id) || 0;
         const scoreB = affinityScores.get(b.id) || 0;
         if (scoreB !== scoreA) {
@@ -370,15 +295,6 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
 
     return list;
   }, [filteredProfiles, sortBy, getPriorityTier, mutualMatchesMap]);
-
-  // Mapa de índices O(1) para evitar escaneos O(N*M) con findIndex dentro del renderizado de racimos
-  const profileIndexMap = React.useMemo(() => {
-    const map = new Map<string, number>();
-    for (let i = 0; i < sortedProfiles.length; i++) {
-      map.set(sortedProfiles[i].id, i);
-    }
-    return map;
-  }, [sortedProfiles]);
 
   // Set O(1) de favoritos memorizado para eliminar búsquedas lineales en el render loop
   const favoriteIdsSet = React.useMemo(
@@ -393,95 +309,163 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
     setIsOnTheClockFilterActive(false);
   };
 
+  const renderRemovableFilterPills = (compactSize = false) => {
+    const pillSize = compactSize ? "sm" : "default";
+    return (
+      <>
+        {searchValue.trim() !== "" && (
+          <FilterPill
+            size={pillSize}
+            icon={<Search className="w-3.5 h-3.5" />}
+            label={`“${searchValue}”`}
+            active={true}
+            variant="default"
+            onClear={() => {
+              setSearchValue("");
+              setFilters((prev) => ({ ...prev, searchQuery: "" }));
+            }}
+          />
+        )}
+        {filters.roles.map((role) => (
+          <FilterPill
+            key={`deep-role-${role}`}
+            size={pillSize}
+            label={getRoleDisplayLabel(role, language)}
+            active={true}
+            variant="violet"
+            onClear={() => removeRoleFilter(role)}
+          />
+        ))}
+        {filters.selectedKinks.map((kinkId) => {
+          const catalogItem = KINK_CATALOG.find((k) => k.id === kinkId);
+          return (
+            <FilterPill
+              key={`deep-kink-${kinkId}`}
+              size={pillSize}
+              icon={<Sparkles className="w-3.5 h-3.5" />}
+              label={getKinkLocalizedLabel(
+                kinkId,
+                t,
+                catalogItem?.label || kinkId
+              )}
+              active={true}
+              variant="violet"
+              onClear={() => removeKinkFilter(kinkId)}
+            />
+          );
+        })}
+        {!compactSize && isFavoritesActive && (
+          <FilterPill
+            icon={<Star className="w-3.5 h-3.5" />}
+            label={
+              t.filters?.quickFavorites ||
+              pickLang(language, "Favoritos", "Favorites", "Favoritos")
+            }
+            active={true}
+            variant="amber"
+            onClear={() => toggleQuickFilter("favorites")}
+          />
+        )}
+        {!compactSize && isOnTheClockFilterActive && (
+          <FilterPill
+            icon={<Zap className="w-3.5 h-3.5" />}
+            label={
+              t.filters?.quickBoost ||
+              pickLang(language, "Pinta ya", "Ready Now", "Agora")
+            }
+            active={true}
+            variant="violet"
+            onClear={() => setIsOnTheClockFilterActive(false)}
+          />
+        )}
+        {!compactSize && isHostOnlyActive && (
+          <FilterPill
+            icon={<Home className="w-3.5 h-3.5" />}
+            label={
+              t.filters?.quickHost ||
+              pickLang(language, "Pone casa", "Has Place", "Tem local")
+            }
+            active={true}
+            variant="emerald"
+            onClear={() => toggleQuickFilter("host")}
+          />
+        )}
+        {!compactSize && isVerifiedActive && (
+          <FilterPill
+            icon={<ShieldCheck className="w-3.5 h-3.5" />}
+            label={
+              t.filters?.quickVerified ||
+              pickLang(language, "Verificados", "Verified", "Verificados")
+            }
+            active={true}
+            variant="cyan"
+            onClear={() => toggleQuickFilter("verified")}
+          />
+        )}
+        {!compactSize && isMutualKinksActive && (
+          <FilterPill
+            icon={<Sparkles className="w-3.5 h-3.5" />}
+            label={pickLang(language, "Morbos mutuos", "Mutual Kinks", "Fetiches mútuos")}
+            active={true}
+            variant="blood"
+            onClear={() => toggleQuickFilter("mutualKinks")}
+          />
+        )}
+      </>
+    );
+  };
+
   return (
     <div className="flex flex-col flex-1 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] sm:pb-28 select-none">
       {/* =========================================================
-          CABECERA TÁCTICA DEL RADAR (ALTERNATIVA A - RADAR ZEN)
-          SWITCHER 1-TAP (GENTE vs BOLICHES)
+          NIVEL 0 + 1 + 2: COMANDO DEL RADAR Y RIEL DE REFINAMIENTO
           ========================================================= */}
-      <div className="flex flex-col gap-2 p-2 sm:p-3 pb-1">
-        {/* Banner Táctico de Aviso Geoespacial / GPS denegado */}
+      <div className="flex flex-col gap-2 px-2.5 sm:px-3.5 pt-2 pb-1.5">
+        {/* Nivel 0: Alerta Geoespacial (Solo si hay error de GPS) */}
         {geoError && (
-          <div
-            role="alert"
-            data-testid="radar-geo-error-banner"
-            className="p-3 mb-1 rounded-2xl satin-surface-card bg-amber-500/12 border-0 ring-1 ring-amber-500/30 flex items-center justify-between gap-3 text-xs text-glass-primary shadow-[0_4px_20px_rgba(245,158,11,0.12)]"
-          >
-            <div className="flex items-center gap-2.5 min-w-0">
-              <Plane className="w-4 h-4 text-amber-500 flex-shrink-0" aria-hidden="true" />
-              <div className="min-w-0">
-                <span className="font-bold block text-glass-primary font-mono text-[11px] uppercase tracking-wider">
-                  {language === "es" ? "GPS No Disponible / Denegado" : "GPS Denied / Unavailable"}
+          <AlertBanner
+            tone="warning"
+            testId="radar-geo-error-banner"
+            icon={<Plane className="w-4 h-4" aria-hidden="true" />}
+            title={pickLang(language, "Ubicación no disponible", "Location unavailable", "Localização indisponível")}
+            description={geoError}
+            className="!p-3"
+            actions={
+              <BrutalistButton
+                variant="outline"
+                size="compact"
+                soundEffect="pulse"
+                onClick={() => {
+                  audioEngine.playPulse();
+                  safeStartViewTransition(() => {
+                    router.push("/radar/travel");
+                  });
+                }}
+                className="flex-shrink-0 text-xs font-sans font-semibold !text-[var(--vessel-amber-ink)] hover:!bg-amber-500/15"
+              >
+                <span>
+                  {pickLang(language, "Activar Viajero", "Travel Mode", "Modo Viajante")}
                 </span>
-                <span className="text-[10px] text-glass-secondary truncate block">
-                  {geoError}
-                </span>
-              </div>
-            </div>
-            <BrutalistButton
-              variant="outline"
-              size="compact"
-              soundEffect="pulse"
-              onClick={() => {
-                audioEngine.playPulse();
-                safeStartViewTransition(() => {
-                  router.push("/radar/travel");
-                });
-              }}
-              className="flex-shrink-0 text-[10px] font-mono font-bold uppercase !border-amber-500/40 !text-amber-500 hover:!bg-amber-500/20"
-            >
-              <span>{language === "es" ? "Activar Viajero" : "Travel Mode"}</span>
-            </BrutalistButton>
-          </div>
+              </BrutalistButton>
+            }
+          />
         )}
 
-        {/* Controles del Radar: Botón Compacto ECO + Carrusel de Filtros + Filtros Completos agrupados con GlassEffectContainer */}
+        {/* Nivel 2: Riel de Refinamiento (Ancla fija de Filtros + Carrusel 1-Tap con Fade) */}
         <GlassEffectContainer
-          namespace="radar-toolbar"
+          namespace="radar-filters-rail"
           spacing={8}
           morphMode="layout"
-          className="flex items-center gap-2 w-full py-1"
+          className="flex items-center gap-2 w-full"
         >
-          {/* Botón Táctico Compacto de ECO con Liquid Morph (Thumb-First) */}
-          <LiquidMorphTransition morphId="radar-echo-btn" springPreset="droplet">
-            <BrutalistButton
-              type="button"
-              variant={isSignalActive ? "glass-prominent" : "glass"}
-              size="compact"
-              soundEffect="pulse"
-              onClick={() => {
-                audioEngine.playPulse();
-                safeStartViewTransition(() => {
-                  router.push("/radar/echo");
-                });
-              }}
-              data-testid="radar-send-echo-btn"
-              className={`relative !px-3 !py-1.5 min-h-[40px] sm:min-h-[34px] !rounded-full text-xs font-semibold flex items-center gap-1.5 flex-shrink-0 transition-all active:scale-95 cursor-pointer border-0 ${VESSEL_TOKENS.touch.hitSlopY} ${
-                isSignalActive
-                  ? "!bg-electricViolet/30 !text-electricViolet-glow shadow-violet-glow ring-1 ring-electricViolet/60"
-                  : "liquid-glass-pill hover:bg-glass-hover text-glass-primary"
-              }`}
-              aria-label={
-                isSignalActive
-                  ? (language === "es" ? "Eco activo, editar" : "Echo active, edit")
-                  : (language === "es" ? "Enviar ECO al Radar" : "Broadcast ECHO to Radar")
-              }
-            >
-              <Zap
-                aria-hidden="true"
-                className={`w-3.5 h-3.5 text-electricViolet ${isSignalActive ? "animate-pulse fill-current" : ""}`}
-              />
-              <span className="font-sans font-semibold tracking-[-0.01em]">
-                {isSignalActive
-                  ? (language === "es" ? `ECO (${remainingMinutes}m)` : `ECHO (${remainingMinutes}m)`)
-                  : (language === "es" ? "Enviar ECO" : "Broadcast ECO")}
-              </span>
-            </BrutalistButton>
-          </LiquidMorphTransition>
-
-          {/* Carrusel Ergonómico de Filtros 1-Tap (Thumb Zone) con Filtros y Limpiar Integrados */}
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 -mx-1 px-1 sm:mx-0 sm:px-0 flex-1 min-w-0">
-            {/* Botón Principal de Filtros (Acceso directo a /radar/filters, siempre visible al inicio) */}
+          {/* Ancla Izquierda Fija: Filtros + Limpiar (unidos cuando hay activos) */}
+          <GlassEffectUnion
+            unionId="radar-filters-anchor"
+            divided={hasActiveFilters}
+            material={hasActiveFilters ? "glass" : "none"}
+            interactive={false}
+            className="shrink-0"
+          >
             <LiquidMorphTransition morphId="radar-filters-btn" springPreset="droplet">
               <BrutalistButton
                 type="button"
@@ -495,45 +479,63 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
                   });
                 }}
                 data-testid="bento-radar-top-filters-btn"
-                className={`relative !px-3 !py-1.5 min-h-[40px] sm:min-h-[34px] !rounded-full border-0 liquid-glass-pill hover:bg-glass-hover text-xs font-sans tracking-[-0.01em] flex items-center gap-1.5 flex-shrink-0 transition-all active:scale-95 cursor-pointer ${
-                  activeFiltersCount > 0
-                    ? "!bg-electricViolet/35 hover:!bg-electricViolet/50 !text-white font-bold ring-1 ring-electricViolet/60 shadow-[0_0_16px_rgba(139,92,246,0.35)]"
-                    : "text-glass-primary font-semibold"
-                } ${VESSEL_TOKENS.touch.hitSlopY}`}
-                aria-label={language === "es" ? "Abrir panel completo de filtros" : "Open all filters"}
+                className={`relative px-3 py-1.5 min-h-[40px] sm:min-h-[36px] rounded-full text-xs font-sans font-semibold tracking-[-0.01em] flex items-center gap-1.5 flex-shrink-0 ${VESSEL_TOKENS.touch.hitSlopY}`}
+                aria-label={pickLang(language, "Abrir panel completo de filtros", "Open all filters", "Abrir todos os filtros")}
               >
                 <SlidersHorizontal
                   className={`w-3.5 h-3.5 shrink-0 ${
-                    activeFiltersCount > 0 ? "text-white" : "text-electricViolet-glow"
+                    activeFiltersCount > 0
+                      ? "text-white"
+                      : "text-[var(--vessel-accent-ink)]"
                   }`}
+                  aria-hidden="true"
                 />
-                <span className={activeFiltersCount > 0 ? "text-white font-bold" : "text-glass-primary"}>
-                  {language === "es" ? "Filtros" : "Filters"}
-                </span>
+                <span>{pickLang(language, "Filtros", "Filters", "Filtros")}</span>
                 {activeFiltersCount > 0 && (
-                  <span className="w-4 h-4 rounded-full bg-rose-600 text-white text-[9px] font-mono font-black flex items-center justify-center shadow-xs shrink-0">
+                  <TacticalBadge
+                    variant="neutral"
+                    size="xs"
+                    className="bg-white/25 text-white ring-0 px-1.5 py-0 min-w-[18px] justify-center"
+                  >
                     {activeFiltersCount}
-                  </span>
+                  </TacticalBadge>
                 )}
               </BrutalistButton>
             </LiquidMorphTransition>
 
-            {/* Chip de Limpieza 1-Tap (Visible junto a Filtros cuando hay filtros activos) */}
             {hasActiveFilters && (
               <BrutalistButton
                 type="button"
                 variant="ghost"
-                size="compact"
+                size="compact-icon"
+                data-testid="radar-clear-filters-btn"
                 onClick={handleResetAllFilters}
-                className={`relative text-[11px] font-mono text-glass-secondary hover:text-bloodNeon satin-well-input !rounded-full flex-shrink-0 whitespace-nowrap cursor-pointer transition-colors !px-2.5 min-h-[40px] sm:min-h-[34px] border-0 ${VESSEL_TOKENS.touch.hitSlopY}`}
+                aria-label={pickLang(language, "Limpiar todos los filtros", "Clear all filters", "Limpar todos os filtros")}
+                title={pickLang(language, "Limpiar todos los filtros", "Clear all filters", "Limpar todos os filtros")}
+                className="w-9 h-9 min-h-[40px] sm:min-h-[36px] rounded-full text-glass-secondary hover:text-bloodNeon shrink-0"
               >
-                {language === "es" ? "✕ Limpiar" : "✕ Clear"}
+                <X className="w-3.5 h-3.5" aria-hidden="true" />
               </BrutalistButton>
             )}
+          </GlassEffectUnion>
 
+          {/* Riel Horizontal Desplazable con Indicador Progresivo de Desborde (Máx. 2 líneas en header) */}
+          <HorizontalScrollRail
+            ariaLabel={pickLang(language, "Filtros rápidos del radar", "Quick radar filters", "Filtros rápidos do radar")}
+            className="flex-1 min-w-0 gap-1.5 py-0.5 pr-2"
+          >
+            {showDeepFiltersStrip && (
+              <div
+                data-testid="radar-deep-filters-strip"
+                className="inline-flex items-center gap-1.5 shrink-0"
+              >
+                {renderRemovableFilterPills(true)}
+              </div>
+            )}
             <FilterPill
+              size="sm"
               icon={<Zap className="w-3.5 h-3.5" />}
-              label={language === "es" ? "Pinta ya" : "Ready Now"}
+              label={pickLang(language, "Pinta ya", "Ready Now", "Agora")}
               active={isOnTheClockFilterActive}
               variant="violet"
               onClick={() => {
@@ -542,53 +544,49 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
               }}
             />
             <FilterPill
+              size="sm"
               icon={<Home className="w-3.5 h-3.5" />}
-              label={language === "es" ? "Pone casa" : "Has Place"}
+              label={pickLang(language, "Pone casa", "Has Place", "Tem local")}
               active={isHostOnlyActive}
               variant="emerald"
               onClick={() => toggleQuickFilter("host")}
             />
             <FilterPill
+              size="sm"
               icon={<Sparkles className="w-3.5 h-3.5" />}
-              label={language === "es" ? "Morbos mutuos" : "Mutual Kinks"}
+              label={pickLang(language, "Morbos mutuos", "Mutual Kinks", "Fetiches mútuos")}
               active={isMutualKinksActive}
               variant="blood"
               onClick={() => toggleQuickFilter("mutualKinks")}
             />
             <FilterPill
+              size="sm"
               testId="filter-pill-favorites"
               icon={<Star className="w-3.5 h-3.5" />}
-              label={language === "es" ? "Favoritos" : "Favorites"}
+              label={pickLang(language, "Favoritos", "Favorites", "Favoritos")}
               active={isFavoritesActive}
               count={favoriteProfileIds.length}
               variant="amber"
               onClick={() => toggleQuickFilter("favorites")}
             />
             <FilterPill
+              size="sm"
               icon={<ShieldCheck className="w-3.5 h-3.5" />}
-              label={language === "es" ? "Verificados" : "Verified"}
+              label={pickLang(language, "Verificados", "Verified", "Verificados")}
               active={isVerifiedActive}
               variant="cyan"
               onClick={() => toggleQuickFilter("verified")}
             />
-            <FilterPill
-              icon={<Ghost className="w-3.5 h-3.5" />}
-              label={language === "es" ? "Cero plantones" : "Anti-Ghost"}
-              active={isAntiGhostActive}
-              variant="emerald"
-              onClick={() => toggleQuickFilter("antiGhost")}
-            />
-          </div>
+          </HorizontalScrollRail>
         </GlassEffectContainer>
       </div>
 
       {/* =========================================================
-          CONTENIDO: GRILLA DE PERFILES DEL RADAR
+          NIVEL 3: GRILLA GEOESPACIAL DE PERFILES
           ========================================================= */}
       {sortedProfiles.length > 0 ? (
-        <div className="flex flex-col flex-1 p-2 sm:p-3 pt-1 space-y-3">
-          {/* Cuadrícula directa Liquid Glass */}
-          <div className="@container grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 @xs:grid-cols-2 @md:grid-cols-3 @lg:grid-cols-4 gap-2.5 sm:gap-3.5">
+        <div className="flex flex-col flex-1 px-2.5 sm:px-4 lg:px-6 pt-1 space-y-3">
+          <div className="@container grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-2.5 sm:gap-3.5 lg:gap-4">
             {sortedProfiles.map((profile, index) => {
               const isLockedByLimit =
                 !isUnlimited &&
@@ -613,14 +611,21 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
                       onToggleFavorite={toggleFavoriteProfile}
                       signalCount={transmissions[profile.id] || 0}
                       onTransmitSignal={transmitSignal}
-                      isAttenuated={boundaries[profile.id]?.radarVisibility === "attenuated"}
+                      isAttenuated={
+                        boundaries[profile.id]?.radarVisibility === "attenuated"
+                      }
                       dossierRating={profileDossiers[profile.id]?.rating || null}
-                      customAlias={profileDossiers[profile.id]?.customAlias || null}
-                      mutualMatches={mutualMatchesMap.get(profile.id) ?? EMPTY_MUTUAL_MATCHES}
+                      customAlias={
+                        profileDossiers[profile.id]?.customAlias || null
+                      }
+                      mutualMatches={
+                        mutualMatchesMap.get(profile.id) ?? EMPTY_MUTUAL_MATCHES
+                      }
                       language={language}
                       isUnlimited={isUnlimited}
                       openUnlimitedModal={openUnlimitedModal}
                       activeSignal={activeSignalsMap.get(profile.id) || null}
+                      duoModeEnabled={duoModeEnabled}
                     />
                   </div>
                   {showPromoAfterThis && (
@@ -634,198 +639,123 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
             })}
           </div>
 
-          {sortedProfiles.length === 1 && sortedProfiles[0].isCurrentUser && hasActiveFilters && (
-            <div className="p-5 rounded-2xl satin-surface-card border-0 text-center space-y-3 my-2 flex flex-col items-center justify-center">
-              <div className="w-10 h-10 rounded-full bg-electricViolet/20 border-0 flex items-center justify-center text-electricViolet-glow">
-                <SlidersHorizontal className="w-5 h-5 stroke-[2]" />
-              </div>
-              <div className="space-y-1">
-                <p className="text-xs font-mono font-bold text-glass-primary uppercase tracking-wider">
-                  {language === "es"
-                    ? "Filtros activos sin coincidencias"
-                    : "Active filters with no matches"}
-                </p>
-                <p className="text-[11px] text-glass-muted font-sans max-w-xs mx-auto">
-                  {language === "es"
-                    ? "Los filtros aplicados excluyen al resto de los perfiles disponibles en el radar."
-                    : "Your active filters exclude all other profiles available on the radar."}
-                </p>
-              </div>
-              <BrutalistButton
-                variant="primary"
-                size="compact"
-                soundEffect="pulse"
-                onClick={handleResetAllFilters}
-                className="!px-3.5 !py-1.5 min-h-[36px] !rounded-xl text-xs font-mono font-bold shadow-violet-soft flex items-center gap-1.5"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>{language === "es" ? "Restablecer Filtros" : "Reset Filters"}</span>
-              </BrutalistButton>
-            </div>
-          )}
+          {sortedProfiles.length === 1 &&
+            sortedProfiles[0].isCurrentUser &&
+            hasActiveFilters && (
+              <EmptyState
+                icon={<SlidersHorizontal className="w-6 h-6" aria-hidden="true" />}
+                iconTone="violet"
+                title={pickLang(
+                  language,
+                  "Filtros activos sin coincidencias",
+                  "Active filters with no matches",
+                  "Filtros ativos sem combinações"
+                )}
+                description={pickLang(
+                  language,
+                  "Los filtros aplicados excluyen al resto de los perfiles disponibles en el radar.",
+                  "Your active filters exclude all other profiles available on the radar.",
+                  "Os filtros aplicados ocultam os outros perfis disponíveis no radar."
+                )}
+                actions={
+                  <BrutalistButton
+                    variant="primary"
+                    size="compact"
+                    soundEffect="pulse"
+                    onClick={handleResetAllFilters}
+                    className="min-h-[44px] !px-4 !rounded-full text-xs font-sans font-semibold shadow-violet-soft flex items-center gap-1.5"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>
+                      {pickLang(language, "Restablecer Filtros", "Reset Filters", "Redefinir Filtros")}
+                    </span>
+                  </BrutalistButton>
+                }
+              />
+            )}
         </div>
       ) : !hasActiveFilters ? (
-        /* Estado Vacío Táctico: Sin Perfiles en Radio */
-        <div className="flex flex-col items-center justify-center p-6 sm:p-8 text-center my-auto space-y-4 max-w-md mx-auto">
-          <div className="relative">
-            <div className="w-16 h-16 rounded-3xl bg-emerald-500/10 border-0 flex items-center justify-center text-emerald-400 shadow-[0_0_30px_rgba(16,185,129,0.2)]">
-              <Radio className="w-8 h-8 stroke-[2.2] animate-pulse" />
-            </div>
-            <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-emerald-500 ring-2 ring-black border-0 animate-ping" />
-          </div>
-
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-center gap-2">
-              <h3 className="text-sm sm:text-base font-black text-glass-primary tracking-wider uppercase font-mono">
-                {language === "es" ? "RADAR EN ESPERA - ZONA LIMPIA" : "RADAR STANDBY - CLEAN ZONE"}
-              </h3>
-              <span className="text-[9px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 font-bold border-0">
-                ⚡ REAL
-              </span>
-            </div>
-            <p className="text-xs text-glass-muted leading-relaxed font-sans max-w-sm">
-              {language === "es"
-                ? "Estás en la Matrix de VESSEL. Registrá tu perfil o iniciá sesión para aparecer en el radar."
-                : "Operating in Real Mode on Firestore. Register or log in to broadcast your presence."}
-            </p>
-          </div>
-
-          <div className="pt-2 flex flex-col w-full gap-2.5">
-            <BrutalistButton
-              variant="primary"
-              size="lg"
-              soundEffect="none"
-              onClick={() => {
-                audioEngine.playSubBass(70);
-                openAuthModal(currentUserUid && currentUserUid !== "unauthenticated" ? "verify" : "register");
-              }}
-              className="w-full min-h-[48px] !rounded-2xl text-xs uppercase tracking-wider font-mono shadow-violet-soft flex items-center justify-center gap-2"
-            >
-              <UserPlus className="w-4 h-4 stroke-[2.5]" />
-              <span>
-                {currentUserUid && currentUserUid !== "unauthenticated"
-                  ? (language === "es" ? "Gestionar Mi Perfil" : "Manage My Profile")
-                  : (language === "es" ? "Registrar Mi Perfil" : "Register My Profile")}
-              </span>
-            </BrutalistButton>
-          </div>
+        /* Nivel 4a: Estado Vacío Editorial sin Perfiles Cercanos */
+        <div className="flex-1 flex items-center justify-center px-3 py-6">
+          <EmptyState
+            icon={<Radio className="w-7 h-7 animate-pulse" aria-hidden="true" />}
+            iconTone="emerald"
+            title={pickLang(
+              language,
+              "No hay perfiles cerca ahora",
+              "No profiles nearby right now",
+              "Sem perfis por perto agora"
+            )}
+            badge={
+              <TacticalBadge variant="emerald" size="xs" pulse>
+                {pickLang(language, "En vivo", "Live", "Ao vivo")}
+              </TacticalBadge>
+            }
+            description={pickLang(
+              language,
+              "Completá tu perfil o iniciá sesión para aparecer en el radar.",
+              "Complete your profile or sign in to appear on the radar.",
+              "Complete seu perfil ou faça login para aparecer no radar."
+            )}
+            className="w-full max-w-md"
+            actions={
+              <BrutalistButton
+                variant="primary"
+                size="lg"
+                soundEffect="none"
+                onClick={() => {
+                  audioEngine.playSubBass(70);
+                  openAuthModal(
+                    currentUserUid && currentUserUid !== "unauthenticated"
+                      ? "verify"
+                      : "register"
+                  );
+                }}
+                className="w-full min-h-[48px] !rounded-2xl text-sm font-sans font-semibold shadow-violet-soft flex items-center justify-center gap-2"
+              >
+                <UserPlus className="w-4 h-4 stroke-[2.25]" aria-hidden="true" />
+                <span>
+                  {currentUserUid && currentUserUid !== "unauthenticated"
+                    ? pickLang(language, "Gestionar mi perfil", "Manage my profile", "Gerenciar meu perfil")
+                    : pickLang(language, "Registrar mi perfil", "Register my profile", "Cadastrar meu perfil")}
+                </span>
+              </BrutalistButton>
+            }
+          />
         </div>
       ) : (
-        /* Estado Vacío Impeccable Brutalist con Chips de Filtros Removibles (1-Tap) */
-        <div className="flex flex-col items-center justify-center p-6 sm:p-8 text-center my-auto space-y-4 max-w-md mx-auto">
-          <div className="w-16 h-16 rounded-3xl bg-electricViolet/10 border-0 flex items-center justify-center text-electricViolet-glow shadow-violet-glow animate-pulse">
-            <Search className="w-8 h-8 stroke-[2.2]" />
-          </div>
-
-          <div className="space-y-1.5">
-            <h3 className="text-base font-extrabold text-glass-primary tracking-tight uppercase font-mono">
-              {t.filters.noResultsTitle}
-            </h3>
-            <p className="text-xs text-glass-muted leading-relaxed font-sans">
-              {t.filters.noResultsDesc}
-            </p>
-          </div>
-
-          {/* Chips Interactivos de Filtros Activos (Relajación Selectiva 1-Tap) */}
-          <div className="flex flex-wrap items-center justify-center gap-1.5 pt-1">
-            {searchValue.trim() !== "" && (
-              <FilterPill
-                label={`“${searchValue}”`}
-                active={true}
-                variant="default"
-                onClear={() => {
-                  setSearchValue("");
-                  setFilters((prev) => ({ ...prev, searchQuery: "" }));
-                }}
-              />
-            )}
-            {isFavoritesActive && (
-              <FilterPill
-                label={`⭐ ${t.filters?.quickFavorites || (language === "es" ? "Favoritos" : "Favorites")}`}
-                active={true}
-                variant="amber"
-                onClear={() => toggleQuickFilter("favorites")}
-              />
-            )}
-            {isOnTheClockFilterActive && (
-              <FilterPill
-                label={`⚡ ${t.filters?.quickBoost || (language === "es" ? "Pinta ya" : "Ready Now")}`}
-                active={true}
-                variant="violet"
-                onClear={() => setIsOnTheClockFilterActive(false)}
-              />
-            )}
-            {isHostOnlyActive && (
-              <FilterPill
-                label={`🏠 ${t.filters?.quickHost || (language === "es" ? "Pone lugar" : "Has Place")}`}
-                active={true}
-                variant="emerald"
-                onClear={() => toggleQuickFilter("host")}
-              />
-            )}
-            {isVerifiedActive && (
-              <FilterPill
-                label={`🛡️ ${t.filters?.quickVerified || (language === "es" ? "Verificados" : "Verified")}`}
-                active={true}
-                variant="cyan"
-                onClear={() => toggleQuickFilter("verified")}
-              />
-            )}
-            {isMutualKinksActive && (
-              <FilterPill
-                label={`✨ ${language === "es" ? "Morbos mutuos" : "Mutual Kinks"}`}
-                active={true}
-                variant="violet"
-                onClear={() => toggleQuickFilter("mutualKinks")}
-              />
-            )}
-            {isSoberActive && (
-              <FilterPill
-                label={`🌿 ${language === "es" ? "Sobrio" : "Sober"}`}
-                active={true}
-                variant="default"
-                onClear={() => toggleQuickFilter("sober")}
-              />
-            )}
-            {isHighIntensityActive && (
-              <FilterPill
-                label={`🚀 ${language === "es" ? "+Picante" : "+Intensity"}`}
-                active={true}
-                variant="blood"
-                onClear={() => toggleQuickFilter("intensity")}
-              />
-            )}
-          </div>
-
-          <div className="pt-2 flex flex-col w-full gap-2">
-            <BrutalistButton
-              variant="primary"
-              size="lg"
-              soundEffect="pulse"
-              onClick={handleResetAllFilters}
-              className="w-full min-h-[48px] !rounded-2xl text-xs uppercase tracking-wider font-mono shadow-violet-soft"
-            >
-              {t.filters?.resetBtn || (language === "es" ? "Restablecer Todos los Filtros" : "Reset All Filters")}
-            </BrutalistButton>
-          </div>
+        /* Nivel 4b: Estado Vacío con Relajación Selectiva 1-Tap */
+        <div className="flex-1 flex items-center justify-center px-3 py-6">
+          <EmptyState
+            icon={<Search className="w-7 h-7" aria-hidden="true" />}
+            iconTone="violet"
+            title={t.filters.noResultsTitle}
+            description={t.filters.noResultsDesc}
+            className="w-full max-w-md"
+            actions={
+              <BrutalistButton
+                variant="primary"
+                size="lg"
+                soundEffect="pulse"
+                onClick={handleResetAllFilters}
+                className="w-full min-h-[48px] !rounded-2xl text-sm font-sans font-semibold shadow-violet-soft"
+              >
+                {t.filters?.resetBtn ||
+                  pickLang(
+                    language,
+                    "Restablecer Todos los Filtros",
+                    "Reset All Filters",
+                    "Redefinir Todos os Filtros"
+                  )}
+              </BrutalistButton>
+            }
+          >
+            <div className="flex flex-wrap items-center justify-center gap-1.5 pt-1">
+              {renderRemovableFilterPills(false)}
+            </div>
+          </EmptyState>
         </div>
       )}
-
-      {/* RendezvousSheet consolidado en El Pacto global (PactModalHost) */}
-
-      {/* Barra de Comandos Flotante con BottomSheet Deslizable (App Shell 2.0) */}
-      <RadarBottomCommandBar
-        hidePeekBar={true}
-        sortBy={sortBy}
-        onSortByChange={setSortBy}
-        onProposePlace={() => setIsProposeOpen(true)}
-        placesSearchQuery={placesSearchQuery}
-        onPlacesSearchChange={setPlacesSearchQuery}
-        placesCategory={placesCategory}
-        onPlacesCategoryChange={setPlacesCategory}
-        placesSortBy={placesSortBy}
-        onPlacesSortByChange={setPlacesSortBy}
-      />
     </div>
   );
 };

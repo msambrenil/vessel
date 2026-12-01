@@ -1,23 +1,32 @@
 "use client";
 
-import React, { useCallback } from "react";
-import dynamic from "next/dynamic";
-import { useRouter } from "next/navigation";
+import React, { Suspense, useCallback } from "react";
+import { lazyComponent } from "@/lib/ui/lazyComponent";
+import { useRouter, useSearchParams } from "@/lib/navigation/router";
 import { useChat } from "@/context/VesselContext";
 import { ChatListSkeleton } from "@/components/chat/ChatListSkeleton";
 import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
 
-const DarkroomListView = dynamic(
-  () => import("@/components/chat/DarkroomListView").then((m) => m.DarkroomListView),
-  {
-    ssr: false,
-    loading: () => <ChatListSkeleton />,
-  }
+const DarkroomListView = lazyComponent(
+  () =>
+    import("@/components/chat/DarkroomListView").then((m) => ({
+      default: m.DarkroomListView,
+    })),
+  ChatListSkeleton
 );
 
-export default function ChatPage() {
+function ChatInboxContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { setActiveChatProfileId } = useChat();
+
+  const tabParam = searchParams?.get("tab");
+  const initialSection: "chats" | "groups" | "pulses" =
+    tabParam === "groups"
+      ? "groups"
+      : tabParam === "pulses"
+      ? "pulses"
+      : "chats";
 
   const handleOpenChat = useCallback(
     (profileId: string) => {
@@ -29,5 +38,18 @@ export default function ChatPage() {
     [router, setActiveChatProfileId]
   );
 
-  return <DarkroomListView onOpenChat={handleOpenChat} />;
+  return (
+    <DarkroomListView
+      onOpenChat={handleOpenChat}
+      initialSection={initialSection}
+    />
+  );
+}
+
+export default function ChatPage() {
+  return (
+    <Suspense fallback={<ChatListSkeleton />}>
+      <ChatInboxContent />
+    </Suspense>
+  );
 }

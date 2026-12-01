@@ -5,7 +5,7 @@ import { DarkroomChatModal } from "@/components/chat/DarkroomChatModal";
 import { TRANSLATIONS } from "@/lib/i18n/translations";
 import type { VesselProfile, ChatMessage } from "@/types/vessel";
 
-const { mockAudioEngine, mockTestState } = vi.hoisted(() => {
+const { mockAudioEngine, mockOpenPactSheet, mockRouterPush, mockTestState } = vi.hoisted(() => {
   const partner: VesselProfile = {
     id: "partner-99",
     codename: "NICO_MED",
@@ -40,6 +40,8 @@ const { mockAudioEngine, mockTestState } = vi.hoisted(() => {
   } as unknown as VesselProfile;
 
   return {
+    mockOpenPactSheet: vi.fn(),
+    mockRouterPush: vi.fn(),
     mockAudioEngine: {
       playPulse: vi.fn(),
       playSubBass: vi.fn(),
@@ -55,6 +57,17 @@ const { mockAudioEngine, mockTestState } = vi.hoisted(() => {
     },
   };
 });
+
+vi.mock("@/lib/navigation/router", () => ({
+  useRouter: () => ({
+    push: mockRouterPush,
+    back: vi.fn(),
+    replace: vi.fn(),
+    prefetch: vi.fn(),
+  }),
+  usePathname: () => "/chat/partner-99",
+  useSearchParams: () => new URLSearchParams(),
+}));
 
 vi.mock("@/lib/audio/SubBassAudioEngine", () => ({
   audioEngine: mockAudioEngine,
@@ -104,7 +117,7 @@ vi.mock("@/context/VesselContext", () => {
     updateEncounterTicketStatus: vi.fn(),
     confirmH2Ticket: vi.fn(),
     hasMutualPulse: (id: string) => (id === "partner-99" ? mockTestState.hasMutual : false),
-    openPactSheet: vi.fn(),
+    openPactSheet: mockOpenPactSheet,
     getPactByChatId: vi.fn().mockReturnValue(undefined),
     openSparkModal: vi.fn(),
   });
@@ -141,7 +154,7 @@ vi.mock("@/context/VesselContext", () => {
 });
 
 
-describe("DarkroomChatModal — Pinned Pre-Flight Agreement Banner (Fase 4)", () => {
+describe("DarkroomChatModal — Flujo Limpio Zero-Modal (Ola 2)", () => {
   const onClose = vi.fn();
 
   beforeEach(() => {
@@ -150,54 +163,36 @@ describe("DarkroomChatModal — Pinned Pre-Flight Agreement Banner (Fase 4)", ()
     mockTestState.messages = [];
   });
 
-  it("renderiza el banner fijado de sintonía cuando existe sintonía mutua", () => {
+  it("omite el banner duplicado pinned-preflight-banner y abre el Pacto desde 'Coordinar' en el header", () => {
     render(<DarkroomChatModal profileId="partner-99" onClose={onClose} />);
 
-    const banner = screen.getByTestId("pinned-preflight-banner");
-    expect(banner).toBeInTheDocument();
-    expect(within(banner).getByText("Sintonía Mutua")).toBeInTheDocument();
-    expect(within(banner).getByText(/PrEP e I=I/i)).toBeInTheDocument();
-    expect(within(banner).getByText(/Sin sobremesa/i)).toBeInTheDocument();
-  });
+    expect(screen.queryByTestId("pinned-preflight-banner")).toBeNull();
 
-  it("permite presionar 'Ajustar ⚡' en el banner para calibrar el acuerdo", () => {
-    render(<DarkroomChatModal profileId="partner-99" onClose={onClose} />);
-
-    const adjustBtn = screen.getByRole("button", { name: /Ajustar sintonía/i });
+    const adjustBtn = screen.getByRole("button", { name: /Coordinar cita segura/i });
     expect(adjustBtn).toBeInTheDocument();
     fireEvent.click(adjustBtn);
 
-    expect(mockAudioEngine.playSubBass).toHaveBeenCalledWith(60);
+    expect(mockAudioEngine.playPulse).toHaveBeenCalled();
+    expect(mockRouterPush).toHaveBeenCalledWith("/chat/partner-99/pact");
   });
 
-  it("muestra 'Pacto Confirmado' si el hilo contiene un PreFlightChecklist explícito", () => {
+  it("muestra las respuestas rápidas cuando el hilo está vacío y las oculta cuando ya hay mensajes", () => {
+    const { rerender } = render(<DarkroomChatModal profileId="partner-99" onClose={onClose} />);
+
+    expect(screen.getByText(/Salida con onda \(\+5\)/i)).toBeInTheDocument();
+
     mockTestState.messages = [
       {
-        id: "msg-pf-1",
+        id: "msg-1",
         senderId: "me",
-        text: "Acuerdo enviado",
-        isPreFlightChecklist: true,
-        preFlightData: {
-          id: "pf-1",
-          senderId: "user-me",
-          receiverId: "partner-99",
-          tempo: "rough_dom",
-          dynamics: ["kink_gear"],
-          protection: "prep_doxypep",
-          vibe: "100_sober",
-          createdAt: new Date().toISOString(),
-        },
+        text: "Buenas, todo bien?",
         timestamp: "14:30",
         isRead: true,
       },
     ];
 
-    render(<DarkroomChatModal profileId="partner-99" onClose={onClose} />);
-
-    const banner = screen.getByTestId("pinned-preflight-banner");
-    expect(within(banner).getByText("Pacto Confirmado")).toBeInTheDocument();
-    expect(within(banner).getByText(/Dominación & Fuerte/i)).toBeInTheDocument();
-    expect(within(banner).getByText(/PrEP \+ Doxy-PEP/i)).toBeInTheDocument();
+    rerender(<DarkroomChatModal profileId="partner-99" onClose={onClose} />);
+    expect(screen.queryByText(/Salida con onda \(\+5\)/i)).toBeNull();
   });
 
   it("abre el Detalle de Perfil completo al hacer click en el botón 'Ver Perfil' de la cabecera", () => {
@@ -260,7 +255,42 @@ describe("DarkroomChatModal — Pinned Pre-Flight Agreement Banner (Fase 4)", ()
     expect(scroller.className).toContain("flex-1");
     expect(scroller.className).toContain("min-h-0");
     expect(scroller.className).toContain("overflow-y-auto");
+    expect(footer.className).toContain("sticky");
+    expect(footer.className).toContain("bottom-0");
     expect(footer.className).toContain("shrink-0");
+    expect(footer.className).toContain("satin-surface-card");
     expect(footer.className).toContain("liquid-glass-sticky-bar");
+  });
+
+  it("mantiene solo el botón 'Coordinar' en el header sin duplicar el botón '+' en el compositor", () => {
+    render(<DarkroomChatModal profileId="partner-99" onClose={onClose} />);
+
+    expect(
+      screen.getByRole("button", { name: /Coordinar cita segura/i })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Herramientas de encuentro y seguridad/i })
+    ).not.toBeInTheDocument();
+  });
+
+  it("permite abrir la hoja de Nota privada desde el header del chat", () => {
+    render(<DarkroomChatModal profileId="partner-99" onClose={onClose} />);
+
+    const noteBtn = screen.getByTestId("chat-header-private-note-btn");
+    expect(noteBtn).toBeInTheDocument();
+
+    fireEvent.click(noteBtn);
+    expect(screen.getByTestId("quick-private-note-sheet")).toBeInTheDocument();
+  });
+
+  it("cierra el chat en desktop al pulsar chat-desktop-close-btn y al presionar Escape", () => {
+    render(<DarkroomChatModal profileId="partner-99" onClose={onClose} />);
+
+    const desktopCloseBtn = screen.getByTestId("chat-desktop-close-btn");
+    fireEvent.click(desktopCloseBtn);
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(onClose).toHaveBeenCalledTimes(2);
   });
 });

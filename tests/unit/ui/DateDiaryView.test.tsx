@@ -1,8 +1,16 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import React from "react";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import { DateDiaryView } from "@/components/diary/DateDiaryView";
 import { TRANSLATIONS } from "@/lib/i18n/translations";
+
+const mockPush = vi.fn();
+vi.mock("@/lib/navigation/router", () => ({
+  useRouter: () => ({
+    push: mockPush,
+  }),
+  usePathname: () => "/diary",
+}));
 
 const mockOpenCreateDiaryModal = vi.fn();
 const mockOpenItsExposureModal = vi.fn();
@@ -149,6 +157,8 @@ const mockProfiles = [
 
 const mockOpenLoverDossierModal = vi.fn();
 
+const mockUpdateDiaryEntry = vi.fn();
+
 const mockDiaryContextValue = {
   openCreateDiaryModal: mockOpenCreateDiaryModal,
   openItsExposureModal: mockOpenItsExposureModal,
@@ -166,7 +176,7 @@ const mockDiaryContextValue = {
   doxyPepTrackers: [],
   addDoxyPepTracker: mockAddDoxyPepTracker,
   deleteDiaryEntry: mockDeleteDiaryEntry,
-  updateDiaryEntry: vi.fn(),
+  updateDiaryEntry: mockUpdateDiaryEntry,
   toggleHealthReminderResolved: vi.fn(),
   restoreDiaryBackup: vi.fn(),
   myReceivedTestimonials: mockReceivedTestimonials,
@@ -225,120 +235,102 @@ vi.mock("@/lib/audio/SubBassAudioEngine", () => ({
   },
 }));
 
-describe("DateDiaryView — Dashboard Táctico de Encuentros (Alternativa D)", () => {
+describe("DateDiaryView — Agenda Simple de Encuentros (Ola 3)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it("debe renderizar la cabecera táctica con el título 'Citas (Agenda)' y credencial AES-256", () => {
+  it("debe renderizar la cabecera con título 'Agenda', badge 'Privado' y CTA de agendar", () => {
     render(<DateDiaryView />);
 
-    expect(screen.getByText(/Citas \(Agenda\)/i)).toBeInTheDocument();
-    expect(screen.getAllByText(/AES-256/i).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText(/Anotar Cita|Documentar Encuentro/i)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /^Agenda/i })).toBeInTheDocument();
+    expect(screen.getByText(/Privado/i)).toBeInTheDocument();
+    expect(screen.getByTestId("diary-schedule-btn")).toBeInTheDocument();
   });
 
-  it("debe renderizar la navegación superior con las 4 pestañas: Historial, Próximas, Salud & Doxy y Métricas", () => {
+  it("debe renderizar solo 2 pestañas limpias (Próximos e Historial) sin tab Salud ni CRM Insights", () => {
     render(<DateDiaryView />);
 
-    expect(screen.getByTestId("diary-tab-my-agenda")).toBeInTheDocument();
     expect(screen.getByTestId("diary-tab-schedule")).toBeInTheDocument();
-    expect(screen.getByTestId("diary-tab-health")).toBeInTheDocument();
-    expect(screen.getByTestId("diary-tab-insights")).toBeInTheDocument();
+    expect(screen.getByTestId("diary-tab-my-agenda")).toBeInTheDocument();
+    expect(screen.queryByTestId("diary-tab-health")).toBeNull();
+    expect(screen.queryByTestId("diary-tab-insights")).toBeNull();
   });
 
-  it("debe renderizar la solapa 'Próximas' por defecto y permitir conmutar a 'Historial'", () => {
+  it("debe renderizar la solapa 'Próximos' por defecto y permitir conmutar a 'Historial'", () => {
     render(<DateDiaryView />);
 
-    // Por defecto en Próximas (primer pestaña)
     expect(screen.getByText("VOID_MONOLITH")).toBeInTheDocument();
     expect(screen.getByText("Basement Darkroom")).toBeInTheDocument();
 
-    // Conmutar a Historial
-    const agendaTabBtn = screen.getByTestId("diary-tab-my-agenda");
-    fireEvent.click(agendaTabBtn);
+    fireEvent.click(screen.getByTestId("diary-tab-my-agenda"));
 
-    expect(screen.getAllByText("KLAUS_030").length).toBeGreaterThanOrEqual(1);
-  });
-
-  it("debe conmutar a 'Mi Agenda' y mostrar el Feed Cronológico con filtros de fecha y contactos", () => {
-    render(<DateDiaryView />);
-
-    const agendaTabBtn = screen.getByTestId("diary-tab-my-agenda");
-    fireEvent.click(agendaTabBtn);
-
-    // En Mi Agenda -> Feed Cronológico y Mis Chongos unificados
     expect(screen.getAllByText("KLAUS_030").length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText("RECEPTOR_V").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText(TRANSLATIONS.es.diary.filterAll)).toBeInTheDocument();
-    expect(screen.getByText(TRANSLATIONS.es.diary.filter7Days)).toBeInTheDocument();
-    expect(screen.getByText(TRANSLATIONS.es.diary.filter30Days)).toBeInTheDocument();
-    expect(screen.getByText(TRANSLATIONS.es.diary.filterThisYear)).toBeInTheDocument();
-    expect(screen.getByText(TRANSLATIONS.es.diary.filterCustomRange)).toBeInTheDocument();
   });
 
-  it("debe conmutar a la solapa independiente 'Salud & Cuidados' e invocar openItsExposureModal", () => {
+  it("muestra 3 KPIs simples, 3 filtros 1-tap y permite puntuar (1–5★) y alternar repetición en Historial", () => {
     render(<DateDiaryView />);
 
-    const healthTabBtn = screen.getByTestId("diary-tab-health");
-    fireEvent.click(healthTabBtn);
+    fireEvent.click(screen.getByTestId("diary-tab-my-agenda"));
 
-    expect(screen.getByText(/Control & Calendario PrEP/i)).toBeInTheDocument();
-    expect(screen.getByText(/Alerta de Exposición a ETS/i)).toBeInTheDocument();
-    expect(screen.getByText(/Reducción de Daños/i)).toBeInTheDocument();
+    // 3 KPIs simples
+    expect(screen.getByText("Encuentros")).toBeInTheDocument();
+    expect(screen.getByText("Promedio")).toBeInTheDocument();
+    expect(screen.getAllByText("Repetiría").length).toBeGreaterThanOrEqual(1);
 
-    const alertBtn = screen.getByRole("button", { name: /Emitir Alerta Anónima/i });
-    fireEvent.click(alertBtn);
+    // 3 filtros 1-tap
+    expect(screen.getByRole("button", { name: /^Todos/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Top \(4–5★\)$/i })).toBeInTheDocument();
 
-    expect(mockOpenItsExposureModal).toHaveBeenCalledTimes(1);
+    // Puntuación interactiva 1–5 estrellas sobre una card
+    const card2 = screen.getByTestId("diary-history-card-diary-02");
+    const star5Btn = within(card2).getByRole("button", { name: /Puntuar 5 estrellas/i });
+    fireEvent.click(star5Btn);
+    expect(mockUpdateDiaryEntry).toHaveBeenCalledWith(
+      "diary-02",
+      expect.objectContaining({
+        isUpcoming: false,
+        satisfaction: expect.objectContaining({ overallScore: 5 }),
+      })
+    );
+
+    // Botón ¿Repetir?
+    const repeatYesBtn = within(card2).getByRole("button", { name: /^Sí$/i });
+    fireEvent.click(repeatYesBtn);
+    expect(mockUpdateDiaryEntry).toHaveBeenCalled();
   });
 
-  it("debe conmutar a la solapa independiente 'Fuego' y renderizar los 4 KPIs y las valoraciones", () => {
+  it("mantiene las notas privadas colapsadas por defecto y permite expandirlas en Historial", () => {
     render(<DateDiaryView />);
 
-    const insightsTabBtn = screen.getByTestId("diary-tab-insights");
-    fireEvent.click(insightsTabBtn);
+    fireEvent.click(screen.getByTestId("diary-tab-my-agenda"));
 
-    expect(screen.getByText(/Total Encuentros/i)).toBeInTheDocument();
-    expect(screen.getByText(/Satisfacción Media/i)).toBeInTheDocument();
-    expect(screen.getByText(/Química Corporal/i)).toBeInTheDocument();
-    expect(screen.getByText(/Tasa de Repetición/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Muy buena conexión\./i)).toBeNull();
 
-    expect(screen.getByText(/Valoraciones de Onda & Confianza/i)).toBeInTheDocument();
-    expect(screen.getByText(/Increíble anfitrión, lugar súper prolijo/i)).toBeInTheDocument();
-    expect(screen.getAllByText(/Excelente Host/i).length).toBeGreaterThan(0);
+    const card2 = screen.getByTestId("diary-history-card-diary-02");
+    const expandBtn = within(card2).getByRole("button", { name: /Ver nota privada/i });
+    fireEvent.click(expandBtn);
+
+    expect(within(card2).getByText(/Muy buena conexión\./i)).toBeInTheDocument();
   });
 
-  it("debe invocar openLoverDossierModal al hacer clic en el avatar de un encuentro en Mi Día", () => {
+  it("debe navegar a /chat/[id] al presionar Chat en un encuentro próximo", () => {
     render(<DateDiaryView />);
 
-    const scheduleTabBtn = screen.getByTestId("diary-tab-schedule");
-    fireEvent.click(scheduleTabBtn);
+    const chatBtns = screen.getAllByRole("button", { name: /^Chat$/i });
+    fireEvent.click(chatBtns[0]);
 
-    const voidAvatars = screen.getAllByAltText("VOID_MONOLITH");
-    fireEvent.click(voidAvatars[0]);
-
-    expect(mockOpenLoverDossierModal).toHaveBeenCalledWith("vessel-03");
+    expect(mockSetActiveChatProfileId).toHaveBeenCalledWith("vessel-03");
+    expect(mockPush).toHaveBeenCalledWith("/chat/vessel-03");
   });
 
-  it("debe invocar openCreateDiaryModal al hacer clic en Anotar Cita", () => {
+  it("debe invocar openCreateDiaryModal al hacer clic en diary-schedule-btn", () => {
     render(<DateDiaryView />);
 
     const docBtn = screen.getByTestId("diary-schedule-btn");
     fireEvent.click(docBtn);
 
     expect(mockOpenCreateDiaryModal).toHaveBeenCalledTimes(1);
-  });
-
-  it("debe renderizar el botón de filtro 'Solo Favoritos' en el feed de Mi Agenda y permitir activarlo", () => {
-    render(<DateDiaryView />);
-
-    fireEvent.click(screen.getByTestId("diary-tab-my-agenda"));
-    const favFilterBtn = screen.getByTestId("diary-filter-only-favorites");
-    expect(favFilterBtn).toBeInTheDocument();
-
-    fireEvent.click(favFilterBtn);
-    expect(favFilterBtn).toHaveAttribute("aria-pressed", "true");
-    expect(favFilterBtn).toHaveClass("bg-amber-600");
   });
 });

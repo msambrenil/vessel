@@ -16,6 +16,7 @@ import {
   RoleType,
   VesselProfile,
 } from "@/types/vessel";
+import { pickLang } from "@/lib/i18n/translations";
 import {
   X,
   Calendar,
@@ -51,6 +52,8 @@ import {
   BrutalistSelect,
   BrutalistTextarea,
   BrutalistModal,
+  Checkbox,
+  SearchInput,
 } from "@/components/ui";
 
 interface CreateDiaryEntryModalProps {
@@ -687,16 +690,21 @@ export const CreateDiaryEntryModal: React.FC<CreateDiaryEntryModalProps> = ({
         )}
 
         {/* Indicador de 2 Pasos con Etiquetas Claras */}
-        <div className="grid grid-cols-2 gap-2 pt-1" role="tablist" aria-label={language === "es" ? "Pasos del asistente" : "Wizard steps"}>
-          <button
+        <div
+          className="grid grid-cols-2 gap-2 pt-1"
+          role="tablist"
+          aria-label={pickLang(language, "Pasos del asistente", "Wizard steps", "Etapas do assistente")}
+        >
+          <BrutalistButton
             type="button"
+            variant="ghost"
             onClick={() => {
               setCurrentStep(1);
               audioEngine.playPulse();
             }}
             aria-selected={currentStep === 1}
             role="tab"
-            aria-label={language === "es" ? "Paso 1: ¿Con quién?" : "Step 1: Who?"}
+            aria-label={pickLang(language, "Paso 1: ¿Con quién?", "Step 1: Who?", "Etapa 1: Com quem?")}
             className={`py-2 px-3 rounded-xl border text-xs font-mono font-bold flex items-center justify-center gap-2 transition-all cursor-pointer min-h-[40px] select-none ${
               currentStep === 1
                 ? "bg-electricViolet/20 border-electricViolet text-glass-primary shadow-violet-soft"
@@ -710,18 +718,24 @@ export const CreateDiaryEntryModal: React.FC<CreateDiaryEntryModalProps> = ({
             >
               1
             </span>
-            <span className="truncate">{language === "es" ? "¿Con quién?" : "Who?"}</span>
-          </button>
+            <span className="truncate">{pickLang(language, "¿Con quién?", "Who?", "Com quem?")}</span>
+          </BrutalistButton>
 
-          <button
+          <BrutalistButton
             type="button"
+            variant="ghost"
             onClick={() => {
               setCurrentStep(2);
               audioEngine.playPulse();
             }}
             aria-selected={currentStep === 2}
             role="tab"
-            aria-label={language === "es" ? "Paso 2: Detalles y lugar" : "Step 2: Details & place"}
+            aria-label={pickLang(
+              language,
+              "Paso 2: Detalles y lugar",
+              "Step 2: Details & place",
+              "Etapa 2: Detalhes e local"
+            )}
             className={`py-2 px-3 rounded-xl border text-xs font-mono font-bold flex items-center justify-center gap-2 transition-all cursor-pointer min-h-[40px] select-none ${
               currentStep === 2
                 ? "bg-electricViolet/20 border-electricViolet text-glass-primary shadow-violet-soft"
@@ -737,14 +751,10 @@ export const CreateDiaryEntryModal: React.FC<CreateDiaryEntryModalProps> = ({
             </span>
             <span className="truncate">
               {isUpcoming
-                ? language === "es"
-                  ? "Cuándo y Dónde"
-                  : "When & Where"
-                : language === "es"
-                ? "La Ficha & Química"
-                : "Details & Chemistry"}
+                ? pickLang(language, "Cuándo y Dónde", "When & Where", "Quando e Onde")
+                : pickLang(language, "La Ficha & Química", "Details & Chemistry", "Detalhes e Química")}
             </span>
-          </button>
+          </BrutalistButton>
         </div>
 
         {/* ========================================================
@@ -801,14 +811,12 @@ export const CreateDiaryEntryModal: React.FC<CreateDiaryEntryModalProps> = ({
                 {profileMode === "vessel_profile" ? (
                   <div className="space-y-3">
                     <div className="flex items-center gap-2">
-                      <div className="relative flex-1">
-                        <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-glass-muted" />
-                        <input
-                          type="text"
+                      <div className="flex-1">
+                        <SearchInput
                           value={searchProfileQuery}
-                          onChange={(e) => setSearchProfileQuery(e.target.value)}
+                          onChange={setSearchProfileQuery}
                           placeholder={t.diary?.modalSearchPlaceholder || "Buscar por nombre, apodo..."}
-                          className="w-full min-h-[44px] pl-8 pr-3 py-2 rounded-xl satin-well-input border-0 text-glass-primary text-base lg:text-xs placeholder:text-glass-muted focus:outline-none focus:ring-1 focus:ring-electricViolet"
+                          ariaLabel={t.diary?.modalSearchPlaceholder || "Buscar por nombre, apodo"}
                         />
                       </div>
 
@@ -1076,17 +1084,19 @@ export const CreateDiaryEntryModal: React.FC<CreateDiaryEntryModalProps> = ({
 
                   {/* Inputs manuales compactos */}
                   <div className="grid grid-cols-2 gap-2 pt-1">
-                    <input
+                    <BrutalistInput
                       type="date"
+                      aria-label={pickLang(language, "Fecha del encuentro", "Encounter date", "Data do encontro")}
                       value={date}
                       onChange={(e) => setDate(e.target.value)}
-                      className="w-full min-h-[44px] px-3 py-2 rounded-xl satin-well-input border-0 text-glass-primary text-base lg:text-xs font-mono focus:outline-none focus:ring-1 focus:ring-electricViolet"
+                      className="font-mono"
                     />
-                    <input
+                    <BrutalistInput
                       type="time"
+                      aria-label={pickLang(language, "Hora del encuentro", "Encounter time", "Horário do encontro")}
                       value={time}
                       onChange={(e) => setTime(e.target.value)}
-                      className="w-full min-h-[44px] px-3 py-2 rounded-xl satin-well-input border-0 text-glass-primary text-base lg:text-xs font-mono focus:outline-none focus:ring-1 focus:ring-electricViolet"
+                      className="font-mono"
                     />
                   </div>
 
@@ -1155,12 +1165,12 @@ export const CreateDiaryEntryModal: React.FC<CreateDiaryEntryModalProps> = ({
                     })}
                   </div>
 
-                  <input
+                  <BrutalistInput
                     type="text"
+                    aria-label={t.diary?.modalWhereLocationNamePlaceholder || "Nombre del lugar"}
                     value={locationName}
                     onChange={(e) => setLocationName(e.target.value)}
                     placeholder={t.diary?.modalWhereLocationNamePlaceholder || "Nombre del lugar, dirección o referencia..."}
-                    className="w-full min-h-[44px] px-3 py-2.5 rounded-xl satin-well-input border-0 text-glass-primary text-base lg:text-xs focus:outline-none focus:ring-1 focus:ring-electricViolet"
                   />
                 </div>
 
@@ -1257,14 +1267,12 @@ export const CreateDiaryEntryModal: React.FC<CreateDiaryEntryModalProps> = ({
                 {profileMode === "vessel_profile" ? (
                   <div className="space-y-3">
                     <div className="flex items-center gap-2">
-                      <div className="relative flex-1">
-                        <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-glass-muted" />
-                        <input
-                          type="text"
+                      <div className="flex-1">
+                        <SearchInput
                           value={searchProfileQuery}
-                          onChange={(e) => setSearchProfileQuery(e.target.value)}
+                          onChange={setSearchProfileQuery}
                           placeholder={t.diary?.modalSearchPlaceholder || "Buscar por nombre, apodo..."}
-                          className="w-full min-h-[44px] pl-8 pr-3 py-2 rounded-xl satin-well-input border-0 text-glass-primary text-base lg:text-xs placeholder:text-glass-muted focus:outline-none focus:ring-1 focus:ring-electricViolet"
+                          ariaLabel={t.diary?.modalSearchPlaceholder || "Buscar por nombre, apodo"}
                         />
                       </div>
 
@@ -1333,28 +1341,29 @@ export const CreateDiaryEntryModal: React.FC<CreateDiaryEntryModalProps> = ({
                     <label className="text-xs font-semibold text-glass-secondary block mb-1">
                       {t.diary?.modalExternalNameLabel || "Nombre o apodo del contacto"}
                     </label>
-                    <input
+                    <BrutalistInput
                       type="text"
+                      aria-label={t.diary?.modalExternalNameLabel || "Nombre o apodo del contacto"}
                       value={customCodename}
                       onChange={(e) => setCustomCodename(e.target.value)}
                       placeholder={t.diary?.modalExternalNamePlaceholder || "Ej: Lucas del gym, Facu after..."}
-                      className="w-full min-h-[44px] px-3 py-2.5 rounded-xl satin-well-input border-0 text-glass-primary text-base lg:text-xs focus:outline-none focus:ring-1 focus:ring-electricViolet"
                     />
                   </div>
                 )}
 
                 {/* Fecha y Lugar del Encuentro Pasado */}
                 <div className="satin-surface-card p-3.5 rounded-2xl border-0 space-y-3">
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-3">
                     <label className="text-xs font-bold text-glass-primary flex items-center gap-1.5">
                       <Calendar className="w-4 h-4 text-electricViolet" />
                       <span>¿Cuándo fue el encuentro?</span>
                     </label>
-                    <input
+                    <BrutalistInput
                       type="date"
+                      aria-label="Fecha del encuentro pasado"
                       value={date}
                       onChange={(e) => setDate(e.target.value)}
-                      className="min-h-[44px] px-2.5 py-1.5 rounded-lg satin-well-input border-0 text-glass-primary text-base lg:text-xs font-mono"
+                      className="font-mono"
                     />
                   </div>
 
@@ -1655,11 +1664,10 @@ export const CreateDiaryEntryModal: React.FC<CreateDiaryEntryModalProps> = ({
                             </div>
                           </div>
                         </div>
-                        <input
-                          type="checkbox"
+                        <Checkbox
                           checked={healthReminderEnabled}
-                          onChange={(e) => setHealthReminderEnabled(e.target.checked)}
-                          className="w-4 h-4 accent-mintNeon cursor-pointer"
+                          onChange={setHealthReminderEnabled}
+                          aria-label={t.diary?.modalHealthReminderTitle || "Alarma Preventiva de Salud (PrEP)"}
                         />
                       </div>
                     </div>

@@ -307,3 +307,28 @@ export async function listVipInviteCodes(): Promise<VipInviteRecord[]> {
     return [];
   }
 }
+
+/**
+ * Activa o revoca un código VIP existente en Firestore
+ */
+export async function toggleVipInviteCodeStatus(
+  code: string,
+  isActive: boolean
+): Promise<boolean> {
+  const normalized = normalizeVipCode(code);
+  if (!normalized) return false;
+  try {
+    const inviteRef = doc(db, INVITES_COLLECTION, normalized);
+    await setDoc(
+      inviteRef,
+      sanitizeForFirestore({
+        isActive,
+        updatedAt: serverTimestamp(),
+      }),
+      { merge: true }
+    );
+    return true;
+  } catch {
+    return false;
+  }
+}

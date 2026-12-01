@@ -13,6 +13,7 @@ import React, { useState, useEffect } from "react";
 import { ref, uploadString, getDownloadURL } from "firebase/storage";
 import { storage } from "@/lib/firebase/config";
 import { compressImage } from "@/lib/firebase/storageService";
+import { getPublicEnv } from "@/lib/env";
 
 const ENCRYPTED_PREFIX = "vessel-enc:v1:";
 const LEGACY_VAULT_SECRET = "vessel_server_e2ee_vault_2026";
@@ -82,7 +83,7 @@ async function deriveVaultAesKey(
   pepper: string = getLocalSovereignPepper(),
   isLegacy: boolean = false
 ): Promise<CryptoKey> {
-  const envSecret = process.env.NEXT_PUBLIC_VAULT_SECRET || "vessel_vault_prod";
+  const envSecret = getPublicEnv("VAULT_SECRET") || "vessel_vault_prod";
   const passphrase = isLegacy
     ? `${LEGACY_VAULT_SECRET}::${uid || "local-sovereign-user"}`
     : `${pepper}::${envSecret}::${uid || "local-sovereign-user"}`;

@@ -43,7 +43,8 @@ export const LiquidGlassSlider: React.FC<LiquidGlassSliderProps> = ({
 
   return (
     <div
-      className={`relative w-full min-h-[44px] flex items-center select-none ${
+      style={{ ["--slider-pct" as string]: `${percentage}%` }}
+      className={`m3e-slider relative w-full min-h-[44px] flex items-center select-none ${
         disabled ? "liquid-glass-disabled" : ""
       } ${className}`.trim()}
     >
@@ -60,16 +61,15 @@ export const LiquidGlassSlider: React.FC<LiquidGlassSliderProps> = ({
         {...rest}
       />
 
-      {/* Recessed Dual-Theme Satin Track */}
+      {/* M3E Physical-Gap Track (Active Segment + 6px Gap + Inactive Track w/ 4px NTC End Stop) */}
       <div
         aria-hidden="true"
-        className="relative w-full h-2.5 rounded-full satin-well-input overflow-hidden pointer-events-none"
-      >
-        <div
-          className="h-full rounded-full bg-gradient-to-r from-electricViolet-dim via-electricViolet to-electricViolet-glow shadow-[0_0_12px_rgba(139,92,246,0.5)] transition-[width] duration-100 ease-out"
-          style={{ width: `${percentage}%` }}
-        />
-      </div>
+        className="m3e-slider-active bg-gradient-to-r from-electricViolet-dim via-electricViolet to-electricViolet shadow-[0_0_10px_rgba(224,90,71,0.28)] pointer-events-none"
+      />
+      <div
+        aria-hidden="true"
+        className="m3e-slider-inactive pointer-events-none"
+      />
 
       {/* Optional Discrete Step Dots */}
       {showStepTicks && stepCount > 1 && stepCount <= 12 && (
@@ -84,7 +84,7 @@ export const LiquidGlassSlider: React.FC<LiquidGlassSliderProps> = ({
               <span
                 key={tickVal}
                 className={`w-1.5 h-1.5 rounded-full transition-colors ${
-                  isFilled ? "bg-white/80" : "bg-glass-muted/40"
+                  isFilled ? "bg-white/85" : "bg-glass-muted/40"
                 }`}
               />
             );
@@ -92,14 +92,11 @@ export const LiquidGlassSlider: React.FC<LiquidGlassSliderProps> = ({
         </div>
       )}
 
-      {/* Refractive Liquid Glass Thumb (26px visual, 44px touch via peer input) */}
+      {/* M3E 4x36/44px Physical Handle */}
       <div
         aria-hidden="true"
-        style={{ left: `calc(${percentage}% - ${(percentage / 100) * 26}px)` }}
-        className="absolute top-1/2 -translate-y-1/2 w-[26px] h-[26px] rounded-full liquid-glass-lens pointer-events-none z-10 flex items-center justify-center transition-transform duration-150 ease-out peer-active:scale-115 peer-focus-visible:ring-2 peer-focus-visible:ring-electricViolet peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-obsidian"
-      >
-        <span className="w-2.5 h-2.5 rounded-full bg-electricViolet shadow-[0_0_8px_rgba(139,92,246,0.65)]" />
-      </div>
+        className="m3e-slider-thumb bg-electricViolet shadow-[0_2px_10px_rgba(224,90,71,0.42)] z-10 peer-focus-visible:ring-2 peer-focus-visible:ring-electricViolet peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-obsidian"
+      />
     </div>
   );
 };

@@ -16,14 +16,13 @@ import { StaffMember, SystemFeatureFlags } from "@/types/admin";
 import { logAdminAction } from "@/lib/admin/adminService";
 
 export const DEFAULT_FEATURE_FLAGS: SystemFeatureFlags = {
-  orbNavigationEnabled: true,
-  ecoDailyPromptEnabled: true,
-  desireResonanceEnabled: true,
   pactAgreementEnabled: true,
-  nocheVivaEnabled: true,
+  nocheVivaEnabled: false,
+  duoModeEnabled: false,
   organizerEventsEnabled: false,
   weekendPassEnabled: true,
   anonymousStiAlertEnabled: false,
+  groupsEnabled: true,
 };
 
 export interface SystemControlState {

@@ -10,11 +10,106 @@ export interface SystemVersionEntry {
   isCurrent?: boolean;
 }
 
-export const CURRENT_SYSTEM_VERSION = "v2.17.3";
-export const SYSTEM_BUILD_TIMESTAMP = "2026-11-02T00:16:00-03:00";
-export const SYSTEM_BUILD_FORMATTED = "02/11/2026, 00:16:00 ART";
+export const CURRENT_SYSTEM_VERSION = "v2.19.0";
+export const SYSTEM_BUILD_TIMESTAMP = "2026-12-01T12:35:00-03:00";
+export const SYSTEM_BUILD_FORMATTED = "01/12/2026, 12:35:00 p. m. ART";
 
 export const SYSTEM_CHANGELOG: SystemVersionEntry[] = [
+  {
+    version: "v2.19.0",
+    releaseDate: "2026-12-01T12:35:00-03:00",
+    formattedDate: "01/12/2026, 12:35 ART",
+    title: "Arquitectura React 19 + Vite 8, Editorial Warmth v6.0, Grupos Comunitarios & Vercel Functions",
+    type: "core",
+    modules: [
+      "React 19 + Vite 8 + React Router v7 + Vercel Functions",
+      "Editorial Warmth v6.0 (Apariencia Dual & Desktop Full-Width)",
+      "Grupos Comunitarios, Salud y Seguridad Unificada & Portugués BR",
+      "Silencio Editorial Web Audio & PWA Zero-404 Service Worker",
+    ],
+    description:
+      "Migración integral de plataforma desde Next.js 16 a React 19 + Vite 8 + React Router v7 + Vercel Functions, combinada con el rediseño Editorial Warmth v6.0 en Apariencia Dual, navegación persistente Desktop Full-Width, Master-Detail Chat, Grupos Comunitarios, localización completa a Português (BR) y endurecimiento PWA.",
+    changes: [
+      "Migración completa de Next.js 16 a React 19 + Vite 8 + React Router v7 + Vercel Functions (build en dist/ ~350ms, cero errores de hidratación SSR, adaptador @/lib/navigation/router y primitiva <ResponsiveImage>).",
+      "Endpoints serverless autocontenidos en /api/ (sesión admin HttpOnly, verificación de passcode y /api/system/version con Firestore REST API) más configuración SPA/headers en vercel.json.",
+      "Rediseño Editorial Warmth v6.0 (Apariencia Dual Claro/Oscuro/Automático sin FOUC), Desktop Full-Width con Left Rail persistente, Master-Detail Chat y localización integral a Português (BR).",
+      "Grupos Comunitarios (/groups/*), unificación de Salud y Seguridad (/account/security + /diary/exposure) y arquitectura acústica Silencio Editorial (5 señales orgánicas Web Audio).",
+      "Optimización PWA (public/sw.js con precaché sin 404 y chunks /assets/*), ESLint 9 compatible con TypeScript 7.0 y 109 suites / 717 tests en verde.",
+    ],
+    isCurrent: true,
+  },
+  {
+    version: "v2.18.0",
+    releaseDate: "2026-11-29T17:28:00-03:00",
+    formattedDate: "29/11/2026, 17:28 ART",
+    title: "Endurecimiento de Seguridad P0, Biblioteca CSS-First M3E & Migración 100% UI Library",
+    type: "core",
+    modules: [
+      "P0 Security Hardening (HttpOnly Admin Session & Firestore Rules)",
+      "M3 Expressive CSS-First Design System Foundation (mde-ojitos)",
+      "12 New UI Library Primitives & Zero Raw HTML Controls (Client + Admin)",
+      "Admin Console Simplification (10 -> 6 Operational Modules)",
+      "Dead Code Pruning, Dual-Theme Consistency & 1Hz Clock Isolation",
+    ],
+    description:
+      "Auditoría técnica e integral de seguridad, rendimiento y arquitectura UI/UX en Cliente y Admin: sesión administrativa HMAC-SHA256 en cookie HttpOnly, endurecimiento de reglas Firestore y cabeceras HTTP, fundación CSS-First bajo skill mde-ojitos con 12 primitivas nuevas en src/components/ui/, migración del 100% de controles HTML crudos en Cliente y Admin, simplificación de la consola Admin a 6 módulos operativos y poda de código muerto.",
+    changes: [
+      "Seguridad P0: Sesión administrativa firmada con HMAC-SHA256 en cookie HttpOnly (/api/admin/session + /api/admin/verify-passcode), eliminación del bypass por sessionStorage en AdminAuthGuard, rate-limiting IP+UID acotado en /api/resonance/calculate, bloqueo de /preview en producción, HSTS + X-XSS-Protection: 0 en next.config.ts y endurecimiento de firestore.rules.",
+      "Fundación CSS-First & mde-ojitos: Instalación de .agents/skills/mde-ojitos/, presets de física M3E en m3eMotion.ts, utilidades nativas en globals.css (interpolate-size, @starting-style .m3e-reveal, linear() springs, tablas responsive @container y controles CSS-First sin framer-motion parásito en switches/chips).",
+      "Biblioteca de Componentes UI al 100%: Incorporación de 12 nuevas primitivas (ConnectedButtonGroup, SplitButton, Checkbox, DataTable, KpiStatCard, EmptyState, AlertBanner, ToastProvider/useToast, ConfirmDialog, ProgressIndicator, Skeleton, FormField) y migración de 100% de controles crudos en Cliente y Admin (0 etiquetas nativas sueltas fuera de src/components/ui/).",
+      "Consola Admin 6 Módulos & Higiene Técnica: Consolidación de 10 pestañas en 6 módulos operativos, aislamiento del reloj 1Hz en AdminLiveClock, lazy loading con next/dynamic, poda de EcoContext/ecoService/src/components/beta/DesireMapConfigSheet y guardas IME/modern-web-guidance (.toSorted(), .toReversed(), autoGrow).",
+    ],
+    isCurrent: false,
+  },
+  {
+    version: "v2.17.5",
+    releaseDate: "2026-11-29T19:47:10-03:00",
+    formattedDate: "29/11/2026, 16:47 ART",
+    title: "Simplificación UX/UI Integral, Ergonomía Thumb-First y Navegación Zero-Modal",
+    type: "feature",
+    modules: [
+      "Zero-Modal Navigation (Agenda, Chat, En-Route & VIP Returning Gate)",
+      "Radar (Personas) vs Noche (Lugares) Separation & Search Consolidation",
+      "ProfileCard >=44px Touch Targets & Inline Host Badge",
+      "Unified Chat Encounter Banner & 3-Tab Agenda Architecture",
+      "Safety <-> Preventive Health <-> Privacy Bidirectional Bridges",
+      "Humanized Copy, Lucide Iconography & Dual-Theme Alignment",
+    ],
+    description:
+      "Ejecución completa de la auditoría UX/UI y plan de simplificación de producto: reparación de enlaces muertos en Agenda y Chat, acceso directo para miembros recurrentes en BetaVipGate, separación estricta Radar/Noche, consolidación de la barra superior y tarjetas >=44px, unificación de barras contextuales en Chat, reducción de Agenda a 3 pestañas, puente directo entre Cuidado/Emergencias y Salud/Privacidad, y humanización integral del lenguaje sin jerga críptica ni emojis estructurales.",
+    changes: [
+      "Zero-Modal & Onboarding: Navegación nativa App Router reparada en Agenda (/diary/new, /chat/[id], /chat/[id]/pact, /radar/[id]) y Chat (/chat/[id]/en-route, /chat/[id]/pact); BetaVipGateScreen suma píldoras de valor y conmutador 'Ya tengo cuenta' para ingreso directo sin código.",
+      "Radar vs Noche & Thumb-First: Eliminación de la barra duplicada RadarBottomCommandBar y de la 4ª solapa Boliches en Radar; búsqueda unificada en /radar/filters; ProfileCard con indicador de hospedaje inline (Casa / Se mueve) y botonera inferior de 2 acciones (>=44px); Pase QR movido del header global a NightlifeView.",
+      "Chat y Agenda Unificados: Chat renderiza una única barra activa de encuentro (Encuentro confirmado / Coordinar); Agenda consolidada en 3 pestañas claras (Próximos, Historial con Métricas/Backup integrados, y Salud con soporte ?tab=health).",
+      "Seguridad Conectada & Microcopy Humanizado: Puentes directos bidireccionales entre /safety (Cuidado y Emergencias), /diary?tab=health y /account/security; sustitución de emojis estructurales por iconos lucide-react, limpieza de jerga técnica (ECO -> Publicar estado, Matrix -> radar) y tokens Dual-Theme.",
+    ],
+    isCurrent: false,
+  },
+  {
+    version: "v2.17.4",
+    releaseDate: "2026-11-29T19:20:41-03:00",
+    formattedDate: "29/11/2026, 16:20 ART",
+    title: "Actualización Integral de Stack & Toolchain (Next 16.4, React 19.3.1, Tailwind 4.3.5, Motion 14, Firebase 13)",
+    type: "core",
+    modules: [
+      "Next.js 16.4.6 & React 19.3.1 Runtime",
+      "Tailwind CSS 4.3.5 Pure CSS-First (@theme)",
+      "Framer Motion 14.14.0 (Liquid Morph)",
+      "Firebase JS SDK 13.4.0 & Lucide React 1.84.0",
+      "Vitest 5.1.2, Jest-DOM 8.0.0 & Happy DOM 21.0.4",
+      "Agent Skills & Skill Registry (.atl)",
+    ],
+    description:
+      "Actualización coordinada de dependencias compartidas por la app de Cliente y Admin a sus últimas versiones estables compatibles, limpieza de residuos de configuración Tailwind v3 y saneamiento del ecosistema de skills del proyecto y globales.",
+    changes: [
+      "Core Web: Actualización de next y eslint-config-next (16.4.6), react y react-dom (19.3.1), lucide-react (1.84.0) y tailwind-merge (3.7.1).",
+      "Tailwind CSS v4: Actualización de tailwindcss y @tailwindcss/postcss (4.3.5) + postcss (8.5.34), retiro del archivo legado tailwind.config.ts y de autoprefixer huérfano.",
+      "Runtime & SDKs: Migración major de framer-motion a 14.14.0 y firebase a 13.4.0 con validación completa en módulos de Cliente y consola Admin.",
+      "Testing & Tipos: Actualización de vitest y @vitest/coverage-v8 (5.1.2), @testing-library/jest-dom (8.0.0), happy-dom (21.0.4) y @types/node (24.19.4 alineado a Node v24).",
+      "Skills: Limpieza de duplicados, archivo de skills locales obsoletas, sincronización con agentic-awesome-skills y generación de .atl/skill-registry.md.",
+    ],
+    isCurrent: false,
+  },
   {
     version: "v2.17.3",
     releaseDate: "2026-11-02T00:16:00-03:00",
@@ -38,7 +133,7 @@ export const SYSTEM_CHANGELOG: SystemVersionEntry[] = [
       "src/types/: Poda de tipos e interfaces obsoletos (CompatibilitySummary, StyledAvatar, SafetyBeaconState, AppDisguiseMode, VaultAuditLog, HostAmbientVibeInfo, WingmanPair, StaffSession).",
       "package.json: Desinstalación de la dependencia fantasma clsx.",
     ],
-    isCurrent: true,
+    isCurrent: false,
   },
   {
     version: "v2.17.2",

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/navigation/router";
 import { CreateDiaryEntryModal } from "@/components/diary/CreateDiaryEntryModal";
 import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
 

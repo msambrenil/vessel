@@ -4,7 +4,7 @@ import { render, screen, fireEvent } from "@testing-library/react";
 
 const mockPush = vi.fn();
 
-vi.mock("next/navigation", () => ({
+vi.mock("@/lib/navigation/router", () => ({
   useRouter: () => ({
     push: mockPush,
     replace: vi.fn(),

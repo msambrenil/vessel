@@ -86,7 +86,6 @@ vi.mock("@/context/VesselContext", () => {
     useChat: getMockState,
     useLogistics: getMockState,
     useDiary: getMockState,
-    useCircle: getMockState,
     usePact: getMockState,
     createFallbackProfile: (id: string) => ({ id, codename: id } as any),
   };
@@ -138,6 +137,22 @@ describe("DarkroomListView — Bandeja de Conversaciones (Refactor & Estandariza
     fireEvent.click(unreadTab);
 
     // Mateo has unread message so it stays visible
+    expect(screen.getByText("MATEO_PALERMO")).toBeInTheDocument();
+  });
+
+  it("permite buscar conversaciones por codename o mensaje y limpiar búsqueda desde el EmptyState", () => {
+    render(<DarkroomListView onOpenChat={onOpenChat} />);
+
+    const searchInput = screen.getByTestId("chat-search-input");
+    fireEvent.change(searchInput, { target: { value: "mateo" } });
+    expect(screen.getByText("MATEO_PALERMO")).toBeInTheDocument();
+
+    fireEvent.change(searchInput, { target: { value: "inexistente-xyz" } });
+    expect(screen.queryByText("MATEO_PALERMO")).not.toBeInTheDocument();
+    expect(screen.getByText("Sin coincidencias en tus hilos")).toBeInTheDocument();
+
+    const clearBtn = screen.getByRole("button", { name: /Ver todos los hilos/i });
+    fireEvent.click(clearBtn);
     expect(screen.getByText("MATEO_PALERMO")).toBeInTheDocument();
   });
 });

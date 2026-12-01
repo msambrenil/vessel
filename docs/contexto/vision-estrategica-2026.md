@@ -285,3 +285,12 @@ Para medir el éxito de VESSEL como red social viva y no como simple máquina de
 1. **Alineación Estratégica:** Validar la adopción de estas directivas como la columna vertebral de la experiencia de usuario de VESSEL.
 2. **Prototipado Háptico en Componentes:** Trasladar la interacción del *Signal Orb*, *The Living Tide* y *Tactical Pact Sheet* a las primitivas existentes del sistema (`src/components/ui/`), garantizando soporte de gestos móviles con Framer Motion y Web Audio API.
 3. **Modelado de Estado Atómico:** Estructurar los nuevos dominios de datos (`SignalDomain`, `ResonanceDomain`, `PactDomain`, `EcoAudioDomain`) bajo los hooks atómicos de Next.js 16 sin sobrecargar el hilo principal.
+
+---
+
+## 8. Reconciliación de Implementación v2.18+ (Foco Core & Fase 2 por Feature Flags)
+
+* **Núcleo Activo por Defecto (4 Nodos: `Radar`, `Hilos`, `Agenda`, `Perfil`):** El Radar de proximidad unificado (`Ahora / Hoy / Modo Tranqui`) con radio libre ampliado a **10 km**, la Matriz Ciega de Morbos (*Blind Desire Matrix*), el Chat efímero con límites en 3 acciones y el Pacto Táctico en 3 pasos con PIN bilateral constituyen la experiencia central desde el Día 1.
+* **Estado de Señal en `/radar/echo`:** En lugar de una cámara de audio diaria ("Eco 20:00"), la ruta `/radar/echo` opera hoy como el creador unificado de señal en 3 pasos (Intención, Ventana, Lugar) conectado al estado corporal global.
+* **Fase 2 Administrada en Vivo (`/admin`):** `Noche Viva` (`nocheVivaEnabled`) y `Modo Dúo` (`duoModeEnabled`) nacen apagados (`false`) para no mostrar pantallas vacías sin masa crítica barrial y se habilitan desde la consola de administración cuando la densidad lo amerite.
+* **Salud Sexual & Agenda Simple:** Toda métrica de sustancias fue retirada para cumplimiento estricto de tiendas móviles; `/safety` concentra prevención sexual (`Doxy-PEP 72h`, `PrEP 90d`, alerta anónima ITS) y líneas oficiales (`107` / `0800-222-3444`), accesible desde `Perfil → Seguridad`, mientras `/diary` ofrece una agenda liviana de 2 pestañas (`Próximos` + `Historial` con puntaje 1–5★).

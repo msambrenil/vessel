@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import { useLogistics, useSettings } from "@/context/VesselContext";
 import { VoiceSnippet } from "@/types/vessel";
 import { useAudioRecorder } from "@/hooks/useAudioRecorder";
+import { pickLang } from "@/lib/i18n/translations";
 import { BrutalistButton, BrutalistModal } from "@/components/ui";
 
 export const VoiceVibeRecorderModal: React.FC = () => {
@@ -113,21 +114,22 @@ export const VoiceVibeRecorderModal: React.FC = () => {
             <>
               {/* Círculo de grabación táctico */}
               <div className="relative">
-                <button
+                <BrutalistButton
                   type="button"
+                  variant="ghost"
                   disabled={isRecording}
                   onClick={startRecording}
-                  className={`w-24 h-24 rounded-full border-0 flex flex-col items-center justify-center transition-all cursor-pointer ${
+                  className={`!w-24 !h-24 !rounded-full border-0 flex flex-col items-center justify-center ${
                     isRecording
-                      ? "bg-bloodNeon/20 text-bloodNeon animate-pulse shadow-lg shadow-bloodNeon/30 ring-2 ring-bloodNeon/40"
-                      : "satin-surface-card liquid-glass-interactive text-electricViolet-glow shadow-violet-soft active:scale-95"
+                      ? "!bg-bloodNeon/20 !text-bloodNeon animate-pulse shadow-lg shadow-bloodNeon/30 ring-2 ring-bloodNeon/40"
+                      : "satin-surface-card liquid-glass-interactive !text-electricViolet-glow shadow-violet-soft"
                   }`}
                 >
                   <span className="text-2xl">{isRecording ? "⏺" : "🎙️"}</span>
                   <span className="font-mono text-xs font-bold mt-1">
                     {isRecording ? `${secondsLeft}s` : "GRABAR"}
                   </span>
-                </button>
+                </BrutalistButton>
                 {isRecording && (
                   <div className="absolute -inset-2 rounded-full border-0 bg-bloodNeon/20 animate-ping pointer-events-none" />
                 )}
@@ -177,25 +179,27 @@ export const VoiceVibeRecorderModal: React.FC = () => {
               {/* Escuchar Preview */}
               {recordedSnippet && !isRecording && (
                 <div className="flex items-center gap-3 w-full justify-center">
-                  <button
+                  <BrutalistButton
                     type="button"
+                    variant="surface"
                     onClick={() => playVoiceVibe(recordedSnippet)}
-                    className="px-4 py-2 min-h-[40px] rounded-xl border-0 satin-surface-card liquid-glass-interactive text-glass-primary font-mono text-xs flex items-center gap-2 transition-all cursor-pointer"
+                    className="!px-4 !py-2 !min-h-[40px] !rounded-xl border-0 satin-surface-card liquid-glass-interactive text-glass-primary font-mono text-xs flex items-center gap-2"
                   >
                     <span>{isPlaying ? "⏸" : "▶"}</span>
                     <span>
                       {isPlaying
-                        ? (language === "es" ? "Reproduciendo..." : "Playing...")
-                        : (language === "es" ? "Escuchar Grabación" : "Listen Preview")}
+                        ? pickLang(language, "Reproduciendo...", "Playing...", "Reproduzindo...")
+                        : pickLang(language, "Escuchar Grabación", "Listen Preview", "Ouvir Gravação")}
                     </span>
-                  </button>
-                  <button
+                  </BrutalistButton>
+                  <BrutalistButton
                     type="button"
+                    variant="danger"
                     onClick={handleDelete}
-                    className="px-3 py-2 min-h-[40px] rounded-xl border-0 bg-bloodNeon/12 hover:bg-bloodNeon/20 text-bloodNeon font-mono text-xs transition-all cursor-pointer"
+                    className="!px-3 !py-2 !min-h-[40px] !rounded-xl border-0 !bg-bloodNeon/12 hover:!bg-bloodNeon/20 !text-bloodNeon font-mono text-xs"
                   >
-                    Eliminar
-                  </button>
+                    {pickLang(language, "Eliminar", "Delete", "Excluir")}
+                  </BrutalistButton>
                 </div>
               )}
             </>

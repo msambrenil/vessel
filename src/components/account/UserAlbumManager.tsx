@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { useSettings, useChat, FREE_TIER_LIMITS } from "@/context/VesselContext";
 import { AlbumPrivacy } from "@/types/vessel";
 import { formatDiaryDateDisplay } from "@/lib/calendar/dateLocale";
+import { pickLang } from "@/lib/i18n/translations";
 import { CreateAlbumModal } from "./CreateAlbumModal";
 import { AlbumDetailModal } from "./AlbumDetailModal";
 import {
@@ -78,22 +79,29 @@ export const UserAlbumManager: React.FC = () => {
   const handleRevokeAlbumGlobally = (albumId: string, albumTitle: string) => {
     revokeAlbumAccessGlobally(albumId);
     unshareAlbumGlobally(albumId);
-    setToastMessage(`Llaves de acceso a "${albumTitle}" revocadas en todos los chats.`);
+    setToastMessage(
+      pickLang(
+        language,
+        `Llaves de acceso a "${albumTitle}" revocadas en todos los chats.`,
+        `Access keys for "${albumTitle}" revoked across all chats.`,
+        `Chaves de acesso de "${albumTitle}" revogadas em todos os chats.`
+      )
+    );
     setTimeout(() => setToastMessage(null), 3500);
   };
 
   const filterTabs: SegmentedTabItem<FilterPrivacy>[] = [
     {
       id: "all",
-      label: language === "es" ? `Todos (${userAlbums.length})` : `All (${userAlbums.length})`,
+      label: pickLang(language, `Todos (${userAlbums.length})`, `All (${userAlbums.length})`, `Todos (${userAlbums.length})`),
     },
     {
       id: "public",
-      label: language === "es" ? `Públicos (${publicCount})` : `Public (${publicCount})`,
+      label: pickLang(language, `Públicos (${publicCount})`, `Public (${publicCount})`, `Públicos (${publicCount})`),
     },
     {
       id: "private",
-      label: language === "es" ? `Con Llave (${privateCount})` : `Key-Locked (${privateCount})`,
+      label: pickLang(language, `Con Llave (${privateCount})`, `Key-Locked (${privateCount})`, `Com Chave (${privateCount})`),
     },
   ];
 
@@ -109,7 +117,7 @@ export const UserAlbumManager: React.FC = () => {
           </div>
           <div>
             <h3 className="text-xs sm:text-sm font-bold text-glass-primary uppercase font-mono tracking-wider flex items-center gap-2">
-              <span>{language === "es" ? "Tus Álbumes" : "Your Albums"}</span>
+              <span>{pickLang(language, "Tus Álbumes", "Your Albums", "Seus Álbuns")}</span>
               {isUnlimited && (
                 <TacticalBadge variant="violet" size="sm">
                   TOTAL
@@ -118,12 +126,18 @@ export const UserAlbumManager: React.FC = () => {
             </h3>
             <p className="text-[10px] text-glass-secondary font-mono mt-0.5">
               {isUnlimited
-                ? (language === "es"
-                    ? "VESSEL TOTAL: Álbumes públicos, fotos con llave y señales ilimitadas"
-                    : "VESSEL TOTAL: Unlimited public and private albums")
-                : (language === "es"
-                    ? "Plan Gratuito: 1 Álbum Público • 1 Álbum con Llave"
-                    : "Free Plan: 1 Public Album • 1 Key-Locked Album")}
+                ? pickLang(
+                    language,
+                    "VESSEL TOTAL: Álbumes públicos, fotos con llave y señales ilimitadas",
+                    "VESSEL TOTAL: Unlimited public and private albums",
+                    "VESSEL TOTAL: Álbuns públicos e privados ilimitados"
+                  )
+                : pickLang(
+                    language,
+                    "Plan Gratuito: 1 Álbum Público • 1 Álbum con Llave",
+                    "Free Plan: 1 Public Album • 1 Key-Locked Album",
+                    "Plano Gratuito: 1 Álbum Público • 1 Álbum com Chave"
+                  )}
             </p>
           </div>
         </div>
@@ -138,7 +152,7 @@ export const UserAlbumManager: React.FC = () => {
           ) : (
             <span className="flex items-center gap-1">
               <ShieldCheck className="w-3 h-3 text-neutral-400" />
-              <span>Gratuito</span>
+              <span>{pickLang(language, "Gratuito", "Free", "Gratuito")}</span>
             </span>
           )}
         </TacticalBadge>
@@ -159,7 +173,7 @@ export const UserAlbumManager: React.FC = () => {
           <div className="flex items-center justify-between mb-1.5">
             <div className="flex items-center gap-1.5 text-xs text-glass-secondary font-bold font-mono">
               <Globe className="w-3.5 h-3.5 text-electricViolet-glow" />
-              <span>{language === "es" ? "Públicos" : "Public"}</span>
+              <span>{pickLang(language, "Públicos", "Public", "Públicos")}</span>
             </div>
             <TacticalBadge
               variant={isUnlimited ? "violet" : isPublicLimitReached ? "neutral" : "cyan"}
@@ -174,16 +188,18 @@ export const UserAlbumManager: React.FC = () => {
           <div className="text-[10px] text-glass-secondary font-mono">
             {isPublicLimitReached ? (
               <span className="text-glass-secondary/70">
-                {language === "es" ? "Cuota completada" : "Quota reached"}
+                {pickLang(language, "Cuota completada", "Quota reached", "Limite atingido")}
               </span>
             ) : (
-              <button
+              <BrutalistButton
                 type="button"
+                variant="ghost"
+                size="xs"
                 onClick={() => handleOpenCreateModal("public")}
-                className="text-electricViolet-glow font-bold hover:underline flex items-center gap-0.5 mt-0.5 cursor-pointer"
+                className="!text-electricViolet-glow font-bold hover:underline flex items-center gap-0.5 mt-0.5 !p-0 !min-h-0"
               >
-                + {language === "es" ? "Crear público" : "Create public"}
-              </button>
+                + {pickLang(language, "Crear público", "Create public", "Criar público")}
+              </BrutalistButton>
             )}
           </div>
         </div>
@@ -199,7 +215,7 @@ export const UserAlbumManager: React.FC = () => {
           <div className="flex items-center justify-between mb-1.5">
             <div className="flex items-center gap-1.5 text-xs text-glass-secondary font-bold font-mono">
               <TacticalMorphingLock isLocked={true} size="sm" variant="blood" soundEffect={false} />
-              <span>{language === "es" ? "Con Llave" : "Locked"}</span>
+              <span>{pickLang(language, "Con Llave", "Locked", "Com Chave")}</span>
             </div>
 
             <TacticalBadge
@@ -215,16 +231,18 @@ export const UserAlbumManager: React.FC = () => {
           <div className="text-[10px] text-glass-secondary font-mono">
             {isPrivateLimitReached ? (
               <span className="text-glass-secondary/70">
-                {language === "es" ? "Cuota completada" : "Quota reached"}
+                {pickLang(language, "Cuota completada", "Quota reached", "Limite atingido")}
               </span>
             ) : (
-              <button
+              <BrutalistButton
                 type="button"
+                variant="ghost"
+                size="xs"
                 onClick={() => handleOpenCreateModal("private")}
-                className="text-bloodNeon font-bold hover:underline flex items-center gap-0.5 mt-0.5 cursor-pointer"
+                className="!text-bloodNeon font-bold hover:underline flex items-center gap-0.5 mt-0.5 !p-0 !min-h-0"
               >
-                + {language === "es" ? "Crear con llave" : "Create locked"}
-              </button>
+                + {pickLang(language, "Crear con llave", "Create locked", "Criar com chave")}
+              </BrutalistButton>
             )}
           </div>
         </div>
@@ -241,12 +259,15 @@ export const UserAlbumManager: React.FC = () => {
             </div>
             <div className="min-w-0">
               <h4 className="text-xs font-mono font-bold text-white truncate">
-                {language === "es" ? "Membresía Vessel Total" : "Vessel Total Membership"}
+                {pickLang(language, "Membresía Vessel Total", "Vessel Total Membership", "Assinatura Vessel Total")}
               </h4>
               <p className="text-[10px] text-neutral-400 font-mono truncate">
-                {language === "es"
-                  ? "Álbumes temáticos ilimitados y llaves por chat"
-                  : "Unlimited albums and per-chat keys"}
+                {pickLang(
+                  language,
+                  "Álbumes temáticos ilimitados y llaves por chat",
+                  "Unlimited albums and per-chat keys",
+                  "Álbuns temáticos ilimitados e chaves por chat"
+                )}
               </p>
             </div>
           </div>
@@ -258,7 +279,7 @@ export const UserAlbumManager: React.FC = () => {
             className="flex-shrink-0 text-[10px] h-8 px-2.5 shadow-violet-soft"
           >
             <Crown className="w-3 h-3 mr-1 text-amber-300" />
-            <span>{language === "es" ? "Mejorar" : "Upgrade"}</span>
+            <span>{pickLang(language, "Mejorar", "Upgrade", "Assinar")}</span>
           </BrutalistButton>
         </div>
       )}
@@ -283,7 +304,7 @@ export const UserAlbumManager: React.FC = () => {
           className="w-full sm:w-auto min-h-[40px] text-xs font-mono font-bold uppercase shadow-violet-soft"
         >
           <Plus className="w-3.5 h-3.5 mr-1 stroke-[3]" />
-          <span>{language === "es" ? "Nuevo Álbum" : "New Album"}</span>
+          <span>{pickLang(language, "Nuevo Álbum", "New Album", "Novo Álbum")}</span>
         </BrutalistButton>
       </div>
 
@@ -295,18 +316,27 @@ export const UserAlbumManager: React.FC = () => {
           <div className="p-6 text-center satin-well-input rounded-2xl border-0 space-y-2.5 md:col-span-2 shadow-inner">
             <Layers className="w-8 h-8 text-neutral-500 mx-auto" />
             <div className="text-xs font-mono font-bold text-glass-secondary">
-              {language === "es"
-                ? "No tenés álbumes en esta categoría"
-                : "No albums found in this category"}
+              {pickLang(
+                language,
+                "No tenés álbumes en esta categoría",
+                "No albums found in this category",
+                "Você não tem álbuns nesta categoria"
+              )}
             </div>
             <p className="text-[10px] text-glass-secondary/70 font-mono max-w-sm mx-auto">
               {isUnlimited
-                ? (language === "es"
-                    ? "Creá álbumes temáticos con fotos y videos desde tu galería o cámara."
-                    : "Create thematic albums with photos and videos from your gallery.")
-                : (language === "es"
-                    ? "En el plan gratuito podés crear 1 álbum público y 1 álbum con llave."
-                    : "On the free plan you can create 1 public album and 1 key-locked album.")}
+                ? pickLang(
+                    language,
+                    "Creá álbumes temáticos con fotos y videos desde tu galería o cámara.",
+                    "Create thematic albums with photos and videos from your gallery.",
+                    "Crie álbuns temáticos com fotos e vídeos da sua galeria ou câmera."
+                  )
+                : pickLang(
+                    language,
+                    "En el plan gratuito podés crear 1 álbum público y 1 álbum con llave.",
+                    "On the free plan you can create 1 public album and 1 key-locked album.",
+                    "No plano gratuito você pode criar 1 álbum público e 1 álbum com chave."
+                  )}
             </p>
             <BrutalistButton
               variant="secondary"
@@ -317,7 +347,7 @@ export const UserAlbumManager: React.FC = () => {
               className="mt-1"
             >
               <Plus className="w-3.5 h-3.5 mr-1" />
-              <span>{language === "es" ? "Crear Álbum" : "Create Album"}</span>
+              <span>{pickLang(language, "Crear Álbum", "Create Album", "Criar Álbum")}</span>
             </BrutalistButton>
           </div>
         ) : (
@@ -389,29 +419,42 @@ export const UserAlbumManager: React.FC = () => {
                     </h4>
                     <TacticalBadge variant={isPrivate ? "blood" : "violet"} size="sm">
                       {isPrivate
-                        ? (language === "es" ? "Con Llave" : "Locked")
-                        : (language === "es" ? "Público" : "Public")}
+                        ? pickLang(language, "Con Llave", "Locked", "Com Chave")
+                        : pickLang(language, "Público", "Public", "Público")}
                     </TacticalBadge>
                     {sharedCount > 0 && (
                       <TacticalBadge variant="cyan" size="sm">
                         <span className="flex items-center gap-1 font-mono">
                           <Share2 className="w-2.5 h-2.5" />
-                          <span>{language === "es" ? `Compartido (${sharedCount})` : `Shared (${sharedCount})`}</span>
+                          <span>
+                            {pickLang(
+                              language,
+                              `Compartido (${sharedCount})`,
+                              `Shared (${sharedCount})`,
+                              `Compartilhado (${sharedCount})`
+                            )}
+                          </span>
                         </span>
                       </TacticalBadge>
                     )}
                   </div>
 
                   <p className="text-[10px] text-glass-secondary font-mono truncate mt-0.5">
-                    {album.description || `${album.photos.length} fotos y videos guardados`}
+                    {album.description ||
+                      pickLang(
+                        language,
+                        `${album.photos.length} fotos y videos guardados`,
+                        `${album.photos.length} saved photos & videos`,
+                        `${album.photos.length} fotos e vídeos salvos`
+                      )}
                   </p>
 
                   <div className="flex items-center gap-2 text-[9px] text-neutral-500 font-mono mt-1">
                     <span>
                       {photos > 0 && `${photos} foto${photos > 1 ? "s" : ""}`}
                       {photos > 0 && videos > 0 && " • "}
-                      {videos > 0 && `${videos} video${videos > 1 ? "s" : ""}`}
-                      {photos === 0 && videos === 0 && (language === "es" ? "Vacío" : "Empty")}
+                      {videos > 0 && `${videos} vídeo${videos > 1 ? "s" : ""}`}
+                      {photos === 0 && videos === 0 && pickLang(language, "Vacío", "Empty", "Vazio")}
                     </span>
                     <span>•</span>
                     <span>{formatDiaryDateDisplay(album.createdAt, language)}</span>
@@ -429,11 +472,16 @@ export const UserAlbumManager: React.FC = () => {
                         handleRevokeAlbumGlobally(album.id, album.title);
                       }}
                       className="text-[9px] h-7 px-2"
-                      title={language === "es" ? "Dejar de compartir este álbum con todos" : "Revoke sharing"}
+                      title={pickLang(
+                        language,
+                        "Dejar de compartir este álbum con todos",
+                        "Revoke sharing",
+                        "Revogar acesso de todos"
+                      )}
                     >
                       <ShieldOff className="w-3 h-3 mr-1" />
                       <span className="hidden sm:inline">
-                        {language === "es" ? "Revocar llaves" : "Revoke"}
+                        {pickLang(language, "Revocar llaves", "Revoke", "Revogar chaves")}
                       </span>
                     </BrutalistButton>
                   )}

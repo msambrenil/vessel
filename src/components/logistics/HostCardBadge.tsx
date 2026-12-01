@@ -43,15 +43,15 @@ export const HostCardBadge: React.FC<HostCardBadgeProps> = ({
         }}
         className={`rounded-full px-2.5 py-1 text-xs font-sans font-semibold ${
           hasPlace
-            ? "bg-electricViolet/15 text-electricViolet-glow hover:bg-electricViolet/25"
-            : "bg-obsidian-card text-neutral-300 hover:bg-obsidian-hover hover:text-white"
+            ? "bg-electricViolet/15 text-[var(--vessel-accent-ink)] hover:bg-electricViolet/25"
+            : "satin-well-input text-glass-secondary hover:text-glass-primary"
         }`}
         title={hasPlace ? t.tacticalSuite.hostCard.hasPlace : t.tacticalSuite.hostCard.noPlace}
       >
         <span
           aria-hidden="true"
           className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-            hasPlace ? "bg-electricViolet animate-pulse" : "bg-neutral-500"
+            hasPlace ? "bg-electricViolet animate-pulse" : "bg-glass-muted"
           }`}
         />
         <span>
@@ -61,7 +61,7 @@ export const HostCardBadge: React.FC<HostCardBadgeProps> = ({
         </span>
         {hostCard.amenities?.showerReady && (
           <ShowerHead
-            className="w-3.5 h-3.5 text-electricViolet-glow shrink-0"
+            className="w-3.5 h-3.5 text-[var(--vessel-accent-ink)] shrink-0"
             aria-label="Ducha lista"
           />
         )}
@@ -86,8 +86,8 @@ export const HostCardBadge: React.FC<HostCardBadgeProps> = ({
         <div
           className={`w-9 h-9 rounded-[10px] flex items-center justify-center shrink-0 ${
             hasPlace
-              ? "bg-electricViolet/20 text-electricViolet-glow"
-              : "bg-obsidian-hover text-neutral-400"
+              ? "bg-electricViolet/18 text-[var(--vessel-accent-ink)]"
+              : "satin-well-input text-glass-secondary"
           }`}
         >
           {hasPlace ? (
@@ -98,17 +98,13 @@ export const HostCardBadge: React.FC<HostCardBadgeProps> = ({
         </div>
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
-            <span
-              className={`text-xs font-sans font-semibold tracking-[-0.01em] ${
-                hasPlace ? "text-white" : "text-neutral-200"
-              }`}
-            >
+            <span className="text-xs font-sans font-semibold tracking-[-0.01em] text-glass-primary">
               {hasPlace
                 ? t.tacticalSuite.hostCard.hasPlace
                 : t.tacticalSuite.hostCard.noPlace}
             </span>
           </div>
-          <p className="text-[11px] font-sans text-neutral-400 truncate max-w-[200px]">
+          <p className="text-[11px] font-sans text-glass-secondary truncate max-w-[200px]">
             {hostCard.livingArrangement === "solo" && "Solo • Espacio privado"}
             {hostCard.livingArrangement === "roommates" && "Con compañeros de piso"}
             {hostCard.livingArrangement === "partner_aware" && "Pareja en casa"}
@@ -118,28 +114,28 @@ export const HostCardBadge: React.FC<HostCardBadgeProps> = ({
         </div>
       </div>
 
-      <div className="flex items-center gap-1.5 text-xs text-neutral-300 shrink-0">
+      <div className="flex items-center gap-1.5 text-xs text-glass-secondary shrink-0">
         {hostCard.amenities?.showerReady && (
           <span title="Ducha lista">
-            <ShowerHead className="w-3.5 h-3.5 text-electricViolet-glow" aria-hidden="true" />
+            <ShowerHead className="w-3.5 h-3.5 text-[var(--vessel-accent-ink)]" aria-hidden="true" />
           </span>
         )}
         {hostCard.amenities?.cleanTowels && (
           <span title="Toallas limpias">
-            <Sparkles className="w-3.5 h-3.5 text-neutral-300" aria-hidden="true" />
+            <Sparkles className="w-3.5 h-3.5 text-glass-secondary" aria-hidden="true" />
           </span>
         )}
         {hostCard.amenities?.elevator && (
           <span title="Ascensor">
-            <ArrowUpDown className="w-3.5 h-3.5 text-neutral-300" aria-hidden="true" />
+            <ArrowUpDown className="w-3.5 h-3.5 text-glass-secondary" aria-hidden="true" />
           </span>
         )}
         {hostCard.supplies?.lube && (
           <span title="Lube listo">
-            <Droplets className="w-3.5 h-3.5 text-cyan-300" aria-hidden="true" />
+            <Droplets className="w-3.5 h-3.5 text-sky-600 dark:text-sky-300" aria-hidden="true" />
           </span>
         )}
-        <span className="inline-flex items-center gap-0.5 font-sans font-medium text-xs text-neutral-400 ml-1">
+        <span className="inline-flex items-center gap-0.5 font-sans font-medium text-xs text-glass-muted ml-1">
           <span>Ver ficha</span>
           <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
         </span>

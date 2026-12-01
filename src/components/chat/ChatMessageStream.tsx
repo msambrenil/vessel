@@ -1,16 +1,22 @@
 "use client";
 
-import React, { RefObject } from "react";
-import { Sparkles } from "lucide-react";
-import { ChatMessage, ChatMediaAttachment, VesselProfile, RendezvousPin } from "@/types/vessel";
-import { TranslationType } from "@/lib/i18n/translations";
+import React, { RefObject, useEffect, useRef, useState } from "react";
+import { ChevronDown, Sparkles } from "lucide-react";
+import {
+  ChatMessage,
+  ChatMediaAttachment,
+  VesselProfile,
+  RendezvousPin,
+  SupportedLanguage,
+} from "@/types/vessel";
+import { pickLang, TranslationType } from "@/lib/i18n/translations";
 import { ChatMessageItem } from "./ChatMessageItem";
-import { BrutalistButton } from "@/components/ui/BrutalistButton";
+import { BrutalistButton, EmptyState, StealthButton } from "@/components/ui";
 
 interface ChatMessageStreamProps {
   messages: ChatMessage[];
   profile: VesselProfile;
-  language: "es" | "en";
+  language: SupportedLanguage;
   t: TranslationType;
   quickReplies: string[];
   activeRendezvous: RendezvousPin | null;
@@ -21,11 +27,18 @@ interface ChatMessageStreamProps {
   onQuickReply: (text: string) => void;
   onBurn: (msgId: string) => void;
   onRevealBlurredMedia: (msgId: string) => void;
-  onOpenViewerMedia: (media: ChatMediaAttachment, messageId: string, senderCodename: string) => void;
+  onOpenViewerMedia: (
+    media: ChatMediaAttachment,
+    messageId: string,
+    senderCodename: string
+  ) => void;
   onArchivePhoto: (url: string, msgId: string) => void;
   onRevokeAlbumAccess: (albumId: string, msgId: string) => void;
   onUnrevokeAlbumAccess: (albumId: string, msgId: string) => void;
-  onUpdateEncounterTicketStatus: (ticketId: string, status: "confirmed" | "declined") => void;
+  onUpdateEncounterTicketStatus: (
+    ticketId: string,
+    status: "confirmed" | "declined"
+  ) => void;
   onConfirmH2Ticket: (ticketId: string, isMe: boolean) => void;
   onOpenRendezvousSheet: () => void;
   onCancelRendezvousPin: (profileId: string) => void;
@@ -58,15 +71,60 @@ export const ChatMessageStream: React.FC<ChatMessageStreamProps> = ({
   onUnlockPhase2Waypoint,
   onRetryMessage,
 }) => {
+  const [showScrollBottom, setShowScrollBottom] = useState(false);
+  const bottomSentinelRef = useRef<HTMLDivElement | null>(null);
+  const scrollBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    const sentinel = bottomSentinelRef.current;
+    const scroller = scrollContainerRef?.current;
+    if (
+      !sentinel ||
+      !scroller ||
+      typeof IntersectionObserver === "undefined" ||
+      messages.length < 4
+    ) {
+      setShowScrollBottom(false);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const isAtBottom = Boolean(entries[0]?.isIntersecting);
+        if (
+          isAtBottom &&
+          typeof document !== "undefined" &&
+          document.activeElement === scrollBtnRef.current
+        ) {
+          scroller.focus({ preventScroll: true });
+        }
+        setShowScrollBottom(!isAtBottom);
+      },
+      { root: scroller, threshold: 0.1 }
+    );
+
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [scrollContainerRef, messages.length]);
+
+  const handleScrollToBottom = () => {
+    const scroller = scrollContainerRef?.current;
+    if (scroller && typeof scroller.scrollTo === "function") {
+      scroller.scrollTo({ top: scroller.scrollHeight, behavior: "smooth" });
+    } else if (messagesEndRef.current?.scrollIntoView) {
+      messagesEndRef.current.scrollIntoView({ behavior: "smooth" });
+    }
+  };
+
   const getRoleDisplayLabel = (role?: string) => {
     if (!role) return "Versátil";
     switch (role) {
       case "active":
-        return language === "es" ? "Activo" : "Top";
+        return pickLang(language, "Activo", "Top", "Ativo");
       case "passive":
-        return language === "es" ? "Pasivo" : "Bottom";
+        return pickLang(language, "Pasivo", "Bottom", "Passivo");
       case "versatile":
-        return language === "es" ? "Versátil" : "Vers";
+        return pickLang(language, "Versátil", "Vers", "Versátil");
       case "side":
         return "Side";
       default:
@@ -77,29 +135,37 @@ export const ChatMessageStream: React.FC<ChatMessageStreamProps> = ({
   return (
     <div
       ref={scrollContainerRef}
+      tabIndex={-1}
       data-testid="chat-message-stream-scroller"
-      className="flex-1 min-h-0 p-3.5 sm:p-4 overflow-y-auto space-y-3.5 bg-transparent overscroll-contain"
+      className="relative flex-1 min-h-0 p-3.5 sm:p-4 overflow-y-auto space-y-3.5 bg-transparent overscroll-contain focus:outline-none"
     >
       <div className="w-full max-w-4xl lg:max-w-5xl mx-auto space-y-3.5">
-        {/* ESTADO VACÍO TÁCTICO DE APERTURA DE CANAL */}
+        {/* OPENING ENCRYPTED EMPTY STATE */}
         {messages.length === 0 && (
-          <div className="my-6 mx-auto max-w-sm rounded-3xl border-0 satin-surface-card p-5 text-center space-y-3.5 shadow-card-elevation">
-            <div className="w-12 h-12 rounded-2xl bg-electricViolet/25 border-0 text-electricViolet-glow flex items-center justify-center mx-auto shadow-violet-soft">
-              <Sparkles className="w-6 h-6" />
-            </div>
-            <div className="space-y-1">
-              <h3 className="text-xs font-mono font-black uppercase tracking-wider text-glass-primary">
-                {language === "es"
-                  ? `Canal Cifrado con ${profile.codename}`
-                  : `Encrypted Channel with ${profile.codename}`}
-              </h3>
-              <p className="text-[11px] text-glass-muted leading-relaxed">
-                {language === "es"
-                  ? `${getRoleDisplayLabel(profile.role)} • ${profile.hosting || "Sin lugar"}. Rompé el hielo en 1 toque o coordiná cita directa.`
-                  : `${getRoleDisplayLabel(profile.role)} • ${profile.hosting || "No host"}. Break the ice in 1 tap or schedule a date.`}
-              </p>
-            </div>
-            <div className="flex flex-wrap justify-center gap-1.5 pt-1">
+          <EmptyState
+            icon={<Sparkles className="w-6 h-6" aria-hidden="true" />}
+            iconTone="violet"
+            className="my-6 mx-auto max-w-md py-7"
+            title={pickLang(
+              language,
+              `Canal Cifrado con ${profile.codename}`,
+              `Encrypted Channel with ${profile.codename}`,
+              `Canal Criptografado com ${profile.codename}`
+            )}
+            description={pickLang(
+              language,
+              `${getRoleDisplayLabel(profile.role)} · ${
+                profile.hosting || "Sin lugar"
+              }. Rompé el hielo en un toque o coordiná encuentro directo.`,
+              `${getRoleDisplayLabel(profile.role)} · ${
+                profile.hosting || "No host"
+              }. Break the ice in one tap or plan a meetup.`,
+              `${getRoleDisplayLabel(profile.role)} · ${
+                profile.hosting || "Sem local"
+              }. Quebre o gelo em um toque ou combine o encontro.`
+            )}
+          >
+            <div className="flex flex-wrap justify-center gap-2 pt-1">
               {quickReplies.slice(0, 3).map((icebreaker, idx) => (
                 <BrutalistButton
                   key={idx}
@@ -107,16 +173,16 @@ export const ChatMessageStream: React.FC<ChatMessageStreamProps> = ({
                   size="sm"
                   soundEffect="pulse"
                   onClick={() => onQuickReply(icebreaker)}
-                  className="!text-[11px] !py-1.5 !px-3 !rounded-xl normal-case"
+                  className="rounded-full"
                 >
                   {icebreaker}
                 </BrutalistButton>
               ))}
             </div>
-          </div>
+          </EmptyState>
         )}
 
-        {/* LISTA DE MENSAJES CON CONTENCIÓN DE RENDERIZADO NATIVA */}
+        {/* NATIVE CONTENT-VISIBILITY VIRTUALIZED STREAM */}
         {messages.map((msg) => (
           <div
             key={msg.id}
@@ -147,8 +213,34 @@ export const ChatMessageStream: React.FC<ChatMessageStreamProps> = ({
           </div>
         ))}
 
+        <div ref={bottomSentinelRef} className="h-px w-full" aria-hidden="true" />
         <div ref={messagesEndRef} />
       </div>
+
+      {/* Scroll-to-Bottom Pill (Scroll-position-aware via IntersectionObserver) */}
+      {showScrollBottom && (
+        <div className="sticky bottom-3 flex justify-end pointer-events-none z-20">
+          <StealthButton
+            ref={scrollBtnRef}
+            type="button"
+            variant="glass"
+            size="compact"
+            onClick={handleScrollToBottom}
+            aria-label={pickLang(
+              language,
+              "Bajar al último mensaje",
+              "Scroll to latest message",
+              "Ir para a última mensagem"
+            )}
+            className="pointer-events-auto !rounded-full shadow-card-elevation gap-1.5"
+          >
+            <ChevronDown className="w-4 h-4" aria-hidden="true" />
+            <span className="text-xs font-sans font-medium">
+              {pickLang(language, "Últimos mensajes", "Latest", "Últimas mensagens")}
+            </span>
+          </StealthButton>
+        </div>
+      )}
     </div>
   );
 };

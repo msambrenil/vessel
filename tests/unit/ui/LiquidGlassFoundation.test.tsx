@@ -17,7 +17,7 @@ const mockBatteryState = {
   hasHardwareApi: true,
 };
 
-vi.mock("next/navigation", () => ({
+vi.mock("@/lib/navigation/router", () => ({
   usePathname: () => "/radar",
   useRouter: () => ({
     push: vi.fn(),

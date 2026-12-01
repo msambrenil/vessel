@@ -100,7 +100,8 @@ describe("Apple iOS 26 Liquid Glass & Liquid Morph v5.0 Test Suite", () => {
   });
 
   describe("1. Dual-Appearance Theme & Persistence Engine", () => {
-    it("initializes with default 'dark' appearance and updates documentElement data-glass-theme", () => {
+    it("initializes with default 'system' appearance resolving to 'light' or 'dark' from matchMedia", () => {
+      window.matchMedia = vi.fn().mockImplementation(createMatchMedia(false));
       render(
         <SettingsProvider>
           <AppearanceDisplay />
@@ -108,13 +109,14 @@ describe("Apple iOS 26 Liquid Glass & Liquid Morph v5.0 Test Suite", () => {
         </SettingsProvider>
       );
 
-      expect(document.documentElement.getAttribute("data-glass-theme")).toBe("dark");
-      expect(document.documentElement.classList.contains("dark")).toBe(true);
-      expect(document.documentElement.classList.contains("light")).toBe(false);
-      expect(screen.getByTestId("appearance-state").getAttribute("data-mode")).toBe("dark");
+      expect(document.documentElement.getAttribute("data-glass-theme")).toBe("light");
+      expect(document.documentElement.classList.contains("light")).toBe(true);
+      expect(document.documentElement.classList.contains("dark")).toBe(false);
+      expect(screen.getByTestId("appearance-state").getAttribute("data-mode")).toBe("system");
+      expect(screen.getByTestId("appearance-state").getAttribute("data-resolved")).toBe("light");
     });
 
-    it("strictly enforces 'dark' appearance as the permanent and default system theme", async () => {
+    it("switches cleanly between light, dark, and system modes and persists to localStorage", async () => {
       render(
         <SettingsProvider>
           <AppearanceDisplay />
@@ -122,13 +124,21 @@ describe("Apple iOS 26 Liquid Glass & Liquid Morph v5.0 Test Suite", () => {
         </SettingsProvider>
       );
 
-      expect(screen.queryByText(/apple liquid glass/i)).toBeNull();
-      expect(screen.queryByText(/modo claro \/ oscuro/i)).toBeNull();
-
+      fireEvent.click(screen.getByTestId("settings-theme-dark-btn"));
       expect(document.documentElement.getAttribute("data-glass-theme")).toBe("dark");
       expect(document.documentElement.classList.contains("dark")).toBe(true);
-      expect(document.documentElement.classList.contains("light")).toBe(false);
+      expect(localStorage.getItem("vessel_glass_appearance")).toBe("dark");
       expect(screen.getByTestId("appearance-state").getAttribute("data-mode")).toBe("dark");
+
+      fireEvent.click(screen.getByTestId("settings-theme-light-btn"));
+      expect(document.documentElement.getAttribute("data-glass-theme")).toBe("light");
+      expect(document.documentElement.classList.contains("light")).toBe(true);
+      expect(localStorage.getItem("vessel_glass_appearance")).toBe("light");
+      expect(screen.getByTestId("appearance-state").getAttribute("data-mode")).toBe("light");
+
+      fireEvent.click(screen.getByTestId("settings-theme-system-btn"));
+      expect(localStorage.getItem("vessel_glass_appearance")).toBe("system");
+      expect(screen.getByTestId("appearance-state").getAttribute("data-mode")).toBe("system");
     });
   });
 
@@ -140,8 +150,8 @@ describe("Apple iOS 26 Liquid Glass & Liquid Morph v5.0 Test Suite", () => {
       );
 
       expect(globalsCss).toContain('[data-cinema-surface="true"]');
-      expect(globalsCss).toContain("--vessel-hex-canvas: #040406;");
-      expect(globalsCss).toContain("--vessel-hex-surface: #0D0D12;");
+      expect(globalsCss).toContain("--vessel-hex-canvas: #120F0E;");
+      expect(globalsCss).toContain("--vessel-hex-surface: #1D1917;");
     });
 
     it("renders elements with data-cinema-surface='true' attribute untouched by light mode", () => {

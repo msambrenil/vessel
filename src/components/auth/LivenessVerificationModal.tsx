@@ -151,7 +151,7 @@ export const LivenessVerificationModal: React.FC = () => {
 
           {step === "scanning" && (
             <div
-              className="absolute inset-x-0 h-1.5 bg-electricViolet shadow-[0_0_15px_#8B5CF6] transition-all"
+              className="absolute inset-x-0 h-1.5 bg-electricViolet shadow-[0_0_15px_#E05A47] transition-all"
               style={{ top: `${progress}%` }}
             />
           )}

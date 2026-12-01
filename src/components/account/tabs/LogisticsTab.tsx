@@ -4,8 +4,7 @@ import React from "react";
 import { useLogistics, useAuth, useSettings } from "@/context/VesselContext";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import { ExitProtocolSelector } from "@/components/profile/ExitProtocolSelector";
-import { SubstanceAtmosphereSelector } from "@/components/profile/SubstanceAtmosphereSelector";
-import { Home, Clock, Sparkles } from "lucide-react";
+import { Home, Clock } from "lucide-react";
 import {
   SectionHeroHeader,
   BrutalistSwitch,
@@ -14,6 +13,7 @@ import {
 } from "@/components/ui";
 import { HostLivingArrangement } from "@/types/vessel";
 import { hasHostingCapability } from "@/lib/geo/mobility";
+import { pickLang } from "@/lib/i18n/translations";
 
 export const LogisticsTab: React.FC = () => {
   const { myHostCard, updateMyHostCard } = useLogistics();
@@ -38,17 +38,18 @@ export const LogisticsTab: React.FC = () => {
           ========================================================================= */}
       <div className="satin-surface-card rounded-[20px] p-4 sm:p-5 border-0 space-y-4 shadow-card-elevation text-glass-primary">
         <SectionHeroHeader
-          title={language === "es" ? "¿CÓMO ES MI CASA?" : "HOW IS MY PLACE?"}
+          title={pickLang(language, "¿CÓMO ES MI CASA?", "HOW IS MY PLACE?", "COMO É O MEU LOCAL?")}
           tag={
             myHostCard.hasPlace
-              ? (language === "es" ? "PONGO CASA" : "CAN HOST")
-              : (language === "es" ? "VOY YO" : "MOBILE")
+              ? pickLang(language, "PONGO CASA", "CAN HOST", "TENHO LOCAL")
+              : pickLang(language, "VOY YO", "MOBILE", "POSSO IR")
           }
-          subtitle={
-            language === "es"
-              ? "Convivencia, comodidades y cosas listas para el encuentro sin vueltas"
-              : "Living setup, amenities, and supplies for smooth encounters"
-          }
+          subtitle={pickLang(
+            language,
+            "Convivencia, comodidades y cosas listas para el encuentro sin vueltas",
+            "Living setup, amenities, and supplies for smooth encounters",
+            "Convivência, comodidades e o que tem pronto para o encontro"
+          )}
           variant="amber"
           icon={<Home className="w-4 h-4 text-amber-400" />}
         />
@@ -59,15 +60,21 @@ export const LogisticsTab: React.FC = () => {
             checked={Boolean(myHostCard.hasPlace)}
             onChange={handleTogglePlace}
             variant="emerald"
-            label={language === "es" ? "Tengo lugar / Pongo casa" : "I have a place / Can host"}
+            label={pickLang(language, "Tengo lugar / Pongo casa", "I have a place / Can host", "Tenho local / Recebo")}
             description={
               myHostCard.hasPlace
-                ? (language === "es"
-                    ? "Puedo recibir en mi casa o departamento"
-                    : "Can host at my place")
-                : (language === "es"
-                    ? "No tengo lugar para recibir, voy yo o coordinamos"
-                    : "Cannot host, I travel or meet outside")
+                ? pickLang(
+                    language,
+                    "Puedo recibir en mi casa o departamento",
+                    "Can host at my place",
+                    "Posso receber na minha casa ou apê"
+                  )
+                : pickLang(
+                    language,
+                    "No tengo lugar para recibir, voy yo o coordinamos",
+                    "Cannot host, I travel or meet outside",
+                    "Não posso receber, vou até você ou combinamos"
+                  )
             }
           />
         </div>
@@ -76,28 +83,28 @@ export const LogisticsTab: React.FC = () => {
         <div className="space-y-2">
           <label className="text-xs font-mono font-bold text-glass-primary flex items-center gap-1.5">
             <span>👤</span>
-            <span>{language === "es" ? "¿Con quién vivís?" : "Living arrangement"}</span>
+            <span>{pickLang(language, "¿Con quién vivís?", "Living arrangement", "Com quem você mora?")}</span>
           </label>
           <div className="grid grid-cols-2 gap-2">
             {[
               {
                 key: "solo" as HostLivingArrangement,
-                label: language === "es" ? "Vivo solo" : "Live alone",
+                label: pickLang(language, "Vivo solo", "Live alone", "Moro sozinho"),
                 icon: "👤",
               },
               {
                 key: "roommates" as HostLivingArrangement,
-                label: language === "es" ? "Con compas" : "Roommates",
+                label: pickLang(language, "Con compas", "Roommates", "Com colegas"),
                 icon: "👥",
               },
               {
                 key: "partner_aware" as HostLivingArrangement,
-                label: language === "es" ? "En pareja" : "Partner aware",
+                label: pickLang(language, "En pareja", "Partner aware", "Com parceiro"),
                 icon: "🤝",
               },
               {
                 key: "hotel" as HostLivingArrangement,
-                label: language === "es" ? "Hotel / Alojamiento" : "Hotel / Airbnb",
+                label: pickLang(language, "Hotel / Alojamiento", "Hotel / Airbnb", "Hotel / Airbnb"),
                 icon: "🏨",
               },
             ].map((item) => {
@@ -128,33 +135,33 @@ export const LogisticsTab: React.FC = () => {
         <div className="space-y-2">
           <label className="text-xs font-mono font-bold text-glass-primary flex items-center gap-1.5">
             <span>🚿</span>
-            <span>{language === "es" ? "Comodidades del depto" : "Space amenities"}</span>
+            <span>{pickLang(language, "Comodidades del depto", "Space amenities", "Comodidades do espaço")}</span>
           </label>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             {[
               {
                 key: "showerReady" as const,
-                label: language === "es" ? "Ducha lista" : "Shower ready",
+                label: pickLang(language, "Ducha lista", "Shower ready", "Banho liberado"),
                 icon: "🚿",
               },
               {
                 key: "cleanTowels" as const,
-                label: language === "es" ? "Toallas limpias" : "Clean towels",
+                label: pickLang(language, "Toallas limpias", "Clean towels", "Toalhas limpas"),
                 icon: "🧼",
               },
               {
                 key: "acOrHeating" as const,
-                label: language === "es" ? "Aire / Calefa" : "AC / Heating",
+                label: pickLang(language, "Aire / Calefa", "AC / Heating", "Ar-condicionado"),
                 icon: "❄️",
               },
               {
                 key: "elevator" as const,
-                label: language === "es" ? "Ascensor" : "Elevator",
+                label: pickLang(language, "Ascensor", "Elevator", "Elevador"),
                 icon: "🛗",
               },
               {
                 key: "easyParking" as const,
-                label: language === "es" ? "Estacionamiento" : "Parking",
+                label: pickLang(language, "Estacionamiento", "Parking", "Estacionamento"),
                 icon: "🅿️",
               },
             ].map((amenity) => {
@@ -180,8 +187,8 @@ export const LogisticsTab: React.FC = () => {
                         <span>{amenity.icon}</span>
                         <span className="truncate">{amenity.label}</span>
                       </span>
-                      <span className={`text-[10px] font-bold ml-1 ${isActive ? "text-amber-400" : "text-neutral-500"}`}>
-                        {isActive ? (language === "es" ? "SÍ" : "YES") : "NO"}
+                      <span className={`text-[11px] font-bold ml-1 ${isActive ? "text-amber-400" : "text-glass-muted"}`}>
+                        {isActive ? pickLang(language, "SÍ", "YES", "SIM") : pickLang(language, "NO", "NO", "NÃO")}
                       </span>
                     </span>
                   }
@@ -194,16 +201,18 @@ export const LogisticsTab: React.FC = () => {
         {/* Instrucciones / Notas de Llegada */}
         <div className="space-y-1.5">
           <BrutalistInput
-            label={
-              language === "es"
-                ? "Instrucciones de llegada (Opcional)"
-                : "Arrival notes (Optional)"
-            }
-            placeholder={
-              language === "es"
-                ? "Ej: Timbre 4B, ascensor al fondo, depto silencioso..."
-                : "E.g., Buzzer 4B, elevator in the back, quiet apartment..."
-            }
+            label={pickLang(
+              language,
+              "Instrucciones de llegada (Opcional)",
+              "Arrival notes (Optional)",
+              "Instruções de chegada (Opcional)"
+            )}
+            placeholder={pickLang(
+              language,
+              "Ej: Timbre 4B, ascensor al fondo, depto silencioso...",
+              "E.g., Buzzer 4B, elevator in the back, quiet apartment...",
+              "Ex: Interfone 4B, elevador dos fundos, apê silencioso..."
+            )}
             value={myHostCard.notes || ""}
             onChange={(e) => updateMyHostCard({ notes: e.target.value })}
           />
@@ -214,30 +223,21 @@ export const LogisticsTab: React.FC = () => {
           <div className="flex items-center justify-between">
             <span className="text-xs font-mono font-bold text-glass-primary flex items-center gap-1.5">
               <Clock className="w-3.5 h-3.5 text-electricViolet-glow" />
-              <span>{language === "es" ? "Protocolo de salida // Tiempos claros" : "Exit protocol // Clear time"}</span>
+              <span>
+                {pickLang(
+                  language,
+                  "Protocolo de salida // Tiempos claros",
+                  "Exit protocol // Clear time",
+                  "Protocolo de saída // Tempo combinado"
+                )}
+              </span>
             </span>
             <span className="text-[10px] font-mono text-glass-secondary">
-              {language === "es" ? "Acuerdo previo" : "Pre-flight"}
+              {pickLang(language, "Acuerdo previo", "Pre-flight", "Combinado antes")}
             </span>
           </div>
           <div className="p-3.5 satin-well-input border-0 rounded-[14px]">
             <ExitProtocolSelector />
-          </div>
-        </div>
-
-        {/* Atmósfera y Consumo // Zero-Knowledge */}
-        <div className="space-y-2 pt-2 border-t border-glass-rim">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-mono font-bold text-glass-primary flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-mintNeon" />
-              <span>{language === "es" ? "Atmósfera y consumo" : "Substance atmosphere"}</span>
-            </span>
-            <span className="text-[10px] font-mono text-glass-secondary">
-              {language === "es" ? "Zero-Knowledge" : "Private"}
-            </span>
-          </div>
-          <div className="p-3.5 satin-well-input border-0 rounded-[14px]">
-            <SubstanceAtmosphereSelector />
           </div>
         </div>
       </div>

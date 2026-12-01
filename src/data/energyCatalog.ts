@@ -40,7 +40,7 @@ export const ENERGY_VIBE_CATALOG: EnergyVibeItem[] = [
     emoji: "⛓️",
     description: "Arnés, cuero, fantasías y fetiches sin tabú",
     tagColor: "bg-electricViolet/15 border-electricViolet/40 text-electricViolet-glow",
-    accentHex: "#8B5CF6",
+    accentHex: "#E05A47",
   },
   {
     id: "voyeur",

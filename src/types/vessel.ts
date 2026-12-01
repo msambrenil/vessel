@@ -588,11 +588,11 @@ export interface UserBoundarySetting {
 // CONFIGURACIÓN DE LA APP & MULTI-IDIOMA
 // ==========================================
 
-export type SupportedLanguage = "es" | "en";
+export type SupportedLanguage = "es" | "en" | "pt";
 export type UnitSystem = "metric" | "imperial";
 export type ContextPreset = "home" | "street" | "work" | "party";
-export type GlassAppearanceMode = "dark";
-export type ResolvedGlassTheme = "dark";
+export type GlassAppearanceMode = "light" | "dark" | "system";
+export type ResolvedGlassTheme = "light" | "dark";
 
 export interface AppSettings {
   language: SupportedLanguage;
@@ -1308,6 +1308,9 @@ export interface EphemeralThreadStatus {
   isExpired: boolean;
   hoursRemaining: number;
 }
+
+export * from "./groups";
+
 
 
 

@@ -6,7 +6,7 @@ const mockPush = vi.fn();
 let mockPathname = "/radar/test-user-1";
 let mockParams = { id: "test-user-1" };
 
-vi.mock("next/navigation", () => ({
+vi.mock("@/lib/navigation/router", () => ({
   useRouter: () => ({
     push: mockPush,
     replace: vi.fn(),
@@ -37,6 +37,8 @@ let mockChatState: Record<string, any> = {};
 vi.mock("@/context/VesselContext", () => ({
   useRadarMatrix: () => mockRadarState,
   useChat: () => mockChatState,
+  usePact: () => ({ getPactByChatId: vi.fn().mockReturnValue(undefined), pacts: {} }),
+  useSettings: () => ({ language: "es", formatDist: (m: number) => `${m}m` }),
   createFallbackProfile: (id: string) => ({
     id,
     codename: `VESSEL.${id.slice(0, 4)}`,
@@ -69,6 +71,14 @@ vi.mock("@/components/profile/ProfileDetailModal", () => ({
       >
         Chatear
       </button>
+    </div>
+  ),
+}));
+
+vi.mock("@/components/chat/DarkroomListView", () => ({
+  DarkroomListView: ({ onOpenChat }: { onOpenChat: (id: string) => void }) => (
+    <div data-testid="darkroom-list-route-view">
+      <button onClick={() => onOpenChat("test-user-1")}>Open</button>
     </div>
   ),
 }));
@@ -126,10 +136,10 @@ describe("Zero-Modal Routes — Fase 1 (Rutas Dinámicas)", () => {
     expect(mockPush).toHaveBeenCalledWith("/chat/test-user-1");
   });
 
-  it("ChatRoomPage debe leer params y renderizar la sala de chat con navegación limpia", () => {
+  it("ChatRoomPage debe leer params y renderizar la sala de chat con navegación limpia", async () => {
     render(<ChatRoomPage />);
 
-    expect(screen.getByTestId("darkroom-chat-route-view")).toBeDefined();
+    expect(await screen.findByTestId("darkroom-chat-route-view")).toBeDefined();
     expect(screen.getByTestId("chat-profile-id").textContent).toBe("test-user-1");
 
     // Probar acción de salir volviendo a /chat

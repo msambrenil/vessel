@@ -7,6 +7,7 @@ import { BrutalistButton } from "@/components/ui/BrutalistButton";
 import { GENDER_INTEREST_OPTIONS } from "@/data/genderCatalog";
 import { GenderInterest } from "@/types/vessel";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
+import { pickLang } from "@/lib/i18n/translations";
 import { Users, Check, Sparkles, ShieldCheck } from "lucide-react";
 
 interface GenderInterestOnboardingModalProps {
@@ -96,26 +97,33 @@ export const GenderInterestOnboardingModal: React.FC<GenderInterestOnboardingMod
         <div className="flex items-center gap-2">
           <Users className="w-5 h-5 text-electricViolet" />
           <span className="font-mono font-black uppercase tracking-wider text-sm sm:text-base text-glass-primary">
-            {language === "es"
-              ? "¿A quiénes te interesa conocer?"
-              : "Who do you want to meet?"}
+            {pickLang(
+              language,
+              "¿A quiénes te interesa conocer?",
+              "Who do you want to meet?",
+              "Quem você tem interesse em conhecer?"
+            )}
           </span>
         </div>
       }
-      subtitle={
-        language === "es"
-          ? "Personalizá tu radar táctico. Solo verás en la matriz a los perfiles que coincidan con tus intereses."
-          : "Customize your tactical radar. You will only see profiles matching your desires on the matrix."
-      }
+      subtitle={pickLang(
+        language,
+        "Personalizá tu radar táctico. Solo verás en la matriz a los perfiles que coincidan con tus intereses.",
+        "Customize your tactical radar. You will only see profiles matching your desires on the matrix.",
+        "Personalize seu radar tático. Você só verá os perfis que combinam com seus interesses."
+      )}
     >
       <div className="space-y-4 pt-1">
         {/* Banner Táctico Informativo */}
         <div className="flex items-start gap-2.5 p-3 rounded-xl bg-electricViolet/12 ring-1 ring-electricViolet/25 text-xs font-mono text-glass-secondary">
           <Sparkles className="w-4 h-4 text-electricViolet flex-shrink-0 mt-0.5" />
           <p className="leading-relaxed">
-            {language === "es"
-              ? "Seleccioná una o varias opciones. Podrás modificar o abrir tus preferencias cuando quieras desde tu Perfil o Filtros."
-              : "Select one or more options. You can change or expand your preferences anytime from your Profile or Filters."}
+            {pickLang(
+              language,
+              "Seleccioná una o varias opciones. Podrás modificar o abrir tus preferencias cuando quieras desde tu Perfil o Filtros.",
+              "Select one or more options. You can change or expand your preferences anytime from your Profile or Filters.",
+              "Selecione uma ou mais opções. Você pode alterar suas preferências quando quiser no Perfil ou Filtros."
+            )}
           </p>
         </div>
 
@@ -174,7 +182,7 @@ export const GenderInterestOnboardingModal: React.FC<GenderInterestOnboardingMod
             onClick={handleSelectAll}
             className="text-xs text-glass-muted hover:text-glass-primary"
           >
-            {language === "es" ? "Seleccionar todos (ver todo)" : "Select all (view all)"}
+            {pickLang(language, "Seleccionar todos (ver todo)", "Select all (view all)", "Selecionar todos (ver tudo)")}
           </BrutalistButton>
 
           <div className="flex items-center gap-2 w-full sm:w-auto">
@@ -185,7 +193,7 @@ export const GenderInterestOnboardingModal: React.FC<GenderInterestOnboardingMod
               className="w-full sm:w-auto px-6 py-2.5 rounded-[14px] text-xs uppercase tracking-wider font-bold"
             >
               <ShieldCheck className="w-4 h-4 mr-1.5 inline" />
-              {language === "es" ? "Guardar y Entrar" : "Save & Enter"}
+              {pickLang(language, "Guardar y Entrar", "Save & Enter", "Salvar e Entrar")}
             </BrutalistButton>
           </div>
         </div>

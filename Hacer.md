@@ -356,3 +356,73 @@ quiero que hagas una auditoria profunda de todas las herramientas usadas en el p
 quiero ver que esta pasando que no logro que se haga lo que pido.
 asegurate de darme un reporte completo del estado y un plan de implementacion para corregir los problemas encontrados.
 puedes hacer todos los cambios y reomendaciones necesarias. si crees que es mejor eliminar alguna herramienta, skill, etc me lo dices.
+
+
+---
+
+Actúa como un **Principal Software Architect, Staff Fullstack Engineer y Lead Product Designer (Mobile-First)**. 
+
+Realiza una **auditoría integral, profunda y basada en evidencia real del código** sobre todo este repositorio. Tu objetivo es evaluar tanto la solidez arquitectónica, seguridad y calidad de ingeniería del proyecto, como la ergonomía táctil, continuidad de flujo y fidelidad UX/UI en dispositivos móviles.
+
+---
+
+### Instrucciones de Exploración (Alcance Total)
+No te limites a revisar archivos superficiales o componentes raíz. Rastrea e inspecciona sistemáticamente todo el árbol del proyecto:
+1. **Capa de Infraestructura y Datos:** Configuración de build, dependencias, variables de entorno, servicios/APIs, reglas de seguridad/base de datos, manejo de sesión y estado global.
+2. **Árbol Completo de Rutas y UI:** Todas las páginas, subvistas, tabs, steppers/wizards, formularios, tarjetas, navegación contextual y **capas superpuestas (overlays)** (modales, bottom sheets, drawers, popovers, tooltips y diálogos de confirmación).
+3. **Evidencia Exacta:** Cada hallazgo debe citar el **archivo exacto** (y componente o función) donde ocurre el problema.
+
+---
+
+### Dimensiones a Auditar
+
+#### 1. Antipatrones Clásicos de "Vibe Coding" y Deuda Técnica
+Audita específicamente los síntomas típicos de desarrollo acelerado asistido por IA sin supervisión arquitectónica:
+- **God Components y Monolitos:** Componentes gigantes (+300 líneas) que mezclan llamadas a red, lógica de negocio, transformación de datos y renderizado UI en un mismo archivo.
+- **Duplicación y Fragmentación:** Lógica de negocio o fetching copiada y pegada en múltiples vistas en lugar de custom hooks o servicios compartidos; múltiples microcomponentes distintos resolviendo lo mismo (ej. variantes inconsistentes de botones, inputs o modales).
+- **Estado Frágil y Efectos en Cascada:** Abuso de `useEffect` para sincronizar estados que deberían ser derivados, *prop drilling* profundo, condiciones de carrera (*race conditions*) en peticiones asíncronas y pérdida de estado al navegar o cerrar overlays.
+- **Desarrollo "Solo Happy-Path" y Sobreingeniería:** Ausencia de manejo real de errores (`catch` vacíos o genéricos), actualizaciones optimistas sin rollback, código muerto/huérfano, imports sin usar, dependencias instaladas innecesariamente y abstracciones prematuras que complican el flujo sin aportar valor.
+
+#### 2. Seguridad, Datos Hardcodeados y Resiliencia
+Realiza un escaneo exhaustivo de vulnerabilidades en cliente y fronteras de datos:
+- **Datos Hardcodeados y Exposición de Secretos:** Búsqueda activa de API keys, tokens, contraseñas, URLs de entornos internos, IDs fijos de usuarios/tenants, reglas de negocio críticas (precios, descuentos, roles, límites) o datos mock/dummy olvidados en el código de producción o expuestos en variables públicas del cliente (`VITE_`, `NEXT_PUBLIC_`, etc.).
+- **Control de Acceso y Autorización:** Detección de seguridad por oscuridad (ocultar botones o rutas solo en el frontend sin validación real en backend, endpoints o reglas de base de datos/RLS).
+- **Validación en Fronteras e Inyección:** Falta de validación estricta de schemas (ej. Zod/Valibot) en formularios, query params, `localStorage`/`sessionStorage` y respuestas de APIs externas; riesgos de XSS (`dangerouslySetInnerHTML`, URLs dinámicas no sanitizadas) y manejo inseguro de tokens.
+- **Resiliencia:** Ausencia de *Error Boundaries*, fallos sin recuperación ante pérdida de red o timeouts, y falta de idempotencia en envíos de formularios (doble submit).
+
+#### 3. Arquitectura, Modularidad y Mantenibilidad (DX)
+- Separación real de responsabilidades (UI vs. dominio vs. infraestructura) y escalabilidad de la estructura de carpetas.
+- Calidad del tipado estricto: abuso de `any`, aserciones forzadas (`as Type`), `@ts-ignore` y tipos implícitos.
+- Cobertura y estrategia de testing (unitario, integración, E2E) y configuración de linters/formateadores.
+
+#### 4. Rendimiento y Core Web Vitals (CWV)
+- Tamaño del bundle, *tree-shaking*, *code-splitting* / *lazy loading* de rutas y overlays pesados.
+- *Waterfalls* en la carga de datos, re-renders innecesarios por mala memoización o contextos globales mal segmentados, y optimización de assets (imágenes, fuentes, íconos).
+
+#### 5. UX/UI Mobile-First, Ergonomía Táctil y los 5 Estados
+- **Ergonomía Táctil:** Accesibilidad con una sola mano (*Thumb Zone*, evitando CTAs críticos en el borde superior) y áreas de toque mínimas (`44x44px` / `48x48px`) en íconos, botones de cierre (`X`), tabs y controles.
+- **Overlays y Teclado Virtual:** Uso de *bottom sheets* arrastrables (`swipe-to-dismiss`) frente a modales centrados rígidos; adaptación al teclado móvil (uso de `dvh`, scroll automático al input enfocado, tamaño de fuente mínimo `16px` en inputs para evitar el auto-zoom en iOS) y respeto estricto a `safe-area-inset-*`.
+- **Continuidad de Flujo:** Gestión del botón "Atrás" del navegador/sistema para cerrar modales o drawers sin abandonar la vista ni perder datos ingresados en formularios.
+- **Los 5 Estados de la UI:** Verificación en cada vista y componente de: `Loading` (skeletons contextuales), `Empty` (con CTA accionable), `Error` (feedback procesable in-situ), `Success` (toasts/confirmaciones claras) y `Disabled`.
+- **Consistencia del Design System:** Detección de estilos ad-hoc, colores hexadecimales o medidas mágicas hardcodeadas fuera de los tokens globales.
+
+#### 6. Accesibilidad (a11y) Web y Mobile
+- HTML semántico, trampas de foco (*focus trapping*) y restauración del foco al abrir/cerrar overlays, etiquetas ARIA en botones de solo ícono, navegación por teclado y contraste legible bajo luz natural.
+
+---
+
+### Formato de Entrega Obligatorio
+
+Genera el reporte como un **documento Markdown estructurado** con las siguientes secciones exactas:
+
+1. **Mapa del Sistema y Árbol Auditado:** Resumen estructurado de las rutas, módulos principales, capas de datos y overlays inspeccionados.
+2. **Diagnóstico Ejecutivo Dual:**
+   - *Salud Técnica y Seguridad:* Evaluación honesta en 1 párrafo sobre la arquitectura, deuda de *vibe coding* y exposición de seguridad.
+   - *Madurez UX/UI Mobile-First:* Evaluación honesta en 1 párrafo sobre la fluidez, ergonomía táctil y fricción en móvil.
+3. **Alertas Críticas de Seguridad y Datos Hardcodeados (Bloque Prioritario):** Listado directo de cualquier secreto, dato hardcodeado sensible, bypass de permisos o vulnerabilidad crítica detectada, indicando archivo y línea. (Si no hay hallazgos críticos, indicarlo explícitamente).
+4. **Matriz Unificada y Priorizada de Hallazgos:** Tabla completa ordenada por prioridad (`P0` a `P3`):
+   `Prioridad (P0-P3) | Dimensión (Vibe-Code / Seguridad / Arquitectura / Perf / UX-Mobile / a11y) | Archivo / Componente | Problema Detectado | Impacto | Esfuerzo | Solución Recomendada`
+5. **Top 5 Quick Wins (Ingeniería + UX Mobile):** Las 5 mejoras de mayor impacto y menor esfuerzo con ejemplos de código comparativo reales basados en el proyecto (**Antes vs. Después**).
+6. **Roadmap de Refactorización Seguro:** Plan paso a paso dividido en fases (Fase 1: Seguridad y P0; Fase 2: Desacoplamiento de Vibe Coding y Arquitectura; Fase 3: Pulido Mobile-First, 5 Estados y a11y) diseñado para ejecutarse sin romper lógica de negocio ni introducir regresiones.
+
+> **Restricción Operativa:** No modifiques, crees ni elimines ningún archivo de código todavía. Limítate exclusivamente a inspeccionar el repositorio y generar este reporte técnico de auditoría como artefacto para revisión y aprobación.

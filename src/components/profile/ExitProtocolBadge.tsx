@@ -1,8 +1,10 @@
 "use client";
 
 import React from "react";
+import { Timer, HeartHandshake, Moon } from "lucide-react";
 import { ExitProtocol } from "@/types/vessel";
 import { useSettings } from "@/context/VesselContext";
+import { StealthCard, TacticalBadge, VESSEL_TOKENS } from "@/components/ui";
 
 interface ExitProtocolBadgeProps {
   protocol?: ExitProtocol;
@@ -19,20 +21,23 @@ export const ExitProtocolBadge: React.FC<ExitProtocolBadgeProps> = ({
 }) => {
   const { t } = useSettings();
 
-  const labels: Record<ExitProtocol, { label: string; icon: string; desc: string }> = {
+  const labels: Record<
+    ExitProtocol,
+    { label: string; icon: React.ReactNode; desc: string }
+  > = {
     fast_encounter: {
       label: t.tacticalSuite.exitProtocol.fastEncounter,
-      icon: "⏱️",
+      icon: <Timer className="w-4 h-4" aria-hidden="true" />,
       desc: "Encuentro puntual, sin sobremesa prolongada.",
     },
     chill_cuddle: {
       label: t.tacticalSuite.exitProtocol.chillCuddle,
-      icon: "🫂",
+      icon: <HeartHandshake className="w-4 h-4" aria-hidden="true" />,
       desc: "Espacio para ducha, charla y mimos de 20-30 min.",
     },
     sleepover: {
       label: t.tacticalSuite.exitProtocol.sleepover,
-      icon: "🌙",
+      icon: <Moon className="w-4 h-4" aria-hidden="true" />,
       desc: "Posibilidad de pasar la noche si hay buena química mutua.",
     },
   };
@@ -41,61 +46,74 @@ export const ExitProtocolBadge: React.FC<ExitProtocolBadgeProps> = ({
 
   if (compact || variant === "compact") {
     return (
-      <span
+      <TacticalBadge
+        variant="violet"
+        size="sm"
+        icon={item.icon}
         onClick={onClick}
-        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/80 border-0 text-[10px] font-mono font-bold text-electricViolet-glow backdrop-blur-md shadow-sm ${
-          onClick ? "cursor-pointer hover:text-white active:scale-95" : ""
-        }`}
+        className={onClick ? `cursor-pointer ${VESSEL_TOKENS.motion.pulseTactile}` : ""}
         title={item.desc}
       >
-        <span className="text-xs">{item.icon}</span>
-        <span className="truncate max-w-[130px] uppercase tracking-wider">{item.label}</span>
-      </span>
+        <span className="truncate max-w-[140px]">{item.label}</span>
+      </TacticalBadge>
     );
   }
 
   if (variant === "tactical") {
     return (
-      <div
+      <StealthCard
+        tone="violet"
+        padding="sm"
+        radius="lg"
+        elevated={false}
+        interactive={Boolean(onClick)}
         onClick={onClick}
-        role={onClick ? "button" : undefined}
-        tabIndex={onClick ? 0 : undefined}
-        className={`flex items-start gap-3 p-3 rounded-2xl bg-gradient-to-r from-purple-950/40 to-obsidian-surface border-0 shadow-violet-soft text-purple-200 transition-all ${
-          onClick ? "cursor-pointer hover:bg-purple-950/50 active:scale-98" : ""
-        }`}
+        className="flex items-start gap-3"
       >
-        <span className="text-xl leading-none select-none flex-shrink-0 mt-0.5">{item.icon}</span>
+        <div
+          aria-hidden="true"
+          className="w-9 h-9 rounded-[10px] bg-electricViolet/15 text-[var(--vessel-accent-ink)] flex items-center justify-center shrink-0"
+        >
+          {item.icon}
+        </div>
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <span className="font-mono font-black text-white text-xs uppercase tracking-wider truncate">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="font-sans font-bold text-glass-primary text-xs truncate">
               {item.label}
             </span>
-            <span className="text-[8px] font-mono px-1.5 py-0.5 rounded-full bg-electricViolet/20 border-0 text-electricViolet-glow font-bold uppercase tracking-wider flex-shrink-0 shadow-sm">
-              Protocolo Acordado
-            </span>
+            <TacticalBadge variant="violet" size="xs">
+              Protocolo acordado
+            </TacticalBadge>
           </div>
-          <p className="text-[11px] text-neutral-300 font-sans leading-relaxed mt-1">
+          <p className="text-[11px] text-glass-secondary font-sans leading-relaxed mt-1">
             {item.desc}
           </p>
         </div>
-      </div>
+      </StealthCard>
     );
   }
 
   return (
-    <div
+    <StealthCard
+      tone="card"
+      padding="sm"
+      radius="md"
+      elevated={false}
+      interactive={Boolean(onClick)}
       onClick={onClick}
-      className={`flex items-center gap-2 p-2.5 rounded-xl bg-neutral-900/60 border-0 shadow-sm text-xs text-neutral-300 ${
-        onClick ? "cursor-pointer hover:bg-neutral-900/80 active:scale-98" : ""
-      }`}
+      className="flex items-center gap-2.5 text-xs text-glass-secondary"
     >
-      <span className="text-base flex-shrink-0">{item.icon}</span>
+      <span className="text-[var(--vessel-accent-ink)] shrink-0" aria-hidden="true">
+        {item.icon}
+      </span>
       <div className="min-w-0 flex-1">
-        <span className="font-mono font-bold text-neutral-200 block text-[11px] uppercase tracking-wide truncate">
+        <span className="font-sans font-semibold text-glass-primary block text-[11px] truncate">
           {item.label}
         </span>
-        <p className="text-[10px] text-neutral-400 leading-tight">{item.desc}</p>
+        <p className="text-[10px] font-sans text-glass-muted leading-tight">
+          {item.desc}
+        </p>
       </div>
-    </div>
+    </StealthCard>
   );
 };

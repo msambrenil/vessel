@@ -1,38 +1,48 @@
 "use client";
 
 import React from "react";
+import { Skeleton, StealthCard } from "@/components/ui";
 
 export const ChatListSkeleton: React.FC = () => {
   return (
     <div
-      className="flex flex-col flex-1 p-3 sm:p-4 pb-32 space-y-3 bg-transparent min-h-[calc(100dvh-140px)] select-none"
+      className="flex flex-col flex-1 p-3 sm:p-4 pb-32 space-y-3.5 bg-transparent min-h-[calc(100dvh-140px)] select-none"
       aria-busy="true"
       aria-label="Cargando bandeja de conversaciones"
     >
-      {/* Segmented Tabs Skeleton */}
-      <div className="p-2.5 rounded-[18px] satin-surface-card space-y-2 liquid-glass-skeleton">
-        <div className="grid grid-cols-2 gap-1 p-1 rounded-[14px] satin-well-input">
-          <div className="h-10 rounded-[10px] bg-electricViolet/20" />
-          <div className="h-10 rounded-[10px] bg-glass-rim" />
+      {/* Nivel 1: Sticky Command Bar Skeleton (Tabs + Search + Filter Pills) */}
+      <StealthCard tone="card" padding="sm" radius="lg" className="space-y-2.5">
+        <div className="grid grid-cols-2 gap-1.5 p-1 rounded-[14px] satin-well-input">
+          <Skeleton className="h-10 rounded-[10px]" />
+          <Skeleton className="h-10 rounded-[10px]" />
         </div>
-      </div>
+        <Skeleton className="h-11 rounded-full" />
+        <div className="flex items-center gap-2">
+          <Skeleton className="h-8 w-20 rounded-full" />
+          <Skeleton className="h-8 w-24 rounded-full" />
+          <Skeleton className="h-8 w-28 rounded-full" />
+        </div>
+      </StealthCard>
 
-      {/* Conversation Rows Skeleton */}
-      <div className="space-y-2">
+      {/* Nivel 3: Conversation Rows Skeleton */}
+      <div className="space-y-2.5">
         {[1, 2, 3, 4, 5].map((idx) => (
-          <div
+          <StealthCard
             key={idx}
-            className="p-3 rounded-[20px] satin-surface-card flex items-center gap-3 liquid-glass-skeleton"
+            tone="card"
+            padding="sm"
+            radius="lg"
+            className="flex items-center gap-3 min-h-[72px]"
           >
-            <div className="w-12 h-12 rounded-2xl satin-well-input shrink-0" />
+            <Skeleton variant="circle" className="w-12 h-12 shrink-0" />
             <div className="flex-1 min-w-0 space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <div className="h-3.5 w-28 satin-well-input rounded" />
-                <div className="h-2.5 w-10 bg-glass-rim rounded" />
+                <Skeleton variant="text" className="w-32" />
+                <Skeleton variant="text" className="w-10 h-3" />
               </div>
-              <div className="h-3 w-44 bg-glass-rim rounded" />
+              <Skeleton variant="text" className="w-48 h-3" />
             </div>
-          </div>
+          </StealthCard>
         ))}
       </div>
     </div>

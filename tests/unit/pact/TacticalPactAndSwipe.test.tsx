@@ -261,13 +261,13 @@ describe("Fase 4 — El Pacto: Deslizador y Gestión Táctica", () => {
       expect(container.firstChild).toBeNull();
     });
 
-    it("debe renderizar 'PACTO ACTIVO' y permitir revelar PIN al estar aceptado", async () => {
+    it("debe renderizar 'Encuentro confirmado' y permitir revelar PIN al estar aceptado", async () => {
       renderBanner("accepted");
 
       const banner = await screen.findByTestId("pact-banner-header");
       expect(banner).toBeInTheDocument();
-      expect(screen.getByText("PACTO ACTIVO")).toBeInTheDocument();
-      expect(screen.getByText("⏱️ Sin sobremesa")).toBeInTheDocument();
+      expect(screen.getByText("Encuentro confirmado")).toBeInTheDocument();
+      expect(screen.getByText("Sin sobremesa")).toBeInTheDocument();
 
       // Botón PIN
       const pinBtn = screen.getByText("PIN:");

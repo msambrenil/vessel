@@ -7,7 +7,7 @@ Bienvenido al repositorio central de **VESSEL**. Este documento sirve como punto
 ## 📌 Vinculación de Reglas Globales, Guardas y Telemetría
 
 - @.agents/rules/antigravity_global_rules.md — **Operating System, Reglas Globales y Estándares de Calidad de Gentle-AI (`trigger: always_on`)**.
-- **Tríada de Rendimiento & Arquitectura Moderna 2026 (`trigger: always_on`)**: Mandato obligatorio en cada cambio: (1) Cero Context Hell (`useVessel` prohibido, hooks atómicos por dominio y componentes puros), (2) Next.js 16 App Router nativo Zero-Modal (`/radar`, `/chat`, `/nightlife`, `/diary`, `/account`, `/safety`, `/upgrade` con `View Transitions` nativas, deep-linking y cero modales secundarias), (3) Protección del Main Thread (Web Workers para cálculo geoespacial, mutaciones a IndexedDB y Next Image adaptativo con fallback dev).
+- **Tríada de Rendimiento & Arquitectura Moderna 2026 (`trigger: always_on`)**: Mandato obligatorio en cada cambio: (1) Cero Context Hell (`useVessel` prohibido, hooks atómicos por dominio y componentes puros), (2) React Router v7 nativo Zero-Modal (`/radar`, `/chat`, `/nightlife`, `/diary`, `/account`, `/safety`, `/upgrade` con `View Transitions` nativas, deep-linking y cero modales secundarias), (3) Protección del Main Thread (Web Workers para cálculo geoespacial, mutaciones a IndexedDB y `<ResponsiveImage>` adaptativo sin proxy local).
 - **Invariante de Versión & Despliegue en Main (`trigger: git_push_main`)**: Actualización obligatoria de versión en cada push a `main`, sincronización de Service Worker (`npm run version:sync`), purga de caché forzada en navegadores clientes y reflejo en el panel de Admin ("Versión & Despliegues").
 - @DESIGN.md — **Sistema de Diseño Apple Liquid Glass & Liquid Morph v5.0 (Dual Appearance — VESSEL 2026)**: Autoridad normativa obligatoria N°1 para diseño visual, física animada Liquid Morph (`GlassEffectContainer`, `GlassEffectUnion`, `LiquidMorphTransition`), Apariencia Dual (`Liquid Glass Oscuro` por defecto + `Liquid Glass Claro` Opción A + `Automático`, con excepción `data-cinema-surface="true"` en visores multimedia y HUDs fotográficos), micro-reflejos especulares `.interactive()` y jerarquía ergonómica (Thumb-First 44×44px, barra dock suspendida de 5 nodos: Radar, Hilos, Noche, Agenda, Perfil).
 - @.agents/skills/apple-liquid-glass/SKILL.md — **Apple Liquid Glass & Liquid Morph (iOS 26 → Web)**: Skill normativa con equivalencias SwiftUI/UIKit/WidgetKit a React 19 / Tailwind v4 / Framer Motion 13 / filtros SVG, arquitectura óptica de 3 capas, menús/dropdowns/drawers/modales Liquid Glass y checklist anti-patrones Dual-Theme.
@@ -24,7 +24,7 @@ Bienvenido al repositorio central de **VESSEL**. Este documento sirve como punto
 
 Los siguientes 9 documentos contienen el conocimiento arquitectónico, histórico, operativo y técnico de VESSEL:
 
-1. @docs/contexto/arquitectura.md — **Arquitectura del Sistema**: Stack tecnológico (Next.js 16, React 19, Tailwind CSS v4, Web Audio API, Google S2), capas de componentes, servicios i18n y flujo de datos centralizado en `VesselContext`.
+1. @docs/contexto/arquitectura.md — **Arquitectura del Sistema**: Stack tecnológico (React 19, Vite 8, React Router v7, Tailwind CSS v4, Web Audio API, Google S2), capas de componentes, servicios i18n y hooks por dominio.
 2. @docs/contexto/convenciones.md — **Convenciones de Código y Diseño**: Estándares de TypeScript, uniones discriminadas estrictas, tokens de diseño brutalistas (`obsidian`, `electricViolet`, `bloodNeon`), reglas de i18n e invariantes de hidratación SSR.
 3. @docs/contexto/decisiones.md — **Registro de Decisiones (ADR)**: Registro de decisiones fundacionales y del sprint activo (historial previo en `docs/contexto/historico/decisiones-historicas.md`).
 4. @docs/contexto/glosario.md — **Glosario y Jerga de Dominio**: Definiciones de términos clave (*Body State, Rendezvous PIN, Double Consent, Facial Privacy, Date Diary, No Ghost Mode, Respect Karma Score, Soft-Block, Google S2 Geohashing*).
@@ -39,21 +39,21 @@ Los siguientes 9 documentos contienen el conocimiento arquitectónico, históric
 ## ⚡ Comandos Rápidos del Proyecto
 
 ```bash
-# Desarrollo local (Servidor dev en puerto 3001)
+# Desarrollo local (Servidor Vite dev en puerto 3001)
 npm run dev
 
-# Verificación de tipos en caliente (Seguro con dev server activo, no rompe la caché .next)
+# Verificación de tipos en caliente (Seguro con dev server activo)
 npm run typecheck
 
-# Suite de pruebas unitarias y de integración (Vitest, 704 tests en 112 suites)
+# Suite de pruebas unitarias y de integración (Vitest, 717 tests en 109 suites)
 npm run test
 
-# Análisis estático de código (Linter)
+# Análisis estático de código (ESLint 9)
 npm run lint
 
-# Validación completa previa a push (Tipos + Tests)
+# Validación completa previa a push (Version Sync + Tipos + Tests)
 npm run validate
 
-# Compilación y empaquetado para producción (Solo ejecutar con el servidor dev detenido)
+# Compilación y empaquetado para producción (dist/)
 npm run build
 ```

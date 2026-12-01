@@ -62,10 +62,6 @@ vi.mock("@/components/profile/ExitProtocolSelector", () => ({
   ExitProtocolSelector: () => <div>ExitProtocolSelector</div>,
 }));
 
-vi.mock("@/components/profile/SubstanceAtmosphereSelector", () => ({
-  SubstanceAtmosphereSelector: () => <div>SubstanceAtmosphereSelector</div>,
-}));
-
 describe("LogisticsTab — Bloque Integrado '¿Cómo es mi casa?' (Sin Modal & Sin Banda Sonora)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -120,7 +116,7 @@ describe("LogisticsTab — Bloque Integrado '¿Cómo es mi casa?' (Sin Modal & S
     expect(screen.queryByText(/cosas a mano en casa/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/tus morbos y fetiches/i)).not.toBeInTheDocument();
     expect(screen.getByText(/protocolo de salida \/\/ tiempos claros/i)).toBeInTheDocument();
-    expect(screen.getByText(/atmósfera y consumo/i)).toBeInTheDocument();
+    expect(screen.queryByText(/atmósfera y consumo/i)).not.toBeInTheDocument();
   });
 
   it("NO debe incluir controles de banda sonora ni clima acústico", () => {

@@ -1,46 +1,87 @@
 import { createRequire } from "module";
-import nextPlugin from "@next/eslint-plugin-next";
+import js from "@eslint/js";
+import globals from "globals";
+import reactHooks from "eslint-plugin-react-hooks";
+import reactRefresh from "eslint-plugin-react-refresh";
 
 const require = createRequire(import.meta.url);
-const babelParser = require("next/dist/compiled/babel/eslint-parser");
+const babelParser = require("@babel/eslint-parser");
+
+const sharedIgnores = {
+  ignores: [
+    "dist/**",
+    "out/**",
+    "build/**",
+    "node_modules/**",
+    "coverage/**",
+    ".agents/**",
+    ".obsidian/**",
+    "public/sw.js",
+    "eslint.config.mjs",
+  ],
+};
+
+const sharedRules = {
+  "no-undef": "off",
+  "no-unused-vars": "off",
+  "no-empty": ["warn", { allowEmptyCatch: true }],
+  "no-extra-boolean-cast": "warn",
+  "no-useless-escape": "warn",
+  "react-hooks/rules-of-hooks": "warn",
+  "react-hooks/exhaustive-deps": "warn",
+  "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
+};
 
 export default [
+  sharedIgnores,
+  js.configs.recommended,
   {
-    files: ["**/*.{js,jsx,mjs,ts,tsx}"],
-    plugins: {
-      "@next/next": nextPlugin,
-    },
+    files: ["**/*.{ts,mts,js,mjs}"],
     languageOptions: {
       parser: babelParser,
+      ecmaVersion: 2022,
+      sourceType: "module",
+      globals: {
+        ...globals.browser,
+        ...globals.node,
+      },
       parserOptions: {
         requireConfigFile: false,
-        sourceType: "module",
-        allowImportExportEverywhere: true,
         babelOptions: {
-          presets: ["next/babel"],
-          caller: {
-            supportsTopLevelAwait: true,
-          },
+          presets: ["@babel/preset-typescript"],
         },
       },
     },
-    rules: {
-      ...nextPlugin.configs.recommended.rules,
-      ...nextPlugin.configs["core-web-vitals"].rules,
-      "@next/next/no-img-element": "off",
+    plugins: {
+      "react-hooks": reactHooks,
+      "react-refresh": reactRefresh,
     },
+    rules: sharedRules,
   },
   {
-    ignores: [
-      ".next/**",
-      "out/**",
-      "build/**",
-      "next-env.d.ts",
-      "node_modules/**",
-      "coverage/**",
-      ".agents/**",
-      ".obsidian/**",
-      "eslint.config.mjs",
-    ],
+    files: ["**/*.{tsx,jsx}"],
+    languageOptions: {
+      parser: babelParser,
+      ecmaVersion: 2022,
+      sourceType: "module",
+      globals: {
+        ...globals.browser,
+        ...globals.node,
+      },
+      parserOptions: {
+        requireConfigFile: false,
+        babelOptions: {
+          presets: [
+            "@babel/preset-typescript",
+            ["@babel/preset-react", { runtime: "automatic" }],
+          ],
+        },
+      },
+    },
+    plugins: {
+      "react-hooks": reactHooks,
+      "react-refresh": reactRefresh,
+    },
+    rules: sharedRules,
   },
 ];

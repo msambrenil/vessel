@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/navigation/router";
 import { IdentityVerificationModal } from "@/components/auth/IdentityVerificationModal";
 import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
 

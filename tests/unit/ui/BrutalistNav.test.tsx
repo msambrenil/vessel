@@ -7,6 +7,7 @@ import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 const mockSetActiveView = vi.fn();
 let mockChatMessages: Record<string, any[]> = {};
 let mockUnreadPulsesCount = 0;
+let mockNocheVivaEnabled = false;
 
 vi.mock("@/context/VesselContext", () => ({
   useRadarMatrix: () => ({
@@ -16,6 +17,10 @@ vi.mock("@/context/VesselContext", () => ({
   }),
   useSettings: () => ({
     language: "es",
+    featureFlags: {
+      nocheVivaEnabled: mockNocheVivaEnabled,
+      duoModeEnabled: false,
+    },
     t: {
       nav: {
         grid: "Matrix",
@@ -62,19 +67,27 @@ vi.mock("@/context/VesselContext", () => ({
 }));
 
 let mockPathname = "/";
+const mockPush = vi.fn();
 
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({
-    push: vi.fn(),
-    replace: vi.fn(),
-    prefetch: vi.fn(),
-    back: vi.fn(),
-    forward: vi.fn(),
-    refresh: vi.fn(),
-  }),
-  usePathname: () => mockPathname,
-  useSearchParams: () => new URLSearchParams(),
-}));
+vi.mock("@/lib/navigation/router", async () => {
+  const React = await import("react");
+  const MockLink = ({ children, href, to, prefetch: _prefetch, ...rest }: any) =>
+    React.createElement("a", { href: to ?? href ?? "/", ...rest }, children);
+  return {
+    default: MockLink,
+    Link: MockLink,
+    useRouter: () => ({
+      push: mockPush,
+      replace: vi.fn(),
+      prefetch: vi.fn(),
+      back: vi.fn(),
+      forward: vi.fn(),
+      refresh: vi.fn(),
+    }),
+    usePathname: () => mockPathname,
+    useSearchParams: () => new URLSearchParams(),
+  };
+});
 
 describe("BrutalistNav — Navegación Principal Shell 3.0", () => {
   beforeEach(() => {
@@ -82,17 +95,26 @@ describe("BrutalistNav — Navegación Principal Shell 3.0", () => {
     mockChatMessages = {};
     mockUnreadPulsesCount = 0;
     mockPathname = "/";
+    mockNocheVivaEnabled = false;
   });
 
-  it("debe renderizar la navegación canónica de 4 nodos (Radar, Hilos, Agenda, Noche) sin parpadeo SSR", async () => {
+  it("debe renderizar la navegación canónica de 4 nodos (Radar, Hilos, Agenda, Perfil) cuando Noche Viva está desactivada", async () => {
     await act(async () => {
       render(<BrutalistNav />);
     });
     expect(screen.getByRole("link", { name: /Radar/i })).toHaveAttribute("href", "/radar");
     expect(screen.getByRole("link", { name: /Hilos/i })).toHaveAttribute("href", "/chat");
     expect(screen.getByRole("link", { name: /Agenda/i })).toHaveAttribute("href", "/diary");
-    expect(screen.getByRole("link", { name: /Noche/i })).toHaveAttribute("href", "/nightlife");
+    expect(screen.queryByRole("link", { name: /Noche/i })).toBeNull();
     expect(screen.getByRole("link", { name: /Perfil/i })).toHaveAttribute("href", "/account");
+  });
+
+  it("debe renderizar los 5 nodos incluyendo Noche cuando nocheVivaEnabled es true", async () => {
+    mockNocheVivaEnabled = true;
+    await act(async () => {
+      render(<BrutalistNav />);
+    });
+    expect(screen.getByRole("link", { name: /Noche/i })).toHaveAttribute("href", "/nightlife");
   });
 
   it("debe disparar setActiveView y audioEngine.playPulse al presionar Hilos", async () => {
@@ -162,7 +184,8 @@ describe("BrutalistNav — Navegación Principal Shell 3.0", () => {
     expect(screen.getByRole("link", { name: /Radar/i })).toHaveAttribute("aria-current", "page");
   });
 
-  it("debe activar Noche y llamar a setActiveView('nightlife') cuando la ruta es /nightlife", async () => {
+  it("debe activar Noche y llamar a setActiveView('nightlife') cuando la ruta es /nightlife y nocheVivaEnabled es true", async () => {
+    mockNocheVivaEnabled = true;
     mockPathname = "/nightlife";
     render(<BrutalistNav />);
 
@@ -201,5 +224,51 @@ describe("BrutalistNav — Navegación Principal Shell 3.0", () => {
     const hilosLink = screen.getByRole("link", { name: /Hilos/i });
     expect(hilosLink.innerHTML).toContain("text-glass-secondary");
     expect(hilosLink.innerHTML).not.toContain("text-slate-200");
+  });
+
+  it("ancla el rail desktop arriba (lg:top-4) con el logo VESSEL arriba del menú y se retrae en mobile cuando isHiddenByKeyboard es true", () => {
+    mockPathname = "/chat";
+    const { rerender } = render(
+      <BrutalistNav hasTopHeader={false} isHiddenByKeyboard={false} />
+    );
+
+    const nav = screen.getByRole("navigation");
+    expect(nav.className).toContain("lg:top-4");
+    expect(nav.className).not.toContain("translate-y-full");
+
+    const desktopLogo = screen.getByTestId("desktop-rail-logo");
+    expect(desktopLogo).toBeInTheDocument();
+    fireEvent.click(desktopLogo);
+    expect(mockPush).toHaveBeenCalledWith("/radar");
+
+    rerender(<BrutalistNav hasTopHeader={true} isHiddenByKeyboard={true} />);
+    const navRetracted = screen.getByRole("navigation", { hidden: true });
+    expect(navRetracted.className).toContain("lg:top-4");
+    expect(navRetracted.className).toContain("translate-y-full");
+    expect(navRetracted.getAttribute("data-keyboard-hidden")).toBe("true");
+  });
+
+  it("expande el rail desktop verticalmente (lg:bottom-4, xl:w-[236px]) y renderiza submenús con Morbos, Testimonios y Aviso anónimo ETS", () => {
+    mockPathname = "/radar";
+    render(<BrutalistNav />);
+
+    const nav = screen.getByRole("navigation");
+    expect(nav.className).toContain("lg:bottom-4");
+    expect(nav.className).toContain("xl:w-[236px]");
+
+    expect(screen.getByTestId("desktop-submenu-grid")).toBeInTheDocument();
+    expect(screen.getByTestId("desktop-submenu-chat")).toBeInTheDocument();
+    expect(screen.getByTestId("desktop-submenu-diary")).toBeInTheDocument();
+    expect(screen.getByTestId("desktop-submenu-account")).toBeInTheDocument();
+
+    expect(screen.getByRole("link", { name: "Publicar estado" })).toHaveAttribute("href", "/radar/echo");
+    expect(screen.getByRole("link", { name: "Filtros" })).toHaveAttribute("href", "/radar/filters");
+    expect(screen.getByRole("link", { name: "Modo Viajero" })).toHaveAttribute("href", "/radar/travel");
+    expect(screen.getByRole("link", { name: "Grupos" })).toHaveAttribute("href", "/chat?tab=groups");
+    expect(screen.getByRole("link", { name: "Aviso anónimo ETS" })).toHaveAttribute("href", "/diary/exposure");
+    expect(screen.getByRole("link", { name: "Salud y Seguridad" })).toHaveAttribute("href", "/account/security");
+    expect(screen.getByRole("link", { name: "Morbos" })).toHaveAttribute("href", "/account/kinks");
+    expect(screen.getByRole("link", { name: "Testimonios" })).toHaveAttribute("href", "/account/testimonials");
+    expect(screen.getByRole("link", { name: "Ajustes" })).toHaveAttribute("href", "/account/settings");
   });
 });

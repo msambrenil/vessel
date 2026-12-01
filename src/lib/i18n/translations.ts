@@ -1,6 +1,8 @@
 "use client";
 
 import { SupportedLanguage, UnitSystem } from "@/types/vessel";
+import { PT_TRANSLATIONS } from "./pt";
+export { pickLang } from "./localize";
 
 export const TRANSLATIONS = {
   es: {
@@ -197,7 +199,7 @@ export const TRANSLATIONS = {
       voiceNoteBadge: "Audio de voz",
       verifiedBadgeText: "Perfil Verificado",
       remoteSignal: "Señal Remota",
-      outOfTacticalRange: "+1.0 km • Fuera de radio local",
+      outOfTacticalRange: "+10 km • Fuera de radio local",
       distantChatLocked: "Chatear a distancia requiere Membresía o Toque Mutuo",
       distantChatLockedShort: "Bloqueado • Requiere Membresía o Toque Mutuo",
       gridLimitLocked: "Requiere Membresía (99+)",
@@ -205,7 +207,7 @@ export const TRANSLATIONS = {
       gridLimitLockDesc: "Para acceder a este perfil y ver más de 99 personas necesitás VESSEL UNLIMITED.",
       mutualPulseChat: "Chat por Toque Mutuo 🔥",
       mutualPulseBanner: "🔥 TOQUE MUTUO: ¡Atracción mutua confirmada! Chat libre desbloqueado.",
-      distantSignalBanner: "SEÑAL FUERA DE RADIO LOCAL (> 1.0 KM)",
+      distantSignalBanner: "SEÑAL FUERA DE RADIO LOCAL (> 10 KM)",
       distantSignalDesc: "Mandá un toque para activar onda mutua o chateá ya con la Membresía.",
       openUnlimitedChatBtn: "Desbloquear Conversación Inmediata",
       immediateHostBadge: "Con lugar",
@@ -213,9 +215,9 @@ export const TRANSLATIONS = {
       telemetryBodyState: "Estado Corporal",
       telemetryDistance: "Distancia Estimada",
       telemetryDistanceDesc: "Discretización Google S2 (~152m) para proteger tu privacidad y evitar triangulación",
-      telemetryLocalRange: "Radio Local Táctico (≤ 1.0 km)",
+      telemetryLocalRange: "Radio Local Táctico (≤ 10 km)",
       telemetryLocalRangeDesc: "Dentro del radio local. Chat directo y toques habilitados.",
-      telemetryRemoteRange: "Señal Remota (> 1.0 km)",
+      telemetryRemoteRange: "Señal Remota (> 10 km)",
       telemetryRemoteRangeDesc: "Fuera de radio local. Podés mandar un toque o chatear directo con Membresía.",
       telemetryMutualVibeActive: "¡Toque mutuo activo! Chat directo habilitado.",
       telemetrySafetyAlert: "Aviso de Seguridad Preventivo",
@@ -457,13 +459,13 @@ export const TRANSLATIONS = {
 
     // AGENDA DE ENCUENTROS // DASHBOARD
     diary: {
-      title: "Citas (Agenda)",
+      title: "Agenda",
       subtitle: "Tus salidas agendadas, libreta de vínculos y salud sexual",
-      tabMyDay: "Próximas",
+      tabMyDay: "Próximos",
       tabMyAgenda: "Historial",
       tabTimeline: "Feed Cronológico",
-      tabInsights: "Métricas 🔥",
-      scheduleBtn: "Anotar Cita",
+      tabInsights: "Métricas",
+      scheduleBtn: "Agendar encuentro",
       cancelPoliteBtn: "Me bajo con onda",
       politeCancel: "Me bajo con onda",
       exitProtocolFast: "Al pie (sin vueltas)",
@@ -534,7 +536,7 @@ export const TRANSLATIONS = {
       clubDarkroom: "Boliche y Cuarto Oscuro",
       filterFavoritesOnly: "Solo Favoritos",
       noFavoritesYetTitle: "Sin contactos favoritos aún",
-      noFavoritesYetDesc: "Tocá la estrella ★ en los perfiles de la Matrix para guardarlos acá y encontrarlos al toque.",
+      noFavoritesYetDesc: "Tocá la estrella en los perfiles del radar para guardarlos acá y encontrarlos al toque.",
 
       // AGENDA ÍNTIMA & FICHA DE CADA AMANTE
       tabSchedule: "Próximas & Citas",
@@ -866,8 +868,8 @@ export const TRANSLATIONS = {
 
       // Sección Audio & Hápticos
       sectionSensory: "3. Experiencia Sensorial",
-      soundLabel: "Audio de Baja Frecuencia (45Hz)",
-      soundDesc: "Sonidos graves analógicos en cada interacción",
+      soundLabel: "Sonidos de Notificación",
+      soundDesc: "Tonos orgánicos y discretos solo para mensajes, toques, hitos y alertas",
       hapticLabel: "Respuesta Táctil por Vibración",
       hapticDesc: "Vibración física al enviar o recibir señales",
       testToneBtn: "Probar Tono Grave",
@@ -1617,7 +1619,7 @@ export const TRANSLATIONS = {
       voiceNoteBadge: "Voice Note",
       verifiedBadgeText: "3D Verified Profile",
       remoteSignal: "Remote Signal",
-      outOfTacticalRange: "+1.0 km (Out of tactical range)",
+      outOfTacticalRange: "+10 km (Out of tactical range)",
       distantChatLocked: "Chat requires VESSEL UNLIMITED or Mutual Nudge",
       distantChatLockedShort: "Locked • Requires Unlimited or Nudge",
       gridLimitLocked: "Requires Membership (99+)",
@@ -1625,7 +1627,7 @@ export const TRANSLATIONS = {
       gridLimitLockDesc: "To access this profile and view more than 99 people, you need VESSEL UNLIMITED.",
       mutualPulseChat: "Mutual Nudge Chat",
       mutualPulseBanner: "🔥 MUTUAL NUDGE: Reciprocal nudges! Free chat unlocked.",
-      distantSignalBanner: "SIGNAL OUT OF TACTICAL RANGE (> 1.0 KM)",
+      distantSignalBanner: "SIGNAL OUT OF TACTICAL RANGE (> 10 KM)",
       distantSignalDesc: "Send a nudge to activate mutual vibe or unlock immediate chat with VESSEL UNLIMITED.",
       openUnlimitedChatBtn: "Unlock Immediate Chat (VESSEL UNLIMITED)",
       immediateHostBadge: "Has own place",
@@ -1633,9 +1635,9 @@ export const TRANSLATIONS = {
       telemetryBodyState: "Body State",
       telemetryDistance: "Estimated Distance",
       telemetryDistanceDesc: "Google S2 Geohash (~152m) to protect privacy against triangulation",
-      telemetryLocalRange: "Local Tactical Range (≤ 1.0 km)",
+      telemetryLocalRange: "Local Tactical Range (≤ 10 km)",
       telemetryLocalRangeDesc: "Within free tactical radius. Direct chat and nudges enabled.",
-      telemetryRemoteRange: "Remote Signal (> 1.0 km)",
+      telemetryRemoteRange: "Remote Signal (> 10 km)",
       telemetryRemoteRangeDesc: "Outside local radius. You can send free nudges or access direct chat with VESSEL UNLIMITED.",
       telemetryMutualVibeActive: "Mutual nudge active! Direct chat unlocked.",
       telemetrySafetyAlert: "Community Sentinel Alert",
@@ -1771,7 +1773,7 @@ export const TRANSLATIONS = {
       actionHubSosDesc: "Beacon & safe contact",
       actionHubKindClosure: "Kind Exit (+5)",
       actionHubKindClosureDesc: "Polite closure if no spark",
-      actionHubDossier: "Dossier & Notes",
+      actionHubDossier: "Private Notes",
       actionHubDossierDesc: "Kinks, boundaries and private notes",
       actionHubClose: "Close menu",
       sendMediaTitle: "Share Media & Albums",
@@ -1877,12 +1879,12 @@ export const TRANSLATIONS = {
 
     // ENCOUNTER LOG // DASHBOARD
     diary: {
-      title: "Encounter Log // Dashboard",
+      title: "Agenda",
       subtitle: "Activity dashboard, community reputation and encounter records",
       tabMyDay: "Upcoming",
       tabMyAgenda: "History",
       tabTimeline: "Timeline Feed",
-      tabInsights: "Insights 🔥",
+      tabInsights: "Insights",
       scheduleBtn: "Log Encounter",
       cancelPoliteBtn: "Polite cancel",
       politeCancel: "Polite cancel",
@@ -1954,7 +1956,7 @@ export const TRANSLATIONS = {
       exportSuccess: "Encrypted logbook exported successfully",
       filterFavoritesOnly: "Favorites Only",
       noFavoritesYetTitle: "No favorite contacts yet",
-      noFavoritesYetDesc: "Tap the star ★ on any profile in the Matrix to save them here for instant access.",
+      noFavoritesYetDesc: "Tap the star on any profile in the radar to save them here for instant access.",
 
       // AGENDA ÍNTIMA & FICHA DE CADA AMANTE (LOVERS AGENDA)
       tabSchedule: "Appointments",
@@ -1962,12 +1964,12 @@ export const TRANSLATIONS = {
       tabHealth: "Health & Care",
       blackVaultTitle: "Lovers Agenda // Private Archive",
       blackVaultSub: "Private archive of lovers, verified chemistry and 1-tap rematch",
-      dossierTitle: "Lover Dossier // Intimate File",
+      dossierTitle: "Private Profile Notes",
       dossierSub: "Confidential notes, archived photos and chemistry telemetry",
       loverVaultTitle: "Lover Photos & Secret Vault",
       loverVaultSub: "Photos received in chat and protected memories",
       holdToRevealHint: "HOLD TO REVEAL",
-      archivePhotosFromChat: "Archive chat photos to Dossier",
+      archivePhotosFromChat: "Archive chat photos to Notes",
       archiveSelectedPhotos: "Archive selected photos",
       photosArchivedSuccess: "Photos archived in Lovers Agenda",
       revanchaTactical: "Request Rematch",
@@ -2286,8 +2288,8 @@ export const TRANSLATIONS = {
 
       // Sección Audio & Hápticos
       sectionSensory: "3. Sensory Experience",
-      soundLabel: "Analog Sub-Bass Audio (45Hz)",
-      soundDesc: "Deep acoustic tones and haptics on micro-interactions",
+      soundLabel: "Notification Sounds",
+      soundDesc: "Discreet organic tones only for messages, pulses, milestones, and alerts",
       hapticLabel: "Haptic Feedback",
       hapticDesc: "Tactile physical vibration when sending or receiving signals",
       testToneBtn: "Test Nudge & Sub-Bass",
@@ -2842,6 +2844,8 @@ export const TRANSLATIONS = {
       darkroomCarnal: "Darkroom / Carnal",
     },
   },
+
+  pt: PT_TRANSLATIONS,
 } as const;
 
 type DeepString<T> = {

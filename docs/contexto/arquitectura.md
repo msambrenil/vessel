@@ -26,9 +26,9 @@
 
 | Capa | Tecnologías | Propósito |
 | :--- | :--- | :--- |
-| **Frontend / Runtime** | [Next.js 16](https://nextjs.org/) (App Router), [React 19](https://react.dev/) | Renderizado SSR híbrido con hidratación segura en cliente y soporte PWA. |
+| **Frontend / Runtime** | [React 19](https://react.dev/), [Vite 8](https://vite.dev/), [React Router v7](https://reactrouter.com/) | SPA cliente pura con code-splitting por ruta (`React.lazy`), soporte PWA y Vercel Functions (`/api/*`). |
 | **Lenguaje** | [TypeScript 7.0+](https://www.typescriptlang.org/) | Tipado estricto sin `any`, discriminated unions e interfaces de dominio. |
-| **Estilos & UI** | [Tailwind CSS v4.3](https://tailwindcss.com/), PostCSS (`@tailwindcss/postcss`) | Sistema de diseño **Apple Liquid Glass & Liquid Morph v5.0 (Dual Appearance)**: modo **Liquid Glass Oscuro (`dark`) por defecto** y **Liquid Glass Claro (`light`) + `Automático` (`system`)**, aislamiento `data-cinema-surface="true"` en visores multimedia y HUDs fotográficos, micro-reflejos especulares `.interactive()` y 28 primitivas canónicas en `src/components/ui/`. |
+| **Estilos & UI** | [Tailwind CSS v4.3](https://tailwindcss.com/), `@tailwindcss/vite` | Sistema de diseño **Apple Liquid Glass & Liquid Morph v5.0 (Dual Appearance)**: modo **Liquid Glass Oscuro (`dark`) por defecto** y **Liquid Glass Claro (`light`) + `Automático` (`system`)**, aislamiento `data-cinema-surface="true"` en visores multimedia y HUDs fotográficos, micro-reflejos especulares `.interactive()` y 28+ primitivas canónicas en `src/components/ui/`. |
 | **Navegación / Iconos** | [Lucide React](https://lucide.dev/), [Framer Motion 13](https://www.framer.com/motion/) | Iconografía 100% vectorial y física animada Liquid Morph (`GlassEffectContainer`, `GlassEffectUnion`, `LiquidMorphTransition`). |
 | **Audio Sub-Bass** | Web Audio API (`AudioContext`, `OscillatorNode`, `GainNode`) | Síntesis acústica sub-grave (45 Hz a 80 Hz) para retroalimentación física y háptica. |
 | **Geoespacial & Batería** | Google S2 (Nivel 16) / Geohash 7 (~152m) + `BatteryStateEngine` | Discretización geoespacial, escudo anti-triangulación y ahorro energético inteligente. |
@@ -38,9 +38,9 @@
 
 ---
 
-## 4. Arquitectura de Rutas Next.js 16 App Router, AppShell y Zero-Modal
+## 4. Arquitectura de Rutas React Router v7, AppShell y Zero-Modal
 
-VESSEL opera sobre el **App Router de Next.js 16** con un layout compartido `AppShell.tsx` (`src/components/shell/AppShell.tsx`), integrado con la API nativa de `View Transitions` del navegador (`document.startViewTransition`) y los hooks nativos `useRouter()` y `usePathname()`:
+VESSEL opera sobre **React Router v7 (`src/router.tsx`)** con un layout compartido `AppShell.tsx` (`src/components/shell/AppShell.tsx`), integrado con la API nativa de `View Transitions` del navegador (`document.startViewTransition`) y el adaptador unificado `@/lib/navigation/router` (`useRouter()`, `usePathname()`, `useParams()`, `useSearchParams()`, `Link`):
 
 ```
 ┌────────────────────────────────────────────────────────────────────────┐
@@ -64,8 +64,8 @@ VESSEL opera sobre el **App Router de Next.js 16** con un layout compartido `App
 └────────────────────────────────────────────────────────────────────────┘
 ```
 
-### Arquitectura Zero-Modal (Next.js 16 App Router Nativo)
-A partir de la versión v2.11.0 y consolidado en v2.13.0, **VESSEL erradicó el 100% de las 30+ ventanas modales secundarias y hojas invasivas** que atrapaban al usuario en navegadores móviles. Todas las interacciones complejas, fichas y formularios se migraron a **subrutas nativas** con soporte de historial del navegador (Back/Forward gestual intacto), URLs directas (deep-linking) y View Transitions fluidas:
+### Arquitectura Zero-Modal (Rutas Reales en React Router v7)
+A partir de la versión v2.11.0, consolidado en v2.13.0 y migrado a React + Vite en `feat/migrate-react-vite`, **VESSEL erradicó el 100% de las 30+ ventanas modales secundarias y hojas invasivas** que atrapaban al usuario en navegadores móviles. Todas las interacciones complejas, fichas y formularios operan como **subrutas reales** con soporte de historial del navegador (Back/Forward gestual intacto), URLs directas (deep-linking) y View Transitions fluidas:
 
 #### Catálogo de Subrutas Nativas del App Router:
 1. **Radar & Geoespacial**:
@@ -141,13 +141,13 @@ Todo cambio arquitectónico o feature funcional en VESSEL debe honrar los siguie
    - Las vistas consumen exclusivamente el hook del dominio correspondiente (`useRadarMatrix`, `useChat`, etc.).
    - Tarjetas de alta densidad (`ProfileCard`) desacopladas de eventos parásitos de alta frecuencia mediante componentes puros (`PureProfileCard`) con props memorizadas.
 
-2. **Next.js 16 App Router Real & View Transitions**:
-   - Cada sección principal corresponde a una ruta real (`/radar`, `/pulses`, `/chat`, `/diary`, `/account`) bajo `AppShell.tsx`.
-   - Navegación cliente a través de `useRouter().push(targetPath)` y `usePathname()` con soporte nativo de `document.startViewTransition`.
-   - Soporte pleno de deep-linking, marcadores e historial del navegador (Back/Forward).
+2. **React Router v7 Real & View Transitions**:
+   - Cada sección principal corresponde a una ruta real (`/radar`, `/chat`, `/nightlife`, `/diary`, `/account`) bajo `AppShell.tsx`.
+   - Navegación cliente a través de `useRouter().push(targetPath)` y `usePathname()` (`@/lib/navigation/router`) con soporte nativo de `document.startViewTransition`.
+   - Soporte pleno de deep-linking, marcadores e historial del navegador (Back/Forward) vía `vercel.json` SPA rewrites.
 
 3. **Protección del Main Thread, Assets & I/O Asíncrona**:
-   - Fotos remotas optimizadas con Next Image (WebP/AVIF, `w=400`) y fallback seguro (`unoptimized={true}`) en desarrollo local.
+   - Fotos remotas renderizadas con `<ResponsiveImage>` (`src/components/ui/ResponsiveImage.tsx`) con carga perezosa, prioridad LCP (`fetchPriority="high"`) y fallback directo resiliente sin proxy intermedio.
    - Cálculos intensivos de geometría y proximidad delegados a Web Workers (`proximityWorkerClient.ts`).
    - I/O pesada y mutaciones offline migradas de `localStorage` a IndexedDB (`offlineMutationQueue.ts`), protegiendo la métrica INP y el audio de `SubBassAudioEngine`.
 

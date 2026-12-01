@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { useSettings, useLogistics, useSignalOptional } from "@/context/VesselContext";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
+import { pickLang } from "@/lib/i18n/translations";
 import {
   X,
   ShieldCheck,
@@ -263,8 +264,8 @@ export const UnlimitedPaywallModal: React.FC<UnlimitedPaywallModalProps> = ({
   const perks = [
     {
       icon: Satellite,
-      title: "Transmisión Satelital de Largo Alcance (>1 km)",
-      desc: "Chateá de inmediato con cualquier Vessel a más de 1 km sin tener que esperar que te devuelvan el toque, con fotos nítidas y fichas desclasificadas.",
+      title: "Transmisión Satelital de Largo Alcance (>10 km)",
+      desc: "Chateá de inmediato con cualquier Vessel a más de 10 km sin tener que esperar que te devuelvan el toque, con fotos nítidas y fichas desclasificadas.",
     },
     {
       icon: Plane,
@@ -344,7 +345,7 @@ export const UnlimitedPaywallModal: React.FC<UnlimitedPaywallModalProps> = ({
                   : step === "success"
                   ? t.payment?.transactionApproved || "Transacción aprobada"
                   : t.payment?.membershipOfficial ||
-                    (language === "es" ? "Membresía total" : "Full membership")}
+                    pickLang(language, "Membresía total", "Full membership", "Assinatura total")}
               </span>
             </StealthBadge>
           </div>
@@ -452,7 +453,7 @@ export const UnlimitedPaywallModal: React.FC<UnlimitedPaywallModalProps> = ({
                 className="text-center flex flex-col items-center justify-between"
               >
                 <StealthBadge variant="violet" size="xs" className="mb-1">
-                  {language === "es" ? "POPULAR • 72 HS" : "POPULAR • 72H"}
+                  {pickLang(language, "POPULAR • 72 HS", "POPULAR • 72H", "POPULAR • 72H")}
                 </StealthBadge>
                 <span className="text-xs text-electricViolet-glow font-sans font-bold block">
                   Pase Finde

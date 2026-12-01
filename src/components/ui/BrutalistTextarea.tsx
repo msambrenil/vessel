@@ -11,6 +11,8 @@ export interface BrutalistTextareaProps
   showCount?: boolean;
   variant?: "default" | "bare";
   containerClassName?: string;
+  autoGrow?: boolean;
+  hintPosition?: "top" | "bottom";
 }
 
 export const BrutalistTextarea = React.forwardRef<
@@ -28,6 +30,8 @@ export const BrutalistTextarea = React.forwardRef<
       containerClassName = "",
       disabled = false,
       variant = "default",
+      autoGrow = false,
+      hintPosition = "bottom",
       id,
       value,
       defaultValue,
@@ -74,11 +78,17 @@ export const BrutalistTextarea = React.forwardRef<
               {label}
             </label>
             {showCount && maxLength && (
-              <span className="text-[11px] font-mono text-glass-muted">
+              <span className="text-[11px] font-sans tabular-nums text-glass-muted">
                 {currentLength}/{maxLength}
               </span>
             )}
           </div>
+        )}
+
+        {hint && !error && hintPosition === "top" && (
+          <p id={hintId} className="text-xs font-sans text-glass-muted">
+            {hint}
+          </p>
         )}
 
         <div className="relative">
@@ -92,7 +102,13 @@ export const BrutalistTextarea = React.forwardRef<
             defaultValue={defaultValue}
             aria-invalid={Boolean(error)}
             aria-describedby={error ? errorId : hint ? hintId : undefined}
-            className={`w-full ${surfaceClasses} text-glass-primary placeholder:text-glass-muted font-sans text-base sm:text-sm tracking-[-0.01em] border-0 ${VESSEL_TOKENS.radii.control} transition-all duration-150 leading-relaxed resize-none touch-manipulation ${stateRingClasses} focus-visible:outline-none disabled:opacity-40 disabled:cursor-not-allowed disabled:pointer-events-none ${className}`.trim()}
+            className={`w-full ${surfaceClasses} ${
+              autoGrow
+                ? rows === 1
+                  ? "m3e-auto-textarea-single"
+                  : "m3e-auto-textarea"
+                : ""
+            } text-glass-primary placeholder:text-glass-muted font-sans text-base sm:text-sm tracking-[-0.01em] border-0 ${VESSEL_TOKENS.radii.control} transition-all duration-150 leading-relaxed resize-none touch-manipulation ${stateRingClasses} focus-visible:outline-none disabled:opacity-40 disabled:cursor-not-allowed disabled:pointer-events-none ${className}`.trim()}
             {...props}
           />
         </div>
@@ -107,7 +123,7 @@ export const BrutalistTextarea = React.forwardRef<
               >
                 {error}
               </p>
-            ) : hint ? (
+            ) : hint && hintPosition === "bottom" ? (
               <p id={hintId} className="text-xs font-sans text-glass-muted">
                 {hint}
               </p>
@@ -116,7 +132,7 @@ export const BrutalistTextarea = React.forwardRef<
             )}
 
             {!label && showCount && maxLength && (
-              <span className="text-[11px] font-mono text-glass-muted ml-auto">
+              <span className="text-[11px] font-sans tabular-nums text-glass-muted ml-auto">
                 {currentLength}/{maxLength}
               </span>
             )}

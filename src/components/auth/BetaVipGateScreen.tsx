@@ -8,8 +8,10 @@ import {
   validateAndRedeemVipCode,
   getLocalVipVerification,
   getPendingUrlVipCode,
+  saveLocalVipVerification,
 } from "@/lib/firebase/inviteService";
 import { RoleType } from "@/types/vessel";
+import { pickLang } from "@/lib/i18n/translations";
 import {
   KeyRound,
   ShieldCheck,
@@ -20,6 +22,11 @@ import {
   Sparkles,
   CheckCircle2,
   AlertCircle,
+  Ghost,
+  MapPin,
+  Sun,
+  Moon,
+  Monitor,
 } from "lucide-react";
 import { BrutalistButton } from "@/components/ui/BrutalistButton";
 import { BrutalistInput } from "@/components/ui/BrutalistInput";
@@ -28,15 +35,20 @@ interface BetaVipGateScreenProps {
   onVipUnlocked: () => void;
 }
 
-const QUICK_ROLES: { id: RoleType; labelEs: string; labelEn: string }[] = [
-  { id: "Top", labelEs: "Activo", labelEn: "Top" },
-  { id: "Versatile", labelEs: "Versátil", labelEn: "Versatile" },
-  { id: "Bottom", labelEs: "Pasivo", labelEn: "Bottom" },
-  { id: "Side", labelEs: "Side", labelEn: "Side" },
+const QUICK_ROLES: { id: RoleType; labelEs: string; labelEn: string; labelPt: string }[] = [
+  { id: "Top", labelEs: "Activo", labelEn: "Top", labelPt: "Ativo" },
+  { id: "Versatile", labelEs: "Versátil", labelEn: "Versatile", labelPt: "Versátil" },
+  { id: "Bottom", labelEs: "Pasivo", labelEn: "Bottom", labelPt: "Passivo" },
+  { id: "Side", labelEs: "Side", labelEn: "Side", labelPt: "Side" },
 ];
 
 export const BetaVipGateScreen: React.FC<BetaVipGateScreenProps> = ({ onVipUnlocked }) => {
-  const { language } = useSettings();
+  const { language, glassAppearance, resolvedGlassTheme, setGlassAppearance } = useSettings();
+  const [isMounted, setIsMounted] = useState(false);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
   const {
     isAuthenticated,
     authUser,
@@ -45,8 +57,9 @@ export const BetaVipGateScreen: React.FC<BetaVipGateScreenProps> = ({ onVipUnloc
     registerWithEmail,
   } = useAuth();
 
-  const isEs = language === "es";
+  const tr = <T,>(es: T, en: T, pt: T): T => pickLang(language, es, en, pt);
 
+  const [gateMode, setGateMode] = useState<"invite" | "returning">("invite");
   const [vipCodeInput, setVipCodeInput] = useState<string>("");
   const [isVipValid, setIsVipValid] = useState<boolean>(false);
   const [validatedCode, setValidatedCode] = useState<string>("");
@@ -91,7 +104,7 @@ export const BetaVipGateScreen: React.FC<BetaVipGateScreenProps> = ({ onVipUnloc
     setIsValidating(false);
 
     if (!res.isValid) {
-      setErrorMsg(res.error || (isEs ? "Código VIP inválido." : "Invalid VIP Code."));
+      setErrorMsg(res.error || tr("Código VIP inválido.", "Invalid VIP Code.", "Código VIP inválido."));
       return;
     }
 
@@ -111,12 +124,16 @@ export const BetaVipGateScreen: React.FC<BetaVipGateScreenProps> = ({ onVipUnloc
 
     const res = await loginWithGoogle();
     if (res.success && res.user) {
-      await validateAndRedeemVipCode(validatedCode || vipCodeInput, res.user.uid);
+      if (gateMode === "returning" && !validatedCode && !vipCodeInput.trim()) {
+        saveLocalVipVerification("MEMBER-RETURNING", res.user.uid);
+      } else {
+        await validateAndRedeemVipCode(validatedCode || vipCodeInput, res.user.uid);
+      }
       setIsSubmittingAuth(false);
       onVipUnlocked();
     } else {
       setIsSubmittingAuth(false);
-      setErrorMsg(res.error || (isEs ? "No se pudo iniciar con Google." : "Google sign-in failed."));
+      setErrorMsg(res.error || tr("No se pudo iniciar con Google.", "Google sign-in failed.", "Não foi possível entrar com o Google."));
     }
   };
 
@@ -125,14 +142,14 @@ export const BetaVipGateScreen: React.FC<BetaVipGateScreenProps> = ({ onVipUnloc
     setErrorMsg(null);
 
     if (!email.trim() || !password.trim()) {
-      setErrorMsg(isEs ? "Completá tu email y contraseña." : "Please enter your email and password.");
+      setErrorMsg(tr("Completá tu email y contraseña.", "Please enter your email and password.", "Preencha seu e-mail e senha."));
       return;
     }
 
     setIsSubmittingAuth(true);
     audioEngine.playPulse();
 
-    if (authTab === "register") {
+    if (gateMode === "invite" && authTab === "register") {
       const alias = codename.trim().toUpperCase() || email.split("@")[0].toUpperCase();
       const res = await registerWithEmail(email, password, alias, selectedRole);
       if (res.success && res.user) {
@@ -141,70 +158,161 @@ export const BetaVipGateScreen: React.FC<BetaVipGateScreenProps> = ({ onVipUnloc
         onVipUnlocked();
       } else {
         setIsSubmittingAuth(false);
-        setErrorMsg(res.error || (isEs ? "No se pudo crear la cuenta." : "Registration failed."));
+        setErrorMsg(res.error || tr("No se pudo crear la cuenta.", "Registration failed.", "Não foi possível criar a conta."));
       }
     } else {
       const res = await loginWithEmail(email, password);
       if (res.success && res.user) {
-        await validateAndRedeemVipCode(validatedCode || vipCodeInput, res.user.uid);
+        if (gateMode === "returning" && !validatedCode && !vipCodeInput.trim()) {
+          saveLocalVipVerification("MEMBER-RETURNING", res.user.uid);
+        } else {
+          await validateAndRedeemVipCode(validatedCode || vipCodeInput, res.user.uid);
+        }
         setIsSubmittingAuth(false);
         onVipUnlocked();
       } else {
         setIsSubmittingAuth(false);
-        setErrorMsg(res.error || (isEs ? "Credenciales incorrectas." : "Invalid credentials."));
+        setErrorMsg(res.error || tr("Credenciales incorrectas.", "Invalid credentials.", "Credenciais inválidas."));
       }
     }
   };
 
   return (
     <div className="min-h-[100dvh] w-full bg-glass-canvas text-glass-primary flex flex-col justify-between px-5 py-8 relative overflow-hidden">
-      {/* Resplandor Ambiental Subterráneo */}
-      <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(138,43,226,0.16),transparent_65%)]" />
+      {/* Resplandor Ambiental Cálido Editorial */}
+      <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_50%_0%,var(--vessel-aurora-1),transparent_65%)]" />
 
       {/* Cabecera de Marca */}
       <header className="w-full max-w-md mx-auto flex items-center justify-between border-b border-glass-rim pb-4 relative z-10">
         <div className="flex items-center gap-3">
-          <VesselLogo className="w-8 h-8 text-electricViolet" />
+          <VesselLogo size={28} />
           <div>
             <div className="flex items-center gap-2">
-              <span className="font-mono text-sm font-black tracking-[0.25em] text-glass-primary">VESSEL</span>
-              <span className="px-1.5 py-0.5 text-[9px] font-mono uppercase tracking-widest bg-electricViolet/20 text-electricViolet rounded-[6px]">
-                CLOSED BETA
+              <span className="px-2 py-0.5 text-[10px] font-sans font-semibold bg-electricViolet/14 text-[var(--vessel-accent-ink)] rounded-full">
+                {tr("Beta privada", "Closed beta", "Beta privado")}
               </span>
             </div>
-            <p className="text-[10px] text-glass-muted tracking-wider">
-              {isEs ? "Red privada · Solo invitados VIP" : "Private network · VIP invite only"}
+            <p className="text-[11px] text-glass-muted mt-0.5">
+              {tr("Red privada · Solo invitados VIP", "Private network · VIP invite only", "Rede privada · Apenas convidados VIP")}
             </p>
           </div>
         </div>
+
+        <BrutalistButton
+          type="button"
+          variant="glass"
+          size="compact-icon"
+          onClick={() => {
+            const next =
+              glassAppearance === "light"
+                ? "dark"
+                : glassAppearance === "dark"
+                ? "system"
+                : "light";
+            setGlassAppearance?.(next);
+          }}
+          aria-label={tr("Cambiar tema visual", "Switch visual theme", "Alternar tema visual")}
+          className="!w-10 !h-10 !rounded-full"
+        >
+          {!isMounted || glassAppearance === "system" ? (
+            <Monitor className="w-4 h-4 text-[var(--vessel-accent-ink)]" />
+          ) : resolvedGlassTheme === "dark" ? (
+            <Moon className="w-4 h-4 text-[var(--vessel-accent-ink)]" />
+          ) : (
+            <Sun className="w-4 h-4 text-[var(--vessel-amber-ink)]" />
+          )}
+        </BrutalistButton>
       </header>
 
       {/* Contenedor Central */}
-      <main className="w-full max-w-md mx-auto my-auto py-6 relative z-10 space-y-6">
-        <div className="space-y-2">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 liquid-glass-pill border-0 rounded-[10px] text-[10px] font-mono uppercase tracking-widest text-electricViolet">
+      <main className="w-full max-w-md mx-auto my-auto py-6 relative z-10 space-y-5">
+        <div className="space-y-2.5">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 liquid-glass-pill border-0 rounded-full text-xs font-sans font-semibold text-[var(--vessel-accent-ink)]">
             <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>{isEs ? "Protocolo de admisión asignada" : "Assigned admission protocol"}</span>
+            <span>{tr("Acceso por invitación", "Invite-only access", "Acesso por convite")}</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight leading-none text-glass-primary">
-            {!isVipValid
-              ? isEs
-                ? "Ingresá tu pase VIP"
-                : "Enter your VIP pass"
-              : isEs
-              ? "Pase VIP confirmado"
-              : "VIP pass confirmed"}
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight leading-tight text-glass-primary">
+            {gateMode === "returning"
+              ? tr("Entrá a tu cuenta", "Sign in to VESSEL", "Entre na sua conta")
+              : !isVipValid
+              ? tr("Ingresá tu invitación", "Enter your invite code", "Digite seu convite")
+              : tr("Invitación confirmada", "Invite confirmed", "Convite confirmado")}
           </h1>
           <p className="text-xs text-glass-secondary leading-relaxed">
-            {!isVipValid
-              ? isEs
-                ? "El radar real de VESSEL está restringido a miembros asignados. Ingresá el código VIP que recibiste para desbloquear tu nodo."
-                : "VESSEL real radar is restricted to assigned members. Enter your assigned VIP code to unlock access."
-              : isEs
-              ? `Código ${validatedCode} verificado. Creá tu alias corporal o iniciá sesión para aparecer en el radar en vivo.`
-              : `Code ${validatedCode} verified. Create your codename or sign in to enter the live radar.`}
+            {gateMode === "returning"
+              ? tr(
+                  "Iniciá sesión con tu cuenta existente sin volver a ingresar tu código.",
+                  "Sign in with your existing account without re-entering an invite code.",
+                  "Entre com sua conta existente sem precisar digitar o código de novo."
+                )
+              : !isVipValid
+              ? tr(
+                  "Ingresá tu código de invitación para crear tu cuenta y entrar al radar.",
+                  "Enter your invite code to create your account and join the live radar.",
+                  "Insira seu código de convite para criar sua conta e entrar no radar."
+                )
+              : tr(
+                  `Código ${validatedCode} verificado. Creá tu alias o iniciá sesión para aparecer en el radar.`,
+                  `Code ${validatedCode} verified. Create your codename or sign in to enter the live radar.`,
+                  `Código ${validatedCode} verificado. Crie seu apelido ou entre para aparecer no radar.`
+                )}
           </p>
+
+          {/* 3 puntos claros de propuesta de valor */}
+          <div className="grid grid-cols-3 gap-2 pt-1">
+            <div className="satin-surface-card rounded-xl px-2.5 py-2 flex items-center gap-1.5 text-[11px] text-glass-secondary">
+              <Sparkles className="w-3.5 h-3.5 text-[var(--vessel-accent-ink)] shrink-0" aria-hidden="true" />
+              <span className="truncate font-medium">{tr("Sin anuncios", "Ad-free", "Sem anúncios")}</span>
+            </div>
+            <div className="satin-surface-card rounded-xl px-2.5 py-2 flex items-center gap-1.5 text-[11px] text-glass-secondary">
+              <MapPin className="w-3.5 h-3.5 text-[var(--vessel-sage-ink)] shrink-0" aria-hidden="true" />
+              <span className="truncate font-medium">{tr("Ubicación S2", "S2 privacy", "Privacidade S2")}</span>
+            </div>
+            <div className="satin-surface-card rounded-xl px-2.5 py-2 flex items-center gap-1.5 text-[11px] text-glass-secondary">
+              <Ghost className="w-3.5 h-3.5 text-[var(--vessel-amber-ink)] shrink-0" aria-hidden="true" />
+              <span className="truncate font-medium">{tr("Cero ghosting", "Anti-ghost", "Sem ghosting")}</span>
+            </div>
+          </div>
         </div>
+
+        {/* Selector directo: Nuevo con código vs Ya tengo cuenta */}
+        {!isVipValid && (
+          <div className="grid grid-cols-2 gap-1 p-1 satin-well-input border-0 rounded-[14px]">
+            <BrutalistButton
+              type="button"
+              variant="surface"
+              size="xs"
+              onClick={() => {
+                setGateMode("invite");
+                setErrorMsg(null);
+              }}
+              className={`min-h-[40px] text-xs rounded-[10px] transition-colors ${
+                gateMode === "invite"
+                  ? "bg-electricViolet text-white font-bold shadow-violet-soft"
+                  : "text-glass-secondary hover:text-glass-primary"
+              }`}
+            >
+              {tr("Tengo código", "I have a code", "Tenho código")}
+            </BrutalistButton>
+            <BrutalistButton
+              type="button"
+              variant="surface"
+              size="xs"
+              onClick={() => {
+                setGateMode("returning");
+                setAuthTab("login");
+                setErrorMsg(null);
+              }}
+              className={`min-h-[40px] text-xs rounded-[10px] transition-colors ${
+                gateMode === "returning"
+                  ? "bg-electricViolet text-white font-bold shadow-violet-soft"
+                  : "text-glass-secondary hover:text-glass-primary"
+              }`}
+            >
+              {tr("Ya tengo cuenta", "I have an account", "Já tenho conta")}
+            </BrutalistButton>
+          </div>
+        )}
 
         {errorMsg && (
           <div role="alert" className="p-3.5 bg-bloodNeon/10 border-0 rounded-[14px] flex items-start gap-2.5 text-xs text-bloodNeon shadow-blood-glow">
@@ -213,12 +321,12 @@ export const BetaVipGateScreen: React.FC<BetaVipGateScreenProps> = ({ onVipUnloc
           </div>
         )}
 
-        {/* PASO 1: VALIDACIÓN DE CÓDIGO VIP */}
-        {!isVipValid ? (
+        {/* PASO 1: VALIDACIÓN DE CÓDIGO VIP (solo si es nuevo y aún no validó) */}
+        {gateMode === "invite" && !isVipValid ? (
           <div className="p-5 liquid-glass-hud border-0 rounded-[20px] space-y-4">
             <BrutalistInput
               id="vessel-vip-code-input"
-              label={isEs ? "Código de invitación VIP" : "VIP invitation code"}
+              label={tr("Código de invitación VIP", "VIP invitation code", "Código de convite VIP")}
               type="text"
               mono
               value={vipCodeInput}
@@ -229,6 +337,7 @@ export const BetaVipGateScreen: React.FC<BetaVipGateScreenProps> = ({ onVipUnloc
               leftIcon={<KeyRound className="w-4 h-4 text-electricViolet" aria-hidden="true" />}
               className="h-12 uppercase tracking-widest"
               onKeyDown={(e) => {
+                if (e.nativeEvent.isComposing || e.keyCode === 229) return;
                 if (e.key === "Enter") handleValidateCode();
               }}
             />
@@ -240,33 +349,39 @@ export const BetaVipGateScreen: React.FC<BetaVipGateScreenProps> = ({ onVipUnloc
               onClick={() => handleValidateCode()}
               className="w-full h-12 rounded-[14px] text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2"
             >
-              <span>{isValidating ? (isEs ? "Verificando..." : "Verifying...") : isEs ? "Desbloquear acceso VIP" : "Unlock VIP access"}</span>
+              <span>
+                {isValidating
+                  ? tr("Verificando...", "Verifying...", "Verificando...")
+                  : tr("Desbloquear acceso VIP", "Unlock VIP access", "Desbloquear acesso VIP")}
+              </span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </BrutalistButton>
           </div>
         ) : (
-          /* PASO 2: AUTENTICACIÓN DEL USUARIO VIP */
+          /* PASO 2: AUTENTICACIÓN DEL USUARIO VIP O REGRESO */
           <div className="p-5 liquid-glass-hud border-0 rounded-[20px] space-y-4">
-            <div className="flex items-center justify-between px-3.5 py-2.5 bg-electricViolet/12 border-0 rounded-[14px]">
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-400" aria-hidden="true" />
-                <span className="font-mono text-xs font-bold tracking-wider text-glass-primary">
-                  VIP: {validatedCode}
-                </span>
+            {isVipValid && (
+              <div className="flex items-center justify-between px-3.5 py-2.5 bg-electricViolet/12 border-0 rounded-[14px]">
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-400" aria-hidden="true" />
+                  <span className="font-mono text-xs font-bold tracking-wider text-glass-primary">
+                    VIP: {validatedCode}
+                  </span>
+                </div>
+                <BrutalistButton
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  onClick={() => {
+                    setIsVipValid(false);
+                    setErrorMsg(null);
+                  }}
+                  className="text-[11px] text-glass-muted hover:text-glass-primary"
+                >
+                  {tr("Cambiar", "Change", "Alterar")}
+                </BrutalistButton>
               </div>
-              <BrutalistButton
-                type="button"
-                variant="ghost"
-                size="xs"
-                onClick={() => {
-                  setIsVipValid(false);
-                  setErrorMsg(null);
-                }}
-                className="text-[10px] text-glass-muted hover:text-glass-primary"
-              >
-                {isEs ? "Cambiar" : "Change"}
-              </BrutalistButton>
-            </div>
+            )}
 
             {/* Acceso 1-Click con Google */}
             <BrutalistButton
@@ -277,57 +392,59 @@ export const BetaVipGateScreen: React.FC<BetaVipGateScreenProps> = ({ onVipUnloc
               className="w-full h-12 rounded-[14px] text-xs font-bold flex items-center justify-center gap-2.5 transition-all"
             >
               <Sparkles className="w-4 h-4 text-electricViolet" aria-hidden="true" />
-              <span>{isEs ? "Entrar en 1 toque con Google" : "1-Tap sign in with Google"}</span>
+              <span>{tr("Entrar en 1 toque con Google", "1-Tap sign in with Google", "Entrar em 1 toque com Google")}</span>
             </BrutalistButton>
 
             <div className="flex items-center gap-3">
               <div className="h-px flex-1 bg-glass-rim" />
               <span className="text-[10px] text-glass-muted">
-                {isEs ? "o con correo y alias" : "or with email & codename"}
+                {tr("o con correo y alias", "or with email & codename", "ou com e-mail e apelido")}
               </span>
               <div className="h-px flex-1 bg-glass-rim" />
             </div>
 
-            {/* Selector Registro / Login */}
-            <div className="grid grid-cols-2 gap-1 p-1 satin-well-input border-0 rounded-[14px]">
-              <BrutalistButton
-                type="button"
-                variant="surface"
-                size="xs"
-                onClick={() => setAuthTab("register")}
-                className={`py-2 text-[11px] rounded-[10px] transition-colors ${
-                  authTab === "register"
-                    ? "bg-electricViolet text-white font-bold shadow-violet-soft"
-                    : "text-glass-muted hover:text-glass-primary"
-                }`}
-              >
-                {isEs ? "Crear perfil beta" : "Create beta profile"}
-              </BrutalistButton>
-              <BrutalistButton
-                type="button"
-                variant="surface"
-                size="xs"
-                onClick={() => setAuthTab("login")}
-                className={`py-2 text-[11px] rounded-[10px] transition-colors ${
-                  authTab === "login"
-                    ? "bg-electricViolet text-white font-bold shadow-violet-soft"
-                    : "text-glass-muted hover:text-glass-primary"
-                }`}
-              >
-                {isEs ? "Ya tengo cuenta" : "Sign in"}
-              </BrutalistButton>
-            </div>
+            {/* Selector Registro / Login (oculto en modo returning) */}
+            {gateMode === "invite" && (
+              <div className="grid grid-cols-2 gap-1 p-1 satin-well-input border-0 rounded-[14px]">
+                <BrutalistButton
+                  type="button"
+                  variant="surface"
+                  size="xs"
+                  onClick={() => setAuthTab("register")}
+                  className={`py-2 text-[11px] rounded-[10px] transition-colors ${
+                    authTab === "register"
+                      ? "bg-electricViolet text-white font-bold shadow-violet-soft"
+                      : "text-glass-muted hover:text-glass-primary"
+                  }`}
+                >
+                  {tr("Crear perfil", "Create profile", "Criar perfil")}
+                </BrutalistButton>
+                <BrutalistButton
+                  type="button"
+                  variant="surface"
+                  size="xs"
+                  onClick={() => setAuthTab("login")}
+                  className={`py-2 text-[11px] rounded-[10px] transition-colors ${
+                    authTab === "login"
+                      ? "bg-electricViolet text-white font-bold shadow-violet-soft"
+                      : "text-glass-muted hover:text-glass-primary"
+                  }`}
+                >
+                  {tr("Ya tengo cuenta", "Sign in", "Já tenho conta")}
+                </BrutalistButton>
+              </div>
+            )}
 
             <form onSubmit={handleEmailSubmit} className="space-y-3">
-              {authTab === "register" && (
+              {gateMode === "invite" && authTab === "register" && (
                 <>
                   <BrutalistInput
                     id="vessel-vip-codename-input"
-                    label={isEs ? "Alias en el radar (Codename)" : "Radar codename"}
+                    label={tr("Alias en el radar (Codename)", "Radar codename", "Apelido no radar")}
                     type="text"
                     value={codename}
                     onChange={(e) => setCodename(e.target.value.toUpperCase())}
-                    placeholder="EJ: KRAKEN_BA"
+                    placeholder={tr("EJ: KRAKEN_BA", "E.G. KRAKEN_NY", "EX: KRAKEN_SP")}
                     autoComplete="nickname"
                     leftIcon={<User className="w-4 h-4" aria-hidden="true" />}
                     className="uppercase tracking-wider font-semibold"
@@ -335,7 +452,7 @@ export const BetaVipGateScreen: React.FC<BetaVipGateScreenProps> = ({ onVipUnloc
 
                   <div>
                     <label className="block text-[11px] font-semibold text-glass-secondary mb-1">
-                      {isEs ? "Rol principal" : "Primary role"}
+                      {tr("Rol principal", "Primary role", "Posição principal")}
                     </label>
                     <div className="grid grid-cols-4 gap-1.5">
                       {QUICK_ROLES.map((r) => (
@@ -351,7 +468,7 @@ export const BetaVipGateScreen: React.FC<BetaVipGateScreenProps> = ({ onVipUnloc
                               : "satin-well-input text-glass-secondary hover:text-glass-primary"
                           }`}
                         >
-                          {isEs ? r.labelEs : r.labelEn}
+                          {tr(r.labelEs, r.labelEn, r.labelPt)}
                         </BrutalistButton>
                       ))}
                     </div>
@@ -373,12 +490,12 @@ export const BetaVipGateScreen: React.FC<BetaVipGateScreenProps> = ({ onVipUnloc
 
               <BrutalistInput
                 id="vessel-vip-password-input"
-                label={isEs ? "Contraseña (mín. 6 caracteres)" : "Password (min. 6 chars)"}
+                label={tr("Contraseña (mín. 6 caracteres)", "Password (min. 6 chars)", "Senha (mín. 6 caracteres)")}
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                autoComplete={authTab === "register" ? "new-password" : "current-password"}
+                autoComplete={gateMode === "invite" && authTab === "register" ? "new-password" : "current-password"}
                 leftIcon={<Lock className="w-4 h-4" aria-hidden="true" />}
               />
 
@@ -390,16 +507,10 @@ export const BetaVipGateScreen: React.FC<BetaVipGateScreenProps> = ({ onVipUnloc
               >
                 <span>
                   {isSubmittingAuth
-                    ? isEs
-                      ? "Conectando al radar..."
-                      : "Connecting..."
-                    : authTab === "register"
-                    ? isEs
-                      ? "Activar nodo y entrar al radar"
-                      : "Activate node & enter radar"
-                    : isEs
-                    ? "Iniciar sesión en radar real"
-                    : "Sign in to live radar"}
+                    ? tr("Conectando al radar...", "Connecting...", "Conectando ao radar...")
+                    : gateMode === "invite" && authTab === "register"
+                    ? tr("Crear cuenta y entrar", "Create account & enter", "Criar conta e entrar")
+                    : tr("Entrar al radar", "Sign in to radar", "Entrar no radar")}
                 </span>
                 <ArrowRight className="w-4 h-4" />
               </BrutalistButton>

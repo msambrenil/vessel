@@ -2,21 +2,18 @@
 
 import React, { useState, useMemo } from "react";
 import { AdminAuditLogEntry, AuditActionType } from "@/types/admin";
-import { BrutalistButton } from "@/components/ui/BrutalistButton";
 import {
+  AdminPageHeader,
+  Badge,
+  BrutalistButton,
+  DataTable,
+  DataTableColumn,
+  EmptyState,
   LiquidGlassDropdown,
   LiquidGlassDropdownOption,
-} from "@/components/ui/LiquidGlassDropdown";
-import {
-  FileText,
-  Search,
-  Download,
-  Filter,
-  Shield,
-  Clock,
-  User,
-  CheckCircle2,
-} from "lucide-react";
+  SearchInput,
+} from "@/components/ui";
+import { FileText, Download, Clock } from "lucide-react";
 
 const ACTION_FILTER_OPTIONS: LiquidGlassDropdownOption[] = [
   { value: "all", label: "Todas las acciones" },
@@ -24,10 +21,10 @@ const ACTION_FILTER_OPTIONS: LiquidGlassDropdownOption[] = [
   { value: "USER_BANNED", label: "Baneos definitivos" },
   { value: "USER_SUSPENDED", label: "Suspensiones" },
   { value: "USER_WARNED", label: "Apercibimientos" },
-  { value: "MEMBERSHIP_GRANTED", label: "Membresías Concedidas" },
-  { value: "REPORT_RESOLVED", label: "Reportes Resueltos" },
-  { value: "QUOTA_SETTINGS_UPDATED", label: "Cuotas Modificadas" },
-  { value: "DURESS_ALERT_CLEARED", label: "Alertas Duress Limpiadas" },
+  { value: "MEMBERSHIP_GRANTED", label: "Membresías concedidas" },
+  { value: "REPORT_RESOLVED", label: "Reportes resueltos" },
+  { value: "QUOTA_SETTINGS_UPDATED", label: "Cuotas modificadas" },
+  { value: "SYSTEM_FEATURE_FLAGS_UPDATED", label: "Feature Flags actualizados" },
 ];
 
 interface AuditLogsTabProps {
@@ -50,11 +47,9 @@ export const AuditLogsTab: React.FC<AuditLogsTabProps> = ({ logs }) => {
         log.details.toLowerCase().includes(q);
 
       if (!matchesQuery) return false;
-
       if (selectedActionFilter !== "all" && log.action !== selectedActionFilter) {
         return false;
       }
-
       return true;
     });
   }, [logs, searchQuery, selectedActionFilter]);
@@ -73,112 +68,107 @@ export const AuditLogsTab: React.FC<AuditLogsTabProps> = ({ logs }) => {
   const getActionBadge = (action: AuditActionType) => {
     switch (action) {
       case "USER_DELETED":
-        return (
-          <span className="px-2 py-0.5 rounded bg-red-600/25 text-red-300 border border-red-500/50 font-bold text-[10px]">
-            USUARIO ELIMINADO
-          </span>
-        );
+        return <Badge variant="danger" size="xs">Usuario eliminado</Badge>;
       case "USER_BANNED":
-        return (
-          <span className="px-2 py-0.5 rounded bg-bloodNeon/20 text-bloodNeon border border-bloodNeon/40 font-bold text-[10px]">
-            BAN
-          </span>
-        );
+        return <Badge variant="danger" size="xs">Ban</Badge>;
       case "USER_SUSPENDED":
-        return (
-          <span className="px-2 py-0.5 rounded bg-amber-500/20 text-amber-400 border border-amber-500/40 font-bold text-[10px]">
-            SUSPENSIÓN
-          </span>
-        );
+        return <Badge variant="amber" size="xs">Suspensión</Badge>;
       case "USER_WARNED":
-        return (
-          <span className="px-2 py-0.5 rounded bg-yellow-500/20 text-yellow-400 border border-yellow-500/40 font-bold text-[10px]">
-            ADVERTENCIA
-          </span>
-        );
+        return <Badge variant="amber" size="xs">Advertencia</Badge>;
       case "USER_VERIFIED":
-        return (
-          <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 font-bold text-[10px]">
-            ID VERIFICADO
-          </span>
-        );
+        return <Badge variant="emerald" size="xs">ID verificado</Badge>;
       case "USER_VERIFICATION_REJECTED":
-        return (
-          <span className="px-2 py-0.5 rounded bg-red-500/20 text-red-400 border border-red-500/40 font-bold text-[10px]">
-            ID RECHAZADO
-          </span>
-        );
+        return <Badge variant="danger" size="xs">ID rechazado</Badge>;
       case "MEMBERSHIP_GRANTED":
-        return (
-          <span className="px-2 py-0.5 rounded bg-electricViolet/20 text-electricViolet-glow border border-electricViolet/40 font-bold text-[10px]">
-            MEMBRESÍA ALTA
-          </span>
-        );
+        return <Badge variant="violet" size="xs">Membresía alta</Badge>;
       case "MEMBERSHIP_REVOKED":
-        return (
-          <span className="px-2 py-0.5 rounded bg-neutral-700 text-neutral-300 font-bold text-[10px]">
-            MEMBRESÍA BAJA
-          </span>
-        );
+        return <Badge variant="neutral" size="xs">Membresía baja</Badge>;
       case "REPORT_RESOLVED":
-        return (
-          <span className="px-2 py-0.5 rounded bg-blue-500/20 text-blue-400 border border-blue-500/40 font-bold text-[10px]">
-            REPORTE RESUELTO
-          </span>
-        );
-      case "DURESS_ALERT_CLEARED":
-        return (
-          <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 font-bold text-[10px]">
-            DURESS RESET
-          </span>
-        );
+        return <Badge variant="cyan" size="xs">Reporte resuelto</Badge>;
+      case "SYSTEM_FEATURE_FLAGS_UPDATED":
+        return <Badge variant="violet" size="xs">Feature Flag</Badge>;
       default:
-        return (
-          <span className="px-2 py-0.5 rounded satin-well-input text-glass-secondary font-bold text-[10px]">
-            {action}
-          </span>
-        );
+        return <Badge variant="neutral" size="xs">{action}</Badge>;
     }
   };
 
+  const columns: DataTableColumn<AdminAuditLogEntry>[] = [
+    {
+      key: "timestamp",
+      header: "Fecha / Hora",
+      sortValue: (row) => row.timestamp,
+      cell: (entry) => (
+        <div className="flex items-center gap-1.5 text-glass-muted whitespace-nowrap tabular-nums">
+          <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          <span>{entry.timestamp}</span>
+        </div>
+      ),
+    },
+    {
+      key: "operator",
+      header: "Operador",
+      sortValue: (row) => row.operatorName,
+      cell: (entry) => (
+        <div className="whitespace-nowrap">
+          <div className="font-semibold text-glass-primary">{entry.operatorName}</div>
+          <div className="text-[11px] text-glass-muted capitalize">{entry.operatorRole}</div>
+        </div>
+      ),
+    },
+    {
+      key: "action",
+      header: "Acción",
+      sortValue: (row) => row.action,
+      cell: (entry) => getActionBadge(entry.action),
+    },
+    {
+      key: "target",
+      header: "Usuario afectado",
+      cell: (entry) =>
+        entry.targetUserCodename ? (
+          <div className="whitespace-nowrap">
+            <div className="font-semibold text-glass-primary">{entry.targetUserCodename}</div>
+            <div className="text-[11px] text-glass-muted tabular-nums">{entry.targetUserId}</div>
+          </div>
+        ) : (
+          <span className="text-glass-muted">—</span>
+        ),
+    },
+    {
+      key: "details",
+      header: "Detalle",
+      cell: (entry) => (
+        <span className="text-glass-secondary leading-relaxed block max-w-xl">
+          {entry.details}
+        </span>
+      ),
+    },
+  ];
+
   return (
-    <div className="space-y-6 animate-in fade-in duration-200 font-mono text-xs">
-      {/* CABECERA & ACCIONES */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-base font-bold text-glass-primary uppercase tracking-wider flex items-center gap-2">
-            <FileText className="w-5 h-5 text-electricViolet-glow" />
-            Registro de Auditoría (Audit Trail)
-          </h2>
-          <p className="text-glass-muted mt-0.5">
-            Trazabilidad completa de operaciones, moderaciones y cambios de cuotas del sistema.
-          </p>
-        </div>
+    <div className="space-y-6 font-sans text-xs">
+      <AdminPageHeader
+        title="Registro de auditoría"
+        subtitle="Trazabilidad de moderaciones, cambios de cuotas y configuración de plataforma."
+        icon={<FileText className="w-5 h-5" />}
+        actions={
+          <BrutalistButton variant="secondary" size="sm" onClick={handleExportLogs}>
+            <Download className="w-4 h-4" />
+            <span>Descargar JSON</span>
+          </BrutalistButton>
+        }
+      />
 
-        <BrutalistButton
-          variant="secondary"
-          onClick={handleExportLogs}
-          className="flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl satin-surface-card hover:bg-white/10 dark:hover:bg-neutral-800/60 text-glass-primary font-bold transition-colors cursor-pointer touch-manipulation shadow-card-elevation flex-shrink-0 border-0"
-        >
-          <Download className="w-4 h-4" />
-          <span>Descargar Registro (JSON)</span>
-        </BrutalistButton>
-      </div>
-
-      {/* BARRA DE BÚSQUEDA & FILTRO DE ACCIÓN */}
       <div className="flex flex-col sm:flex-row items-center gap-3">
-        <div className="relative flex-1 w-full">
-          <Search className="w-4 h-4 text-glass-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Buscá por operador, usuario afectado o detalle..."
-            className="w-full min-h-[44px] satin-well-input rounded-xl pl-10 pr-4 py-2 text-glass-primary placeholder-glass-muted focus:outline-none focus:ring-1 focus:ring-electricViolet text-base sm:text-xs"
-          />
-        </div>
+        <SearchInput
+          value={searchQuery}
+          onChange={setSearchQuery}
+          placeholder="Buscar por operador, usuario o detalle..."
+          ariaLabel="Buscar en registro de auditoría"
+          className="w-full"
+        />
 
-        <div className="w-full sm:w-64">
+        <div className="w-full sm:w-64 shrink-0">
           <LiquidGlassDropdown
             value={selectedActionFilter}
             onChange={(val) => setSelectedActionFilter(val)}
@@ -190,73 +180,19 @@ export const AuditLogsTab: React.FC<AuditLogsTabProps> = ({ logs }) => {
         </div>
       </div>
 
-      {/* TABLA DE AUDITORÍA */}
-      <div className="satin-surface-card border-0 rounded-2xl overflow-hidden shadow-card-elevation">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left">
-            <thead className="satin-well-input border-b border-glass-rim text-glass-muted uppercase tracking-wider text-[10px]">
-              <tr>
-                <th className="py-3 px-4">Fecha / Hora</th>
-                <th className="py-3 px-4">Operador</th>
-                <th className="py-3 px-4">Acción</th>
-                <th className="py-3 px-4">Usuario Destino</th>
-                <th className="py-3 px-4">Detalles de Operación</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-glass-rim">
-              {filteredLogs.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="text-center py-10 text-glass-muted">
-                    No se encontraron registros de auditoría que coincidan con la búsqueda.
-                  </td>
-                </tr>
-              ) : (
-                filteredLogs.map((entry) => (
-                  <tr key={entry.id} className="hover:bg-white/5 dark:hover:bg-white/[0.02] transition-colors">
-                    {/* Timestamp */}
-                    <td className="py-3 px-4 whitespace-nowrap text-glass-muted">
-                      <div className="flex items-center gap-1.5">
-                        <Clock className="w-3.5 h-3.5 text-glass-muted" />
-                        <span>{entry.timestamp}</span>
-                      </div>
-                    </td>
-
-                    {/* Operador */}
-                    <td className="py-3 px-4 whitespace-nowrap">
-                      <div className="font-bold text-glass-primary">{entry.operatorName}</div>
-                      <div className="text-[10px] text-glass-muted uppercase">
-                        {entry.operatorRole}
-                      </div>
-                    </td>
-
-                    {/* Acción */}
-                    <td className="py-3 px-4 whitespace-nowrap">{getActionBadge(entry.action)}</td>
-
-                    {/* Usuario Afectado */}
-                    <td className="py-3 px-4 whitespace-nowrap">
-                      {entry.targetUserCodename ? (
-                        <div>
-                          <div className="font-bold text-glass-primary">
-                            {entry.targetUserCodename}
-                          </div>
-                          <div className="text-[10px] text-glass-muted">ID: {entry.targetUserId}</div>
-                        </div>
-                      ) : (
-                        <span className="text-glass-muted">—</span>
-                      )}
-                    </td>
-
-                    {/* Detalles */}
-                    <td className="py-3 px-4 text-glass-secondary leading-relaxed max-w-md">
-                      {entry.details}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <DataTable
+        data={filteredLogs}
+        columns={columns}
+        rowKey={(entry) => entry.id}
+        caption="Registro histórico de auditoría administrativa"
+        emptyState={
+          <EmptyState
+            icon={<FileText className="w-6 h-6" />}
+            title="Sin registros coincidentes"
+            description="No hay eventos de auditoría para los filtros seleccionados."
+          />
+        }
+      />
     </div>
   );
 };

@@ -90,19 +90,27 @@ vi.mock("@/lib/firebase/config", () => ({
   ensureAnonymousSession: vi.fn().mockResolvedValue({ uid: "test-user-123" }),
 }));
 
-// Mock global para Next.js App Router hooks (useRouter, usePathname, useSearchParams)
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({
-    push: vi.fn(),
-    replace: vi.fn(),
-    prefetch: vi.fn(),
-    back: vi.fn(),
-    forward: vi.fn(),
-    refresh: vi.fn(),
-  }),
-  usePathname: () => "/",
-  useSearchParams: () => new URLSearchParams(),
-}));
+// Mock global para adaptador de navegación sobre React Router (useRouter, usePathname, useParams, useSearchParams, Link)
+vi.mock("@/lib/navigation/router", async () => {
+  const React = await import("react");
+  const MockLink = ({ children, href, to, prefetch: _prefetch, ...rest }: any) =>
+    React.createElement("a", { href: to ?? href ?? "/", ...rest }, children);
+  return {
+    default: MockLink,
+    Link: MockLink,
+    useRouter: () => ({
+      push: vi.fn(),
+      replace: vi.fn(),
+      prefetch: vi.fn(),
+      back: vi.fn(),
+      forward: vi.fn(),
+      refresh: vi.fn(),
+    }),
+    usePathname: () => "/",
+    useParams: () => ({}),
+    useSearchParams: () => new URLSearchParams(),
+  };
+});
 
 // Neutralizar rechazo benigno de Happy-DOM al cancelar animaciones Web Animations API
 if (

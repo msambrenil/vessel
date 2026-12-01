@@ -25,6 +25,7 @@ import { DEFAULT_FALLBACK_COORDINATES } from "@/lib/geo/GeospatialEngine";
 import { collection, doc, setDoc, deleteDoc, getDocs, onSnapshot, Unsubscribe } from "firebase/firestore";
 import { db } from "@/lib/firebase/config";
 import { sanitizeForFirestore } from "@/lib/firebase/firestoreSanitizer";
+import { getPublicEnv, getServerEnv } from "@/lib/env";
 
 export const DEFAULT_STAFF_MEMBERS: StaffMember[] = [
   {
@@ -66,7 +67,7 @@ export const DEFAULT_QUOTA_SETTINGS: GlobalQuotaSettings = {
   maxPublicAlbumsFree: 1,
   maxPrivateAlbumsFree: 1,
   maxPhotosPerAlbumFree: 10,
-  maxFreeRadarDistanceMeters: 1000,
+  maxFreeRadarDistanceMeters: 10000,
   maxBioLengthFree: 280,
   canUseVideoFree: false,
   respectKarmaBoostThreshold: 85,
@@ -138,14 +139,14 @@ export const checkIsAdminAuthorized = (
   userEmail?: string | null,
   passcode?: string | null
 ): boolean => {
-  const configuredPasscode = (process.env.ADMIN_MASTER_PASSCODE)?.trim();
+  const configuredPasscode = getServerEnv("ADMIN_MASTER_PASSCODE")?.trim();
 
   // Si se provee passcode y coincide con la clave maestra configurada (entornos de servidor o tests), autorizar
   if (passcode && configuredPasscode && passcode.trim() === configuredPasscode) {
     return true;
   }
 
-  const envEmails = process.env.NEXT_PUBLIC_ADMIN_EMAILS;
+  const envEmails = getPublicEnv("ADMIN_EMAILS");
   const allowedEmails = envEmails
     ? envEmails.split(",").map((e) => e.trim().toLowerCase())
     : ["admin@vessel.network", "ojitos@vessel.app", "msambrenil@gmail.com"];
@@ -317,10 +318,10 @@ export const setActiveStaffSession = (
  * REGISTRO DE AUDITORÍA (AUDIT TRAIL)
  * ------------------------------------------------------------- */
 
-export const getAdminAuditLogs = (_mode?: unknown): AdminAuditLogEntry[] => {
-  const logs = loadFromStorage<AdminAuditLogEntry[]>(STORAGE_KEYS.ADMIN_AUDIT, []);
+export const getAdminAuditLogs = (mode: "test" | "real" = getActiveAppMode()): AdminAuditLogEntry[] => {
+  const logs = loadFromStorage<AdminAuditLogEntry[]>(STORAGE_KEYS.ADMIN_AUDIT, [], mode);
   if (!logs || logs.length === 0) {
-    return INITIAL_AUDIT_LOGS;
+    return mode === "test" ? INITIAL_AUDIT_LOGS : [];
   }
   return logs;
 };

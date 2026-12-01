@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import { useAuth, useSettings, useRadarMatrix } from "@/context/VesselContext";
 import { VesselLogo } from "@/components/brand/VesselLogo";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
+import { pickLang } from "@/lib/i18n/translations";
 import { RoleType } from "@/types/vessel";
 import {
   checkCodenameAvailability,
@@ -369,15 +370,21 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       audioEngine.playStateSwitch("dormant");
       setMode("login");
       setSuccessMessage(
-        language === "es"
-          ? "Sesión cerrada correctamente."
-          : "Signed out successfully."
+        pickLang(
+          language,
+          "Sesión cerrada correctamente.",
+          "Signed out successfully.",
+          "Sessão encerrada com sucesso."
+        )
       );
     } catch {
       setErrorMessage(
-        language === "es"
-          ? "Error al cerrar sesión. Reintentá."
-          : "Error signing out. Please try again."
+        pickLang(
+          language,
+          "Error al cerrar sesión. Reintentá.",
+          "Error signing out. Please try again.",
+          "Erro ao sair. Tente novamente."
+        )
       );
     } finally {
       setIsLoading(false);
@@ -393,13 +400,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       className="bg-obsidian-deep border-electricViolet/30"
       contentClassName="p-0 flex flex-col"
       scrollable={false}
-      closeButtonAriaLabel="Cerrar ventana de autenticación"
+      closeButtonAriaLabel={pickLang(language, "Cerrar ventana de autenticación", "Close authentication modal", "Fechar janela de autenticação")}
       icon={<VesselLogo size={20} showWordmark={false} />}
       title={
         <div className="flex items-center gap-2">
           <span>
             {isAuthenticated || mode === "session"
-              ? "MI PERFIL OPERATIVO"
+              ? pickLang(language, "MI PERFIL OPERATIVO", "MY ACTIVE PROFILE", "MEU PERFIL ATIVO")
               : mode === "link"
               ? t.auth.linkAccountTitle
               : t.auth.loginTitle}
@@ -412,14 +419,19 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             }`}
           >
             {isAuthenticated || mode === "session"
-              ? (language === "es" ? "GOOGLE OAUTH ACTIVO" : "ACTIVE SESSION")
-              : (language === "es" ? "ACCESO VESSEL" : "AUTH CORE")}
+              ? pickLang(language, "GOOGLE OAUTH ACTIVO", "ACTIVE SESSION", "SESSÃO ATIVA")
+              : pickLang(language, "ACCESO VESSEL", "AUTH CORE", "ACESSO VESSEL")}
           </span>
         </div>
       }
       subtitle={
         isAuthenticated || mode === "session"
-          ? "Datos principales de tu cuenta y qué buscás en la Matrix"
+          ? pickLang(
+              language,
+              "Datos principales de tu cuenta y qué buscás en la Matrix",
+              "Main account details and what you look for on the Matrix",
+              "Dados principais da sua conta e o que você procura no Radar"
+            )
           : t.auth.loginSub
       }
     >
@@ -545,26 +557,19 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     </span>
                   )}
                 </div>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-neutral-500">
-                    <User className="w-4 h-4" />
-                  </div>
-                  <input
-                    id="auth-codename-input"
-                    type="text"
-                    required
-                    aria-invalid={codenameStatus.isAvailable === false}
-                    value={codename}
-                    onChange={(e) => setCodename(e.target.value)}
-                    placeholder="Ej: OJITOS"
-                    autoComplete="nickname"
-                    className={`w-full min-h-[44px] satin-well-input border-0 rounded-[14px] text-glass-primary text-base lg:text-xs pl-9 pr-3.5 py-2.5 focus:outline-none focus:ring-1 transition-colors font-mono font-bold uppercase ${
-                      codenameStatus.isAvailable === false
-                        ? "ring-1 ring-bloodNeon"
-                        : "focus:ring-electricViolet"
-                    }`}
-                  />
-                </div>
+                <BrutalistInput
+                  id="auth-codename-input"
+                  type="text"
+                  required
+                  aria-invalid={codenameStatus.isAvailable === false}
+                  value={codename}
+                  onChange={(e) => setCodename(e.target.value)}
+                  placeholder="Ej: OJITOS"
+                  autoComplete="nickname"
+                  leftIcon={<User className="w-4 h-4" />}
+                  className="font-mono font-bold uppercase"
+                  error={codenameStatus.isAvailable === false ? " " : undefined}
+                />
               </div>
 
               {/* 2. MI POSICIÓN CORPORAL */}
@@ -657,40 +662,34 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     </label>
                     <span className="text-[8px] text-mintNeon font-mono font-bold">1 Persona = 1 Cuenta</span>
                   </div>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-neutral-500">
-                      <Smartphone className="w-3.5 h-3.5" />
-                    </div>
-                    <input
-                      type="tel"
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      placeholder="5493584851171"
-                      autoComplete="tel"
-                      inputMode="tel"
-                      className="w-full min-h-[44px] satin-well-input border-0 rounded-xl text-glass-primary text-base lg:text-xs pl-8 pr-3 py-2 focus:outline-none focus:ring-1 focus:ring-electricViolet font-mono"
-                    />
-                  </div>
+                  <BrutalistInput
+                    type="tel"
+                    aria-label="4. Teléfono Celular"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="5493584851171"
+                    autoComplete="tel"
+                    inputMode="tel"
+                    leftIcon={<Smartphone className="w-3.5 h-3.5" />}
+                    className="font-mono"
+                  />
                 </div>
 
                 <div className="space-y-1">
                   <label className="text-[10px] font-bold text-neutral-300 uppercase tracking-wider block font-sans">
                     5. Correo Electrónico
                   </label>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-neutral-500">
-                      <Mail className="w-3.5 h-3.5" />
-                    </div>
-                    <input
-                      type="email"
-                      value={email || authUser?.email || ""}
-                      onChange={(e) => setEmail(e.target.value)}
-                      readOnly={Boolean(authUser?.email)}
-                      autoComplete="email"
-                      inputMode="email"
-                      className="w-full min-h-[44px] bg-obsidian-surface border-0 rounded-xl text-neutral-300 text-base lg:text-xs pl-8 pr-3 py-2 font-mono shadow-inner"
-                    />
-                  </div>
+                  <BrutalistInput
+                    type="email"
+                    aria-label="5. Correo Electrónico"
+                    value={email || authUser?.email || ""}
+                    onChange={(e) => setEmail(e.target.value)}
+                    readOnly={Boolean(authUser?.email)}
+                    autoComplete="email"
+                    inputMode="email"
+                    leftIcon={<Mail className="w-3.5 h-3.5" />}
+                    className="font-mono"
+                  />
                 </div>
               </div>
 
@@ -808,31 +807,18 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     </span>
                   )}
                 </div>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-neutral-500">
-                    <User className="w-4 h-4" />
-                  </div>
-                  <input
-                    type="text"
-                    required
-                    value={codename}
-                    onChange={(e) => setCodename(e.target.value)}
-                    placeholder={t.auth.codenamePlaceholder}
-                    autoComplete="nickname"
-                    className={`w-full min-h-[44px] satin-well-input border-0 rounded-xl text-glass-primary text-base lg:text-xs pl-9 pr-3.5 py-2.5 focus:outline-none focus:ring-1 transition-colors font-mono uppercase ${
-                      codenameStatus.isAvailable === false
-                        ? "ring-1 ring-bloodNeon focus:ring-bloodNeon"
-                        : codenameStatus.isAvailable === true
-                        ? "ring-1 ring-emerald-500/60 focus:ring-emerald-400"
-                        : "focus:ring-electricViolet"
-                    }`}
-                  />
-                </div>
-                {codenameStatus.isAvailable === false && codenameStatus.message && (
-                  <p className="text-[9.5px] text-bloodNeon font-mono font-medium">
-                    {codenameStatus.message}
-                  </p>
-                )}
+                <BrutalistInput
+                  type="text"
+                  required
+                  aria-label={t.auth.codenameLabel}
+                  value={codename}
+                  onChange={(e) => setCodename(e.target.value)}
+                  placeholder={t.auth.codenamePlaceholder}
+                  autoComplete="nickname"
+                  leftIcon={<User className="w-4 h-4" />}
+                  className="font-mono uppercase"
+                  error={codenameStatus.isAvailable === false ? codenameStatus.message || undefined : undefined}
+                />
               </div>
             )}
 
@@ -906,20 +892,17 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   </label>
                   <span className="text-[9px] text-mintNeon font-mono font-bold">1 Persona = 1 Cuenta</span>
                 </div>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-neutral-500">
-                    <Smartphone className="w-4 h-4" />
-                  </div>
-                  <input
-                    type="tel"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="+54 9 11 ..."
-                    autoComplete="tel"
-                    inputMode="tel"
-                    className="w-full min-h-[44px] satin-well-input border-0 rounded-[14px] text-glass-primary text-base lg:text-xs pl-9 pr-3.5 py-2.5 focus:outline-none focus:ring-1 focus:ring-electricViolet transition-colors font-mono"
-                  />
-                </div>
+                <BrutalistInput
+                  type="tel"
+                  aria-label="Teléfono celular (anti-cuentas falsas)"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="+54 9 11 ..."
+                  autoComplete="tel"
+                  inputMode="tel"
+                  leftIcon={<Smartphone className="w-4 h-4" />}
+                  className="font-mono"
+                />
               </div>
             )}
 
@@ -928,21 +911,18 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               <label className="text-[10px] font-semibold text-neutral-300 block">
                 {t.auth.emailLabel} <span className="text-electricViolet-glow">*</span>
               </label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-neutral-500">
-                  <Mail className="w-4 h-4" />
-                </div>
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder={t.auth.emailPlaceholder}
-                  autoComplete="email"
-                  inputMode="email"
-                  className="w-full min-h-[44px] satin-well-input border-0 rounded-[14px] text-glass-primary text-base lg:text-xs pl-9 pr-3.5 py-2.5 focus:outline-none focus:ring-1 focus:ring-electricViolet transition-colors font-mono"
-                />
-              </div>
+              <BrutalistInput
+                type="email"
+                required
+                aria-label={t.auth.emailLabel}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder={t.auth.emailPlaceholder}
+                autoComplete="email"
+                inputMode="email"
+                leftIcon={<Mail className="w-4 h-4" />}
+                className="font-mono"
+              />
             </div>
 
             {/* Campo Contraseña (Oculto en Recuperar) */}
@@ -968,17 +948,16 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   )}
                 </div>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-neutral-500">
-                    <Lock className="w-4 h-4" />
-                  </div>
-                  <input
+                  <BrutalistInput
                     type={showPassword ? "text" : "password"}
                     required
+                    aria-label={t.auth.passwordLabel}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder={t.auth.passwordPlaceholder}
                     autoComplete={mode === "login" ? "current-password" : "new-password"}
-                    className="w-full min-h-[44px] satin-well-input border-0 rounded-[14px] text-glass-primary text-base lg:text-xs pl-9 pr-12 py-2.5 focus:outline-none focus:ring-1 focus:ring-electricViolet transition-colors font-mono"
+                    leftIcon={<Lock className="w-4 h-4" />}
+                    className="pr-12 font-mono"
                   />
                   <BrutalistButton
                     type="button"

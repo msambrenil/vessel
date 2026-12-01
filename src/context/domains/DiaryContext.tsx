@@ -27,6 +27,7 @@ import {
 } from "@/lib/firebase/testimonialService";
 import { saveFullUserDataToCloud } from "@/lib/firebase/userDataService";
 import { getLocalTodayIso } from "@/lib/calendar/dateLocale";
+import { pickLang } from "@/lib/i18n/translations";
 import { useAuth } from "./AuthContext";
 import { useSettings } from "./SettingsContext";
 
@@ -658,10 +659,12 @@ export const DiaryProvider: React.FC<DiaryProviderProps> = ({
         diagnosedDate: getLocalTodayIso(),
         anonymousToken: token,
         sentAt: new Date().toISOString(),
-        adviceText:
-          language === "es"
-            ? `Ventana de ${daysWindow} días: Te recomendamos realizarte un chequeo médico de rutina preventivo.`
-            : `${daysWindow}-day window: We recommend taking a routine medical screening.`,
+        adviceText: pickLang(
+          language,
+          `Ventana de ${daysWindow} días: Te recomendamos realizarte un chequeo médico de rutina preventivo.`,
+          `${daysWindow}-day window: We recommend taking a routine medical screening.`,
+          `Janela de ${daysWindow} dias: Recomendamos fazer um check-up médico preventivo de rotina.`
+        ),
       };
 
       if (onSendItsAlertMessages) {
@@ -824,12 +827,15 @@ export const DiaryProvider: React.FC<DiaryProviderProps> = ({
         encounterType: "intense_carnal",
         privateNotes:
           ticket.notes ||
-          (language === "es"
-            ? "Cita agendada mediante Ticket de Encuentro."
-            : "Appointment scheduled via Encounter Ticket."),
+          pickLang(
+            language,
+            "Cita agendada mediante Ticket de Encuentro.",
+            "Appointment scheduled via Encounter Ticket.",
+            "Encontro agendado via Ticket de Encontro."
+          ),
         tags: [
-          language === "es" ? "Ticket de Encuentro" : "Encounter Ticket",
-          language === "es" ? "Puntual" : "Punctual",
+          pickLang(language, "Ticket de Encuentro", "Encounter Ticket", "Ticket de Encontro"),
+          pickLang(language, "Puntual", "Punctual", "Pontual"),
         ],
         ticketId: ticket.id,
       };
@@ -842,22 +848,30 @@ export const DiaryProvider: React.FC<DiaryProviderProps> = ({
 
   const updateEncounterTicketStatus = useCallback(
     (ticketId: string, status: EncounterTicket["status"]) => {
-      const statusLabelMap: Record<EncounterTicket["status"], string> =
-        language === "es"
-          ? {
-              proposed: "Ticket Propuesto",
-              confirmed: "Ticket Confirmado",
-              declined: "Cita Declinada",
-              completed: "Cita Concretada",
-              cancelled: "Cita Cancelada",
-            }
-          : {
-              proposed: "Ticket Proposed",
-              confirmed: "Ticket Confirmed",
-              declined: "Appointment Declined",
-              completed: "Completed",
-              cancelled: "Cancelled",
-            };
+      const statusLabelMap: Record<EncounterTicket["status"], string> = pickLang(
+        language,
+        {
+          proposed: "Ticket Propuesto",
+          confirmed: "Ticket Confirmado",
+          declined: "Cita Declinada",
+          completed: "Cita Concretada",
+          cancelled: "Cita Cancelada",
+        },
+        {
+          proposed: "Ticket Proposed",
+          confirmed: "Ticket Confirmed",
+          declined: "Appointment Declined",
+          completed: "Completed",
+          cancelled: "Cancelled",
+        },
+        {
+          proposed: "Ticket Proposto",
+          confirmed: "Ticket Confirmado",
+          declined: "Encontro Recusado",
+          completed: "Encontro Concluído",
+          cancelled: "Encontro Cancelado",
+        }
+      );
 
       setDiaryEntries((prev) => {
         const next = prev.map((entry) => {
@@ -886,14 +900,12 @@ export const DiaryProvider: React.FC<DiaryProviderProps> = ({
 
   const confirmH2Ticket = useCallback(
     (ticketId: string, isUser: boolean) => {
-      const h2Tag =
-        language === "es"
-          ? isUser
-            ? "H-2 Confirmado (Vos)"
-            : "H-2 Confirmado (Amante)"
-          : isUser
-          ? "H-2 Confirmed (You)"
-          : "H-2 Confirmed (Partner)";
+      const h2Tag = pickLang(
+        language,
+        isUser ? "H-2 Confirmado (Vos)" : "H-2 Confirmado (Amante)",
+        isUser ? "H-2 Confirmed (You)" : "H-2 Confirmed (Partner)",
+        isUser ? "H-2 Confirmado (Você)" : "H-2 Confirmado (Parceiro)"
+      );
 
       setDiaryEntries((prev) => {
         const next = prev.map((entry) => {

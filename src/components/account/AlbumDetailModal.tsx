@@ -28,6 +28,7 @@ import {
 
 import { uploadMediaFile } from "@/lib/firebase/storageService";
 import { formatDiaryDateDisplay } from "@/lib/calendar/dateLocale";
+import { pickLang } from "@/lib/i18n/translations";
 import { DrmBlackoutProtector } from "@/components/security/DrmBlackoutProtector";
 import { SteganographicWatermark } from "@/components/security/SteganographicWatermark";
 import { TacticalBadge, BrutalistButton, BrutalistModal } from "@/components/ui";
@@ -288,7 +289,7 @@ export const AlbumDetailModal: React.FC<AlbumDetailModalProps> = ({
                   </div>
                   {isProcessing && (
                     <div className="text-center text-xs text-electricViolet-glow font-bold animate-pulse mt-2 font-mono">
-                      {language === "es" ? "Procesando y optimizando medios..." : "Processing media..."}
+                      {pickLang(language, "Procesando y optimizando medios...", "Processing media...", "Processando e otimizando mídias...")}
                     </div>
                   )}
                 </div>
@@ -423,7 +424,7 @@ export const AlbumDetailModal: React.FC<AlbumDetailModalProps> = ({
                       {photo.isUploading && (
                         <div className="absolute bottom-0 left-0 right-0 h-[2.5px] bg-black/80 overflow-hidden z-30 pointer-events-none">
                           <div
-                            className="h-full bg-electricViolet transition-all duration-150 shadow-[0_0_8px_#8B5CF6]"
+                            className="h-full bg-electricViolet transition-all duration-150 shadow-[0_0_8px_#E05A47]"
                             style={{ width: `${Math.max(8, photo.uploadProgress || 0)}%` }}
                           />
                         </div>
@@ -573,14 +574,14 @@ export const AlbumDetailModal: React.FC<AlbumDetailModalProps> = ({
                   <div className="flex items-center gap-1.5 text-bloodNeon font-bold">
                     <Lock className="w-4 h-4" />
                     <span className="text-xs font-mono uppercase tracking-wider">
-                      {language === "es" ? "ÁLBUM CON LLAVE 🔑" : "KEY-LOCKED ALBUM"} // {album.title}
+                      {pickLang(language, "ÁLBUM CON LLAVE 🔑", "KEY-LOCKED ALBUM", "ÁLBUM COM CHAVE 🔑")} // {album.title}
                     </span>
                   </div>
                 ) : (
                   <div className="flex items-center gap-1.5 text-electricViolet-glow font-bold">
                     <Globe className="w-4 h-4" />
                     <span className="text-xs font-mono uppercase tracking-wider">
-                      ÁLBUM PÚBLICO // {album.title}
+                      {pickLang(language, "ÁLBUM PÚBLICO", "PUBLIC ALBUM", "ÁLBUM PÚBLICO")} // {album.title}
                     </span>
                   </div>
                 )}

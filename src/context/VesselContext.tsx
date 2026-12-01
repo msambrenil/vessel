@@ -51,16 +51,6 @@ import {
   SignalContextType,
 } from "./domains/SignalContext";
 import {
-  EcoProvider,
-  useEco,
-  EcoContextType,
-} from "./domains/EcoContext";
-import {
-  ResonanceProvider,
-  useResonance,
-  ResonanceContextType,
-} from "./domains/ResonanceContext";
-import {
   PactProvider,
   usePact,
   PactContextType,
@@ -71,21 +61,20 @@ import {
   NocheVivaContextType,
 } from "./domains/NocheVivaContext";
 import {
-  CircleProvider,
-  useCircle,
-  useCircleOptional,
-  CircleContextType,
-} from "./domains/CircleContext";
+  GroupsProvider,
+  useGroups,
+  useGroupsOptional,
+  GroupsContextType,
+} from "./domains/GroupsContext";
 
 // Re-export types and domain utilities
 export type {
   MyProfileState,
   AppMode,
   SignalContextType,
-  EcoContextType,
-  ResonanceContextType,
   PactContextType,
   NocheVivaContextType,
+  GroupsContextType,
 };
 export { FREE_TIER_LIMITS, CLEAN_UNAUTHENTICATED_PROFILE, INITIAL_MY_PROFILE, createFallbackProfile };
 
@@ -102,12 +91,10 @@ export {
   useDiary,
   useSignal,
   useSignalOptional,
-  useEco,
-  useResonance,
   usePact,
   useNocheViva,
-  useCircle,
-  useCircleOptional,
+  useGroups,
+  useGroupsOptional,
 };
 
 // Composite Facade Type that unites all specialized domains
@@ -119,11 +106,8 @@ export type VesselContextType = SettingsContextType &
   ChatContextType &
   DiaryContextType &
   SignalContextType &
-  EcoContextType &
-  ResonanceContextType &
   PactContextType &
-  NocheVivaContextType &
-  CircleContextType;
+  NocheVivaContextType;
 
 const VesselContext = createContext<VesselContextType | undefined>(undefined);
 
@@ -200,22 +184,18 @@ export const VesselProvider: React.FC<{ children: React.ReactNode }> = ({ childr
               <ChatProvider onRevokeVault={handleRevokeVault} onRespectBoost={handleRespectBoost}>
                 <RadarMatrixProvider>
                   <SignalProvider initialViewMode="grid">
-                    <EcoProvider>
-                      <ResonanceProvider>
-                        <PactProvider>
-                          <NocheVivaProvider>
-                            <CircleProvider>
-                              <VesselContextBridge
-                                sendChatMessageRef={sendChatMessageRef}
-                                revokeVaultRef={revokeVaultRef}
-                                respectBoostRef={respectBoostRef}
-                              />
-                              {children}
-                            </CircleProvider>
-                          </NocheVivaProvider>
-                        </PactProvider>
-                      </ResonanceProvider>
-                    </EcoProvider>
+                    <PactProvider>
+                      <NocheVivaProvider>
+                        <GroupsProvider>
+                          <VesselContextBridge
+                            sendChatMessageRef={sendChatMessageRef}
+                            revokeVaultRef={revokeVaultRef}
+                            respectBoostRef={respectBoostRef}
+                          />
+                          {children}
+                        </GroupsProvider>
+                      </NocheVivaProvider>
+                    </PactProvider>
                   </SignalProvider>
                 </RadarMatrixProvider>
               </ChatProvider>

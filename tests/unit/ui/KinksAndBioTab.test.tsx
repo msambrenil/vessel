@@ -83,9 +83,8 @@ describe("BioTab — Barra Flotante de Guardado Reactivo (Single Source of Truth
     render(<BioTab />);
     expect(screen.queryByRole("button", { name: /guardar cambios/i })).not.toBeInTheDocument();
 
-    // Modificar usuario de X / Twitter
-    const twitterInput = screen.getByDisplayValue("lucas_ba");
-    fireEvent.change(twitterInput, { target: { value: "lucas_night" } });
+    // Modificar rol buscado con 1-tap
+    fireEvent.click(screen.getByRole("button", { name: /⚡ Activo/i }));
 
     const saveNowBtn = screen.getByRole("button", { name: /guardar cambios/i });
     const discardBtn = screen.getByRole("button", { name: /descartar/i });
@@ -100,9 +99,10 @@ describe("BioTab — Barra Flotante de Guardado Reactivo (Single Source of Truth
     expect(screen.getByText(/✓ abierto a todos/i)).toBeInTheDocument();
   });
 
-  it("renderiza el campo de teléfono celular y aísla preferencias de sistema fuera de la ficha", () => {
+  it("omite redes sociales/celular y aísla preferencias de sistema fuera de la ficha", () => {
     render(<BioTab />);
-    expect(screen.getByLabelText(/teléfono celular/i)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/teléfono celular/i)).not.toBeInTheDocument();
+    expect(screen.queryByDisplayValue("lucas_ba")).not.toBeInTheDocument();
     expect(screen.queryByText(/preferencias de la aplicación/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/idioma de interfaz/i)).not.toBeInTheDocument();
   });
@@ -142,7 +142,7 @@ describe("KinksTab — Colores Semánticos de Fetiches y Filtros Admin", () => {
 
   it("renderiza barra de búsqueda y filtros de categoría del Admin", () => {
     render(<KinksTab />);
-    expect(screen.getByPlaceholderText(/Buscar morbo o fetiche del admin/i)).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/Buscar morbo o fetiche/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Dinámicas & Cruising/i })).toBeInTheDocument();
   });
 

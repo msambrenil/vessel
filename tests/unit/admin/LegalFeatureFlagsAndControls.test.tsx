@@ -226,7 +226,7 @@ describe("VESSEL // Controles de Admin & Features Legales/Regulatorias", () => {
       // No debe figurar el boliche comercial ni el badge de organizador verificado
       expect(screen.queryByText(/ORGANIZADOR VERIFICADO/i)).not.toBeInTheDocument();
       expect(screen.queryByText(/CROBAR BSAS/i)).not.toBeInTheDocument();
-      expect(screen.queryByText(/Boliches & Fiestas 🪩/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/Boliches & Fiestas/i)).not.toBeInTheDocument();
     });
 
     it("muestra eventos comerciales con badge, precio de entrada y botón de compra cuando isOrganizerEventsEnabled es true", async () => {
@@ -236,9 +236,9 @@ describe("VESSEL // Controles de Admin & Features Legales/Regulatorias", () => {
 
       expect(screen.getByText(/ORGANIZADOR VERIFICADO 🪩/i)).toBeInTheDocument();
       expect(screen.getByText(/CROBAR BSAS 🪩/i)).toBeInTheDocument();
-      expect(screen.getByText(/🎟️ \$8.500 ARS/i)).toBeInTheDocument();
-      expect(screen.getByText(/Conseguir Entrada 🎟️/i)).toBeInTheDocument();
-      expect(screen.getByText(/Boliches & Fiestas 🪩/i)).toBeInTheDocument();
+      expect(screen.getByText(/\$8.500 ARS/i)).toBeInTheDocument();
+      expect(screen.getByText(/Conseguir Entrada/i)).toBeInTheDocument();
+      expect(screen.getAllByText(/Boliches & Fiestas/i).length).toBeGreaterThanOrEqual(1);
     });
   });
 });

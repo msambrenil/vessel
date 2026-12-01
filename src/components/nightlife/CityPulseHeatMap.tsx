@@ -1,14 +1,92 @@
 "use client";
 
-import React from "react";
-import { Flame, ShieldCheck, Zap, Moon, MapPin, Radio } from "lucide-react";
-import { useNocheViva } from "@/context/domains/NocheVivaContext";
-import { useSettings } from "@/context/domains/SettingsContext";
-import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
+import React, { useMemo, useState } from "react";
+import {
+  Activity,
+  Clock,
+  Coffee,
+  ExternalLink,
+  Flame,
+  MapPin,
+  ShieldCheck,
+  Sparkles,
+  Users,
+} from "lucide-react";
+import { useNocheViva } from "@/context/VesselContext";
+import { HeatZoneIntensity, VenueReportStatus } from "@/types/vessel";
 import { VENUE_REPORT_OPTIONS } from "@/lib/nightlife/nocheVivaService";
-import { StealthCard, StealthBadge } from "@/components/ui";
+import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
+import {
+  AlertBanner,
+  BrutalistButton,
+  StealthCard,
+  TacticalBadge,
+} from "@/components/ui";
 
-export const CityPulseHeatMap: React.FC = () => {
+export interface CityPulseHeatMapProps {
+  onOpenZonePlans?: () => void;
+}
+
+const INTENSITY_ORDER: Record<HeatZoneIntensity, number> = {
+  blazing: 0,
+  warm: 1,
+  calm: 2,
+};
+
+function getIntensityMeta(intensity: HeatZoneIntensity): {
+  label: string;
+  badgeVariant: "blood" | "amber" | "neutral";
+  cardTone: "crimson" | "amber" | "card";
+} {
+  switch (intensity) {
+    case "blazing":
+      return {
+        label: "Ardiendo",
+        badgeVariant: "blood",
+        cardTone: "crimson",
+      };
+    case "warm":
+      return {
+        label: "Prendido",
+        badgeVariant: "amber",
+        cardTone: "amber",
+      };
+    default:
+      return {
+        label: "En calma",
+        badgeVariant: "neutral",
+        cardTone: "card",
+      };
+  }
+}
+
+function getReportIcon(status: VenueReportStatus): React.ReactNode {
+  switch (status) {
+    case "explotado":
+      return <Flame className="h-4 w-4 text-[var(--vessel-crimson-ink)]" />;
+    case "buena_onda":
+      return <Sparkles className="h-4 w-4 text-[var(--vessel-accent-ink)]" />;
+    case "tranqui":
+      return <Coffee className="h-4 w-4 text-[var(--vessel-sage-ink)]" />;
+    case "fila_larga":
+      return <Clock className="h-4 w-4 text-[var(--vessel-amber-ink)]" />;
+  }
+}
+
+function formatReportTime(timestamp: number): string {
+  try {
+    return new Date(timestamp).toLocaleTimeString("es-AR", {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  } catch {
+    return "";
+  }
+}
+
+export const CityPulseHeatMap: React.FC<CityPulseHeatMapProps> = ({
+  onOpenZonePlans,
+}) => {
   const {
     heatZones,
     selectedZoneFilter,
@@ -16,194 +94,240 @@ export const CityPulseHeatMap: React.FC = () => {
     venueReports,
     submitVenueReport,
   } = useNocheViva();
-  const { language } = useSettings();
 
-  const [lastReportedStatus, setLastReportedStatus] = React.useState<string | null>(null);
+  const sortedZones = useMemo(() => {
+    const list = Array.isArray(heatZones) ? [...heatZones] : [];
+    return list.sort((a, b) => {
+      const orderDiff =
+        (INTENSITY_ORDER[a.intensity] ?? 9) - (INTENSITY_ORDER[b.intensity] ?? 9);
+      if (orderDiff !== 0) return orderDiff;
+      return (b.activeSignalsCount ?? 0) - (a.activeSignalsCount ?? 0);
+    });
+  }, [heatZones]);
 
-  const handleSelectZone = (neighborhoodName: string) => {
-    audioEngine.playSubBass(55, 0.2);
-    audioEngine.triggerTacticalPulse();
-    if (selectedZoneFilter === neighborhoodName) {
-      setSelectedZoneFilter(null);
-    } else {
-      setSelectedZoneFilter(neighborhoodName);
-    }
-  };
+  const [reportTargetZone, setReportTargetZone] = useState<string>(
+    selectedZoneFilter || sortedZones[0]?.neighborhoodName || "Palermo Soho"
+  );
+  const [recentFeedback, setRecentFeedback] = useState<string | null>(null);
 
-  const currentZone = selectedZoneFilter || "Palermo Soho";
-  const recentReports = venueReports.filter(
-    (r) => !selectedZoneFilter || r.venueOrZoneName === selectedZoneFilter
+  const activeReportZone =
+    selectedZoneFilter || reportTargetZone || sortedZones[0]?.neighborhoodName || "Palermo Soho";
+
+  const safeReports = useMemo(
+    () => (Array.isArray(venueReports) ? venueReports.slice(0, 6) : []),
+    [venueReports]
   );
 
+  const handleReportClick = (status: VenueReportStatus, label: string) => {
+    audioEngine.playPulse();
+    submitVenueReport(activeReportZone, status);
+    setRecentFeedback(`Reporte "${label}" sumado en ${activeReportZone}.`);
+    setTimeout(() => {
+      setRecentFeedback((prev) =>
+        prev?.includes(activeReportZone) ? null : prev
+      );
+    }, 3000);
+  };
+
   return (
-    <div data-testid="city-pulse-heat-map" className="space-y-4">
-      {/* k-Anonymity Privacy Shield Notice */}
-      <StealthCard
-        tone="violet"
-        padding="sm"
-        radius="md"
-        elevated={false}
-        className="flex items-start gap-2.5"
-      >
-        <ShieldCheck className="w-4 h-4 text-electricViolet-glow shrink-0 mt-0.5" aria-hidden="true" />
-        <div className="text-xs font-sans leading-relaxed text-glass-secondary">
-          <span className="font-bold text-glass-primary font-sans block text-xs tracking-[-0.01em] mb-0.5">
-            Blindaje de Privacidad k-Anonimato (<span className="font-mono">k ≥ 6</span>)
-          </span>
-          {language === "es"
-            ? "Los barrios con menos de 6 señales activas se muestran en calma sin exponer conteos numéricos, protegiendo a los usuarios de deducción individual."
-            : "Neighborhoods with fewer than 6 active signals appear calm without exposing counts, protecting individual privacy."}
-        </div>
-      </StealthCard>
-
-      {/* Neighborhood Sectors Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        {heatZones.map((zone) => {
-          const isSelected = selectedZoneFilter === zone.neighborhoodName;
-          const isBlazing = zone.intensity === "blazing";
-          const isWarm = zone.intensity === "warm";
-
-          return (
-            <StealthCard
-              key={zone.geohash}
-              onClick={() => handleSelectZone(zone.neighborhoodName)}
-              soundEffect="none"
-              tone={isBlazing ? "crimson" : isWarm ? "amber" : "card"}
-              padding="sm"
-              radius="lg"
-              aria-pressed={isSelected}
-              className={`relative overflow-hidden flex flex-col justify-between ${
-                isSelected
-                  ? "ring-2 ring-electricViolet shadow-[0_8px_28px_rgba(139,92,246,0.35)]"
-                  : !isBlazing && !isWarm
-                  ? "opacity-85"
-                  : ""
-              }`}
-            >
-              <div className="flex items-center justify-between gap-2 mb-2">
-                <div className="flex items-center gap-1.5 min-w-0">
-                  <MapPin className="w-3.5 h-3.5 text-neutral-400 shrink-0" aria-hidden="true" />
-                  <span className="font-sans text-xs font-bold tracking-[-0.01em] text-glass-primary truncate">
-                    {zone.neighborhoodName}
-                  </span>
-                </div>
-
-                {isBlazing ? (
-                  <StealthBadge
-                    variant="blood"
-                    size="xs"
-                    pulse
-                    icon={<Flame className="w-3 h-3" />}
-                  >
-                    +<span className="font-mono">{zone.activeSignalsCount}</span> Señales
-                  </StealthBadge>
-                ) : isWarm ? (
-                  <StealthBadge
-                    variant="amber"
-                    size="xs"
-                    icon={<Zap className="w-3 h-3" />}
-                  >
-                    <span className="font-mono">{zone.activeSignalsCount}</span> Señales
-                  </StealthBadge>
-                ) : (
-                  <StealthBadge
-                    variant="neutral"
-                    size="xs"
-                    icon={<Moon className="w-3 h-3" />}
-                  >
-                    Calma (&lt;<span className="font-mono">6</span>)
-                  </StealthBadge>
-                )}
-              </div>
-
-              <p className="text-xs font-sans text-glass-secondary line-clamp-1 mb-2.5">
-                {zone.dominantVibe}
-              </p>
-
-              <div className="pt-2 px-2.5 py-1.5 rounded-[10px] satin-well-input flex items-center justify-between text-[11px] font-sans text-glass-muted">
-                <span>{isSelected ? "Filtro activo ✓" : "Tocar para filtrar planes"}</span>
-                <span className="text-electricViolet-glow font-semibold">
-                  {zone.intensity === "blazing"
-                    ? "Alta concurrencia"
-                    : zone.intensity === "warm"
-                    ? "Media"
-                    : "Discreto"}
-                </span>
-              </div>
-            </StealthCard>
-          );
-        })}
-      </div>
-
-      {/* 1-Tap Venue / Zone Crowdsource Section */}
-      <StealthCard
-        testId="venue-crowdsource-section"
-        tone="surface"
-        padding="md"
-        radius="lg"
-        className="space-y-3 mt-4"
-      >
-        <div className="flex items-center justify-between">
-          <div>
-            <h4 className="font-sans text-sm font-bold tracking-[-0.01em] text-glass-primary flex items-center gap-2 flex-wrap">
-              <Radio className="w-4 h-4 text-electricViolet animate-pulse" aria-hidden="true" />
-              <span>Reporte Táctico de Concurrencia</span>
-              <span className="text-xs text-electricViolet-glow font-semibold">
-                ({currentZone})
-              </span>
-            </h4>
-            <p className="text-xs text-glass-secondary font-sans mt-0.5">
-              Avisá en 1 tap el estado de la noche. Reporte 100% anónimo para la comunidad.
-            </p>
+    <div data-testid="city-pulse-heat-map" className="flex flex-col gap-5">
+      {/* 1. Primary Hero Block: Live Neighborhood Pulse sorted blazing -> warm -> calm */}
+      <section className="flex flex-col gap-3" aria-label="Pulso barrial en vivo">
+        <div className="flex items-center justify-between gap-2 px-1">
+          <div className="flex items-center gap-2">
+            <Activity className="h-4 w-4 text-[var(--vessel-crimson-ink)]" />
+            <h2 className="text-sm font-bold tracking-tight text-glass-primary">
+              Pulso barrial en vivo
+            </h2>
           </div>
+
+          {onOpenZonePlans && selectedZoneFilter && (
+            <BrutalistButton
+              type="button"
+              variant="primary"
+              size="sm"
+              onClick={() => {
+                audioEngine.playPulse();
+                onOpenZonePlans();
+              }}
+              className="min-h-[44px] rounded-full px-3.5 text-xs font-semibold"
+            >
+              <span>Ver planes en {selectedZoneFilter}</span>
+              <ExternalLink className="h-3.5 w-3.5" />
+            </BrutalistButton>
+          )}
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-          {VENUE_REPORT_OPTIONS.map((opt) => {
-            const isActive = lastReportedStatus === opt.status;
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+          {sortedZones.map((zone) => {
+            const meta = getIntensityMeta(zone.intensity);
+            const isSelected = selectedZoneFilter === zone.neighborhoodName;
+
             return (
               <StealthCard
-                key={opt.status}
+                key={zone.geohash}
+                as="button"
+                type="button"
+                interactive
+                tone={isSelected ? "violet" : meta.cardTone}
+                padding="md"
+                radius="xl"
                 onClick={() => {
-                  submitVenueReport(currentZone, opt.status);
-                  setLastReportedStatus(opt.status);
+                  audioEngine.playPulse();
+                  const next = isSelected ? null : zone.neighborhoodName;
+                  setSelectedZoneFilter(next);
+                  if (next) setReportTargetZone(next);
                 }}
-                soundEffect="none"
-                tone={isActive ? "violet" : "card"}
-                padding="sm"
-                radius="md"
-                elevated={isActive}
-                aria-pressed={isActive}
-                className="group"
+                aria-pressed={isSelected}
+                className="flex min-h-[112px] w-full flex-col justify-between gap-2.5 text-left"
               >
-                <div className="text-base mb-1" aria-hidden="true">
-                  {opt.emoji}
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex min-w-0 flex-col gap-0.5">
+                    <span className="flex items-center gap-1.5 text-sm font-bold text-glass-primary">
+                      <MapPin className="h-3.5 w-3.5 shrink-0 text-[var(--vessel-accent-ink)]" />
+                      <span className="truncate">{zone.neighborhoodName}</span>
+                    </span>
+                    <span className="line-clamp-1 text-xs text-glass-secondary">
+                      {zone.dominantVibe}
+                    </span>
+                  </div>
+
+                  <TacticalBadge
+                    variant={meta.badgeVariant}
+                    size="sm"
+                    pulse={zone.intensity === "blazing"}
+                  >
+                    {meta.label}
+                  </TacticalBadge>
                 </div>
-                <span className="font-sans text-xs font-bold text-glass-primary block group-hover:text-electricViolet-glow tracking-[-0.01em]">
-                  {opt.label}
-                </span>
-                <span className="text-[11px] text-glass-secondary font-sans block truncate mt-0.5">
-                  {opt.description}
-                </span>
+
+                <div className="flex items-center justify-between gap-2 pt-1">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-glass-primary tabular-nums">
+                    <Users className="h-3.5 w-3.5 text-[var(--vessel-sage-ink)]" />
+                    {zone.activeSignalsCount} señales activas
+                  </span>
+
+                  <span className="text-[11px] font-semibold text-[var(--vessel-accent-ink)]">
+                    {isSelected ? "Zona filtrada" : "Filtrar planes"}
+                  </span>
+                </div>
               </StealthCard>
             );
           })}
         </div>
 
-        {recentReports.length > 0 && (
-          <div className="pt-1 flex items-center gap-2 flex-wrap text-xs font-sans text-neutral-400">
-            <span className="text-neutral-400 font-semibold">Últimos reportes:</span>
-            {recentReports.slice(0, 3).map((rep) => {
-              const meta = VENUE_REPORT_OPTIONS.find((o) => o.status === rep.status);
-              return (
-                <StealthBadge key={rep.id} variant="neutral" size="sm">
-                  {meta?.emoji} {meta?.label} ({rep.venueOrZoneName})
-                </StealthBadge>
-              );
-            })}
+        {onOpenZonePlans && !selectedZoneFilter && (
+          <div className="flex justify-end">
+            <BrutalistButton
+              type="button"
+              variant="glass"
+              size="sm"
+              onClick={() => {
+                audioEngine.playPulse();
+                onOpenZonePlans();
+              }}
+              className="min-h-[44px] rounded-full px-4 text-xs font-semibold"
+            >
+              <span>Explorar planes por zona</span>
+              <ExternalLink className="h-3.5 w-3.5" />
+            </BrutalistButton>
+          </div>
+        )}
+      </section>
+
+      {/* 2. Secondary Interactive Block: 1-Tap Crowdsource Report */}
+      <StealthCard
+        tone="card"
+        padding="md"
+        radius="xl"
+        testId="venue-crowdsource-section"
+        className="flex flex-col gap-3.5"
+      >
+        <div className="flex flex-col gap-1">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm font-bold text-glass-primary">
+              Reporte Táctico de Concurrencia
+            </h3>
+            <span className="text-xs font-medium text-glass-muted tabular-nums">
+              Últimas 4h
+            </span>
+          </div>
+          <p className="text-xs text-glass-secondary">
+            Tocá un barrio arriba y contá en 1 tap cómo está el movimiento ahora en{" "}
+            <strong className="font-semibold text-[var(--vessel-accent-ink)]">
+              {activeReportZone}
+            </strong>
+            .
+          </p>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+          {VENUE_REPORT_OPTIONS.map((opt) => (
+            <BrutalistButton
+              key={opt.status}
+              type="button"
+              variant="glass"
+              size="sm"
+              onClick={() => handleReportClick(opt.status, opt.label)}
+              className="flex min-h-[56px] flex-col items-start justify-center gap-1 rounded-2xl px-3 py-2.5 text-left"
+            >
+              <span className="flex items-center gap-1.5 text-xs font-bold text-glass-primary">
+                {getReportIcon(opt.status)}
+                <span>{opt.label}</span>
+              </span>
+              <span className="line-clamp-1 text-[11px] font-normal text-glass-muted">
+                {opt.description}
+              </span>
+            </BrutalistButton>
+          ))}
+        </div>
+
+        {recentFeedback && (
+          <p className="text-xs font-semibold text-[var(--vessel-sage-ink)]">
+            {recentFeedback}
+          </p>
+        )}
+
+        {safeReports.length > 0 && (
+          <div className="flex flex-col gap-2 pt-1">
+            <span className="text-xs font-semibold text-glass-secondary">
+              Actividad reciente de la comunidad
+            </span>
+            <div className="flex flex-col gap-1.5">
+              {safeReports.map((rep) => {
+                const option = VENUE_REPORT_OPTIONS.find(
+                  (o) => o.status === rep.status
+                );
+                return (
+                  <div
+                    key={rep.id}
+                    className="flex items-center justify-between gap-2 rounded-xl satin-well-input px-3 py-2 text-xs"
+                  >
+                    <span className="flex min-w-0 items-center gap-2 font-medium text-glass-primary">
+                      {getReportIcon(rep.status)}
+                      <span className="truncate">
+                        {rep.venueOrZoneName} · {option?.label || rep.status}
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-[11px] text-glass-muted tabular-nums">
+                      {formatReportTime(rep.reportedAt)}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         )}
       </StealthCard>
+
+      {/* 3. Supporting Privacy Footnote at Bottom */}
+      <AlertBanner
+        tone="info"
+        compact
+        icon={<ShieldCheck className="h-4 w-4 text-[var(--vessel-accent-ink)]" />}
+        title="Blindaje de Privacidad k-Anonimato"
+        description="Solo mostramos concentración de pulso en zonas con al menos 6 señales activas para proteger la privacidad exacta de cada persona."
+      />
     </div>
   );
 };

@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-@theme {
+@theme inline {
   /* Dynamic Structural Surfaces (Auto-adapt Dark <-> Light & reset inside [data-cinema-surface="true"]) */
   --color-obsidian: var(--vessel-hex-canvas);
   --color-obsidian-deep: var(--vessel-hex-deep);
@@ -24,101 +24,110 @@
   --color-glass-edge: var(--vessel-specular-rim);
   --color-scrim-backdrop: var(--vessel-scrim-backdrop);
 
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --font-mono: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, Monaco, Consolas, monospace;
 
-  /* Unified Primary Token (Ultraviolet Liquid Accent) */
-  --color-primary: #8B5CF6;
-  --color-primary-glow: #A78BFA;
-  --color-primary-dim: #6D28D9;
-  --color-primary-subtle: rgba(139, 92, 246, 0.14);
-  --color-primary-border: rgba(139, 92, 246, 0.45);
+  /* Unified Primary Token (Terracotta Warm Accent — Adaptive Dual Ink) */
+  --color-primary: var(--vessel-accent-primary);
+  --color-primary-glow: var(--vessel-accent-ink);
+  --color-primary-dim: var(--vessel-accent-dim);
+  --color-primary-subtle: var(--vessel-accent-subtle);
+  --color-primary-border: var(--vessel-accent-border);
+
+  --color-terracotta: var(--vessel-accent-primary);
+  --color-terracotta-ink: var(--vessel-accent-ink);
+  --color-sage: var(--vessel-sage);
+  --color-sage-ink: var(--vessel-sage-ink);
+  --color-linen: #FAF7F2;
+  --color-espresso: #181512;
+  --color-velvet: #161311;
 
   /* Semantic Amber Spectrum (Reputation & Unlimited) */
-  --color-amber: #F59E0B;
-  --color-amber-glow: #FBBF24;
-  --color-amber-dim: #B45309;
-  --color-amber-subtle: rgba(245, 158, 11, 0.14);
+  --color-amber: var(--vessel-amber);
+  --color-amber-glow: var(--vessel-amber-ink);
+  --color-amber-dim: #9A5513;
+  --color-amber-subtle: var(--vessel-amber-subtle);
   --color-amber-50: #FFFBEB;
   --color-amber-100: #FEF3C7;
   --color-amber-200: #FDE68A;
   --color-amber-300: #FCD34D;
-  --color-amber-400: #FBBF24;
-  --color-amber-500: #F59E0B;
-  --color-amber-600: #D97706;
-  --color-amber-700: #B45309;
-  --color-amber-800: #92400E;
-  --color-amber-900: #78350F;
+  --color-amber-400: #E59A46;
+  --color-amber-500: #C47424;
+  --color-amber-600: #B46519;
+  --color-amber-700: #8F4F0E;
+  --color-amber-800: #78350F;
+  --color-amber-900: #5E2B0C;
   --color-amber-950: #451A03;
 
-  --color-rawAmber: #F59E0B;
-  --color-rawAmber-glow: #FBBF24;
-  --color-rawAmber-dim: #B45309;
-  --color-rawAmber-subtle: rgba(245, 158, 11, 0.14);
-  --color-rawAmber-border: rgba(245, 158, 11, 0.35);
+  --color-rawAmber: var(--vessel-amber);
+  --color-rawAmber-glow: var(--vessel-amber-ink);
+  --color-rawAmber-dim: #9A5513;
+  --color-rawAmber-subtle: var(--vessel-amber-subtle);
+  --color-rawAmber-border: rgba(196, 116, 36, 0.35);
 
-  --color-electricViolet: #8B5CF6;
-  --color-electricViolet-glow: #A78BFA;
-  --color-electricViolet-dim: #6D28D9;
-  --color-electricViolet-subtle: rgba(139, 92, 246, 0.14);
-  --color-electricViolet-border: rgba(139, 92, 246, 0.45);
+  /* Semantic Bridge: electricViolet aliases seamlessly map to Editorial Terracotta */
+  --color-electricViolet: var(--vessel-accent-primary);
+  --color-electricViolet-glow: var(--vessel-accent-ink);
+  --color-electricViolet-dim: var(--vessel-accent-dim);
+  --color-electricViolet-subtle: var(--vessel-accent-subtle);
+  --color-electricViolet-border: var(--vessel-accent-border);
 
-  /* Ultraviolet Spectrum for Tailwind v4 */
-  --color-purple-50: #FAF5FF;
-  --color-purple-100: #F3E8FF;
-  --color-purple-200: #E9D5FF;
-  --color-purple-300: #D8B4FE;
-  --color-purple-400: #A78BFA;
-  --color-purple-500: #8B5CF6;
-  --color-purple-600: #7C3AED;
-  --color-purple-700: #6D28D9;
-  --color-purple-800: #5B21B6;
-  --color-purple-900: #4C1D95;
-  --color-purple-950: #2E1065;
+  /* Warm Clay/Rose Spectrum replacing legacy purple utility ramps */
+  --color-purple-50: #FFF5F3;
+  --color-purple-100: #FDE8E4;
+  --color-purple-200: #FAD2CA;
+  --color-purple-300: #F79480;
+  --color-purple-400: #EC6B56;
+  --color-purple-500: #E05A47;
+  --color-purple-600: #C44331;
+  --color-purple-700: #9E3426;
+  --color-purple-800: #7D291E;
+  --color-purple-900: #5E1F17;
+  --color-purple-950: #3B130E;
 
-  --color-nightlife-border: rgba(139, 92, 246, 0.25);
-  --color-nightlife-border-subtle: rgba(139, 92, 246, 0.12);
-  --color-nightlife-line: rgba(139, 92, 246, 0.18);
+  --color-nightlife-border: rgba(224, 90, 71, 0.25);
+  --color-nightlife-border-subtle: rgba(224, 90, 71, 0.12);
+  --color-nightlife-line: rgba(224, 90, 71, 0.18);
 
-  --color-mintNeon: #10B981;
-  --color-mintNeon-glow: #34D399;
-  --color-mintNeon-dim: #059669;
-  --color-mintNeon-subtle: rgba(16, 185, 129, 0.15);
-  --color-mintNeon-border: rgba(16, 185, 129, 0.38);
+  --color-mintNeon: var(--vessel-sage);
+  --color-mintNeon-glow: var(--vessel-sage-ink);
+  --color-mintNeon-dim: #1F5C41;
+  --color-mintNeon-subtle: var(--vessel-sage-subtle);
+  --color-mintNeon-border: rgba(46, 125, 91, 0.36);
 
-  --color-emerald: #10B981;
+  --color-emerald: var(--vessel-sage);
   --color-emerald-50: #ECFDF5;
   --color-emerald-100: #D1FAE5;
   --color-emerald-200: #A7F3D0;
-  --color-emerald-300: #6EE7B7;
-  --color-emerald-400: #34D399;
-  --color-emerald-500: #10B981;
-  --color-emerald-600: #059669;
-  --color-emerald-700: #047857;
-  --color-emerald-800: #065F46;
-  --color-emerald-900: #064E3B;
-  --color-emerald-950: #022C22;
-  --color-emerald-glow: #34D399;
-  --color-emerald-dim: #059669;
-  --color-emerald-subtle: rgba(16, 185, 129, 0.15);
+  --color-emerald-300: #74DBA9;
+  --color-emerald-400: #52C48E;
+  --color-emerald-500: #2E7D5B;
+  --color-emerald-600: #256B4D;
+  --color-emerald-700: #1F5C41;
+  --color-emerald-800: #184833;
+  --color-emerald-900: #123626;
+  --color-emerald-950: #0A2016;
+  --color-emerald-glow: var(--vessel-sage-ink);
+  --color-emerald-dim: #1F5C41;
+  --color-emerald-subtle: var(--vessel-sage-subtle);
 
-  --color-champagneGold: #F59E0B;
-  --color-champagneGold-glow: #FBBF24;
-  --color-champagneGold-dim: #B45309;
-  --color-champagneGold-subtle: rgba(245, 158, 11, 0.14);
-  --color-champagneGold-border: rgba(245, 158, 11, 0.35);
+  --color-champagneGold: var(--vessel-amber);
+  --color-champagneGold-glow: var(--vessel-amber-ink);
+  --color-champagneGold-dim: #8F4F0E;
+  --color-champagneGold-subtle: var(--vessel-amber-subtle);
+  --color-champagneGold-border: rgba(196, 116, 36, 0.35);
 
-  /* High-Frequency Crimson (Burn-on-View, Destructive & Alerts) */
-  --color-bloodNeon: #F43F5E;
-  --color-bloodNeon-glow: #FB7185;
-  --color-bloodNeon-dim: #BE123C;
-  --color-bloodNeon-subtle: rgba(244, 63, 94, 0.15);
-  --color-bloodNeon-border: rgba(244, 63, 94, 0.45);
+  /* High-Contrast Warm Crimson (Alerts, Safety & Destructive) */
+  --color-bloodNeon: var(--vessel-crimson);
+  --color-bloodNeon-glow: var(--vessel-crimson-ink);
+  --color-bloodNeon-dim: #9E2328;
+  --color-bloodNeon-subtle: var(--vessel-crimson-subtle);
+  --color-bloodNeon-border: rgba(214, 61, 66, 0.40);
 
-  --color-crimson: #F43F5E;
-  --color-crimson-glow: #FB7185;
-  --color-crimson-dim: #BE123C;
-  --color-crimson-subtle: rgba(244, 63, 94, 0.15);
+  --color-crimson: var(--vessel-crimson);
+  --color-crimson-glow: var(--vessel-crimson-ink);
+  --color-crimson-dim: #9E2328;
+  --color-crimson-subtle: var(--vessel-crimson-subtle);
 
   --color-concrete: var(--vessel-hex-concrete);
   --color-concrete-dark: var(--vessel-hex-card);
@@ -127,16 +136,16 @@
   --color-concrete-border: var(--vessel-specular-rim);
   --color-concrete-subtle: var(--vessel-bg-well);
 
-  --shadow-primary-glow: 0 0 28px -2px rgba(139, 92, 246, 0.45);
-  --shadow-violet-glow: 0 0 28px -2px rgba(139, 92, 246, 0.45);
-  --shadow-violet-soft: 0 4px 22px 0 rgba(139, 92, 246, 0.28);
-  --shadow-liquid-violet: 0 0 35px -2px rgba(139, 92, 246, 0.55);
-  --shadow-liquid-crimson: 0 0 35px -2px rgba(244, 63, 94, 0.6);
-  --shadow-mint-glow: 0 0 28px -2px rgba(16, 185, 129, 0.45);
-  --shadow-gold-glow: 0 0 20px -2px rgba(245, 158, 11, 0.4);
-  --shadow-amber-glow: 0 0 28px -2px rgba(245, 158, 11, 0.45);
-  --shadow-amber-soft: 0 4px 22px 0 rgba(245, 158, 11, 0.28);
-  --shadow-blood-glow: 0 0 28px -2px rgba(244, 63, 94, 0.5);
+  --shadow-primary-glow: 0 8px 24px -4px rgba(224, 90, 71, 0.28);
+  --shadow-violet-glow: 0 8px 24px -4px rgba(224, 90, 71, 0.26);
+  --shadow-violet-soft: 0 6px 20px -4px rgba(224, 90, 71, 0.22);
+  --shadow-liquid-violet: 0 10px 28px -4px rgba(224, 90, 71, 0.30);
+  --shadow-liquid-crimson: 0 10px 28px -4px rgba(214, 61, 66, 0.32);
+  --shadow-mint-glow: 0 8px 22px -4px rgba(46, 125, 91, 0.26);
+  --shadow-gold-glow: 0 8px 20px -4px rgba(196, 116, 36, 0.24);
+  --shadow-amber-glow: 0 8px 22px -4px rgba(196, 116, 36, 0.26);
+  --shadow-amber-soft: 0 6px 18px -4px rgba(196, 116, 36, 0.20);
+  --shadow-blood-glow: 0 8px 22px -4px rgba(214, 61, 66, 0.28);
   --shadow-card: var(--vessel-card-elevation);
   --shadow-card-elevation: var(--vessel-card-elevation);
   --shadow-glass-chrome: var(--vessel-glass-chrome-shadow);
@@ -170,228 +179,423 @@
 }
 
 /* =========================================================================
-   APPLE LIQUID GLASS v5.0 — DUAL APPEARANCE TOKEN MAPS
-   1. Default: Liquid Glass Dark (Obsidian Sapphire)
-   2. Optional: Liquid Glass Light (Frosted Pearl Alabaster — Option A)
+   MATERIAL DESIGN 3 EXPRESSIVE (mde-ojitos) — CSS-FIRST MOTION & PLATFORM
+   ========================================================================= */
+:root {
+  interpolate-size: allow-keywords;
+  --ease-m3e-fast-spatial: cubic-bezier(0.42, 1.67, 0.21, 0.90);
+  --ease-m3e-default-spatial: cubic-bezier(0.38, 1.21, 0.22, 1.00);
+  --ease-m3e-slow-spatial: cubic-bezier(0.39, 1.29, 0.35, 0.98);
+  --ease-m3e-fast-effects: cubic-bezier(0.31, 0.94, 0.34, 1.00);
+  --ease-m3e-default-effects: cubic-bezier(0.34, 0.80, 0.34, 1.00);
+  --ease-m3e-slow-effects: cubic-bezier(0.34, 0.88, 0.34, 1.00);
+  --spring-m3e-spatial: linear(
+    0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%,
+    1.017, 1.077 20.4%, 1.121 22.8%, 1.149 25%, 1.159 27.3%,
+    1.153 29.8%, 1.132 32.5%, 1.045 41.3%, 1.008 46.5%,
+    0.986 52.3%, 0.979 58.3%, 0.999 77%, 1
+  );
+}
+
+/* =========================================================================
+   VESSEL v6.0 EDITORIAL WARMTH — DUAL APPEARANCE TOKEN MAPS
+   1. Light Mode: Linen & Espresso (#FAF7F2 / #181512 / #E05A47)
+   2. Dark Mode: Espresso Velvet & Amber Coral (#161311 / #F5F0EA / #EC6B56)
    3. Isolated: Cinema Surfaces ([data-cinema-surface="true"])
    ========================================================================= */
 
 :root,
+:root.light,
+html.light,
+html[data-glass-theme="light"],
+[data-glass-theme="light"] {
+  color-scheme: light;
+
+  --background: #FAF7F2;
+  --foreground: #181512;
+  --raw-amber: #C47424;
+  --primary-violet: #E05A47;
+  --blood-neon: #D63D42;
+  --mint-neon: #2E7D5B;
+  --surface-dark: #FFFFFF;
+
+  --vessel-accent-primary: #E05A47;
+  --vessel-accent-ink: #B83B2A;
+  --vessel-accent-dim: #C44331;
+  --vessel-accent-subtle: rgba(224, 90, 71, 0.12);
+  --vessel-accent-border: rgba(224, 90, 71, 0.34);
+
+  --vessel-sage: #2E7D5B;
+  --vessel-sage-ink: #1F5C41;
+  --vessel-sage-subtle: rgba(46, 125, 91, 0.12);
+
+  --vessel-amber: #C47424;
+  --vessel-amber-ink: #8F4F0E;
+  --vessel-amber-subtle: rgba(196, 116, 36, 0.12);
+
+  --vessel-crimson: #D63D42;
+  --vessel-crimson-ink: #B22A30;
+  --vessel-crimson-subtle: rgba(214, 61, 66, 0.12);
+
+  --vessel-hex-canvas: #FAF7F2;
+  --vessel-hex-deep: #F1ECE4;
+  --vessel-hex-surface: #FFFFFF;
+  --vessel-hex-card: #FFFFFF;
+  --vessel-hex-hover: #F3EEE6;
+  --vessel-hex-concrete: #E6DFD5;
+  --vessel-hex-concrete-light: #D9D0C4;
+
+  --vessel-bg-canvas: #FAF7F2;
+  --vessel-bg-deep: #F1ECE4;
+  --vessel-bg-surface: rgba(255, 255, 255, 0.90);
+  --vessel-bg-card: rgba(255, 253, 250, 0.92);
+  --vessel-bg-well: #EFEAE2;
+  --vessel-glass-tint-bg: rgba(224, 90, 71, 0.08);
+  --vessel-shell-header-h: 56px;
+  --vessel-shell-dock-h: 76px;
+
+  --vessel-text-primary: #181512;
+  --vessel-text-secondary: #574F47;
+  --vessel-text-muted: #786E65;
+
+  --vessel-specular-top: rgba(255, 255, 255, 0.92);
+  --vessel-specular-rim: rgba(24, 21, 18, 0.085);
+  --vessel-specular-pointer: rgba(224, 90, 71, 0.10);
+  --vessel-scrim-backdrop: rgba(24, 21, 18, 0.42);
+  --vessel-card-elevation: 0 6px 22px -4px rgba(24, 21, 18, 0.07), 0 1px 3px rgba(24, 21, 18, 0.04);
+
+  --vessel-glass-saturate: 165%;
+  --vessel-glass-sheet-saturate: 175%;
+
+  --vessel-glass-dock-bg: rgba(255, 253, 250, 0.90);
+  --vessel-glass-dock-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.96),
+    0 14px 36px -8px rgba(24, 21, 18, 0.12),
+    0 2px 8px rgba(24, 21, 18, 0.05),
+    0 0 0 1px rgba(24, 21, 18, 0.08);
+
+  --vessel-glass-chrome-bg: rgba(255, 253, 250, 0.86);
+  --vessel-glass-chrome-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.96),
+    0 10px 28px -8px rgba(24, 21, 18, 0.10),
+    0 2px 6px rgba(24, 21, 18, 0.04),
+    0 0 0 1px rgba(24, 21, 18, 0.075);
+
+  --vessel-glass-sheet-bg: rgba(252, 249, 244, 0.96);
+  --vessel-glass-sheet-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.95),
+    0 -12px 36px rgba(24, 21, 18, 0.10),
+    0 20px 48px -12px rgba(24, 21, 18, 0.14),
+    0 0 0 1px rgba(24, 21, 18, 0.08);
+
+  --vessel-glass-sticky-bg: rgba(250, 247, 242, 0.88);
+  --vessel-sheet-sticky-scrim: rgba(252, 249, 244, 0.96);
+  --vessel-glass-sticky-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.90),
+    0 1px 0 0 rgba(24, 21, 18, 0.07);
+
+  --vessel-glass-hud-bg: rgba(255, 253, 250, 0.88);
+  --vessel-glass-hud-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.94),
+    0 8px 24px -6px rgba(24, 21, 18, 0.08),
+    0 0 0 1px rgba(24, 21, 18, 0.08);
+
+  --vessel-glass-pill-bg: rgba(255, 255, 255, 0.90);
+  --vessel-glass-pill-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.96),
+    0 2px 8px rgba(24, 21, 18, 0.05),
+    0 0 0 1px rgba(24, 21, 18, 0.08);
+
+  --vessel-glass-lens-bg: rgba(255, 255, 255, 0.96);
+  --vessel-glass-lens-gradient: linear-gradient(180deg, #FFFFFF 0%, #FAF7F2 100%);
+  --vessel-glass-lens-shadow:
+    inset 0 1px 0 0 #FFFFFF,
+    0 3px 10px rgba(24, 21, 18, 0.08),
+    0 0 0 1px rgba(24, 21, 18, 0.08);
+
+  --vessel-glass-lens-violet-bg: rgba(224, 90, 71, 0.12);
+  --vessel-glass-lens-violet-gradient: linear-gradient(180deg, rgba(224, 90, 71, 0.16) 0%, rgba(224, 90, 71, 0.08) 100%);
+  --vessel-glass-lens-violet-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.85),
+    0 4px 12px -2px rgba(224, 90, 71, 0.16),
+    0 0 0 1px rgba(224, 90, 71, 0.22);
+
+  --vessel-satin-card-bg: rgba(255, 255, 255, 0.94);
+  --vessel-satin-card-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.95),
+    0 4px 16px -4px rgba(24, 21, 18, 0.06),
+    0 0 0 1px rgba(24, 21, 18, 0.075);
+
+  --vessel-satin-well-bg: #EFEAE2;
+  --vessel-satin-well-shadow:
+    inset 0 1px 2px rgba(24, 21, 18, 0.05),
+    0 0 0 1px rgba(24, 21, 18, 0.065);
+
+  --vessel-scroll-edge-bg: rgba(250, 247, 242, 0.82);
+  --vessel-scrollbar-thumb: rgba(24, 21, 18, 0.16);
+  --vessel-aurora-1: rgba(224, 90, 71, 0.08);
+  --vessel-aurora-2: rgba(217, 179, 130, 0.14);
+  --vessel-aurora-3: rgba(46, 125, 91, 0.06);
+  --vessel-shimmer-sheen: linear-gradient(
+    105deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.65) 48%,
+    rgba(224, 90, 71, 0.08) 54%,
+    transparent 80%
+  );
+
+  --vessel-fallback-chrome: #FAF7F2;
+  --vessel-fallback-sheet: #FCF9F4;
+  --vessel-fallback-sticky: #FAF7F2;
+  --vessel-fallback-pill: #FFFFFF;
+}
+
 :root.dark,
 html.dark,
 html[data-glass-theme="dark"],
 [data-glass-theme="dark"] {
   color-scheme: dark;
 
-  --background: #060608;
-  --foreground: #FFFFFF;
-  --raw-amber: #F59E0B;
-  --primary-violet: #8B5CF6;
-  --blood-neon: #F43F5E;
-  --mint-neon: #10B981;
-  --surface-dark: #0D0D12;
+  --background: #161311;
+  --foreground: #F5F0EA;
+  --raw-amber: #E59A46;
+  --primary-violet: #EC6B56;
+  --blood-neon: #F0565B;
+  --mint-neon: #52C48E;
+  --surface-dark: #201C19;
 
-  --vessel-hex-canvas: #060608;
-  --vessel-hex-deep: #040406;
-  --vessel-hex-surface: #0D0D12;
-  --vessel-hex-card: #14141C;
-  --vessel-hex-hover: #1C1C26;
-  --vessel-hex-concrete: #242430;
-  --vessel-hex-concrete-light: #2F2F3E;
+  --vessel-accent-primary: #EC6B56;
+  --vessel-accent-ink: #F79480;
+  --vessel-accent-dim: #D85642;
+  --vessel-accent-subtle: rgba(236, 107, 86, 0.16);
+  --vessel-accent-border: rgba(236, 107, 86, 0.40);
 
-  --vessel-bg-canvas: #060608;
-  --vessel-bg-deep: #040406;
-  --vessel-bg-surface: rgba(14, 14, 22, 0.78);
-  --vessel-bg-card: rgba(22, 22, 32, 0.72);
-  --vessel-bg-well: rgba(8, 8, 13, 0.76);
-  --vessel-glass-tint-bg: rgba(139, 92, 246, 0.08);
+  --vessel-sage: #52C48E;
+  --vessel-sage-ink: #74DBA9;
+  --vessel-sage-subtle: rgba(82, 196, 142, 0.15);
+
+  --vessel-amber: #E59A46;
+  --vessel-amber-ink: #F3B56B;
+  --vessel-amber-subtle: rgba(229, 154, 70, 0.15);
+
+  --vessel-crimson: #F0565B;
+  --vessel-crimson-ink: #FF8589;
+  --vessel-crimson-subtle: rgba(240, 86, 91, 0.16);
+
+  --vessel-hex-canvas: #161311;
+  --vessel-hex-deep: #110E0D;
+  --vessel-hex-surface: #201C19;
+  --vessel-hex-card: #241F1C;
+  --vessel-hex-hover: #2E2824;
+  --vessel-hex-concrete: #38302B;
+  --vessel-hex-concrete-light: #473D36;
+
+  --vessel-bg-canvas: #161311;
+  --vessel-bg-deep: #110E0D;
+  --vessel-bg-surface: rgba(32, 28, 25, 0.88);
+  --vessel-bg-card: rgba(36, 31, 28, 0.88);
+  --vessel-bg-well: #1B1715;
+  --vessel-glass-tint-bg: rgba(236, 107, 86, 0.10);
   --vessel-shell-header-h: 56px;
   --vessel-shell-dock-h: 76px;
 
-  --vessel-text-primary: #FFFFFF;
-  --vessel-text-secondary: #D4D4DF;
-  --vessel-text-muted: #9696A8;
+  --vessel-text-primary: #F5F0EA;
+  --vessel-text-secondary: #C7BCB1;
+  --vessel-text-muted: #968B80;
 
-  --vessel-specular-top: rgba(255, 255, 255, 0.28);
-  --vessel-specular-rim: rgba(255, 255, 255, 0.12);
-  --vessel-specular-pointer: rgba(255, 255, 255, 0.22);
-  --vessel-scrim-backdrop: rgba(4, 4, 8, 0.74);
-  --vessel-card-elevation: 0 8px 28px 0 rgba(0, 0, 0, 0.55);
+  --vessel-specular-top: rgba(245, 240, 234, 0.14);
+  --vessel-specular-rim: rgba(245, 240, 234, 0.095);
+  --vessel-specular-pointer: rgba(245, 240, 234, 0.14);
+  --vessel-scrim-backdrop: rgba(12, 10, 9, 0.72);
+  --vessel-card-elevation: 0 10px 28px -6px rgba(8, 6, 5, 0.45);
 
-  --vessel-glass-saturate: 190%;
-  --vessel-glass-sheet-saturate: 195%;
+  --vessel-glass-saturate: 175%;
+  --vessel-glass-sheet-saturate: 185%;
 
-  --vessel-glass-dock-bg: rgba(9, 9, 15, 0.88);
+  --vessel-glass-dock-bg: rgba(32, 28, 25, 0.90);
   --vessel-glass-dock-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.22),
-    inset 0 -1px 0 0 rgba(0, 0, 0, 0.75),
-    0 24px 64px -8px rgba(0, 0, 0, 0.95),
-    0 8px 24px rgba(0, 0, 0, 0.70),
-    0 0 0 1px rgba(255, 255, 255, 0.10);
+    inset 0 1px 0 0 rgba(245, 240, 234, 0.12),
+    inset 0 -1px 0 0 rgba(0, 0, 0, 0.45),
+    0 16px 40px -8px rgba(8, 6, 5, 0.65),
+    0 4px 14px rgba(8, 6, 5, 0.40),
+    0 0 0 1px rgba(245, 240, 234, 0.09);
 
-  --vessel-glass-chrome-bg: rgba(12, 12, 22, 0.58);
+  --vessel-glass-chrome-bg: rgba(30, 26, 23, 0.84);
   --vessel-glass-chrome-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.28),
-    inset 0 -1px 0 0 rgba(0, 0, 0, 0.65),
-    0 20px 56px -8px rgba(0, 0, 0, 0.90),
-    0 4px 16px rgba(0, 0, 0, 0.58),
-    0 0 0 1px rgba(255, 255, 255, 0.12);
-
-  --vessel-glass-sheet-bg: rgba(15, 15, 24, 0.76);
-  --vessel-glass-sheet-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.22),
-    inset 0 -1px 0 0 rgba(0, 0, 0, 0.48),
-    0 -18px 54px rgba(0, 0, 0, 0.88),
-    0 24px 64px -12px rgba(0, 0, 0, 0.92),
-    0 0 0 1px rgba(255, 255, 255, 0.12);
-
-  --vessel-glass-sticky-bg: rgba(11, 11, 18, 0.68);
-  --vessel-sheet-sticky-scrim: rgba(13, 13, 21, 0.92);
-  --vessel-glass-sticky-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.18),
-    0 1px 0 0 rgba(255, 255, 255, 0.08);
-
-  --vessel-glass-hud-bg: rgba(8, 8, 14, 0.66);
-  --vessel-glass-hud-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.22),
-    inset 0 -1px 0 0 rgba(0, 0, 0, 0.48),
-    0 12px 32px rgba(0, 0, 0, 0.82),
-    0 0 0 1px rgba(255, 255, 255, 0.10);
-
-  --vessel-glass-pill-bg: rgba(255, 255, 255, 0.08);
-  --vessel-glass-pill-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.24),
+    inset 0 1px 0 0 rgba(245, 240, 234, 0.14),
     inset 0 -1px 0 0 rgba(0, 0, 0, 0.40),
-    0 4px 14px rgba(0, 0, 0, 0.42),
-    0 0 0 1px rgba(255, 255, 255, 0.12);
+    0 14px 36px -8px rgba(8, 6, 5, 0.60),
+    0 4px 12px rgba(8, 6, 5, 0.35),
+    0 0 0 1px rgba(245, 240, 234, 0.09);
 
-  --vessel-glass-lens-bg: rgba(255, 255, 255, 0.09);
-  --vessel-glass-lens-gradient: linear-gradient(180deg, rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0.06) 100%);
+  --vessel-glass-sheet-bg: rgba(32, 28, 25, 0.92);
+  --vessel-glass-sheet-shadow:
+    inset 0 1px 0 0 rgba(245, 240, 234, 0.12),
+    inset 0 -1px 0 0 rgba(0, 0, 0, 0.35),
+    0 -14px 40px rgba(8, 6, 5, 0.65),
+    0 20px 52px -12px rgba(8, 6, 5, 0.72),
+    0 0 0 1px rgba(245, 240, 234, 0.10);
+
+  --vessel-glass-sticky-bg: rgba(24, 20, 18, 0.84);
+  --vessel-sheet-sticky-scrim: rgba(28, 24, 21, 0.95);
+  --vessel-glass-sticky-shadow:
+    inset 0 1px 0 0 rgba(245, 240, 234, 0.10),
+    0 1px 0 0 rgba(245, 240, 234, 0.07);
+
+  --vessel-glass-hud-bg: rgba(28, 24, 21, 0.82);
+  --vessel-glass-hud-shadow:
+    inset 0 1px 0 0 rgba(245, 240, 234, 0.12),
+    0 10px 26px rgba(8, 6, 5, 0.55),
+    0 0 0 1px rgba(245, 240, 234, 0.09);
+
+  --vessel-glass-pill-bg: rgba(38, 33, 30, 0.86);
+  --vessel-glass-pill-shadow:
+    inset 0 1px 0 0 rgba(245, 240, 234, 0.12),
+    0 3px 10px rgba(8, 6, 5, 0.32),
+    0 0 0 1px rgba(245, 240, 234, 0.09);
+
+  --vessel-glass-lens-bg: rgba(245, 240, 234, 0.10);
+  --vessel-glass-lens-gradient: linear-gradient(180deg, rgba(245, 240, 234, 0.14) 0%, rgba(245, 240, 234, 0.06) 100%);
   --vessel-glass-lens-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.32),
-    inset 0 -1px 0 0 rgba(0, 0, 0, 0.42),
-    0 4px 16px rgba(0, 0, 0, 0.48),
-    0 0 0 1px rgba(255, 255, 255, 0.14);
+    inset 0 1px 0 0 rgba(245, 240, 234, 0.18),
+    0 4px 12px rgba(8, 6, 5, 0.32),
+    0 0 0 1px rgba(245, 240, 234, 0.10);
 
-  --vessel-glass-lens-violet-bg: rgba(139, 92, 246, 0.20);
-  --vessel-glass-lens-violet-gradient: linear-gradient(180deg, rgba(139, 92, 246, 0.45) 0%, rgba(139, 92, 246, 0.20) 100%);
+  --vessel-glass-lens-violet-bg: rgba(236, 107, 86, 0.18);
+  --vessel-glass-lens-violet-gradient: linear-gradient(180deg, rgba(236, 107, 86, 0.28) 0%, rgba(236, 107, 86, 0.14) 100%);
   --vessel-glass-lens-violet-shadow:
-    inset 0 1px 0 0 rgba(216, 180, 254, 0.45),
-    inset 0 -1px 0 0 rgba(0, 0, 0, 0.42),
-    0 6px 20px -2px rgba(139, 92, 246, 0.45),
-    0 0 0 1px rgba(167, 139, 250, 0.30);
+    inset 0 1px 0 0 rgba(255, 214, 204, 0.25),
+    0 4px 14px -2px rgba(224, 90, 71, 0.28),
+    0 0 0 1px rgba(236, 107, 86, 0.28);
 
-  --vessel-satin-card-bg: rgba(20, 20, 30, 0.78);
+  --vessel-satin-card-bg: rgba(34, 30, 27, 0.90);
   --vessel-satin-card-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.12),
-    0 8px 28px rgba(0, 0, 0, 0.52),
-    0 0 0 1px rgba(255, 255, 255, 0.08);
+    inset 0 1px 0 0 rgba(245, 240, 234, 0.08),
+    0 8px 24px -6px rgba(8, 6, 5, 0.42),
+    0 0 0 1px rgba(245, 240, 234, 0.08);
 
-  --vessel-satin-well-bg: rgba(8, 8, 13, 0.78);
+  --vessel-satin-well-bg: #1B1715;
   --vessel-satin-well-shadow:
-    inset 0 2px 4px rgba(0, 0, 0, 0.55),
-    inset 0 -1px 0 0 rgba(255, 255, 255, 0.08),
-    0 0 0 1px rgba(255, 255, 255, 0.08);
+    inset 0 2px 4px rgba(0, 0, 0, 0.32),
+    0 0 0 1px rgba(245, 240, 234, 0.07);
 
-  --vessel-scroll-edge-bg: rgba(6, 6, 8, 0.75);
-  --vessel-scrollbar-thumb: rgba(255, 255, 255, 0.16);
-  --vessel-aurora-1: rgba(139, 92, 246, 0.28);
-  --vessel-aurora-2: rgba(99, 102, 241, 0.20);
-  --vessel-aurora-3: rgba(16, 185, 129, 0.16);
+  --vessel-scroll-edge-bg: rgba(22, 19, 17, 0.80);
+  --vessel-scrollbar-thumb: rgba(245, 240, 234, 0.18);
+  --vessel-aurora-1: rgba(236, 107, 86, 0.14);
+  --vessel-aurora-2: rgba(196, 116, 36, 0.10);
+  --vessel-aurora-3: rgba(82, 196, 142, 0.08);
   --vessel-shimmer-sheen: linear-gradient(
     105deg,
     transparent 20%,
-    rgba(255, 255, 255, 0.07) 48%,
-    rgba(167, 139, 250, 0.12) 54%,
+    rgba(245, 240, 234, 0.07) 48%,
+    rgba(236, 107, 86, 0.10) 54%,
     transparent 80%
   );
 
-  --vessel-fallback-chrome: #0B0B11;
-  --vessel-fallback-sheet: #0F0F17;
-  --vessel-fallback-sticky: #0D0D14;
-  --vessel-fallback-pill: #161620;
+  --vessel-fallback-chrome: #1E1A17;
+  --vessel-fallback-sheet: #221E1B;
+  --vessel-fallback-sticky: #1C1816;
+  --vessel-fallback-pill: #282320;
 }
 
 /* Cinema Surface Subtree Isolation (Fullscreen Media Viewers & Photo-Overlaid HUDs) */
 [data-cinema-surface="true"] {
   color-scheme: only dark;
 
-  --vessel-hex-canvas: #040406;
-  --vessel-hex-deep: #040406;
-  --vessel-hex-surface: #0D0D12;
-  --vessel-hex-card: #14141C;
-  --vessel-hex-hover: #1C1C26;
-  --vessel-hex-concrete: #242430;
-  --vessel-hex-concrete-light: #2F2F3E;
+  --vessel-accent-primary: #EC6B56;
+  --vessel-accent-ink: #F79480;
+  --vessel-accent-dim: #D85642;
+  --vessel-accent-subtle: rgba(236, 107, 86, 0.18);
+  --vessel-accent-border: rgba(236, 107, 86, 0.42);
 
-  --vessel-bg-canvas: #040406;
-  --vessel-bg-deep: #040406;
-  --vessel-bg-surface: rgba(10, 10, 16, 0.78);
-  --vessel-bg-card: rgba(14, 14, 22, 0.74);
-  --vessel-bg-well: rgba(8, 8, 13, 0.80);
-  --vessel-glass-tint-bg: rgba(139, 92, 246, 0.10);
+  --vessel-sage: #52C48E;
+  --vessel-sage-ink: #74DBA9;
+  --vessel-sage-subtle: rgba(82, 196, 142, 0.16);
+
+  --vessel-amber: #E59A46;
+  --vessel-amber-ink: #F3B56B;
+  --vessel-amber-subtle: rgba(229, 154, 70, 0.16);
+
+  --vessel-crimson: #F0565B;
+  --vessel-crimson-ink: #FF8589;
+  --vessel-crimson-subtle: rgba(240, 86, 91, 0.18);
+
+  --vessel-hex-canvas: #120F0E;
+  --vessel-hex-deep: #0E0C0B;
+  --vessel-hex-surface: #1D1917;
+  --vessel-hex-card: #241F1C;
+  --vessel-hex-hover: #2E2824;
+  --vessel-hex-concrete: #38302B;
+  --vessel-hex-concrete-light: #473D36;
+
+  --vessel-bg-canvas: #120F0E;
+  --vessel-bg-deep: #0E0C0B;
+  --vessel-bg-surface: rgba(20, 17, 15, 0.80);
+  --vessel-bg-card: rgba(28, 24, 21, 0.78);
+  --vessel-bg-well: rgba(16, 13, 12, 0.82);
+  --vessel-glass-tint-bg: rgba(236, 107, 86, 0.12);
 
   --vessel-text-primary: #FFFFFF;
-  --vessel-text-secondary: #E2E2EC;
-  --vessel-text-muted: #A3A3B5;
+  --vessel-text-secondary: #E8E1D9;
+  --vessel-text-muted: #B5AAA0;
 
   --vessel-specular-top: rgba(255, 255, 255, 0.18);
-  --vessel-specular-rim: rgba(255, 255, 255, 0.09);
+  --vessel-specular-rim: rgba(255, 255, 255, 0.10);
   --vessel-specular-pointer: rgba(255, 255, 255, 0.16);
-  --vessel-scrim-backdrop: rgba(4, 4, 8, 0.82);
+  --vessel-scrim-backdrop: rgba(12, 10, 9, 0.82);
 
-  --vessel-glass-dock-bg: rgba(6, 6, 12, 0.96);
+  --vessel-glass-dock-bg: rgba(16, 13, 12, 0.94);
   --vessel-glass-dock-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.20),
-    0 24px 64px rgba(0, 0, 0, 0.96),
-    0 0 0 1px rgba(255, 255, 255, 0.12);
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.16),
+    0 20px 56px rgba(0, 0, 0, 0.82),
+    0 0 0 1px rgba(255, 255, 255, 0.10);
 
-  --vessel-glass-chrome-bg: rgba(10, 10, 16, 0.68);
+  --vessel-glass-chrome-bg: rgba(18, 15, 14, 0.72);
   --vessel-glass-chrome-shadow:
     inset 0 1px 0 0 rgba(255, 255, 255, 0.16),
-    inset 0 -1px 0 0 rgba(0, 0, 0, 0.55),
-    0 18px 48px rgba(0, 0, 0, 0.88),
+    inset 0 -1px 0 0 rgba(0, 0, 0, 0.5),
+    0 16px 40px rgba(0, 0, 0, 0.72),
     0 0 0 1px rgba(255, 255, 255, 0.08);
 
-  --vessel-glass-sheet-bg: rgba(10, 10, 16, 0.84);
+  --vessel-glass-sheet-bg: rgba(18, 15, 14, 0.86);
   --vessel-glass-sheet-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.15),
-    0 24px 64px rgba(0, 0, 0, 0.94),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.14),
+    0 24px 56px rgba(0, 0, 0, 0.82),
     0 0 0 1px rgba(255, 255, 255, 0.08);
 
-  --vessel-glass-sticky-bg: rgba(10, 10, 16, 0.72);
+  --vessel-glass-sticky-bg: rgba(18, 15, 14, 0.74);
   --vessel-glass-sticky-shadow:
     inset 0 1px 0 0 rgba(255, 255, 255, 0.12),
     0 1px 0 0 rgba(255, 255, 255, 0.06);
 
-  --vessel-glass-hud-bg: rgba(8, 8, 13, 0.68);
+  --vessel-glass-hud-bg: rgba(18, 15, 14, 0.70);
   --vessel-glass-hud-shadow:
     inset 0 1px 0 0 rgba(255, 255, 255, 0.15),
-    inset 0 -1px 0 0 rgba(0, 0, 0, 0.5),
-    0 12px 32px rgba(0, 0, 0, 0.85),
-    0 0 0 1px rgba(255, 255, 255, 0.075);
-
-  --vessel-glass-pill-bg: rgba(10, 10, 16, 0.64);
-  --vessel-glass-pill-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.14),
-    0 4px 14px rgba(0, 0, 0, 0.5),
+    inset 0 -1px 0 0 rgba(0, 0, 0, 0.45),
+    0 12px 30px rgba(0, 0, 0, 0.75),
     0 0 0 1px rgba(255, 255, 255, 0.08);
 
-  --vessel-satin-card-bg: rgba(16, 16, 24, 0.82);
+  --vessel-glass-pill-bg: rgba(22, 19, 17, 0.72);
+  --vessel-glass-pill-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.14),
+    0 4px 12px rgba(0, 0, 0, 0.45),
+    0 0 0 1px rgba(255, 255, 255, 0.09);
+
+  --vessel-satin-card-bg: rgba(22, 19, 17, 0.82);
   --vessel-satin-card-shadow:
     inset 0 1px 0 0 rgba(255, 255, 255, 0.09),
-    0 8px 28px rgba(0, 0, 0, 0.6),
-    0 0 0 1px rgba(255, 255, 255, 0.06);
-
-  --vessel-satin-well-bg: rgba(8, 8, 13, 0.80);
-  --vessel-satin-well-shadow:
-    inset 0 2px 4px rgba(0, 0, 0, 0.55),
+    0 8px 26px rgba(0, 0, 0, 0.52),
     0 0 0 1px rgba(255, 255, 255, 0.07);
 
-  --vessel-fallback-chrome: #0B0B11;
-  --vessel-fallback-sheet: #0F0F17;
-  --vessel-fallback-sticky: #0D0D14;
-  --vessel-fallback-pill: #161620;
+  --vessel-satin-well-bg: rgba(16, 13, 12, 0.82);
+  --vessel-satin-well-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.45),
+    0 0 0 1px rgba(255, 255, 255, 0.07);
+
+  --vessel-fallback-chrome: #181412;
+  --vessel-fallback-sheet: #1D1917;
+  --vessel-fallback-sticky: #161311;
+  --vessel-fallback-pill: #241F1C;
 
   /* Mandatory re-specification of inherited color under color-scheme override */
   color: var(--vessel-text-primary);
@@ -414,8 +618,8 @@ textarea {
 html {
   overflow-y: auto;
   -webkit-text-size-adjust: 100%;
-  scroll-padding-top: calc(var(--vessel-shell-header-h, 56px) + env(safe-area-inset-top, 0px) + 12px);
-  scroll-padding-bottom: calc(var(--vessel-shell-dock-h, 76px) + env(safe-area-inset-bottom, 0px) + 20px);
+  scroll-padding-top: calc(4.25rem + env(safe-area-inset-top, 0px));
+  scroll-padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
 }
 
 dialog:modal,
@@ -437,7 +641,8 @@ dialog::backdrop {
 body {
   background-color: var(--vessel-bg-canvas);
   color: var(--vessel-text-primary);
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", system-ui, "Segoe UI", Roboto, sans-serif;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   overflow-x: clip;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
@@ -538,8 +743,8 @@ article p,
 }
 
 ::selection {
-  background-color: rgba(139, 92, 246, 0.38);
-  color: #FFFFFF;
+  background-color: rgba(224, 90, 71, 0.24);
+  color: var(--vessel-text-primary);
 }
 
 /* Minimal Adaptive Scrollbar */
@@ -558,7 +763,7 @@ article p,
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #8B5CF6;
+  background: var(--vessel-accent-primary);
 }
 
 /* Legacy Surface Classes Upgraded to Dual-Appearance Tokens (Layered to preserve Tailwind utility overrides) */
@@ -888,19 +1093,19 @@ article p,
   box-shadow: var(--vessel-glass-pill-shadow);
 }
 
-/* Layer 2: Apple .buttonStyle(.glassProminent) High-Luminance Tinted Capsule */
+/* Layer 2: Apple .buttonStyle(.glassProminent) Warm Terracotta Tinted Capsule */
 @utility liquid-glass-prominent {
-  background-color: rgba(139, 92, 246, 0.86);
-  background-image: linear-gradient(180deg, rgba(167, 139, 250, 0.42) 0%, rgba(124, 58, 237, 0.88) 100%);
-  backdrop-filter: blur(22px) saturate(190%);
-  -webkit-backdrop-filter: blur(22px) saturate(190%);
+  background-color: var(--vessel-accent-primary);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(196, 67, 49, 0.92) 100%);
+  backdrop-filter: blur(22px) saturate(175%);
+  -webkit-backdrop-filter: blur(22px) saturate(175%);
   border: 0;
   color: #FFFFFF;
   box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.36),
-    inset 0 -1px 0 0 rgba(59, 7, 100, 0.42),
-    0 8px 24px -4px rgba(139, 92, 246, 0.48),
-    0 0 0 1px rgba(196, 181, 253, 0.28);
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.32),
+    inset 0 -1px 0 0 rgba(120, 32, 20, 0.28),
+    0 8px 22px -4px rgba(224, 90, 71, 0.34),
+    0 0 0 1px rgba(224, 90, 71, 0.24);
 }
 
 /* Layer 2: Sliding Active Lenses (Zero nested backdrop-filter for 120 FPS spring physics) */
@@ -976,13 +1181,13 @@ article p,
 
 /* Cinema Smoked Satin Micro-Capsule for Photo-Overlaid Badges (Zero backdrop-filter GPU pass) */
 @utility cinema-satin-pill {
-  background-color: rgba(8, 8, 14, 0.80);
-  color: #F4F4F8;
+  background-color: rgba(22, 19, 17, 0.80);
+  color: #F5F0EA;
   border: 0;
   box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.18),
-    0 4px 12px rgba(0, 0, 0, 0.55),
-    0 0 0 1px rgba(255, 255, 255, 0.09);
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.16),
+    0 4px 12px rgba(0, 0, 0, 0.42),
+    0 0 0 1px rgba(255, 255, 255, 0.10);
 }
 
 /* Volumetric Glass Disabled State (Preserves material depth without washing out flat) */
@@ -1061,7 +1266,7 @@ article p,
   }
 
   select.vessel-base-select option::checkmark {
-    color: #8B5CF6;
+    color: var(--vessel-accent-primary);
   }
 }
 
@@ -1209,4 +1414,375 @@ select:user-invalid {
 [data-battery-critical="true"] .liquid-glass-pill,
 [data-battery-critical="true"] .glass-pill {
   background-color: var(--vessel-fallback-pill) !important;
+}
+
+/* =========================================================================
+   MATERIAL DESIGN 3 EXPRESSIVE (mde-ojitos) — CSS-FIRST PRIMITIVES
+   Pure CSS transitions/queries, zero JS animation wrappers, Dual-Theme safe
+   ========================================================================= */
+
+.m3e-text-balance {
+  text-wrap: balance;
+}
+
+.m3e-text-pretty {
+  text-wrap: pretty;
+}
+
+.m3e-text-trim {
+  text-box: trim-both cap alphabetic;
+}
+
+/* Connected Button Group (Replaces classic SegmentedButton) */
+.m3e-connected-group {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 16px;
+}
+
+.m3e-connected-item {
+  flex: 1 1 0%;
+  min-width: 0;
+  min-height: 44px;
+  border-radius: 12px;
+  transition:
+    flex 350ms var(--ease-m3e-fast-spatial),
+    border-radius 350ms var(--ease-m3e-fast-spatial),
+    background-color 150ms var(--ease-m3e-fast-effects),
+    color 150ms var(--ease-m3e-fast-effects),
+    transform 250ms var(--ease-m3e-fast-spatial);
+}
+
+.m3e-connected-item:is([aria-pressed="true"], [aria-selected="true"], :has(:checked)) {
+  flex: 1.18 1 0%;
+  border-radius: 9999px;
+}
+
+.m3e-connected-item:active {
+  flex: 1.12 1 0%;
+  border-radius: 10px;
+}
+
+/* CSS-First 3-State M3E Switch Track & Thumb */
+.m3e-switch-track {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 9999px;
+  background-color: var(--vessel-satin-well-bg);
+  box-shadow: var(--vessel-satin-well-shadow);
+  transition:
+    background-color 150ms var(--ease-m3e-fast-effects),
+    box-shadow 150ms var(--ease-m3e-fast-effects);
+}
+
+.m3e-switch-thumb {
+  border-radius: 9999px;
+  transition:
+    width 350ms var(--ease-m3e-fast-spatial),
+    height 350ms var(--ease-m3e-fast-spatial),
+    transform 350ms var(--ease-m3e-fast-spatial),
+    background-color 150ms var(--ease-m3e-fast-effects);
+}
+
+/* CSS-First Self-Drawing Checkbox SVG Path */
+.m3e-checkbox-path {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  transition: stroke-dashoffset 180ms var(--ease-m3e-fast-effects);
+}
+
+.m3e-checkbox:is([data-state="checked"], :has(:checked)) .m3e-checkbox-path {
+  stroke-dashoffset: 0;
+}
+
+/* CSS-First M3E Physical-Gap Slider */
+.m3e-slider {
+  --slider-pct: 50%;
+  --thumb-w: 4px;
+  --track-gap: 6px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.m3e-slider-active {
+  height: 14px;
+  width: max(0px, calc(var(--slider-pct) - var(--track-gap) - var(--thumb-w) / 2));
+  border-radius: 9999px 4px 4px 9999px;
+  transition: width 120ms var(--ease-m3e-fast-effects);
+}
+
+.m3e-slider-thumb {
+  position: absolute;
+  left: var(--slider-pct);
+  transform: translateX(-50%);
+  width: var(--thumb-w);
+  height: 36px;
+  border-radius: 9999px;
+  pointer-events: none;
+  transition:
+    width 150ms var(--ease-m3e-fast-effects),
+    height 250ms var(--ease-m3e-fast-spatial);
+}
+
+.m3e-slider:has(input[type="range"]:active) .m3e-slider-thumb {
+  width: 2px;
+  height: 44px;
+}
+
+.m3e-slider-inactive {
+  position: relative;
+  flex: 1 1 0%;
+  height: 14px;
+  margin-left: calc(var(--track-gap) * 2 + var(--thumb-w));
+  border-radius: 4px 9999px 9999px 4px;
+  background-color: var(--vessel-satin-well-bg);
+  box-shadow: var(--vessel-satin-well-shadow);
+}
+
+.m3e-slider-inactive::after {
+  content: "";
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 4px;
+  height: 4px;
+  border-radius: 9999px;
+  background-color: var(--color-primary);
+  opacity: 0.72;
+}
+
+/* CSS-First Auto-Grow Textarea (field-sizing: content) */
+.m3e-auto-textarea {
+  field-sizing: content;
+  width: 100%;
+  height: auto;
+  min-block-size: 3lh;
+  max-block-size: 10lh;
+}
+
+.m3e-auto-textarea-single {
+  field-sizing: content;
+  width: 100%;
+  height: auto;
+  min-block-size: 44px;
+  max-block-size: 120px;
+}
+
+/* CSS-First Entry Animation (@starting-style + separate allow-discrete) */
+.m3e-reveal {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transition:
+    display 220ms,
+    overlay 220ms,
+    opacity 150ms var(--ease-m3e-fast-effects),
+    transform 320ms var(--ease-m3e-fast-spatial);
+  transition-behavior: allow-discrete;
+}
+
+@starting-style {
+  .m3e-reveal {
+    opacity: 0;
+    transform: translateY(4px) scale(0.92);
+  }
+}
+
+/* Scroll-Driven Horizontal Fade Mask */
+@property --fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@supports (animation-timeline: scroll(self inline)) {
+  .m3e-h-fade-scroller,
+  .vessel-scroll-fade-x {
+    --fade-size: 2rem;
+    --fade-dir: right;
+    --fade-start-pos: 0;
+    --fade-end-pos: 100%;
+    scroll-padding-inline: var(--fade-size);
+    mask:
+      linear-gradient(black, black) no-clip subtract,
+      linear-gradient(to var(--fade-dir), black, transparent) var(--fade-start-pos) 0 / var(--fade-start) 100% no-repeat no-clip,
+      linear-gradient(to var(--fade-dir), transparent, black) var(--fade-end-pos) 0 / var(--fade-end) 100% no-repeat no-clip;
+    animation: m3eFadeStart linear both, m3eFadeEnd linear both;
+    animation-timeline: scroll(self inline);
+    animation-range: 0 var(--fade-size), calc(100% - var(--fade-size)) 100%;
+  }
+
+  .vessel-scroll-fade-x:dir(rtl) {
+    --fade-dir: left;
+    --fade-start-pos: 100%;
+    --fade-end-pos: 0;
+  }
+
+  @keyframes m3eFadeStart { to { --fade-start: var(--fade-size); } }
+  @keyframes m3eFadeEnd { from { --fade-end: var(--fade-size); } }
+}
+
+@supports not (animation-timeline: scroll(self inline)) {
+  .vessel-scroll-fade-x {
+    --fade-size: 2rem;
+    --fade-dir: right;
+    --fade-start-pos: 0;
+    --fade-end-pos: 100%;
+    scroll-padding-inline: var(--fade-size);
+    mask:
+      linear-gradient(black, black) no-clip subtract,
+      linear-gradient(to var(--fade-dir), black, transparent) var(--fade-start-pos) 0 / var(--fade-start) 100% no-repeat no-clip,
+      linear-gradient(to var(--fade-dir), transparent, black) var(--fade-end-pos) 0 / var(--fade-end) 100% no-repeat no-clip;
+    transition: --fade-start 0.2s, --fade-end 0.2s;
+  }
+
+  .vessel-scroll-fade-x:dir(rtl) {
+    --fade-dir: left;
+    --fade-start-pos: 100%;
+    --fade-end-pos: 0;
+  }
+
+  .vessel-scroll-fade-x.more-start {
+    --fade-start: var(--fade-size);
+  }
+
+  .vessel-scroll-fade-x.more-end {
+    --fade-end: var(--fade-size);
+  }
+}
+
+/* Responsive Data Table Container Query Stacking (modern-web-guidance: responsive-table) */
+.m3e-table-wrapper {
+  overflow: auto;
+  max-inline-size: 100%;
+  container-type: inline-size;
+}
+
+.m3e-data-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.m3e-data-table thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+}
+
+@container (width < 640px) {
+  .m3e-data-table[data-responsive-stack="true"],
+  .m3e-data-table[data-responsive-stack="true"] thead,
+  .m3e-data-table[data-responsive-stack="true"] tbody,
+  .m3e-data-table[data-responsive-stack="true"] tr,
+  .m3e-data-table[data-responsive-stack="true"] th,
+  .m3e-data-table[data-responsive-stack="true"] td {
+    display: block;
+    width: 100%;
+  }
+
+  .m3e-data-table[data-responsive-stack="true"] thead {
+    display: none;
+  }
+
+  .m3e-data-table[data-responsive-stack="true"] tr {
+    margin-block-end: 0.75rem;
+    border-radius: 16px;
+    background-color: var(--vessel-satin-card-bg);
+    box-shadow: var(--vessel-satin-card-shadow);
+    padding: 0.75rem 0.875rem;
+  }
+
+  .m3e-data-table[data-responsive-stack="true"] td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.375rem 0;
+    text-align: right;
+  }
+
+  .m3e-data-table[data-responsive-stack="true"] td[data-label]::before {
+    content: attr(data-label);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    color: var(--vessel-text-muted);
+    text-align: left;
+    flex-shrink: 0;
+  }
+}
+
+/* Native <details>/<summary> CSS-first disclosure panel */
+.m3e-disclosure {
+  overflow: hidden;
+}
+.m3e-disclosure > summary {
+  list-style: none;
+  cursor: pointer;
+}
+.m3e-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+.m3e-disclosure .m3e-disclosure-chevron {
+  transition: transform 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+.m3e-disclosure[open] .m3e-disclosure-chevron {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .m3e-connected-item,
+  .m3e-switch-track,
+  .m3e-switch-thumb,
+  .m3e-checkbox-path,
+  .m3e-slider-active,
+  .m3e-slider-thumb,
+  .m3e-reveal,
+  .m3e-disclosure .m3e-disclosure-chevron {
+    transition-duration: 0.01ms !important;
+  }
+  .m3e-reveal {
+    transform: none !important;
+  }
+}
+
+/* Persistent Navigation Dock Geometric Contract (Mobile Bottom Dock -> Desktop Left Rail) */
+:root {
+  --vessel-dock-offset: calc(4.75rem + max(env(safe-area-inset-bottom, 0px), 10px));
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --vessel-dock-offset: 0px;
+  }
+}
+
+html[data-keyboard-open="true"],
+html[data-nav-hidden="true"] {
+  --vessel-dock-offset: 0px;
+}
+
+@utility vessel-viewport-locked {
+  height: calc(var(--vessel-vv-h, 100dvh) - var(--vessel-dock-offset, 0px));
+  max-height: calc(var(--vessel-vv-h, 100dvh) - var(--vessel-dock-offset, 0px));
+  overflow: hidden;
+}
+
+@utility vessel-pb-dock {
+  padding-bottom: calc(var(--vessel-dock-offset, 0px) + 1.25rem);
+}
+
+@utility vessel-pb-dock-banner {
+  padding-bottom: calc(var(--vessel-dock-offset, 0px) + 5.25rem);
 }

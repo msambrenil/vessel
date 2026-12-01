@@ -6,6 +6,7 @@ import { VerificationMethod } from "@/types/vessel";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import { VesselLogo } from "@/components/brand/VesselLogo";
 import { registerUniqueIdentity } from "@/lib/firebase/identityDeduplicationService";
+import { pickLang } from "@/lib/i18n/translations";
 import {
   X,
   ShieldCheck,
@@ -23,7 +24,7 @@ import {
   UserCheck,
   AlertCircle,
 } from "lucide-react";
-import { BrutalistButton, BrutalistModal, BrutalistSwitch } from "@/components/ui";
+import { BrutalistButton, BrutalistModal, BrutalistSwitch, BrutalistInput } from "@/components/ui";
 
 interface IdentityVerificationModalProps {
   onClose: () => void;
@@ -339,19 +340,15 @@ export const IdentityVerificationModal: React.FC<IdentityVerificationModalProps>
               )}
 
               {/* Input de Codename */}
-              <div className="space-y-1.5">
-                <label className="text-[11px] font-semibold text-glass-secondary block">
-                  Tu codename o alias en VESSEL
-                </label>
-                <input
-                  type="text"
-                  value={codenameInput}
-                  onChange={(e) => setCodenameInput(e.target.value)}
-                  placeholder="Ej. ALEX_01 o SANTI_BA"
-                  autoComplete="nickname"
-                  className="w-full min-h-[44px] satin-well-input border-0 rounded-[14px] text-glass-primary text-base lg:text-xs px-3.5 py-2.5 focus:outline-none focus:ring-1 focus:ring-electricViolet transition-colors font-mono uppercase"
-                />
-              </div>
+              <BrutalistInput
+                label="Tu codename o alias en VESSEL"
+                type="text"
+                value={codenameInput}
+                onChange={(e) => setCodenameInput(e.target.value)}
+                placeholder="Ej. ALEX_01 o SANTI_BA"
+                autoComplete="nickname"
+                className="font-mono uppercase"
+              />
 
               {/* Botones de Autenticación & Verificación */}
               <div className="space-y-2.5 pt-1">
@@ -554,7 +551,7 @@ export const IdentityVerificationModal: React.FC<IdentityVerificationModalProps>
               <div className="space-y-3 pt-2 border-t border-glass-rim">
                 <div className="space-y-2">
                   <label className="text-xs font-semibold text-glass-primary block">
-                    {language === "es" ? "Fotografía de Identidad" : "Identity Photo"}
+                    {pickLang(language, "Fotografía de Identidad", "Identity Photo", "Foto de Identidade")}
                   </label>
 
                   {/* Input nativo de archivo / cámara */}
@@ -575,18 +572,36 @@ export const IdentityVerificationModal: React.FC<IdentityVerificationModalProps>
                       className="w-full flex items-center justify-center gap-2 rounded-[14px]"
                     >
                       <Upload className="w-4 h-4" />
-                      <span>{language === "es" ? "Subir Foto / Tomar Selfie" : "Upload Photo / Take Selfie"}</span>
+                      <span>
+                        {pickLang(
+                          language,
+                          "Subir Foto / Tomar Selfie",
+                          "Upload Photo / Take Selfie",
+                          "Enviar Foto / Tirar Selfie"
+                        )}
+                      </span>
                     </BrutalistButton>
                   </div>
 
                   {/* Fallback opcional por si el usuario desea pegar una URL directa */}
-                  <div className="flex gap-2 pt-1">
-                    <input
+                  <div className="pt-1">
+                    <BrutalistInput
                       type="text"
+                      aria-label={pickLang(
+                        language,
+                        "O pegar URL directa de imagen",
+                        "Or paste image URL",
+                        "Ou colar URL direta da imagem"
+                      )}
                       value={customPhotoUrl}
                       onChange={(e) => setCustomPhotoUrl(e.target.value)}
-                      placeholder={language === "es" ? "O pegar URL directa de imagen..." : "Or paste image URL..."}
-                      className="flex-1 min-h-[44px] satin-well-input border-0 rounded-[14px] text-glass-primary text-base lg:text-xs px-3 py-2 focus:outline-none focus:ring-1 focus:ring-electricViolet font-mono"
+                      placeholder={pickLang(
+                        language,
+                        "O pegar URL directa de imagen...",
+                        "Or paste image URL...",
+                        "Ou colar URL direta da imagem..."
+                      )}
+                      className="font-mono"
                     />
                   </div>
                 </div>
@@ -675,7 +690,7 @@ export const IdentityVerificationModal: React.FC<IdentityVerificationModalProps>
                   <div className="flex items-center gap-2">
                     <VesselLogo size={18} showWordmark={true} />
                     <span className="text-[10px] font-mono uppercase text-glass-muted font-semibold">
-                      {language === "es" ? "CREDENCIAL VESSEL" : "ID CREDENTIAL"}
+                      {pickLang(language, "CREDENCIAL VESSEL", "ID CREDENTIAL", "CREDENCIAL VESSEL")}
                     </span>
                   </div>
                   <span className="text-[10px] font-mono font-bold text-mintNeon bg-mintNeon/15 px-2 py-0.5 rounded-full border-0">
@@ -700,7 +715,10 @@ export const IdentityVerificationModal: React.FC<IdentityVerificationModalProps>
                     <div className="text-[11px] text-mintNeon font-medium flex items-center gap-1 mt-0.5">
                       <ShieldCheck className="w-3.5 h-3.5" />
                       <span>
-                        {language === "es" ? "Verificado // " : "ID Verified // "}{isFogChoice ? "Modo Niebla" : "Público"}
+                        {pickLang(language, "Verificado // ", "ID Verified // ", "Verificado // ")}
+                        {isFogChoice
+                          ? pickLang(language, "Modo Niebla", "Fog Mode", "Modo Neblina")
+                          : pickLang(language, "Público", "Public", "Público")}
                       </span>
                     </div>
                     <div className="text-[10px] text-neutral-500 font-mono mt-0.5">

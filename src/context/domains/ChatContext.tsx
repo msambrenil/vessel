@@ -190,6 +190,10 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
   const [activeRendezvous, setActiveRendezvous] = useState<RendezvousPin | null>(null);
 
   const [boundaries, setBoundaries] = useState<Record<string, UserBoundarySetting>>(INITIAL_BOUNDARIES);
+  const boundariesRef = useRef(boundaries);
+  useEffect(() => {
+    boundariesRef.current = boundaries;
+  }, [boundaries]);
   const [isBoundaryModalOpen, setIsBoundaryModalOpen] = useState(false);
   const [boundaryModalTargetProfileId, setBoundaryModalTargetProfileId] = useState<string | null>(null);
 
@@ -341,8 +345,12 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
           return next;
         });
 
-        if (hasNewIncoming) {
-          audioEngine.playChatMessageSound();
+        const threadBoundary = boundariesRef.current[targetUid];
+        const isThreadMuted =
+          threadBoundary?.chatStatus === "muted" ||
+          threadBoundary?.chatStatus === "disconnected";
+        if (hasNewIncoming && !isThreadMuted) {
+          audioEngine.playMessageReceived();
         }
 
         if (unreadCloudIdsToMark.length > 0 && authUser && authUser.uid !== "local-user") {
@@ -437,7 +445,7 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
         });
       }
 
-      audioEngine.playChatMessageSound();
+      audioEngine.playMessageSent();
     },
     [authUser, getChatChannelId]
   );
@@ -498,7 +506,7 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
             });
           });
       } else {
-        audioEngine.playChatMessageSound();
+        audioEngine.playMessageSent();
       }
     },
     [chatMessages, authUser, getChatChannelId]
@@ -543,7 +551,7 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
         ).catch((err) => console.warn("Sync cloud message error:", err));
       }
 
-      audioEngine.playChatMessageSound();
+      audioEngine.playMessageSent();
     },
     [authUser, getChatChannelId]
   );
@@ -722,7 +730,7 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
         ).catch((err) => console.warn("Sync cloud media message error:", err));
       }
 
-      audioEngine.playChatMessageSound();
+      audioEngine.playMessageSent();
     },
     [authUser, getChatChannelId]
   );

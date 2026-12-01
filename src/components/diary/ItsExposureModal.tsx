@@ -7,19 +7,28 @@ import {
   ShieldAlert,
   ShieldCheck,
   Send,
-  Calendar,
   AlertCircle,
   CheckCircle2,
   Lock,
-  X,
-  HeartHandshake,
   Scale,
   Building,
   Phone,
+  AlertTriangle,
+  Stethoscope,
 } from "lucide-react";
 import { ItsExposureType } from "@/types/vessel";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
-import { BrutalistButton, BrutalistModal } from "@/components/ui";
+import { pickLang } from "@/lib/i18n/translations";
+import {
+  AlertBanner,
+  BrutalistButton,
+  BrutalistModal,
+  InfoMetricTile,
+  SelectableOptionCard,
+  StealthCard,
+  StealthChoiceChip,
+  TacticalBadge,
+} from "@/components/ui";
 import {
   getSystemControlState,
   subscribeToSystemControl,
@@ -40,7 +49,7 @@ export const ItsExposureModal: React.FC<ItsExposureModalProps> = ({
     sendAnonymousItsAlert,
     diaryEntries,
   } = useDiary();
-  const { language, t } = useSettings();
+  const { language } = useSettings();
 
   const handleClose = onClose || closeItsExposureModal;
 
@@ -75,31 +84,60 @@ export const ItsExposureModal: React.FC<ItsExposureModalProps> = ({
     };
   }, []);
 
-  if (!isItsExposureModalOpen) return null;
+  if (!embedded && !isItsExposureModalOpen) return null;
 
-  // Contactos únicos recientes de la agenda
   const recentPartners = Array.from(
-    new Set(diaryEntries.map((e) => e.person?.codename || "ANÓNIMO"))
+    new Set(
+      diaryEntries.map(
+        (e) =>
+          e.person?.codename || pickLang(language, "ANÓNIMO", "ANONYMOUS", "ANÔNIMO")
+      )
+    )
   );
 
-  const itsList: { id: ItsExposureType; name: string; icon: string }[] = [
-    { id: "gonorrhea", name: language === "es" ? "Gonorrea" : "Gonorrhea", icon: "🦠" },
-    { id: "chlamydia", name: language === "es" ? "Clamidia" : "Chlamydia", icon: "🔬" },
-    { id: "syphilis", name: language === "es" ? "Sífilis" : "Syphilis", icon: "🩸" },
-    { id: "mpox", name: "MPOX", icon: "🛡️" },
-    { id: "hepatitis_a", name: language === "es" ? "Hepatitis A" : "Hepatitis A", icon: "💉" },
-    { id: "other", name: language === "es" ? "Otra ETS / Infección" : "Other STI / Infection", icon: "⚠️" },
+  const itsList: { id: ItsExposureType; name: string }[] = [
+    {
+      id: "gonorrhea",
+      name: pickLang(language, "Gonorrea", "Gonorrhea", "Gonorreia"),
+    },
+    {
+      id: "chlamydia",
+      name: pickLang(language, "Clamidia", "Chlamydia", "Clamídia"),
+    },
+    {
+      id: "syphilis",
+      name: pickLang(language, "Sífilis", "Syphilis", "Sífilis"),
+    },
+    { id: "mpox", name: "MPOX" },
+    {
+      id: "hepatitis_a",
+      name: pickLang(language, "Hepatitis A", "Hepatitis A", "Hepatite A"),
+    },
+    {
+      id: "other",
+      name: pickLang(
+        language,
+        "Otra ETS / Infección",
+        "Other STI / Infection",
+        "Outra IST / Infecção"
+      ),
+    },
   ];
 
   const handleSend = () => {
     if (!isAlertFeatureEnabled) return;
     audioEngine.playPulse();
     const item = itsList.find((x) => x.id === itsType);
-    sendAnonymousItsAlert(itsType, item?.name || itsType, daysWindow, selectedPartners);
+    sendAnonymousItsAlert(
+      itsType,
+      item?.name || itsType,
+      daysWindow,
+      selectedPartners
+    );
     setSentSuccess(true);
     setTimeout(() => {
       setSentSuccess(false);
-      closeItsExposureModal();
+      handleClose();
     }, 2200);
   };
 
@@ -121,61 +159,97 @@ export const ItsExposureModal: React.FC<ItsExposureModalProps> = ({
       onClose={handleClose}
       embedded={embedded}
       icon={
-        <div className={`p-2 rounded-xl border-0 shadow-sm ${
-          isAlertFeatureEnabled
-            ? "bg-red-500/20 text-red-400"
-            : "bg-amber-500/20 text-amber-400"
-        }`}>
-          <ShieldAlert className="w-5 h-5 animate-pulse" />
+        <div
+          className={`p-2 rounded-xl border-0 ${
+            isAlertFeatureEnabled
+              ? "bg-bloodNeon/15 text-[var(--vessel-crimson-ink)]"
+              : "bg-amber-500/15 text-[var(--vessel-amber-ink)]"
+          }`}
+        >
+          <ShieldAlert className="w-5 h-5" aria-hidden="true" />
         </div>
       }
       title={
-        <div className="flex items-center gap-2">
-          <span>{language === "es" ? "Alerta Clínica Anónima" : "Anonymous Health Alert"}</span>
-          <span className={`text-[9px] px-2 py-0.5 rounded-full font-mono border-0 shadow-sm ${
-            isAlertFeatureEnabled
-              ? "bg-red-500/20 text-red-300"
-              : "bg-amber-500/20 text-amber-300"
-          }`}>
-            {isAlertFeatureEnabled
-              ? (language === "es" ? "100% ANÓNIMO" : "100% ANONYMOUS")
-              : (language === "es" ? "EN PAUSA ADMINISTRATIVA" : "PAUSED BY ADMIN")}
+        <div className="flex items-center gap-2 flex-wrap">
+          <span>
+            {pickLang(
+              language,
+              "Aviso anónimo ETS",
+              "Anonymous STI alert",
+              "Aviso anônimo de IST"
+            )}
           </span>
+          <TacticalBadge
+            variant={isAlertFeatureEnabled ? "blood" : "amber"}
+            size="xs"
+          >
+            {isAlertFeatureEnabled
+              ? pickLang(
+                  language,
+                  "100% Anónimo",
+                  "100% Anonymous",
+                  "100% Anônimo"
+                )
+              : pickLang(
+                  language,
+                  "En pausa administrativa",
+                  "Paused by admin",
+                  "Em revisão"
+                )}
+          </TacticalBadge>
         </div>
       }
-      subtitle={
-        language === "es"
-          ? "Cuidado colectivo de salud sexual sin revelar tu identidad"
-          : "Collective sexual health care without disclosing your identity"
-      }
+      subtitle={pickLang(
+        language,
+        "Cuidado colectivo de salud sexual sin revelar tu identidad",
+        "Collective sexual health care without disclosing your identity",
+        "Cuidado coletivo de saúde sexual sem revelar sua identidade"
+      )}
       maxWidth="lg"
-      ariaLabel={language === "es" ? "Alerta Clínica Anónima" : "Anonymous Health Alert"}
-      contentClassName="p-4 space-y-4 text-xs"
+      ariaLabel={pickLang(
+        language,
+        "Aviso anónimo ETS",
+        "Anonymous STI alert",
+        "Aviso anônimo de IST"
+      )}
+      contentClassName="p-4 sm:p-5 space-y-4 text-xs"
       footer={
         !sentSuccess ? (
           <div className="flex items-center justify-end gap-2">
             <BrutalistButton
               variant="ghost"
-              size="compact"
+              size="default"
               onClick={handleClose}
-              className="text-xs font-mono"
+              className="min-h-[44px]"
             >
-              {language === "es" ? "Cerrar" : "Close"}
+              {pickLang(language, "Cerrar", "Close", "Fechar")}
             </BrutalistButton>
             {isAlertFeatureEnabled ? (
               <BrutalistButton
                 variant="danger"
-                size="compact"
+                size="default"
                 onClick={handleSend}
-                className="font-mono text-xs font-bold uppercase tracking-wider flex items-center gap-2"
+                className="min-h-[44px] flex items-center gap-2"
               >
-                <Send className="w-3.5 h-3.5" />
-                <span>{language === "es" ? "ENVIAR ALERTA ANÓNIMA" : "SEND ANONYMOUS ALERT"}</span>
+                <Send className="w-4 h-4" aria-hidden="true" />
+                <span>
+                  {pickLang(
+                    language,
+                    "Enviar alerta anónima",
+                    "Send anonymous alert",
+                    "Enviar aviso anônimo"
+                  )}
+                </span>
               </BrutalistButton>
             ) : (
-              <span className="px-3 py-1.5 rounded-xl bg-white/5 border-0 shadow-sm text-neutral-500 font-mono text-[11px] font-bold uppercase cursor-not-allowed">
-                {language === "es" ? "Emisión Desactivada" : "Broadcast Disabled"}
-              </span>
+              <TacticalBadge variant="neutral" size="default">
+                {pickLang(
+                  language,
+                  "Emisión desactivada",
+                  "Broadcast disabled",
+                  "Envio em pausa"
+                )}
+              </TacticalBadge>
             )}
           </div>
         ) : undefined
@@ -183,211 +257,323 @@ export const ItsExposureModal: React.FC<ItsExposureModalProps> = ({
     >
       {sentSuccess ? (
         <div className="py-12 flex flex-col items-center justify-center text-center space-y-3 animate-fadeIn">
-          <div className="w-16 h-16 rounded-full bg-emerald-500/20 border-0 text-emerald-400 flex items-center justify-center shadow-lg shadow-emerald-500/20">
-            <CheckCircle2 className="w-8 h-8" />
+          <div className="w-16 h-16 rounded-full bg-emerald-500/15 text-[var(--vessel-sage-ink)] flex items-center justify-center">
+            <CheckCircle2 className="w-8 h-8" aria-hidden="true" />
           </div>
-          <h3 className="text-sm font-mono font-bold text-white uppercase tracking-wider">
-            {language === "es" ? "Alerta Clínica Despachada" : "Health Alert Dispatched"}
+          <h3 className="text-base font-sans font-bold text-glass-primary">
+            {pickLang(
+              language,
+              "Aviso preventivo enviado",
+              "Health alert dispatched",
+              "Aviso preventivo enviado"
+            )}
           </h3>
-          <p className="text-xs text-neutral-400 font-mono max-w-xs leading-relaxed">
-            {language === "es"
-              ? "Tus contactos han recibido el aviso médico preventivo de forma 100% anónima. Gracias por cuidar a la comunidad."
-              : "Your contacts received the preventive medical alert 100% anonymously. Thank you for protecting the community."}
+          <p className="text-xs font-sans text-glass-secondary max-w-xs leading-relaxed">
+            {pickLang(
+              language,
+              "Tus contactos recibieron el aviso preventivo de forma 100% anónima. Gracias por cuidar a la comunidad.",
+              "Your contacts received the preventive alert 100% anonymously. Thank you for protecting the community.",
+              "Seus contatos receberam o aviso preventivo de forma 100% anônima. Obrigado por cuidar da comunidade."
+            )}
           </p>
         </div>
       ) : !isAlertFeatureEnabled ? (
-        /* VISTA CUANDO EL FEATURE FLAG ESTÁ DESACTIVADO POR EL ADMIN */
-        <div className="space-y-4">
-          <div className="p-3.5 rounded-xl bg-amber-500/12 ring-1 ring-amber-500/25 border-0 shadow-sm space-y-2 font-mono text-[11px] text-glass-primary">
-            <div className="flex items-center gap-2 font-bold uppercase text-amber-500">
-              <AlertCircle className="w-4 h-4 text-amber-500 shrink-0" />
-              <span>{language === "es" ? "Módulo en Revisión Regulatoria (Pausado)" : "Module Under Regulatory Review (Paused)"}</span>
-            </div>
-            <p className="text-[11px] text-glass-secondary leading-relaxed font-sans">
-              {language === "es"
-                ? "La emisión automatizada de alertas de ITS se encuentra temporalmente en pausa por la administración de VESSEL mientras se audita el tratamiento de datos sensibles de salud conforme a la Ley 25.326 de Protección de Datos Personales (Argentina) y salvaguardas anti-acoso."
-                : "Automated STI notifications are temporarily paused by VESSEL administration while auditing sensitive health data handling under Argentina's Personal Data Protection Act (Law 25.326) and anti-harassment safeguards."}
-            </p>
-          </div>
+        /* VISTA CUANDO EL FEATURE FLAG ESTÁ EN PAUSA */
+        <div className="space-y-4" data-testid="exposure-paused-state">
+          <AlertBanner
+            tone="warning"
+            icon={<AlertCircle className="w-4 h-4" />}
+            title={pickLang(
+              language,
+              "Módulo en revisión regulatoria (En pausa)",
+              "Module under regulatory review (Paused)",
+              "Módulo em revisão regulatória (Em pausa)"
+            )}
+            description={pickLang(
+              language,
+              "La emisión automatizada de alertas de ETS se encuentra temporalmente en pausa mientras se audita el tratamiento de datos sensibles bajo la Ley 25.326 de Protección de Datos Personales (Argentina) y salvaguardas anti-acoso.",
+              "Automated STI notifications are temporarily paused while auditing sensitive health data handling under Law 25.326 (Argentina) and anti-harassment safeguards.",
+              "O envio automatizado de alertas de IST está temporariamente pausado enquanto auditamos o tratamento de dados sensíveis de saúde e salvaguardas contra assédio."
+            )}
+          />
 
-          <div className="p-3.5 rounded-xl satin-surface-card border-0 space-y-3 font-mono text-xs">
-            <div className="flex items-center gap-2 text-glass-primary font-bold text-xs uppercase">
-              <Building className="w-4 h-4 text-emerald-500" />
-              <span>{language === "es" ? "Recursos Oficiales de Salud Sexual y Prevención" : "Official Health Resources"}</span>
+          <StealthCard
+            tone="card"
+            padding="md"
+            radius="lg"
+            elevated={false}
+            className="space-y-3"
+          >
+            <div className="flex items-center gap-2 text-xs sm:text-sm font-sans font-bold text-glass-primary">
+              <Building
+                className="w-4 h-4 text-[var(--vessel-sage-ink)] shrink-0"
+                aria-hidden="true"
+              />
+              <span>
+                {pickLang(
+                  language,
+                  "Recursos oficiales de salud sexual y prevención",
+                  "Official sexual health & prevention resources",
+                  "Recursos oficiais de saúde sexual e prevenção"
+                )}
+              </span>
             </div>
-            <div className="space-y-2.5 text-[11px] text-glass-secondary font-sans">
-              <div className="flex items-start gap-2 satin-well-input p-2.5 rounded-xl border-0">
-                <span className="text-emerald-500 font-bold font-mono">1.</span>
-                <div>
-                  <strong className="text-glass-primary block font-mono text-[11px]">CeSACs y Hospitales Públicos (CABA / PBA)</strong>
-                  <span className="text-glass-muted text-[10px]">
-                    {language === "es"
-                      ? "Centros de Salud y Acción Comunitaria con testeo rápido, gratuito y confidencial de VIH, Sífilis y Hepatitis sin turno previo."
-                      : "Community health clinics offering free, fast, and confidential STI testing without prior appointment."}
-                  </span>
-                </div>
-              </div>
-              <div className="flex items-start gap-2 satin-well-input p-2.5 rounded-xl border-0">
-                <span className="text-emerald-500 font-bold font-mono">2.</span>
-                <div>
-                  <strong className="text-glass-primary block font-mono text-[11px]">Guardias Hospitalarias // Doxy-PEP & PEP</strong>
-                  <span className="text-glass-muted text-[10px]">
-                    {language === "es"
-                      ? "Dentro de las 72 hs de una posible exposición podés consultar por Profilaxis Post-Exposición en guardias de infectología."
-                      : "Within 72 hours of potential exposure, emergency hospital departments provide Post-Exposure Prophylaxis (PEP)."}
-                  </span>
-                </div>
-              </div>
-              <div className="flex items-start gap-2 satin-well-input p-2.5 rounded-xl border-0">
-                <Phone className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" />
-                <div>
-                  <strong className="text-glass-primary block font-mono text-[11px]">Línea Nacional de Salud Sexual: 0800-222-3444</strong>
-                  <span className="text-glass-muted text-[10px]">
-                    {language === "es"
-                      ? "Atención telefónica gratuita, anónima y confidencial del Ministerio de Salud de la Nación."
-                      : "Free, anonymous federal healthcare hotline from the Ministry of Health."}
-                  </span>
-                </div>
-              </div>
+
+            <div className="grid grid-cols-1 gap-2.5">
+              <InfoMetricTile
+                icon={<Stethoscope className="w-4 h-4" />}
+                tone="emerald"
+                label={pickLang(
+                  language,
+                  "Centros de salud y hospitales públicos",
+                  "Public health clinics & hospitals",
+                  "Postos de saúde e hospitais públicos (SUS / CTA)"
+                )}
+                value={pickLang(
+                  language,
+                  "Testeo rápido, gratuito y confidencial",
+                  "Free, fast & confidential testing",
+                  "Testagem rápida, gratuita e sigilosa"
+                )}
+                sublabel={pickLang(
+                  language,
+                  "VIH, Sífilis y Hepatitis sin turno previo en CeSACs y Hospitales Públicos.",
+                  "HIV, Syphilis, and Hepatitis testing without prior appointment.",
+                  "Testes de HIV, Sífilis e Hepatites sem precisar de agendamento."
+                )}
+              />
+
+              <InfoMetricTile
+                icon={<ShieldCheck className="w-4 h-4" />}
+                tone="violet"
+                label={pickLang(
+                  language,
+                  "Guardias // Doxy-PEP y PEP",
+                  "ER Clinics // Doxy-PEP & PEP",
+                  "Pronto-atendimento // Doxy-PEP e PEP"
+                )}
+                value={pickLang(
+                  language,
+                  "Ventana de hasta 72 hs post-exposición",
+                  "Up to 72h post-exposure window",
+                  "Janela de até 72h pós-exposição"
+                )}
+                sublabel={pickLang(
+                  language,
+                  "Podés consultar por Profilaxis Post-Exposición en guardias de infectología.",
+                  "Request Post-Exposure Prophylaxis at hospital emergency departments.",
+                  "Procure Profilaxia Pós-Exposição em unidades de pronto-atendimento."
+                )}
+              />
+
+              <InfoMetricTile
+                icon={<Phone className="w-4 h-4" />}
+                tone="emerald"
+                label={pickLang(
+                  language,
+                  "Línea Nacional de Salud Sexual (Argentina)",
+                  "National Sexual Health Hotline",
+                  "Disque Saúde / Orientação"
+                )}
+                value={pickLang(
+                  language,
+                  "0800-222-3444 (Gratuita y confidencial)",
+                  "0800-222-3444 (Free & confidential)",
+                  "Disque 136 (Gratuito e sigiloso)"
+                )}
+                sublabel={pickLang(
+                  language,
+                  "Atención gratuita y confidencial del Ministerio de Salud.",
+                  "Free, anonymous federal healthcare hotline.",
+                  "Atendimento gratuito e sigiloso sobre ISTs, PrEP e PEP."
+                )}
+              />
             </div>
-          </div>
+          </StealthCard>
         </div>
       ) : (
-        <>
-              {/* Explicación de Privacidad & Cero Culpa */}
-              <div className="p-3 rounded-xl bg-bloodNeon/12 ring-1 ring-bloodNeon/25 border-0 shadow-sm space-y-1.5 font-mono text-[11px] text-glass-secondary">
-                <div className="flex items-center gap-1.5 text-bloodNeon font-bold uppercase">
-                  <Lock className="w-3.5 h-3.5" />
-                  <span>
-                    {language === "es"
-                      ? "Protocolo de Cero Identificación (100% Anónimo)"
-                      : "Zero-Knowledge Anonymous Protocol"}
-                  </span>
-                </div>
-                <p className="text-[10px] text-glass-muted leading-relaxed">
-                  {language === "es"
-                    ? "Las enfermedades de transmisión sexual son parte de la vida sexual activa. Este sistema permite avisar a quienes compartieron encuentros con vos para que se revisen a tiempo, sin que nadie sepa jamás quién envió la alerta."
-                    : "Sexually transmitted infections can happen with active sex lives. This protocol allows you to notify past partners so they can get tested early, without anyone ever knowing who sent the alert."}
-                </p>
-              </div>
+        <div className="space-y-4" data-testid="exposure-active-form">
+          <AlertBanner
+            tone="danger"
+            icon={<Lock className="w-4 h-4" />}
+            title={pickLang(
+              language,
+              "Protocolo de cero identificación (100% anónimo)",
+              "Zero-knowledge anonymous protocol",
+              "Protocolo de identificação zero (100% anônimo)"
+            )}
+            description={pickLang(
+              language,
+              "Las enfermedades de transmisión sexual son parte de la vida sexual activa. Este sistema avisa a quienes tuvieron encuentros con vos para que se cuiden a tiempo, sin que nadie sepa quién envió el aviso.",
+              "STIs can happen in active sex lives. This system notifies past partners so they can test early, without anyone ever knowing who sent the alert.",
+              "As ISTs fazem parte da vida sexual ativa. Este sistema avisa seus contatos recentes para que possam fazer exames a tempo, sem revelar quem enviou."
+            )}
+          />
 
-              {/* Selector de ETS */}
-              <div>
-                <label className="font-mono text-[11px] font-bold text-bloodNeon uppercase tracking-wider block mb-2">
-                  {language === "es" ? "1. Diagnóstico o Sospecha Clínica:" : "1. Clinical Diagnosis or Suspicion:"}
-                </label>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
-                  {itsList.map((item) => (
-                    <BrutalistButton
-                      key={item.id}
-                      type="button"
-                      variant="ghost"
-                      size="compact"
-                      onClick={() => setItsType(item.id)}
-                      className={`p-2.5 min-h-[44px] rounded-xl border-0 text-left font-mono transition-all flex items-center gap-2 cursor-pointer shadow-sm ${
-                        itsType === item.id
-                          ? "bg-bloodNeon/16 ring-1 ring-bloodNeon/35 text-bloodNeon font-bold shadow-sm"
-                          : "satin-well-input text-glass-muted hover:text-glass-primary"
-                      }`}
-                    >
-                      <span className="text-base">{item.icon}</span>
-                      <span className="font-bold text-xs truncate">{item.name}</span>
-                    </BrutalistButton>
-                  ))}
-                </div>
-              </div>
+          {/* 1. Diagnóstico */}
+          <div className="space-y-2">
+            <label className="text-xs font-sans font-bold text-glass-primary block">
+              {pickLang(
+                language,
+                "1. Diagnóstico o Sospecha Clínica:",
+                "1. Clinical diagnosis or suspicion:",
+                "1. Diagnóstico ou suspeita clínica:"
+              )}
+            </label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {itsList.map((item) => (
+                <SelectableOptionCard
+                  key={item.id}
+                  selected={itsType === item.id}
+                  onSelect={() => setItsType(item.id)}
+                  icon={<AlertTriangle className="w-4 h-4" />}
+                  title={item.name}
+                  role="radio"
+                />
+              ))}
+            </div>
+          </div>
 
-              {/* Ventana Temporal */}
-              <div>
-                <label className="font-mono text-[11px] font-bold text-bloodNeon uppercase tracking-wider block mb-1.5">
-                  {language === "es" ? "2. Período Aproximado del Encuentro:" : "2. Approximate Encounter Period:"}
-                </label>
-                <div className="grid grid-cols-3 gap-2 font-mono text-xs">
-                  {[
-                    { label: language === "es" ? "Últimos 7 días" : "Last 7 days", days: 7 },
-                    { label: language === "es" ? "Últimos 14 días" : "Last 14 days", days: 14 },
-                    { label: language === "es" ? "Últimos 30 días" : "Last 30 days", days: 30 },
-                  ].map((period) => (
-                    <BrutalistButton
-                      key={period.days}
-                      type="button"
-                      variant="ghost"
-                      size="compact"
-                      onClick={() => setDaysWindow(period.days)}
-                      className={`p-2 min-h-[44px] rounded-xl border-0 text-center transition-all cursor-pointer shadow-sm ${
-                        daysWindow === period.days
-                          ? "bg-bloodNeon/16 ring-1 ring-bloodNeon/35 text-bloodNeon font-bold"
-                          : "satin-well-input text-glass-muted hover:text-glass-primary"
-                      }`}
-                    >
-                      {period.label}
-                    </BrutalistButton>
-                  ))}
-                </div>
-              </div>
+          {/* 2. Ventana temporal */}
+          <div className="space-y-2">
+            <label className="text-xs font-sans font-bold text-glass-primary block">
+              {pickLang(
+                language,
+                "2. Período aproximado del encuentro",
+                "2. Approximate encounter period",
+                "2. Período aproximado do encontro"
+              )}
+            </label>
+            <div className="flex flex-wrap gap-2">
+              {[
+                {
+                  label: pickLang(
+                    language,
+                    "Últimos 7 días",
+                    "Last 7 days",
+                    "Últimos 7 dias"
+                  ),
+                  days: 7,
+                },
+                {
+                  label: pickLang(
+                    language,
+                    "Últimos 14 días",
+                    "Last 14 days",
+                    "Últimos 14 dias"
+                  ),
+                  days: 14,
+                },
+                {
+                  label: pickLang(
+                    language,
+                    "Últimos 30 días",
+                    "Last 30 days",
+                    "Últimos 30 dias"
+                  ),
+                  days: 30,
+                },
+              ].map((period) => (
+                <StealthChoiceChip
+                  key={period.days}
+                  label={period.label}
+                  selected={daysWindow === period.days}
+                  variant="crimson"
+                  activeStyle="tinted"
+                  size="md"
+                  onClick={() => setDaysWindow(period.days)}
+                />
+              ))}
+            </div>
+          </div>
 
-              {/* Destinatarios */}
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="font-mono text-[11px] font-bold text-bloodNeon uppercase tracking-wider">
-                    {language === "es" ? "3. Contactos a Notificar:" : "3. Contacts to Notify:"}
-                  </label>
-                  {recentPartners.length > 0 && (
-                    <BrutalistButton
-                      type="button"
-                      variant="ghost"
-                      size="xs"
-                      onClick={selectAll}
-                      className="text-[10px] font-mono text-electricViolet hover:underline font-bold cursor-pointer"
-                    >
-                      {language === "es" ? `Seleccionar Todos (${recentPartners.length})` : `Select All (${recentPartners.length})`}
-                    </BrutalistButton>
-                  )}
-                </div>
-
-                {recentPartners.length > 0 ? (
-                  <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto p-1">
-                    {recentPartners.map((partner) => {
-                      const isSelected = selectedPartners.includes(partner);
-                      return (
-                        <BrutalistButton
-                          key={partner}
-                          type="button"
-                          variant="ghost"
-                          size="compact"
-                          onClick={() => togglePartner(partner)}
-                          className={`px-3 py-1.5 min-h-[40px] rounded-xl font-mono text-xs font-bold border-0 transition-all cursor-pointer flex items-center gap-1.5 shadow-sm ${
-                            isSelected
-                              ? "bg-bloodNeon text-white shadow-sm"
-                              : "satin-well-input text-glass-muted hover:text-glass-primary"
-                          }`}
-                        >
-                          <span>{partner}</span>
-                          {isSelected && <CheckCircle2 className="w-3 h-3" />}
-                        </BrutalistButton>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <p className="p-3 rounded-xl satin-well-input border-0 text-[11px] text-glass-muted font-mono">
-                    {language === "es"
-                      ? "No tenés contactos registrados en la Agenda de Encuentros. La alerta se transmitirá como difusión general preventiva en tus chats recientes."
-                      : "No contacts logged in your Date Diary yet. The alert will be sent as a preventive broadcast to your recent chats."}
-                  </p>
+          {/* 3. Destinatarios */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <label className="text-xs font-sans font-bold text-glass-primary">
+                {pickLang(
+                  language,
+                  "3. Contactos a notificar",
+                  "3. Contacts to notify",
+                  "3. Contatos para avisar"
                 )}
-              </div>
+              </label>
+              {recentPartners.length > 0 && (
+                <BrutalistButton
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  onClick={selectAll}
+                >
+                  {pickLang(
+                    language,
+                    `Seleccionar todos (${recentPartners.length})`,
+                    `Select all (${recentPartners.length})`,
+                    `Selecionar todos (${recentPartners.length})`
+                  )}
+                </BrutalistButton>
+              )}
+            </div>
 
-              {/* Descargo Legal & Sanitario */}
-              <div className="p-2.5 rounded-xl satin-well-input border-0 text-[10px] font-mono text-glass-muted flex items-start gap-2">
-                <Scale className="w-3.5 h-3.5 text-bloodNeon shrink-0 mt-0.5" />
-                <p className="leading-relaxed">
-                  {language === "es"
-                    ? "Descargo Legal & Sanitario: VESSEL no es un prestador de salud ni emite diagnósticos médicos. Las alertas son estrictamente preventivas entre pares. Tratamiento de datos bajo k-anonimato irreversible acorde a la Ley 25.326."
-                    : "Legal & Health Disclaimer: VESSEL is not a healthcare provider and does not issue medical diagnoses. Alerts are peer-to-peer preventive notifications processed with irreversible k-anonymity under Law 25.326."}
-                </p>
+            {recentPartners.length > 0 ? (
+              <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto p-1">
+                {recentPartners.map((partner) => {
+                  const isSelected = selectedPartners.includes(partner);
+                  return (
+                    <StealthChoiceChip
+                      key={partner}
+                      label={partner}
+                      selected={isSelected}
+                      variant="crimson"
+                      activeStyle="tinted"
+                      size="sm"
+                      onClick={() => togglePartner(partner)}
+                    />
+                  );
+                })}
               </div>
-            </>
-          )}
+            ) : (
+              <StealthCard
+                tone="deep"
+                padding="sm"
+                radius="md"
+                elevated={false}
+              >
+                <p className="text-xs font-sans text-glass-secondary leading-relaxed">
+                  {pickLang(
+                    language,
+                    "No tenés contactos registrados en la Agenda. El aviso se transmitirá como difusión preventiva anónima a tus chats recientes.",
+                    "No contacts logged in your Date Diary yet. The alert will be sent as a preventive anonymous broadcast to your recent chats.",
+                    "Você ainda não tem contatos registrados na Agenda. O aviso será enviado de forma anônima para suas conversas recentes."
+                  )}
+                </p>
+              </StealthCard>
+            )}
+          </div>
+
+          {/* Descargo legal */}
+          <StealthCard
+            tone="deep"
+            padding="sm"
+            radius="md"
+            elevated={false}
+            className="flex items-start gap-2"
+          >
+            <Scale
+              className="w-4 h-4 text-[var(--vessel-crimson-ink)] shrink-0 mt-0.5"
+              aria-hidden="true"
+            />
+            <p className="text-[11px] font-sans text-glass-muted leading-relaxed">
+              {pickLang(
+                language,
+                "Descargo Legal & Sanitario: VESSEL no es un prestador médico ni emite diagnósticos. Los avisos son estrictamente preventivos entre pares con k-anonimato irreversible.",
+                "Legal & health disclaimer: VESSEL is not a healthcare provider and does not issue medical diagnoses. Alerts are peer-to-peer preventive notifications using irreversible k-anonymity.",
+                "Aviso legal e de saúde: o VESSEL não é um serviço médico nem emite diagnósticos. Os avisos são estritamente preventivos entre usuários, com anonimato irreversível."
+              )}
+            </p>
+          </StealthCard>
+        </div>
+      )}
     </BrutalistModal>
   );
 };

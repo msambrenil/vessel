@@ -108,37 +108,37 @@ export const BrutalistButton = React.forwardRef<
 
     const layoutBase = isSurface
       ? `text-left ${VESSEL_TOKENS.radii.card} font-sans`
-      : `inline-flex items-center justify-center ${VESSEL_TOKENS.radii.control} font-sans font-semibold tracking-[-0.01em]`;
+      : `inline-flex items-center justify-center ${VESSEL_TOKENS.radii.control} active:rounded-[10px] font-sans font-semibold tracking-[-0.01em]`;
 
     const variantClasses: Record<BrutalistButtonVariant, string> = {
       primary:
-        "bg-electricViolet text-white hover:bg-electricViolet-glow hover:shadow-[0_8px_24px_rgba(139,92,246,0.4)] active:bg-electricViolet-dim focus-visible:ring-electricViolet border-0 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.28),0_8px_24px_-4px_rgba(139,92,246,0.45)]",
+        "bg-electricViolet text-white hover:bg-electricViolet-glow hover:brightness-105 hover:shadow-[0_8px_22px_rgba(224,90,71,0.32)] active:bg-electricViolet-dim focus-visible:ring-electricViolet border-0 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.26),0_6px_18px_-4px_rgba(224,90,71,0.34)]",
       danger:
-        "bg-bloodNeon text-white hover:bg-bloodNeon-glow hover:shadow-[0_8px_24px_rgba(244,63,94,0.4)] active:bg-bloodNeon-dim focus-visible:ring-bloodNeon border-0 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.28),0_8px_24px_-4px_rgba(244,63,94,0.45)]",
+        "bg-bloodNeon text-white hover:bg-bloodNeon-glow hover:brightness-105 hover:shadow-[0_8px_22px_rgba(214,61,66,0.32)] active:bg-bloodNeon-dim focus-visible:ring-bloodNeon border-0 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.26),0_6px_18px_-4px_rgba(214,61,66,0.34)]",
       crimson:
-        "bg-bloodNeon text-white hover:bg-bloodNeon-glow hover:shadow-[0_8px_24px_rgba(244,63,94,0.4)] active:bg-bloodNeon-dim focus-visible:ring-bloodNeon border-0 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.28),0_8px_24px_-4px_rgba(244,63,94,0.45)]",
+        "bg-bloodNeon text-white hover:bg-bloodNeon-glow hover:brightness-105 hover:shadow-[0_8px_22px_rgba(214,61,66,0.32)] active:bg-bloodNeon-dim focus-visible:ring-bloodNeon border-0 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.26),0_6px_18px_-4px_rgba(214,61,66,0.34)]",
       secondary:
-        `${VESSEL_TOKENS.materials.satinCard} text-glass-primary hover:bg-obsidian-hover/80 active:bg-obsidian-card focus-visible:ring-primary border-0`,
+        `${VESSEL_TOKENS.materials.satinCard} text-glass-primary hover:bg-obsidian-hover/85 active:bg-obsidian-card focus-visible:ring-primary border-0`,
       subtle:
-        "bg-obsidian-hover/45 text-glass-secondary hover:bg-obsidian-hover/80 hover:text-glass-primary active:bg-obsidian-hover/35 focus-visible:ring-primary border-0",
+        "bg-obsidian-hover/60 text-glass-secondary hover:bg-obsidian-hover hover:text-glass-primary active:bg-obsidian-hover/40 focus-visible:ring-primary border-0",
       ghost:
         "bg-transparent text-glass-muted hover:text-glass-primary hover:bg-obsidian-hover/55 active:bg-obsidian-hover/35 focus-visible:ring-primary border-0",
       outline:
         "bg-transparent text-glass-secondary hover:text-glass-primary hover:bg-obsidian-hover/50 active:bg-obsidian-hover/30 ring-1 ring-inset ring-glass-rim focus-visible:ring-primary border-0",
       mint:
-        "bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white focus-visible:ring-emerald-400 font-semibold border-0 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.28),0_8px_24px_-4px_rgba(16,185,129,0.35)]",
+        "bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white focus-visible:ring-emerald-400 font-semibold border-0 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.26),0_6px_18px_-4px_rgba(46,125,91,0.30)]",
       amber:
-        "bg-amber-600 hover:bg-amber-500 active:bg-amber-700 text-white focus-visible:ring-amber-400 font-semibold border-0 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.28),0_8px_24px_-4px_rgba(245,158,11,0.35)]",
+        "bg-amber-600 hover:bg-amber-500 active:bg-amber-700 text-white focus-visible:ring-amber-400 font-semibold border-0 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.26),0_6px_18px_-4px_rgba(196,116,36,0.30)]",
       tactical:
         "bg-obsidian-hover hover:bg-concrete active:bg-obsidian-card text-glass-primary shadow-card-elevation focus-visible:ring-primary border-0",
       favorite:
-        `${VESSEL_TOKENS.materials.pill} text-glass-secondary hover:text-amber-500 focus-visible:ring-amber-400 aria-pressed:bg-amber-500/20 aria-pressed:text-amber-500 border-0`,
+        `${VESSEL_TOKENS.materials.pill} text-glass-secondary hover:text-[var(--vessel-amber-ink)] focus-visible:ring-amber-400 aria-pressed:bg-amber-500/18 aria-pressed:text-[var(--vessel-amber-ink)] border-0`,
       surface:
         "bg-transparent text-inherit focus-visible:ring-primary border-0",
       glass:
         `${VESSEL_TOKENS.materials.pill} text-glass-primary hover:bg-obsidian-hover/65 active:bg-obsidian-hover/40 focus-visible:ring-primary border-0`,
       "glass-prominent":
-        `${VESSEL_TOKENS.materials.prominent} text-white hover:brightness-110 active:brightness-95 focus-visible:ring-electricViolet border-0`,
+        `${VESSEL_TOKENS.materials.prominent} text-white hover:brightness-105 active:brightness-95 focus-visible:ring-electricViolet border-0`,
     };
 
     const sizeClasses: Record<BrutalistButtonSize, string> = {

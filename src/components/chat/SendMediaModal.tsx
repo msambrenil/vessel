@@ -21,7 +21,7 @@ import {
 import { useSettings, useChat } from "@/context/VesselContext";
 import { ChatMediaAttachment, ChatMediaMode, UserAlbum } from "@/types/vessel";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
-import { BrutalistModal, BrutalistButton, StealthCard } from "@/components/ui";
+import { BrutalistModal, BrutalistButton, BrutalistInput, StealthCard } from "@/components/ui";
 
 interface SendMediaModalProps {
   isOpen: boolean;
@@ -518,8 +518,8 @@ export const SendMediaModal: React.FC<SendMediaModalProps> = ({
                               <span
                                 className={`text-[9px] font-sans px-1.5 py-0.5 rounded font-bold border-0 ${
                                   isPrivate
-                                    ? "bg-electricViolet/16 text-purple-300"
-                                    : "bg-electricViolet/15 text-electricViolet-glow"
+                                    ? "bg-electricViolet/14 text-[var(--vessel-accent-ink)]"
+                                    : "bg-electricViolet/14 text-[var(--vessel-accent-ink)]"
                                 }`}
                               >
                                 {isPrivate ? t.chat.privateVaultBadge : t.chat.publicAlbumBadge}
@@ -744,12 +744,12 @@ export const SendMediaModal: React.FC<SendMediaModalProps> = ({
                 }}
                 className={`p-3 rounded-2xl border-0 flex flex-col items-center text-center gap-1.5 transition-all cursor-pointer select-none active:scale-[0.98] h-auto ${
                   mediaMode === "privacy_blur"
-                    ? "bg-electricViolet/16 ring-1 ring-purple-500/60 text-purple-300 shadow-[0_0_15px_rgba(192,132,252,0.2)]"
+                    ? "bg-electricViolet/14 ring-1 ring-electricViolet/50 text-[var(--vessel-accent-ink)] shadow-violet-soft"
                     : "satin-surface-card text-glass-muted hover:text-glass-primary"
                 }`}
               >
                 <EyeOff
-                  className={`w-4 h-4 ${mediaMode === "privacy_blur" ? "text-purple-400" : "text-glass-muted"}`}
+                  className={`w-4 h-4 ${mediaMode === "privacy_blur" ? "text-[var(--vessel-accent-ink)]" : "text-glass-muted"}`}
                 />
                 <span className="text-[11px] font-sans font-bold">
                   {t.chat.modePrivacyBlur}
@@ -814,23 +814,14 @@ export const SendMediaModal: React.FC<SendMediaModalProps> = ({
           {/* ============================================================ */}
           {/* EPÍGRAFE O MENSAJE ADJUNTO */}
           {/* ============================================================ */}
-          <div className="space-y-1.5">
-            <span className="text-[10px] font-sans font-semibold text-glass-muted uppercase tracking-widest block">
-              {language === "en" ? "Caption or note (optional):" : "Epígrafe o mensaje adjunto (opcional):"}
-            </span>
-            <div className="relative flex items-center">
-              <div className="absolute left-3 text-glass-muted pointer-events-none">
-                <MessageSquare className="w-4 h-4" />
-              </div>
-              <input
-                type="text"
-                value={caption}
-                onChange={(e) => setCaption(e.target.value)}
-                placeholder={t.chat.captionPlaceholder}
-                className="w-full min-h-[44px] satin-well-input border-0 focus:ring-1 focus:ring-electricViolet rounded-2xl pl-9 pr-3.5 py-3 text-base lg:text-xs text-glass-primary placeholder-glass-muted focus:outline-none transition-all"
-              />
-            </div>
-          </div>
+          <BrutalistInput
+            label={language === "en" ? "Caption or note (optional):" : "Epígrafe o mensaje adjunto (opcional):"}
+            type="text"
+            value={caption}
+            onChange={(e) => setCaption(e.target.value)}
+            placeholder={t.chat.captionPlaceholder}
+            leftIcon={<MessageSquare className="w-4 h-4" />}
+          />
         </div>
       </div>
     </BrutalistModal>

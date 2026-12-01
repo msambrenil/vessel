@@ -4,6 +4,7 @@ import React, { useRef, useState } from "react";
 import { useAuth, useSettings } from "@/context/VesselContext";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import { uploadMediaFile, compressImage } from "@/lib/firebase/storageService";
+import { pickLang } from "@/lib/i18n/translations";
 import {
   X,
   Camera,
@@ -182,11 +183,11 @@ export const CoverPhotoSelectorModal: React.FC<CoverPhotoSelectorModalProps> = (
                 <div className="min-w-0">
                   <span className="block font-bold text-xs uppercase font-mono truncate">
                     {isUploading
-                      ? language === "es" ? "Subiendo..." : "Uploading..."
-                      : language === "es" ? "Sacar Foto Ya" : "Take Photo Now"}
+                      ? pickLang(language, "Subiendo...", "Uploading...", "Enviando...")
+                      : pickLang(language, "Sacar Foto Ya", "Take Photo Now", "Tirar Foto Agora")}
                   </span>
                   <span className="block text-[10px] opacity-80 font-normal truncate">
-                    {language === "es" ? "1 toque con tu cámara" : "1 tap with camera"}
+                    {pickLang(language, "1 toque con tu cámara", "1 tap with camera", "1 toque com sua câmera")}
                   </span>
                 </div>
               </BrutalistButton>
@@ -208,11 +209,11 @@ export const CoverPhotoSelectorModal: React.FC<CoverPhotoSelectorModalProps> = (
                 <div className="min-w-0">
                   <span className="block font-bold text-xs uppercase font-mono truncate text-glass-primary">
                     {isUploading
-                      ? language === "es" ? "Optimizando..." : "Optimizing..."
-                      : language === "es" ? "Elegir de Galería" : "Choose from Gallery"}
+                      ? pickLang(language, "Optimizando...", "Optimizing...", "Otimizando...")
+                      : pickLang(language, "Elegir de Galería", "Choose from Gallery", "Escolher da Galeria")}
                   </span>
                   <span className="block text-[10px] text-glass-muted font-normal truncate">
-                    {language === "es" ? "JPG, PNG o WebP en HD" : "JPG, PNG or WebP in HD"}
+                    {pickLang(language, "JPG, PNG o WebP en HD", "JPG, PNG or WebP in HD", "JPG, PNG ou WebP em HD")}
                   </span>
                 </div>
               </BrutalistButton>
@@ -225,9 +226,12 @@ export const CoverPhotoSelectorModal: React.FC<CoverPhotoSelectorModalProps> = (
               <div className="flex items-center gap-1.5">
                 <FolderLock className="w-3.5 h-3.5 text-electricViolet-glow" />
                 <span className="text-xs font-bold text-glass-primary uppercase font-mono tracking-wider">
-                  {language === "es"
-                    ? `Fotos de tus Álbumes (${albumPhotos.length})`
-                    : `Photos in Albums (${albumPhotos.length})`}
+                  {pickLang(
+                    language,
+                    `Fotos de tus Álbumes (${albumPhotos.length})`,
+                    `Photos in Albums (${albumPhotos.length})`,
+                    `Fotos dos seus Álbuns (${albumPhotos.length})`
+                  )}
                 </span>
               </div>
               <BrutalistButton
@@ -239,7 +243,7 @@ export const CoverPhotoSelectorModal: React.FC<CoverPhotoSelectorModalProps> = (
                 }}
                 className="text-[10px] text-electricViolet-glow font-bold"
               >
-                {language === "es" ? "+ Ver Todos los Álbumes" : "+ View All Albums"}
+                {pickLang(language, "+ Ver Todos los Álbumes", "+ View All Albums", "+ Ver Todos os Álbuns")}
               </BrutalistButton>
             </div>
 
@@ -247,14 +251,20 @@ export const CoverPhotoSelectorModal: React.FC<CoverPhotoSelectorModalProps> = (
               <div className="p-4 satin-surface-card border-0 rounded-2xl text-center space-y-1">
                 <ImageIcon className="w-6 h-6 text-glass-muted mx-auto" />
                 <p className="text-[11px] text-glass-secondary">
-                  {language === "es"
-                    ? "No tenés fotos en tus álbumes todavía."
-                    : "No photos in your albums yet."}
+                  {pickLang(
+                    language,
+                    "No tenés fotos en tus álbumes todavía.",
+                    "No photos in your albums yet.",
+                    "Você ainda não tem fotos nos seus álbuns."
+                  )}
                 </p>
                 <p className="text-[10px] text-glass-muted">
-                  {language === "es"
-                    ? "Sacate una foto o subí una desde tu galería con los botones de arriba."
-                    : "Take a photo or upload from gallery with the buttons above."}
+                  {pickLang(
+                    language,
+                    "Sacate una foto o subí una desde tu galería con los botones de arriba.",
+                    "Take a photo or upload from gallery with the buttons above.",
+                    "Tire uma foto ou envie da galeria pelos botões acima."
+                  )}
                 </p>
               </div>
             ) : (
@@ -262,12 +272,14 @@ export const CoverPhotoSelectorModal: React.FC<CoverPhotoSelectorModalProps> = (
                 {albumPhotos.map((photo) => {
                   const isCurrent = myProfile.avatarUrl === photo.url;
                   return (
-                    <button
+                    <BrutalistButton
                       key={photo.id}
                       type="button"
+                      variant="ghost"
                       data-cinema-surface="true"
                       onClick={() => handleSelectPhoto(photo.url)}
-                      className={`relative aspect-[3/4] rounded-2xl overflow-hidden border-0 bg-[#040406] transition-all cursor-pointer group shadow-card-elevation ${
+                      aria-label={isCurrent ? "Foto de portada actual" : "Elegir foto de portada"}
+                      className={`relative !aspect-[3/4] !h-auto !w-full !min-h-0 !p-0 !rounded-2xl overflow-hidden border-0 !bg-[#040406] group shadow-card-elevation ${
                         isCurrent
                           ? "ring-2 ring-electricViolet shadow-violet-soft scale-102"
                           : "opacity-85 hover:opacity-100"
@@ -290,7 +302,7 @@ export const CoverPhotoSelectorModal: React.FC<CoverPhotoSelectorModalProps> = (
                           </span>
                         </div>
                       )}
-                    </button>
+                    </BrutalistButton>
                   );
                 })}
               </div>

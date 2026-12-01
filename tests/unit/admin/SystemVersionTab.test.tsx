@@ -64,13 +64,13 @@ describe("VESSEL // UI SystemVersionTab", () => {
   it("debe mostrar el listado del changelog y permitir filtrar por búsqueda", () => {
     render(<SystemVersionTab currentStaff={mockSuperadmin} />);
 
-    expect(screen.getByText(CURRENT_SYSTEM_VERSION)).toBeInTheDocument();
+    expect(screen.getAllByText(CURRENT_SYSTEM_VERSION).length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText(/Historial de Versiones & Changelog Oficial/i)).toBeInTheDocument();
 
     const searchInput = screen.getByPlaceholderText(/Buscar por versión/i);
     fireEvent.change(searchInput, { target: { value: CURRENT_SYSTEM_VERSION } });
 
-    expect(screen.getByText(CURRENT_SYSTEM_VERSION)).toBeInTheDocument();
+    expect(screen.getAllByText(CURRENT_SYSTEM_VERSION).length).toBeGreaterThanOrEqual(2);
   });
 
   it("debe abrir modal de confirmación al presionar Forzar Recarga", () => {

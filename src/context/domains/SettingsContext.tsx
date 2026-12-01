@@ -37,6 +37,12 @@ import {
 } from "@/lib/firebase/albumService";
 import { saveFullUserDataToCloud } from "@/lib/firebase/userDataService";
 import { FREE_TIER_LIMITS } from "@/lib/business/freeTierLimits";
+import {
+  DEFAULT_FEATURE_FLAGS,
+  getSystemControlState,
+  subscribeToSystemControl,
+} from "@/lib/version/systemControlService";
+import type { SystemFeatureFlags } from "@/types/admin";
 export { FREE_TIER_LIMITS };
 export type { AppMode };
 
@@ -52,10 +58,15 @@ const INITIAL_MY_ALBUMS: UserAlbum[] = [
   },
 ];
 
+const GLASS_APPEARANCE_STORAGE_KEY = "vessel_glass_appearance";
+
+const isValidGlassAppearance = (val: unknown): val is GlassAppearanceMode =>
+  val === "light" || val === "dark" || val === "system";
+
 const INITIAL_APP_SETTINGS: AppSettings = {
   language: "es",
   unitSystem: "metric",
-  glassAppearance: "dark",
+  glassAppearance: "system",
   cloudSyncEnabled: true,
   lastCloudSyncAt: "Hoy",
   autoBackupEnabled: true,
@@ -81,7 +92,7 @@ export interface SettingsContextType {
   updateAppSettings: (updates: Partial<AppSettings>) => void;
   glassAppearance: GlassAppearanceMode;
   resolvedGlassTheme: ResolvedGlassTheme;
-  systemPrefersLight: false;
+  systemPrefersLight: boolean;
   setGlassAppearance: (mode?: GlassAppearanceMode) => void;
   contextPreset: ContextPreset;
   setContextPreset: (preset: ContextPreset) => void;
@@ -140,6 +151,7 @@ export interface SettingsContextType {
   weekendPass: WeekendPassState;
   activateWeekendPass: () => void;
   isUnlimited: boolean;
+  featureFlags: SystemFeatureFlags;
 }
 
 const SettingsContext = createContext<SettingsContextType | undefined>(undefined);
@@ -157,6 +169,11 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
 }) => {
   const appMode: AppMode = "real";
   const [appSettings, setAppSettings] = useState<AppSettings>(INITIAL_APP_SETTINGS);
+  // Deterministic initial state so SSR and initial client render match (avoiding hydration mismatch);
+  // the mount useEffect below immediately syncs window.matchMedia & localStorage without flickering
+  // because the inline <script> in layout.tsx already set the pre-hydration theme attribute.
+  const [systemPrefersDark, setSystemPrefersDark] = useState<boolean>(false);
+  const [isThemeHydrated, setIsThemeHydrated] = useState<boolean>(false);
   const [language, setLanguageState] = useState<SupportedLanguage>("es");
   const [unitSystem, setUnitSystemState] = useState<UnitSystem>("metric");
   const [isAppSettingsModalOpen, setIsAppSettingsModalOpen] = useState(false);
@@ -166,10 +183,30 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
   const [userAlbums, setUserAlbums] = useState<UserAlbum[]>(INITIAL_MY_ALBUMS);
   const [isUnlimitedModalOpen, setIsUnlimitedModalOpen] = useState(false);
   const [weekendPass, setWeekendPass] = useState<WeekendPassState>(INITIAL_WEEKEND_PASS);
+  const [featureFlags, setFeatureFlags] = useState<SystemFeatureFlags>(DEFAULT_FEATURE_FLAGS);
 
   const [currentUserUid, setCurrentUserUid] = useState<string>("unauthenticated");
   const uidRef = useRef<string>("unauthenticated");
   uidRef.current = currentUserUid;
+
+  // Suscripción reactiva en tiempo real a Feature Flags globales administrables
+  useEffect(() => {
+    let active = true;
+    getSystemControlState("real").then((state) => {
+      if (active && state?.featureFlags) {
+        setFeatureFlags(state.featureFlags);
+      }
+    });
+    const unsubscribe = subscribeToSystemControl((state) => {
+      if (active && state?.featureFlags) {
+        setFeatureFlags(state.featureFlags);
+      }
+    }, "real");
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, []);
 
   // Escuchar ciclo de autenticación para sincronización en la nube
   useEffect(() => {
@@ -266,10 +303,33 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
   // Hidratación segura local-first
   useEffect(() => {
     const localSettings = loadFromStorage<AppSettings>(STORAGE_KEYS.SETTINGS, INITIAL_APP_SETTINGS);
+    let storedMode: GlassAppearanceMode | null = null;
+    if (typeof window !== "undefined") {
+      try {
+        const rawMode = window.localStorage.getItem(GLASS_APPEARANCE_STORAGE_KEY);
+        if (isValidGlassAppearance(rawMode)) {
+          storedMode = rawMode;
+        }
+      } catch {
+        // Ignore storage read errors
+      }
+    }
+
     if (localSettings) {
-      setAppSettings(localSettings);
+      const resolvedAppearance =
+        storedMode ??
+        (isValidGlassAppearance(localSettings.glassAppearance)
+          ? localSettings.glassAppearance
+          : INITIAL_APP_SETTINGS.glassAppearance);
+      setAppSettings({
+        ...INITIAL_APP_SETTINGS,
+        ...localSettings,
+        glassAppearance: resolvedAppearance,
+      });
       if (localSettings.language) setLanguageState(localSettings.language);
       if (localSettings.unitSystem) setUnitSystemState(localSettings.unitSystem);
+    } else if (storedMode) {
+      setAppSettings((prev) => ({ ...prev, glassAppearance: storedMode }));
     }
 
     const localPlan = loadFromStorage<UserSubscriptionTier>(STORAGE_KEYS.PLAN, "free");
@@ -318,7 +378,8 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
   // Sincronizar reactivamente el atributo lang del documento con el idioma activo
   useEffect(() => {
     if (typeof document !== "undefined") {
-      document.documentElement.lang = language;
+      document.documentElement.lang =
+        language === "pt" ? "pt-BR" : language === "es" ? "es-AR" : "en";
     }
   }, [language]);
 
@@ -376,13 +437,22 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
         try {
           const parsed = JSON.parse(e.newValue) as Partial<AppSettings>;
           if (parsed && typeof parsed === "object") {
-            setAppSettings((prev) => ({ ...prev, ...parsed, glassAppearance: "dark" }));
+            setAppSettings((prev) => ({
+              ...prev,
+              ...parsed,
+              glassAppearance: isValidGlassAppearance(parsed.glassAppearance)
+                ? parsed.glassAppearance
+                : prev.glassAppearance,
+            }));
             if (parsed.language) setLanguageState(parsed.language);
             if (parsed.unitSystem) setUnitSystemState(parsed.unitSystem);
           }
         } catch {
           // Ignore malformed storage payload
         }
+      } else if (e.key === GLASS_APPEARANCE_STORAGE_KEY && isValidGlassAppearance(e.newValue)) {
+        const nextMode = e.newValue;
+        setAppSettings((prev) => ({ ...prev, glassAppearance: nextMode }));
       }
     };
 
@@ -392,30 +462,60 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
     };
   }, []);
 
-  const glassAppearance: GlassAppearanceMode = "dark";
-  const resolvedGlassTheme: ResolvedGlassTheme = "dark";
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (typeof window.matchMedia === "function") {
+      const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+      setSystemPrefersDark(mediaQuery.matches);
+      setIsThemeHydrated(true);
 
-  const applyGlassThemeToDocument = useCallback(() => {
+      const handleChange = (event: MediaQueryListEvent) => {
+        setSystemPrefersDark(event.matches);
+      };
+
+      if (typeof mediaQuery.addEventListener === "function") {
+        mediaQuery.addEventListener("change", handleChange);
+        return () => mediaQuery.removeEventListener("change", handleChange);
+      }
+      mediaQuery.addListener?.(handleChange);
+      return () => mediaQuery.removeListener?.(handleChange);
+    }
+    setIsThemeHydrated(true);
+  }, []);
+
+  const glassAppearance: GlassAppearanceMode = isValidGlassAppearance(appSettings.glassAppearance)
+    ? appSettings.glassAppearance
+    : "system";
+
+  const resolvedGlassTheme: ResolvedGlassTheme =
+    glassAppearance === "system"
+      ? systemPrefersDark
+        ? "dark"
+        : "light"
+      : glassAppearance;
+
+  const applyGlassThemeToDocument = useCallback((theme: ResolvedGlassTheme) => {
     if (typeof document === "undefined") return;
     const root = document.documentElement;
-    root.setAttribute("data-glass-theme", "dark");
-    root.classList.add("dark");
-    root.classList.remove("light");
+    root.setAttribute("data-glass-theme", theme);
+    root.style.colorScheme = theme;
+    root.classList.remove(theme === "dark" ? "light" : "dark");
+    root.classList.add(theme);
 
     if (document.body) {
-      document.body.setAttribute("data-glass-theme", "dark");
-      document.body.classList.add("dark");
-      document.body.classList.remove("light");
+      document.body.setAttribute("data-glass-theme", theme);
+      document.body.classList.remove(theme === "dark" ? "light" : "dark");
+      document.body.classList.add(theme);
     }
 
     const colorSchemeMeta = document.querySelector('meta[name="color-scheme"]');
     if (colorSchemeMeta) {
-      colorSchemeMeta.setAttribute("content", "dark");
+      colorSchemeMeta.setAttribute("content", theme);
     }
 
     const themeColorMeta = document.querySelector('meta[name="theme-color"]');
     if (themeColorMeta) {
-      themeColorMeta.setAttribute("content", "#060608");
+      themeColorMeta.setAttribute("content", theme === "dark" ? "#161311" : "#FAF7F2");
     }
   }, []);
 
@@ -423,15 +523,40 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
     typeof window !== "undefined" ? React.useLayoutEffect : React.useEffect;
 
   useIsomorphicLayoutEffect(() => {
-    applyGlassThemeToDocument();
-  }, [applyGlassThemeToDocument]);
+    if (!isThemeHydrated) return;
+    applyGlassThemeToDocument(resolvedGlassTheme);
+  }, [applyGlassThemeToDocument, isThemeHydrated, resolvedGlassTheme]);
 
   const setGlassAppearance = useCallback(
-    (_mode?: GlassAppearanceMode) => {
-      applyGlassThemeToDocument();
-      updateAppSettings({ glassAppearance: "dark" });
+    (mode?: GlassAppearanceMode) => {
+      const nextMode: GlassAppearanceMode = isValidGlassAppearance(mode)
+        ? mode
+        : glassAppearance === "light"
+        ? "dark"
+        : glassAppearance === "dark"
+        ? "system"
+        : "light";
+
+      if (typeof window !== "undefined") {
+        try {
+          window.localStorage.setItem(GLASS_APPEARANCE_STORAGE_KEY, nextMode);
+        } catch {
+          // Ignore storage write errors
+        }
+      }
+
+      const prefersDark =
+        typeof window !== "undefined" && typeof window.matchMedia === "function"
+          ? window.matchMedia("(prefers-color-scheme: dark)").matches
+          : systemPrefersDark;
+      const nextResolved: ResolvedGlassTheme =
+        nextMode === "system" ? (prefersDark ? "dark" : "light") : nextMode;
+
+      applyGlassThemeToDocument(nextResolved);
+      updateAppSettings({ glassAppearance: nextMode });
+      audioEngine.playPulse();
     },
-    [applyGlassThemeToDocument, updateAppSettings]
+    [applyGlassThemeToDocument, glassAppearance, systemPrefersDark, updateAppSettings]
   );
 
   const contextPreset: ContextPreset = appSettings.contextPreset || "home";
@@ -884,7 +1009,7 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
       updateAppSettings,
       glassAppearance,
       resolvedGlassTheme,
-      systemPrefersLight: false,
+      systemPrefersLight: !systemPrefersDark,
       setGlassAppearance,
       contextPreset,
       setContextPreset,
@@ -920,6 +1045,7 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
       weekendPass,
       activateWeekendPass,
       isUnlimited,
+      featureFlags,
     }),
     [
       appMode,
@@ -930,6 +1056,7 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
       updateAppSettings,
       glassAppearance,
       resolvedGlassTheme,
+      systemPrefersDark,
       setGlassAppearance,
       contextPreset,
       setContextPreset,
@@ -964,6 +1091,7 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
       weekendPass,
       activateWeekendPass,
       isUnlimited,
+      featureFlags,
     ]
   );
 

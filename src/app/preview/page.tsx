@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
+import { isProd } from "@/lib/env";
+import NotFound from "@/app/not-found";
 import {
   Compass,
   Zap,
@@ -103,6 +105,13 @@ const MOCK_PROFILES: MockProfile[] = [
 type PreviewTab = "system" | "radar";
 
 export default function StyleLabPreviewPage() {
+  if (isProd()) {
+    return <NotFound />;
+  }
+  return <StyleLabPreviewContent />;
+}
+
+function StyleLabPreviewContent() {
   const [previewTab, setPreviewTab] = useState<PreviewTab>("system");
   const [searchQuery, setSearchQuery] = useState("");
   const [codename, setCodename] = useState("ALEX_RAW");

@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react";
 import { PrivateVaultItem } from "@/types/vessel";
 import { useDiary } from "@/context/VesselContext";
 import { Lock, Eye, Clock, Film, Volume2, VolumeX } from "lucide-react";
-import { BrutalistModal } from "@/components/ui";
+import { BrutalistModal, BrutalistButton, StealthCard, TacticalBadge } from "@/components/ui";
 import { TacticalMorphingLock } from "@/components/ui/TacticalMorphingLock";
 import { DrmBlackoutProtector } from "@/components/security/DrmBlackoutProtector";
 
@@ -90,18 +90,23 @@ export const PrivateVault: React.FC<PrivateVaultProps> = ({
   if (!items || items.length === 0) return null;
 
   return (
-    <div className="satin-surface-card rounded-2xl p-4 border-0 select-none space-y-3 shadow-card-elevation">
+    <StealthCard
+      tone="card"
+      padding="md"
+      radius="lg"
+      elevated={false}
+      className="select-none space-y-3"
+    >
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div className="p-1.5 rounded-lg bg-bloodNeon/15 text-bloodNeon flex items-center justify-center">
+        <div className="flex items-center gap-2.5">
+          <div className="w-9 h-9 rounded-[10px] bg-bloodNeon/15 text-[var(--vessel-crimson-ink)] flex items-center justify-center shrink-0">
             <TacticalMorphingLock isLocked={true} size="sm" variant="blood" soundEffect={false} />
           </div>
           <div>
-
-            <div className="text-xs font-bold text-glass-primary uppercase tracking-wider font-mono">
-              Álbum Privado ({items.length})
+            <div className="text-xs sm:text-sm font-bold text-glass-primary font-sans">
+              Álbum privado ({items.length})
             </div>
-            <div className="text-[10px] text-glass-muted">
+            <div className="text-[11px] font-sans text-glass-muted">
               {isOwner
                 ? "Tus fotos y videos de bóveda privada · Acceso permanente de propietario"
                 : "Fotos y videos protegidos con temporizador de visualización"}
@@ -144,46 +149,52 @@ export const PrivateVault: React.FC<PrivateVaultProps> = ({
               )}
 
               {isVideo && (
-                <div className="absolute top-2 left-2 z-10 px-1.5 py-0.5 rounded bg-black/80 border-0 text-[8px] font-mono text-bloodNeon flex items-center gap-1 shadow-sm">
-                  <Film className="w-2.5 h-2.5" />
-                  <span>VIDEO</span>
-                </div>
+                <TacticalBadge
+                  variant="blood"
+                  size="xs"
+                  icon={<Film className="w-2.5 h-2.5" aria-hidden="true" />}
+                  className="absolute top-2 left-2 z-10 cinema-satin-pill !ring-0"
+                >
+                  Video
+                </TacticalBadge>
               )}
 
               <div className="absolute inset-0 bg-black/60 backdrop-blur-sm flex flex-col items-center justify-center p-3 text-center">
                 {isOwner ? (
-                  <button
+                  <BrutalistButton
                     type="button"
+                    variant="danger"
                     onClick={() => handleUnlock(item)}
                     aria-label="Ver archivo en pantalla completa"
-                    className="px-4 py-2.5 min-h-[44px] bg-bloodNeon text-white font-extrabold text-xs rounded-full uppercase tracking-wider flex items-center gap-1.5 hover:bg-bloodNeon/80 shadow-lg transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet active:scale-95"
+                    className="!px-4 !py-2.5 !min-h-[44px] !bg-bloodNeon text-white font-bold text-xs !rounded-full font-sans flex items-center gap-1.5 hover:!bg-bloodNeon/80 shadow-lg"
                   >
                     <Eye className="w-4 h-4" />
                     <span>Ver</span>
-                  </button>
+                  </BrutalistButton>
                 ) : isAccessible ? (
-                  <button
+                  <BrutalistButton
                     type="button"
+                    variant="primary"
                     onClick={() => handleUnlock(item)}
                     aria-label={`Ver archivo desbloqueado por ${item.durationSeconds || 10} segundos`}
-                    className="px-4 py-2.5 min-h-[44px] bg-electricViolet text-white font-bold text-xs rounded-full uppercase tracking-wider flex items-center gap-1.5 hover:bg-electricViolet-glow shadow-violet-soft transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet focus-visible:ring-offset-2 focus-visible:ring-offset-black active:scale-95"
+                    className="!px-4 !py-2.5 !min-h-[44px] !bg-electricViolet text-white font-bold text-xs !rounded-full font-sans tabular-nums flex items-center gap-1.5 hover:!bg-electricViolet-glow shadow-violet-soft"
                   >
                     <Eye className="w-4 h-4" />
                     <span>Ver ({item.durationSeconds || 10}s)</span>
-                  </button>
+                  </BrutalistButton>
                 ) : (
-                  <button
+                  <BrutalistButton
                     type="button"
+                    variant="danger"
                     onClick={() => handleUnlock(item)}
                     aria-label="Desbloquear foto o video de bóveda privada"
-                    className="px-4 py-2.5 min-h-[44px] bg-bloodNeon/90 hover:bg-bloodNeon text-white border-0 rounded-full font-extrabold text-xs tracking-wider uppercase flex items-center gap-1.5 transition-all shadow-lg cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bloodNeon focus-visible:ring-offset-2 focus-visible:ring-offset-black active:scale-95"
+                    className="!px-4 !py-2.5 !min-h-[44px] !bg-bloodNeon/90 hover:!bg-bloodNeon text-white border-0 !rounded-full font-bold text-xs font-sans flex items-center gap-1.5 shadow-lg"
                   >
                     <TacticalMorphingLock isLocked={true} size="sm" variant="blood" soundEffect={false} />
                     <span>Desbloquear</span>
-                  </button>
-
+                  </BrutalistButton>
                 )}
-                <span className="text-[10px] text-neutral-400 mt-2 line-clamp-1">
+                <span className="text-[11px] font-sans text-neutral-300 mt-2 line-clamp-1">
                   {item.caption}
                 </span>
               </div>
@@ -231,14 +242,16 @@ export const PrivateVault: React.FC<PrivateVaultProps> = ({
                     muted={isMuted}
                     className="w-full h-full object-cover pointer-events-none select-none"
                   />
-                  <button
+                  <BrutalistButton
                     type="button"
+                    variant="ghost"
+                    size="compact-icon"
                     onClick={() => setIsMuted(!isMuted)}
                     aria-label={isMuted ? "Activar audio" : "Silenciar audio"}
-                    className="absolute bottom-3 right-3 p-2.5 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full cinema-satin-pill text-white border-0 hover:bg-black/90 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet active:scale-95 shadow-md"
+                    className="!absolute bottom-3 right-3 !p-2.5 !min-w-[44px] !min-h-[44px] flex items-center justify-center !rounded-full cinema-satin-pill !text-white border-0 hover:!bg-black/90 shadow-md"
                   >
                     {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-                  </button>
+                  </BrutalistButton>
                 </div>
               ) : (
                 <img
@@ -263,6 +276,6 @@ export const PrivateVault: React.FC<PrivateVaultProps> = ({
           </div>
         )}
       </BrutalistModal>
-    </div>
+    </StealthCard>
   );
 };

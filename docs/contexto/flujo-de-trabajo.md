@@ -7,22 +7,22 @@ Guía operativa para la integración del Diseño Centrado en el Usuario (DCU), S
 ## 1. Comandos Esenciales del Proyecto
 
 ```bash
-# Servidor de desarrollo local (puerto 3001 obligatorio)
+# Servidor de desarrollo local (Vite en puerto 3001 obligatorio)
 npm run dev
 
-# Verificación de tipos en caliente (Seguro con dev server activo, no toca .next)
+# Verificación de tipos en caliente (Seguro con dev server activo)
 npm run typecheck
 
-# Suite de pruebas unitarias y de integración (Vitest, 194 tests)
+# Suite de pruebas unitarias y de integración (Vitest)
 npm run test
 
-# Análisis estático de código (Linter)
+# Análisis estático de código (ESLint 9)
 npm run lint
 
-# Validación completa previa a push (Tipos + Tests)
+# Validación completa previa a push (Version Sync + Tipos + Tests)
 npm run validate
 
-# Compilación y empaquetado de producción (Solo con servidor dev detenido)
+# Compilación y empaquetado de producción en dist/
 npm run build
 ```
 
@@ -96,12 +96,13 @@ Antes de dar por concluida cualquier entrega:
 
 1. [ ] **Justificación de Producto y Arquetipos**: Explicar el **POR QUÉ (Why)** antes del **CÓMO (How)** y validar explícitamente a qué arquetipos de usuario (`docs/contexto/arquetipos.md`) beneficia o impacta el cambio.
 2. [ ] **Fidelidad UX/UI**: Correspondencia con el Sistema de Diseño Brutalist Dark Luxury ([DESIGN.md](../../DESIGN.md)). En cambios de interfaz o flujos visuales, validar ergonomía móvil (Thumb-First 44×44px) y contraste WCAG AA. (Nota: Por regla de proyecto, no se toman capturas de pantalla obligatorias).
-3. [ ] **Integridad de Código**: Verificación estricta de tipos (`npm run typecheck`), ejecución de suite de pruebas (`npm run test`) y linting (`npm run lint`). **Prohibido correr `next build` en caliente con `next dev` activo**.
+3. [ ] **Integridad de Código**: Verificación estricta de tipos (`npm run typecheck`), ejecución de suite de pruebas (`npm run test`), linting (`npm run lint`) y build limpio de Vite (`npm run build`).
 4. [ ] **Prueba de Responsive**: Comportamiento verificado en viewport móvil (320px-430px) y desktop sin desborde horizontal (`overflow-x` limpio).
 5. [ ] **Accesibilidad & 5 Estados UI**: Contraste WCAG AA (4.5:1 / 3:1), áreas táctiles mínimas de 44×44px y estados *Default, Hover, Active, Focus, Disabled*.
 6. [ ] **No Regresión en Perfiles Sensibles**: Verificar que la solución no penalice terminales con batería crítica (`BatteryStateEngine`), planes de datos medidos ni comprometa la discreción de perfiles reservados.
 7. [ ] **Persistencia y Memoria**: Registro proactivo en Engram (`mem_save`), actualización en `docs/contexto/decisiones.md` (ADR-XXX), `docs/contexto/registro-de-features.md` y `docs/contexto/errores-conocidos.md`.
 8. [ ] **Invariante de Versión en Push a `main` (IMPORTANTE)**: Antes de subir cambios a `main`, actualizar la versión en `src/lib/version/systemVersion.ts`, correr `npm run version:sync`, verificar que `public/sw.js` quede actualizado para provocar la purga de Service Worker en clientes y confirmar que la nueva versión sea visible en el panel Admin ("Versión & Despliegues").
+9. [ ] **Reinicio Limpio del Servidor Dev & Purga de Caché (OBLIGATORIO TRAS CADA CAMBIO)**: Tras cualquier cambio en código, detener el servidor en puerto `3001` (`lsof -nP -ti :3001 -sTCP:LISTEN`), borrar `node_modules/.cache` y `node_modules/.vite` (si existen), dejar reiniciar `npm run dev` (o iniciarlo si queda libre tras 2s) y verificar HTTP `200` en `/api/system/version` y `/radar`.
 
 ---
 
@@ -109,18 +110,18 @@ Antes de dar por concluida cualquier entrega:
 
 > [!IMPORTANT]
 > **Checklist Crítico para Lanzamiento en Producción**:
-> VESSEL se desplegará oficialmente en **Vercel** debido a su compatibilidad nativa de día cero con Next.js 15 App Router y React 19.
+> VESSEL se despliega oficialmente en **Vercel** con el preset de **Vite** (`vercel.json` + Vercel Functions en `/api/`).
 
 ### A. Variables de Entorno de Producción
-En el panel de **Vercel** (`Project Settings > Environment Variables`), cargar las siguientes 6 variables vinculadas al proyecto `verssel-3438d`:
+En el panel de **Vercel** (`Project Settings > Environment Variables`), mantener las variables vinculadas al proyecto `verssel-3438d` (se aceptan tanto `VITE_*` como `NEXT_PUBLIC_*` gracias a `envPrefix` en `vite.config.mts`):
 
 ```env
-NEXT_PUBLIC_FIREBASE_API_KEY=AIzaSyAbdw6uuW8qaevHirc0Rx_td8vVRRHQqjU
-NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=verssel-3438d.firebaseapp.com
-NEXT_PUBLIC_FIREBASE_PROJECT_ID=verssel-3438d
-NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=verssel-3438d.firebasestorage.app
-NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=722400953164
-NEXT_PUBLIC_FIREBASE_APP_ID=1:722400953164:web:d3f6914b5df2684e8f85e9
+VITE_FIREBASE_API_KEY=AIzaSyAbdw6uuW8qaevHirc0Rx_td8vVRRHQqjU
+VITE_FIREBASE_AUTH_DOMAIN=verssel-3438d.firebaseapp.com
+VITE_FIREBASE_PROJECT_ID=verssel-3438d
+VITE_FIREBASE_STORAGE_BUCKET=verssel-3438d.firebasestorage.app
+VITE_FIREBASE_MESSAGING_SENDER_ID=722400953164
+VITE_FIREBASE_APP_ID=1:722400953164:web:d3f6914b5df2684e8f85e9
 ```
 
 ### B. Procedimiento Paso a Paso en Vercel

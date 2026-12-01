@@ -1,53 +1,75 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/navigation/router";
 import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
 import {
   useRadarMatrix,
   useChat,
   useDiary,
   useSettings,
-  useCircle,
   usePact,
   createFallbackProfile,
 } from "@/context/VesselContext";
+import { useGroupsOptional } from "@/context/domains/GroupsContext";
 import {
   MessageSquare,
   Zap,
-  Flame,
   LayoutGrid,
   Clock,
   ChevronRight,
-  Activity,
   Mic,
   Calendar,
-  Sparkles,
   MapPin,
   HeartHandshake,
+  Home,
+  Flame,
+  Navigation,
+  SearchX,
 } from "lucide-react";
 import { VerificationBadge } from "@/components/auth/VerificationBadge";
-import { AntiGhostBadge } from "@/components/auth/AntiGhostBadge";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
-import { formatLocaleTime24h, hasHostingCapability, getLocalTodayIso } from "@/lib/calendar/dateLocale";
-import { ExitProtocol, VesselProfile } from "@/types/vessel";
-import { isGhostOrMockProfile, isGhostOrMockProfileId } from "@/lib/firebase/matrixService";
-import { SegmentedTabGroup, SegmentedTabItem } from "@/components/ui/SegmentedTabGroup";
-import { TacticalAvatar } from "@/components/ui/TacticalAvatar";
-import { TacticalBadge } from "@/components/ui/TacticalBadge";
-import { BrutalistButton } from "@/components/ui/BrutalistButton";
-import { FilterPill } from "@/components/ui/FilterPill";
+import { pickLang } from "@/lib/i18n/translations";
+import { isProfileAvailableNow } from "@/lib/presence/availability";
+import {
+  formatLocaleTime24h,
+  hasHostingCapability,
+  getLocalTodayIso,
+} from "@/lib/calendar/dateLocale";
+import { VesselProfile } from "@/types/vessel";
+import {
+  isGhostOrMockProfile,
+  isGhostOrMockProfileId,
+} from "@/lib/firebase/matrixService";
+import {
+  SegmentedTabGroup,
+  SegmentedTabItem,
+  TacticalAvatar,
+  TacticalBadge,
+  BrutalistButton,
+  FilterPill,
+  TacticalSearchInput,
+  HorizontalScrollRail,
+  StealthCard,
+  ConversationListItem,
+  EmptyState,
+} from "@/components/ui";
 import { PulsesView } from "@/components/pulses/PulsesView";
+import { GroupsTabView } from "@/components/groups/GroupsTabView";
 import { calculateThreadStatus } from "@/lib/circle/threadLifecycleService";
 
 interface DarkroomListViewProps {
   onOpenChat: (profileId: string) => void;
-  initialSection?: "chats" | "pulses";
+  initialSection?: "chats" | "groups" | "pulses";
+  selectedProfileId?: string | null;
+  compactPane?: boolean;
 }
 
 export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
   onOpenChat,
   initialSection,
+  selectedProfileId,
+  compactPane = false,
 }) => {
   const router = useRouter();
   const {
@@ -57,45 +79,30 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
     transmissions,
     receivedPulses,
     unreadPulsesCount,
-    returnPulse,
     hasMutualPulse,
     setActiveView,
     setSelectedProfile,
   } = useRadarMatrix();
 
-  const {
-    chatMessages,
-    activeRendezvous,
-  } = useChat();
+  const { chatMessages, activeRendezvous } = useChat();
+  const { diaryEntries, getProfileDossier } = useDiary();
+  const { t, language, featureFlags } = useSettings();
+  const { pacts } = usePact();
+  const groupsCtx =
+    typeof useGroupsOptional === "function" ? useGroupsOptional() : undefined;
+  const groupsEnabled = featureFlags?.groupsEnabled ?? true;
 
-  const {
-    diaryEntries,
-    getProfileDossier,
-  } = useDiary();
-
-  const {
-    t,
-    language,
-  } = useSettings();
-
-  const {
-    circleMembers,
-    isCircleMember,
-  } = useCircle();
-
-  const {
-    pacts,
-  } = usePact();
-
-  // Filtro segmentado canónico de la bandeja de mensajería: "chats" | "pulses"
-  const [chatFilter, setChatFilter] = useState<"chats" | "pulses">(() => {
-    if (initialSection === "pulses") return "pulses";
-    return "chats";
-  });
-
+  const [chatFilter, setChatFilter] = useState<"chats" | "groups" | "pulses">(
+    () => {
+      if (initialSection === "groups" && groupsEnabled) return "groups";
+      if (initialSection === "pulses") return "pulses";
+      return "chats";
+    }
+  );
   const [chatSubFilter, setChatSubFilter] = useState<"all" | "unread" | "hosting">("all");
+  const [searchQuery, setSearchQuery] = useState("");
 
-  // Mapa de perfiles por ID y Codename combinando radar y perfiles conocidos
+  // Map of profiles by ID & codename combining active radar and cached profiles
   const profilesMap = useMemo(() => {
     const map = new Map<string, VesselProfile>();
     Object.values(knownProfiles || {}).forEach((p) => {
@@ -109,7 +116,7 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
     return map;
   }, [profiles, knownProfiles]);
 
-  // Pulsos recibidos enriquecidos (100% persistentes, nunca se descartan por desconexión)
+  // Received pulses enriched & filtered
   const enrichedReceivedPulses = useMemo(() => {
     return receivedPulses
       .filter((pulse) => !isGhostOrMockProfileId(pulse.fromProfileId))
@@ -117,21 +124,26 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
         ...pulse,
         profile:
           profilesMap.get(pulse.fromProfileId) ||
-          (pulse.fromCodename ? profilesMap.get(pulse.fromCodename.toLowerCase()) : undefined) ||
+          (pulse.fromCodename
+            ? profilesMap.get(pulse.fromCodename.toLowerCase())
+            : undefined) ||
           (getProfileById ? getProfileById(pulse.fromProfileId) : undefined) ||
           createFallbackProfile(pulse.fromProfileId || "usuario"),
       }))
       .filter((item) => !(item.profile && isGhostOrMockProfile(item.profile)))
-      .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+      .sort(
+        (a, b) =>
+          new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+      );
   }, [receivedPulses, profilesMap, getProfileById]);
 
-  // Perfiles con sintonía / onda mutua activa (toques correspondidos)
   const mutualPulseProfiles = useMemo(() => {
     if (!hasMutualPulse) return [];
-    return enrichedReceivedPulses.filter((p) => p.profile && hasMutualPulse(p.profile.id));
+    return enrichedReceivedPulses.filter(
+      (p) => p.profile && hasMutualPulse(p.profile.id)
+    );
   }, [enrichedReceivedPulses, hasMutualPulse]);
 
-  // Obtener todos los IDs de conversación existentes (chatMessages con mensajes, transmisiones con pulsos o toques mutuos)
   const conversationPartnerIds = useMemo(() => {
     const ids = new Set<string>();
     Object.entries(chatMessages).forEach(([id, msgs]) => {
@@ -146,7 +158,6 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
         ids.add(id);
       }
     });
-    // Auto-promover perfiles con Onda Mutua 🔥 para que aparezcan de inmediato en la bandeja de chats
     if (hasMutualPulse) {
       enrichedReceivedPulses.forEach((pulse) => {
         if (pulse.profile && hasMutualPulse(pulse.profile.id)) {
@@ -158,10 +169,15 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
     return Array.from(ids);
   }, [chatMessages, transmissions, enrichedReceivedPulses, hasMutualPulse]);
 
-  // Perfiles con interacción de chat activa (conversaciones reales 100% persistentes)
+  // Priority sorting: unread threads first, then most recent interaction
   const profilesWithInteractions = useMemo(() => {
     return conversationPartnerIds
-      .map((id) => profilesMap.get(id) || (getProfileById ? getProfileById(id) : undefined) || createFallbackProfile(id))
+      .map(
+        (id) =>
+          profilesMap.get(id) ||
+          (getProfileById ? getProfileById(id) : undefined) ||
+          createFallbackProfile(id)
+      )
       .filter((p): p is VesselProfile => {
         if (!p || !p.id) return false;
         if (isGhostOrMockProfile(p)) return false;
@@ -170,28 +186,38 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
       .sort((a, b) => {
         const msgsA = chatMessages[a.id] || [];
         const msgsB = chatMessages[b.id] || [];
+        const unreadA = msgsA.some(
+          (m) => m.senderId !== "me" && m.senderId !== "system" && !m.isRead
+        );
+        const unreadB = msgsB.some(
+          (m) => m.senderId !== "me" && m.senderId !== "system" && !m.isRead
+        );
+        if (unreadA !== unreadB) return unreadA ? -1 : 1;
+
         const lastA = msgsA[msgsA.length - 1];
         const lastB = msgsB[msgsB.length - 1];
-        const timeA = lastA ? (lastA.timestamp ? new Date(lastA.timestamp).getTime() : 0) : 0;
-        const timeB = lastB ? (lastB.timestamp ? new Date(lastB.timestamp).getTime() : 0) : 0;
+        const timeA = lastA?.timestamp ? new Date(lastA.timestamp).getTime() : 0;
+        const timeB = lastB?.timestamp ? new Date(lastB.timestamp).getTime() : 0;
         return timeB - timeA;
       });
   }, [conversationPartnerIds, profilesMap, getProfileById, chatMessages]);
 
-  // Perfiles con los que chateás que tienen lugar para recibir
-  const hostingChatProfiles = useMemo(() => {
-    return profilesWithInteractions.filter((p) => hasHostingCapability(p.mobility));
-  }, [profilesWithInteractions]);
+  const hostingChatProfiles = useMemo(
+    () =>
+      profilesWithInteractions.filter((p) => hasHostingCapability(p.mobility)),
+    [profilesWithInteractions]
+  );
 
-  // Perfiles con mensajes sin leer
   const unreadChatProfiles = useMemo(() => {
     return profilesWithInteractions.filter((p) => {
       const thread = chatMessages[p.id] || [];
-      return thread.some((m) => m.senderId !== "me" && m.senderId !== "system" && !m.isRead);
+      return thread.some(
+        (m) => m.senderId !== "me" && m.senderId !== "system" && !m.isRead
+      );
     });
   }, [profilesWithInteractions, chatMessages]);
 
-  // Citas agendadas para hoy (Smart Bar)
+  // Today's upcoming dates for priority tray
   const todayUpcomingDates = useMemo(() => {
     const todayIso = getLocalTodayIso();
     return diaryEntries
@@ -199,143 +225,264 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
       .sort((a, b) => (a.time || "00:00").localeCompare(b.time || "00:00"));
   }, [diaryEntries]);
 
-  // Lista filtrada según subfiltro seleccionado dentro de Hilos
-  const filteredChatList = useMemo(() => {
-    if (chatSubFilter === "hosting") return hostingChatProfiles;
-    if (chatSubFilter === "unread") return unreadChatProfiles;
-    return profilesWithInteractions;
-  }, [chatSubFilter, profilesWithInteractions, hostingChatProfiles, unreadChatProfiles]);
+  const normalizedQuery = searchQuery.trim().toLowerCase();
 
-  // 3 Pestañas canónicas principales de la bandeja unificada
-  const tabItems = useMemo<SegmentedTabItem<"chats" | "pulses" | "pacts">[]>(() => {
-    return [
+  // Filtered by sub-filter and live search query
+  const filteredChatList = useMemo(() => {
+    const base =
+      chatSubFilter === "hosting"
+        ? hostingChatProfiles
+        : chatSubFilter === "unread"
+        ? unreadChatProfiles
+        : profilesWithInteractions;
+
+    if (!normalizedQuery) return base;
+
+    return base.filter((profile) => {
+      const dossier = getProfileDossier(profile.id);
+      const displayName = (dossier?.customAlias || profile.codename || "").toLowerCase();
+      const codename = (profile.codename || "").toLowerCase();
+      const thread = chatMessages[profile.id] || [];
+      const lastMsg = thread[thread.length - 1];
+      const lastText = (lastMsg?.text || "").toLowerCase();
+
+      return (
+        displayName.includes(normalizedQuery) ||
+        codename.includes(normalizedQuery) ||
+        lastText.includes(normalizedQuery)
+      );
+    });
+  }, [
+    chatSubFilter,
+    hostingChatProfiles,
+    unreadChatProfiles,
+    profilesWithInteractions,
+    normalizedQuery,
+    getProfileDossier,
+    chatMessages,
+  ]);
+
+  const unreadGroupsCount = groupsCtx?.unreadGroupsCount ?? 0;
+  const myGroupsCount = groupsCtx?.myGroups?.length ?? 0;
+
+  // Canonical inbox tabs with Dual-Theme TacticalBadge counters
+  const tabItems = useMemo<SegmentedTabItem<"chats" | "groups" | "pulses">[]>(() => {
+    const items: SegmentedTabItem<"chats" | "groups" | "pulses">[] = [
       {
         id: "chats",
-        label: language === "es" ? "Hilos" : "Threads",
-        badge: unreadChatProfiles.length > 0 ? (
-          <span className="text-[9px] px-1.5 py-0.2 rounded-full font-mono font-black bg-bloodNeon text-white animate-pulse">
-            {unreadChatProfiles.length}
-          </span>
-        ) : profilesWithInteractions.length > 0 ? (
-          <span className="text-[9px] px-1.5 py-0.2 rounded-full font-mono font-black satin-well-input text-glass-secondary">
-            {profilesWithInteractions.length}
-          </span>
-        ) : undefined,
-      },
-      {
-        id: "pulses",
-        label: language === "es" ? "Toques" : "Pulses",
-        badge: unreadPulsesCount > 0 ? (
-          <span className="text-[9px] px-1.5 py-0.2 rounded-full font-mono font-black bg-bloodNeon text-white animate-pulse">
-            {unreadPulsesCount}
-          </span>
-        ) : undefined,
-        accentClass: "text-rose-400",
+        label: pickLang(language, "Hilos", "Threads", "Conversas"),
+        badge:
+          unreadChatProfiles.length > 0 ? (
+            <TacticalBadge variant="danger" size="xs" pulse>
+              {unreadChatProfiles.length}
+            </TacticalBadge>
+          ) : profilesWithInteractions.length > 0 ? (
+            <TacticalBadge variant="neutral" size="xs">
+              {profilesWithInteractions.length}
+            </TacticalBadge>
+          ) : undefined,
       },
     ];
+
+    if (groupsEnabled) {
+      items.push({
+        id: "groups",
+        label: pickLang(language, "Grupos", "Groups", "Grupos"),
+        badge:
+          unreadGroupsCount > 0 ? (
+            <TacticalBadge variant="danger" size="xs" pulse>
+              {unreadGroupsCount}
+            </TacticalBadge>
+          ) : myGroupsCount > 0 ? (
+            <TacticalBadge variant="neutral" size="xs">
+              {myGroupsCount}
+            </TacticalBadge>
+          ) : undefined,
+      });
+    }
+
+    items.push({
+      id: "pulses",
+      label: pickLang(language, "Toques", "Pulses", "Toques"),
+      badge:
+        unreadPulsesCount > 0 ? (
+          <TacticalBadge variant="danger" size="xs" pulse>
+            {unreadPulsesCount}
+          </TacticalBadge>
+        ) : enrichedReceivedPulses.length > 0 ? (
+          <TacticalBadge variant="neutral" size="xs">
+            {enrichedReceivedPulses.length}
+          </TacticalBadge>
+        ) : undefined,
+    });
+
+    return items;
   }, [
     language,
+    groupsEnabled,
+    unreadGroupsCount,
+    myGroupsCount,
     profilesWithInteractions.length,
     unreadChatProfiles.length,
     unreadPulsesCount,
+    enrichedReceivedPulses.length,
   ]);
 
-  // Helper para renderizar micro-píldora de protocolo de salida
-  const renderExitProtocolPill = (protocol: ExitProtocol | undefined) => {
-    if (!protocol) return null;
-    const isFast = protocol === "fast_encounter";
-    const isCuddle = protocol === "chill_cuddle";
-    const icon = isFast ? "⏱️" : isCuddle ? "🫂" : "🌙";
-    const label = isFast
-      ? (language === "es" ? "Touch & go" : "Quick exit")
-      : isCuddle
-      ? (language === "es" ? "Tranqui" : "Cuddle")
-      : (language === "es" ? "Pasar la noche" : "Sleepover");
+  const hasLiveEncounters = Boolean(
+    activeRendezvous || todayUpcomingDates.length > 0
+  );
+  const liveCount = (activeRendezvous ? 1 : 0) + todayUpcomingDates.length;
 
-    return (
-      <TacticalBadge
-        variant="purple"
-        size="xs"
-        className="!px-1.5 !py-0.5"
-        icon={<span aria-hidden="true">{icon}</span>}
-      >
-        <span>{label}</span>
-      </TacticalBadge>
-    );
+  const handleGoToRadar = () => {
+    setActiveView("grid");
+    safeStartViewTransition(() => {
+      router.push("/radar");
+    });
   };
 
   return (
-    <div className="flex flex-col flex-1 p-3 sm:p-4 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] sm:pb-28 space-y-3 select-none bg-transparent min-h-[calc(100dvh-140px)] text-glass-primary">
-      {/* 1. CABECERA LIMPIA: 3 PESTAÑAS CANÓNICAS STICKY COMPENSANDO HEADER FLOTANTE */}
-      <div className="sticky top-[calc(var(--vessel-shell-header-h,3.5rem)+env(safe-area-inset-top,0px)+4px)] z-20 liquid-glass-sticky-bar rounded-[18px] pt-1.5 pb-2 px-2.5 sm:px-3 space-y-2 shadow-card-elevation">
+    <div
+      className={`flex flex-col flex-1 select-none bg-transparent text-glass-primary ${
+        compactPane
+          ? "p-2.5 pb-6 space-y-2.5 min-h-0"
+          : "p-3 sm:p-4 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] sm:pb-28 space-y-3.5 min-h-[calc(100dvh-140px)]"
+      }`}
+    >
+      {/* NIVEL 1: BARRA DE COMANDO (Tabs + Buscador + Filtros 1-Tap en flujo normal para nunca tapar los primeros chats) */}
+      <header className="relative z-10 satin-surface-card rounded-[20px] p-2.5 sm:p-3 space-y-2.5 shadow-card-elevation">
         <SegmentedTabGroup
+          idPrefix="chat-inbox"
           tabs={tabItems}
           activeTab={chatFilter}
           onChange={(id) => setChatFilter(id as typeof chatFilter)}
           variant="obsidian"
           size="default"
           className="w-full"
-          ariaLabel={language === "es" ? "Bandeja de comunicación" : "Communication inbox"}
+          ariaLabel={pickLang(
+            language,
+            "Bandeja de comunicación",
+            "Communication inbox",
+            "Caixa de mensagens"
+          )}
         />
 
-        {/* Sub-filtros rápidos para Hilos */}
-        {chatFilter === "chats" && (unreadChatProfiles.length > 0 || hostingChatProfiles.length > 0) && (
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
-            <FilterPill
-              label={language === "es" ? "Todos" : "All"}
-              active={chatSubFilter === "all"}
-              onClick={() => setChatSubFilter("all")}
-              count={profilesWithInteractions.length}
+        {chatFilter === "chats" &&
+          (profilesWithInteractions.length > 0 || Boolean(normalizedQuery)) && (
+            <TacticalSearchInput
+              shape="capsule"
+              testId="chat-search-input"
+              value={searchQuery}
+              onChange={setSearchQuery}
+              onClear={() => setSearchQuery("")}
+              placeholder={pickLang(
+                language,
+                "Buscar por nombre o mensaje...",
+                "Search by name or message...",
+                "Buscar por nome ou mensagem..."
+              )}
+              ariaLabel={pickLang(
+                language,
+                "Buscar conversaciones",
+                "Search conversations",
+                "Buscar conversas"
+              )}
             />
-            {unreadChatProfiles.length > 0 && (
-              <FilterPill
-                label={language === "es" ? "No leídos" : "Unread"}
-                active={chatSubFilter === "unread"}
-                variant="blood"
-                onClick={() => setChatSubFilter("unread")}
-                count={unreadChatProfiles.length}
-              />
-            )}
-            {hostingChatProfiles.length > 0 && (
-              <FilterPill
-                label={language === "es" ? "Tienen lugar 🏠" : "Hosting 🏠"}
-                active={chatSubFilter === "hosting"}
-                variant="emerald"
-                onClick={() => setChatSubFilter("hosting")}
-                count={hostingChatProfiles.length}
-              />
-            )}
-          </div>
-        )}
-      </div>
+          )}
 
-      {/* 2. SMART TRAY: CITAS DE HOY & PIN ACTIVO (CONFIRMADOS REALES) */}
-      {chatFilter === "chats" && (activeRendezvous || todayUpcomingDates.length > 0) && (
-        <div className="space-y-1.5 pt-0.5">
+        {chatFilter === "chats" &&
+          (unreadChatProfiles.length > 0 ||
+            hostingChatProfiles.length > 0 ||
+            chatSubFilter !== "all") && (
+            <HorizontalScrollRail className="py-0.5">
+              <FilterPill
+                label={pickLang(language, "Todos", "All", "Todos")}
+                active={chatSubFilter === "all"}
+                onClick={() => setChatSubFilter("all")}
+                count={profilesWithInteractions.length}
+                size="sm"
+              />
+              {unreadChatProfiles.length > 0 && (
+                <FilterPill
+                  label={pickLang(language, "No leídos", "Unread", "Não lidas")}
+                  active={chatSubFilter === "unread"}
+                  variant="blood"
+                  onClick={() => setChatSubFilter("unread")}
+                  count={unreadChatProfiles.length}
+                  size="sm"
+                />
+              )}
+              {hostingChatProfiles.length > 0 && (
+                <FilterPill
+                  label={pickLang(language, "Tienen lugar", "Hosting", "Tem local")}
+                  icon={<Home className="w-3.5 h-3.5" aria-hidden="true" />}
+                  active={chatSubFilter === "hosting"}
+                  variant="emerald"
+                  onClick={() => setChatSubFilter("hosting")}
+                  count={hostingChatProfiles.length}
+                  size="sm"
+                />
+              )}
+            </HorizontalScrollRail>
+          )}
+      </header>
+
+      {/* NIVEL 2: BANDEJA PRIORITARIA — ENCUENTROS EN CURSO & CITAS DE HOY */}
+      {chatFilter === "chats" && hasLiveEncounters && !normalizedQuery && (
+        <section
+          aria-label={pickLang(
+            language,
+            "Encuentros activos y citas de hoy",
+            "Active meets & today's dates",
+            "Encontros ativos e datas de hoje"
+          )}
+          className="space-y-2 pt-0.5"
+        >
           <div className="flex items-center justify-between px-1">
-            <span className="text-[10px] font-black uppercase font-mono tracking-wider text-bloodNeon flex items-center gap-1.5">
-              <Calendar className="w-3.5 h-3.5 text-bloodNeon" />
-              <span>{language === "es" ? "Citas de hoy & encuentros confirmados" : "Today's Dates & Meets"}</span>
-            </span>
-            <span className="text-[10px] text-glass-muted font-mono">
-              {(activeRendezvous ? 1 : 0) + todayUpcomingDates.length} {language === "es" ? "ACTIVAS" : "ACTIVE"}
-            </span>
+            <h2 className="text-xs font-sans font-semibold text-glass-secondary flex items-center gap-1.5">
+              <Navigation
+                className="w-3.5 h-3.5 text-bloodNeon shrink-0"
+                aria-hidden="true"
+              />
+              <span>
+                {pickLang(
+                  language,
+                  "En curso & citas de hoy",
+                  "Active & today's dates",
+                  "Em andamento e encontros de hoje"
+                )}
+              </span>
+            </h2>
+            <TacticalBadge variant="violet" size="xs">
+              {liveCount}{" "}
+              {liveCount === 1
+                ? pickLang(language, "activo", "active", "ativo")
+                : pickLang(language, "activos", "active", "ativos")}
+            </TacticalBadge>
           </div>
 
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
-            {/* Cápsula de PIN Activo (Rendezvous) */}
+          <HorizontalScrollRail className="py-0.5">
             {activeRendezvous && (() => {
               const targetProfile = profilesMap.get(activeRendezvous.profileId);
               return (
-                <BrutalistButton
+                <StealthCard
                   key="rendezvous-capsule"
+                  as="button"
                   type="button"
-                  variant="ghost"
+                  interactive
+                  tone="card"
+                  padding="sm"
+                  radius="md"
                   onClick={() => {
                     audioEngine.playPulse();
                     onOpenChat(activeRendezvous.profileId);
                   }}
-                  className="flex items-center gap-2.5 p-2 pr-3 rounded-2xl satin-surface-card border-none text-left transition-all cursor-pointer shadow-card flex-shrink-0 active:scale-98 text-glass-primary h-auto"
+                  aria-label={pickLang(
+                    language,
+                    `Abrir encuentro activo con ${activeRendezvous.profileCodename}`,
+                    `Open active meet with ${activeRendezvous.profileCodename}`,
+                    `Abrir encontro ativo com ${activeRendezvous.profileCodename}`
+                  )}
+                  className="flex items-center gap-2.5 pr-3 text-left shrink-0 ring-1 ring-inset ring-bloodNeon/35 bg-bloodNeon/[0.06] min-h-[56px]"
                 >
                   <TacticalAvatar
                     src={targetProfile?.avatarUrl}
@@ -346,41 +493,62 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
                     hasUnreadPing={true}
                     pingVariant="blood"
                   />
-                  <div className="min-w-0">
+                  <div className="min-w-0 space-y-0.5">
                     <div className="flex items-center gap-1.5">
-                      <span className="text-xs font-black text-glass-primary truncate">
+                      <span className="text-xs font-sans font-bold text-glass-primary truncate max-w-[120px]">
                         {activeRendezvous.profileCodename}
                       </span>
-                      <span className="text-[8px] font-mono font-black px-1.5 py-0.5 rounded bg-bloodNeon text-white uppercase">
-                        PIN ACTIVO
-                      </span>
+                      <TacticalBadge variant="danger" size="xs" pulse>
+                        {pickLang(language, "PIN activo", "Live PIN", "PIN ativo")}
+                      </TacticalBadge>
                     </div>
-                    <p className="text-[10px] text-bloodNeon font-mono font-medium truncate flex items-center gap-1">
-                      <MapPin className="w-3 h-3 flex-shrink-0" />
-                      <span>{language === "es" ? "Encuentro en curso" : "Meet in progress"}</span>
+                    <p className="text-[11px] font-sans text-bloodNeon font-medium truncate flex items-center gap-1">
+                      <MapPin className="w-3 h-3 shrink-0" aria-hidden="true" />
+                      <span>
+                        {pickLang(
+                          language,
+                          "Encuentro en curso",
+                          "Meet in progress",
+                          "Encontro em andamento"
+                        )}
+                      </span>
                     </p>
                   </div>
-                  <ChevronRight className="w-4 h-4 text-bloodNeon ml-1 flex-shrink-0" />
-                </BrutalistButton>
+                  <ChevronRight
+                    className="w-4 h-4 text-bloodNeon shrink-0"
+                    aria-hidden="true"
+                  />
+                </StealthCard>
               );
             })()}
 
-            {/* Cápsulas de Citas Agendadas para Hoy */}
             {todayUpcomingDates.map((entry) => {
               const partnerId = entry.person.profileId;
-              const partnerProfile = partnerId ? profilesMap.get(partnerId) : undefined;
+              const partnerProfile = partnerId
+                ? profilesMap.get(partnerId)
+                : undefined;
               return (
-                <BrutalistButton
+                <StealthCard
                   key={entry.id}
+                  as="button"
                   type="button"
-                  variant="ghost"
+                  interactive
+                  tone="card"
+                  padding="sm"
+                  radius="md"
                   onClick={() => {
                     audioEngine.playPulse();
                     if (partnerId) {
                       onOpenChat(partnerId);
                     }
                   }}
-                  className="flex items-center gap-2.5 p-2 pr-3 rounded-2xl satin-surface-card border-none text-left transition-all cursor-pointer shadow-violet-soft flex-shrink-0 active:scale-98 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-electricViolet h-auto text-glass-primary"
+                  aria-label={pickLang(
+                    language,
+                    `Abrir chat de cita de hoy con ${entry.person.codename}`,
+                    `Open today's date chat with ${entry.person.codename}`,
+                    `Abrir chat do encontro de hoje com ${entry.person.codename}`
+                  )}
+                  className="flex items-center gap-2.5 pr-3 text-left shrink-0 ring-1 ring-inset ring-electricViolet/25 min-h-[56px]"
                 >
                   <TacticalAvatar
                     src={entry.person.avatarUrl || partnerProfile?.avatarUrl}
@@ -389,363 +557,472 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
                     size="xs"
                     borderVariant="violet"
                   />
-                  <div className="min-w-0">
+                  <div className="min-w-0 space-y-0.5">
                     <div className="flex items-center gap-1.5">
-                      <span className="text-xs font-black text-glass-primary truncate">
+                      <span className="text-xs font-sans font-bold text-glass-primary truncate max-w-[120px]">
                         {entry.person.codename}
                       </span>
                       {entry.time && (
-                        <span className="text-[9px] font-mono font-bold text-electricViolet-glow">
+                        <TacticalBadge variant="emerald" size="xs">
                           {entry.time} hs
-                        </span>
+                        </TacticalBadge>
                       )}
                     </div>
-                    <p className="text-[10px] text-glass-muted font-mono truncate flex items-center gap-1">
-                      <Calendar className="w-3 h-3 text-electricViolet flex-shrink-0" />
-                      <span>{language === "es" ? "Cita agendada hoy" : "Date today"}</span>
+                    <p className="text-[11px] font-sans text-glass-secondary truncate flex items-center gap-1">
+                      <Calendar
+                        className="w-3 h-3 text-[var(--vessel-accent-ink)] shrink-0"
+                        aria-hidden="true"
+                      />
+                      <span>
+                        {entry.location?.name ||
+                          pickLang(
+                            language,
+                            "Cita agendada hoy",
+                            "Scheduled today",
+                            "Encontro marcado hoje"
+                          )}
+                      </span>
                     </p>
                   </div>
-                  <ChevronRight className="w-4 h-4 text-electricViolet-glow ml-1 flex-shrink-0" />
-                </BrutalistButton>
+                  <ChevronRight
+                    className="w-4 h-4 text-[var(--vessel-accent-ink)] shrink-0"
+                    aria-hidden="true"
+                  />
+                </StealthCard>
               );
             })}
-          </div>
-        </div>
+          </HorizontalScrollRail>
+        </section>
       )}
 
-      {/* 4. BANDEJA DE CONVERSACIONES ERGONÓMICAS (O TOQUES) */}
-      {chatFilter === "pulses" ? (
-        <PulsesView onOpenChat={onOpenChat} />
+      {/* NIVEL 3 & 4: BANDEJA DE CONVERSACIONES, GRUPOS O PESTAÑA TOQUES */}
+      {chatFilter === "groups" && groupsEnabled ? (
+        <div
+          id="panel-chat-inbox-groups"
+          role="tabpanel"
+          aria-labelledby="chat-inbox-tab-groups"
+        >
+          <GroupsTabView />
+        </div>
+      ) : chatFilter === "pulses" ? (
+        <div
+          id="panel-chat-inbox-pulses"
+          role="tabpanel"
+          aria-labelledby="chat-inbox-tab-pulses"
+        >
+          <PulsesView onOpenChat={onOpenChat} embedded={true} />
+        </div>
       ) : (
-        <div className="space-y-2 pt-1">
+        <div
+          id="panel-chat-inbox-chats"
+          role="tabpanel"
+          aria-labelledby="chat-inbox-tab-chats"
+          className="space-y-2.5"
+        >
           {filteredChatList.length > 0 ? (
             filteredChatList.map((profile) => {
               const thread = chatMessages[profile.id] || [];
               const lastMsg = thread[thread.length - 1];
               const signalCount = transmissions[profile.id] || 0;
               const dossier = getProfileDossier(profile.id);
-              const inCircle = isCircleMember(profile.id);
               const hasPactAccepted = Object.values(pacts || {}).some(
                 (p) =>
                   (p.status === "accepted" || p.status === "completed") &&
-                  (p.partyA?.userId === profile.id || p.partyB?.userId === profile.id)
+                  (p.partyA?.userId === profile.id ||
+                    p.partyB?.userId === profile.id)
               );
               const threadStatus = calculateThreadStatus(profile.id, thread, {
                 hasPact: hasPactAccepted,
-                isCircleMember: inCircle,
+                isCircleMember: false,
               });
 
               const unreadCount = thread.filter(
-                (m) => m.senderId !== "me" && m.senderId !== "system" && !m.isRead
+                (m) =>
+                  m.senderId !== "me" && m.senderId !== "system" && !m.isRead
               ).length;
 
               const isMatch = Boolean(
                 hasMutualPulse?.(profile.id) ||
-                mutualPulseProfiles.some((p) => p.profile?.id === profile.id)
+                  mutualPulseProfiles.some(
+                    (p) => p.profile?.id === profile.id
+                  )
               );
 
-            // Formateo sintetizado e inequívoco del snippet de última interacción
-            let snippetContent: React.ReactNode = null;
-            if (lastMsg) {
-              if (lastMsg.isBurnOnView || lastMsg.isBurned) {
+              // Synthesized Dual-Theme snippet (100% Lucide icons, zero raw emojis/mono)
+              let snippetContent: React.ReactNode = null;
+              if (lastMsg) {
+                if (lastMsg.isBurnOnView || lastMsg.isBurned) {
+                  snippetContent = (
+                    <span className="inline-flex items-center gap-1.5 text-bloodNeon font-medium">
+                      <Flame className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span className="truncate">
+                        {pickLang(
+                          language,
+                          "Mensaje efímero (1 vista)",
+                          "Burn message (1 view)",
+                          "Mensagem efêmera (1 vis.)"
+                        )}
+                      </span>
+                    </span>
+                  );
+                } else if (lastMsg.isVoiceMessage) {
+                  snippetContent = (
+                    <span className="inline-flex items-center gap-1.5 text-[var(--vessel-sage-ink)] font-medium">
+                      <Mic className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span className="truncate font-sans tabular-nums">
+                        {pickLang(
+                          language,
+                          `Nota de voz (${lastMsg.voiceData?.durationSeconds || 0}s)`,
+                          `Voice note (${lastMsg.voiceData?.durationSeconds || 0}s)`,
+                          `Áudio (${lastMsg.voiceData?.durationSeconds || 0}s)`
+                        )}
+                      </span>
+                    </span>
+                  );
+                } else if (
+                  lastMsg.isKindClosure ||
+                  (lastMsg.text &&
+                    lastMsg.text.includes("PROTOCOLO CERO PLANTONES")) ||
+                  (lastMsg.text && lastMsg.text.includes("Puntos de Respeto"))
+                ) {
+                  snippetContent = (
+                    <span className="inline-flex items-center gap-1.5 text-[var(--vessel-sage-ink)] font-medium">
+                      <HeartHandshake
+                        className="w-3.5 h-3.5 shrink-0"
+                        aria-hidden="true"
+                      />
+                      <span className="truncate">
+                        {pickLang(
+                          language,
+                          "Salida con onda (+5 Respeto)",
+                          "Kind exit (+5 Respect)",
+                          "Sair na boa (+5 Respeito)"
+                        )}
+                      </span>
+                    </span>
+                  );
+                } else if (lastMsg.isSecureWaypoint) {
+                  snippetContent = (
+                    <span className="inline-flex items-center gap-1.5 text-[var(--vessel-accent-ink)] font-medium">
+                      <MapPin className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span className="truncate">
+                        {pickLang(
+                          language,
+                          "Punto de encuentro (Fase 1)",
+                          "Safe waypoint (Phase 1)",
+                          "Ponto de encontro (Fase 1)"
+                        )}
+                      </span>
+                    </span>
+                  );
+                } else if (lastMsg.isEncounterTicket) {
+                  snippetContent = (
+                    <span className="inline-flex items-center gap-1.5 text-[var(--vessel-amber-ink)] font-medium">
+                      <Calendar className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span className="truncate">
+                        {pickLang(
+                          language,
+                          "Ticket de cita enviado",
+                          "Encounter ticket",
+                          "Bilhete de encontro"
+                        )}
+                      </span>
+                    </span>
+                  );
+                } else if (lastMsg.isPreFlightChecklist) {
+                  snippetContent = (
+                    <span className="inline-flex items-center gap-1.5 text-[var(--vessel-accent-ink)] font-medium">
+                      <Zap className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span className="truncate">
+                        {pickLang(
+                          language,
+                          "Sintonía previa de encuentro",
+                          "Pre-flight agreement",
+                          "Sintonia prévia do encontro"
+                        )}
+                      </span>
+                    </span>
+                  );
+                } else {
+                  snippetContent = (
+                    <span className="truncate">{lastMsg.text}</span>
+                  );
+                }
+              } else if (hasMutualPulse?.(profile.id)) {
                 snippetContent = (
-                  <span className="flex items-center gap-1 text-bloodNeon font-mono text-[11px]">
-                    <Flame className="w-3 h-3 animate-pulse" />
-                    <span>{language === "es" ? "Mensaje efímero (1 sola vista)" : "Burn message"}</span>
-                  </span>
-                );
-              } else if (lastMsg.isVoiceMessage) {
-                snippetContent = (
-                  <span className="flex items-center gap-1 text-mintNeon font-mono text-[11px]">
-                    <Mic className="w-3 h-3" />
-                    <span>
-                      {language === "es"
-                        ? `Audio (${lastMsg.voiceData?.durationSeconds || 0}s)`
-                        : `Voice note (${lastMsg.voiceData?.durationSeconds || 0}s)`}
+                  <span className="inline-flex items-center gap-1.5 text-[var(--vessel-sage-ink)] font-semibold">
+                    <Flame className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span className="truncate">
+                      {pickLang(
+                        language,
+                        "¡Pegaron onda! Chat abierto",
+                        "Mutual match! Chat unlocked",
+                        "Deu match! Chat liberado"
+                      )}
                     </span>
                   </span>
                 );
-              } else if (
-                lastMsg.isKindClosure ||
-                (lastMsg.text && lastMsg.text.includes("PROTOCOLO CERO PLANTONES")) ||
-                (lastMsg.text && lastMsg.text.includes("Puntos de Respeto"))
-              ) {
+              } else if (signalCount > 0) {
                 snippetContent = (
-                  <span className="flex items-center gap-1 text-emerald-400 font-mono text-[11px] font-semibold">
-                    <span>✌️</span>
-                    <span>{language === "es" ? "Salida con onda (+5 Respeto)" : "Kind exit (+5 Respect)"}</span>
-                  </span>
-                );
-              } else if (lastMsg.isSecureWaypoint) {
-                snippetContent = (
-                  <span className="flex items-center gap-1 text-electricViolet-glow font-mono text-[11px]">
-                    <MapPin className="w-3 h-3" />
-                    <span>{language === "es" ? "Esquina pactada (Fase 1)" : "Safe waypoint"}</span>
-                  </span>
-                );
-              } else if (lastMsg.isEncounterTicket) {
-                snippetContent = (
-                  <span className="flex items-center gap-1 text-amber-300 font-mono text-[11px]">
-                    <Calendar className="w-3 h-3" />
-                    <span>{language === "es" ? "Ticket de cita enviado" : "Encounter ticket"}</span>
-                  </span>
-                );
-              } else if (lastMsg.isPreFlightChecklist) {
-                snippetContent = (
-                  <span className="flex items-center gap-1 text-electricViolet-glow font-mono text-[11px]">
-                    <Zap className="w-3 h-3" />
-                    <span>{language === "es" ? "Acuerdo de encuentro" : "Pre-flight agreement"}</span>
+                  <span className="inline-flex items-center gap-1.5 text-[var(--vessel-accent-ink)] font-medium">
+                    <Zap className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span className="truncate font-sans tabular-nums">
+                      {pickLang(
+                        language,
+                        `Toque enviado (+${signalCount})`,
+                        `Tap sent (+${signalCount})`,
+                        `Toque enviado (+${signalCount})`
+                      )}
+                    </span>
                   </span>
                 );
               } else {
-                snippetContent = lastMsg.text;
+                snippetContent = (
+                  <span className="text-glass-muted italic truncate">
+                    {pickLang(
+                      language,
+                      "Canal listo...",
+                      "Channel ready...",
+                      "Canal pronto..."
+                    )}
+                  </span>
+                );
               }
-            } else if (hasMutualPulse?.(profile.id)) {
-              snippetContent = (
-                <span className="text-mintNeon font-mono text-[11px] font-bold flex items-center gap-1">
-                  <Zap className="w-3 h-3 text-mintNeon flex-shrink-0 fill-current" />
-                  <span>
-                    {language === "es" ? "¡Pegaron onda! Toque correspondido" : "Mutual match! Tap returned"}
-                  </span>
-                </span>
-              );
-            } else if (signalCount > 0) {
-              snippetContent = (
-                <span className="text-electricViolet-glow font-mono text-[11px] flex items-center gap-1">
-                  <Zap className="w-3 h-3" />
-                  <span>
-                    {language === "es" ? `Toque enviado (+${signalCount})` : `Tap sent (+${signalCount})`}
-                  </span>
-                </span>
-              );
-            } else {
-              snippetContent = (
-                <span className="italic text-glass-muted text-[11px]">
-                  {language === "es" ? "Chat listo..." : "Chat ready..."}
-                </span>
-              );
-            }
 
-            return (
-              <div
-                key={profile.id}
-                className={`group relative flex items-center justify-between gap-3 p-3 rounded-[20px] transition-all duration-200 border-none [content-visibility:auto] [contain-intrinsic-size:0_76px] ${
-                  unreadCount > 0
-                    ? "liquid-glass-sheet shadow-card ring-1 ring-electricViolet/40 text-glass-primary"
-                    : isMatch && !lastMsg
-                    ? "liquid-glass-sheet shadow-card ring-1 ring-mintNeon/40 text-glass-primary"
-                    : "satin-surface-card hover:brightness-105 shadow-card text-glass-primary"
-                }`}
-              >
-                {/* IZQUIERDA: AVATAR TÁCTICO INDEPENDIENTE (CLICK ABRE FICHA DIRECTA) */}
-                <div className="relative flex-shrink-0">
-                  <TacticalAvatar
-                    src={profile.avatarUrl}
-                    alt={profile.codename}
-                    codename={profile.codename}
-                    size="sm"
-                    borderVariant={
-                      isMatch
-                        ? "emerald"
-                        : profile.bodyState === "open"
-                        ? "emerald"
-                        : profile.bodyState === "occupied"
-                        ? "blood"
-                        : "violet"
+              const displayName = dossier?.customAlias || profile.codename;
+              const timestamp = lastMsg
+                ? formatLocaleTime24h(lastMsg.timestamp, language) ?? undefined
+                : undefined;
+
+              // Limit inline badges on title row to max 2 high-value signals
+              const badgesContent = (
+                <>
+                  {profile.showAge && (
+                    <span className="text-xs text-glass-muted font-sans tabular-nums shrink-0">
+                      · {profile.age}
+                    </span>
+                  )}
+                  {profile.verification?.isVerified && (
+                    <VerificationBadge
+                      verification={profile.verification}
+                      size="xs"
+                    />
+                  )}
+                  {isMatch && (
+                    <TacticalBadge
+                      variant="emerald"
+                      size="xs"
+                      icon={<Zap className="w-2.5 h-2.5 fill-current" />}
+                    >
+                      {pickLang(language, "Onda", "Match", "Match")}
+                    </TacticalBadge>
+                  )}
+                  {isProfileAvailableNow(profile) && (
+                    <TacticalBadge variant="violet" size="xs" pulse>
+                      {pickLang(language, "Ya", "Now", "Agora")}
+                    </TacticalBadge>
+                  )}
+                </>
+              );
+
+              const hasPlace = hasHostingCapability(profile.mobility);
+              const hasTimer = !hasPactAccepted && threadStatus.hoursRemaining <= 24;
+              const metaFooterContent =
+                hasPlace || hasTimer ? (
+                  <>
+                    {hasPlace && (
+                      <TacticalBadge
+                        variant="neutral"
+                        size="xs"
+                        icon={<Home className="w-2.5 h-2.5" />}
+                      >
+                        {pickLang(language, "Depto", "Host", "Local")}
+                      </TacticalBadge>
+                    )}
+                    {hasTimer && (
+                      <TacticalBadge
+                        variant="neutral"
+                        size="xs"
+                        icon={<Clock className="w-2.5 h-2.5" />}
+                      >
+                        {threadStatus.hoursRemaining}h
+                      </TacticalBadge>
+                    )}
+                  </>
+                ) : undefined;
+
+              return (
+                <div
+                  key={profile.id}
+                  className="[content-visibility:auto] [contain-intrinsic-size:0_76px]"
+                >
+                  <ConversationListItem
+                    id={profile.id}
+                    title={displayName}
+                    isUnread={unreadCount > 0}
+                    isActive={
+                      selectedProfileId
+                        ? selectedProfileId === profile.id
+                        : activeRendezvous?.profileId === profile.id
                     }
-                    bodyState={profile.bodyState}
-                    isFogMode={profile.isFogMode}
-                    hasUnreadPing={unreadCount > 0}
-                    pingVariant="blood"
-                    onClick={() => setSelectedProfile(profile)}
-                    soundEffect="pulse"
-                    ariaLabel={language === "es" ? `Ver perfil de ${profile.codename}` : `View profile of ${profile.codename}`}
+                    unreadCount={unreadCount}
+                    timestamp={timestamp}
+                    badges={badgesContent}
+                    snippet={snippetContent}
+                    metaFooter={metaFooterContent}
+                    openAriaLabel={pickLang(
+                      language,
+                      `Abrir chat con ${displayName}`,
+                      `Open chat with ${displayName}`,
+                      `Abrir chat com ${displayName}`
+                    )}
+                    onOpen={() => {
+                      audioEngine.playPulse();
+                      onOpenChat(profile.id);
+                    }}
+                    avatar={
+                      <TacticalAvatar
+                        src={profile.avatarUrl}
+                        alt={profile.codename}
+                        codename={profile.codename}
+                        size="sm"
+                        borderVariant={
+                          isMatch
+                            ? "emerald"
+                            : profile.bodyState === "open"
+                            ? "emerald"
+                            : profile.bodyState === "occupied"
+                            ? "blood"
+                            : "violet"
+                        }
+                        bodyState={profile.bodyState}
+                        isFogMode={profile.isFogMode}
+                        hasUnreadPing={unreadCount > 0}
+                        pingVariant="blood"
+                        onClick={() => setSelectedProfile(profile)}
+                        soundEffect="pulse"
+                        ariaLabel={pickLang(
+                          language,
+                          `Ver perfil de ${profile.codename}`,
+                          `View profile of ${profile.codename}`,
+                          `Ver perfil de ${profile.codename}`
+                        )}
+                      />
+                    }
                   />
                 </div>
-
-                {/* CENTRO Y DERECHA: BOTÓN SEMÁNTICO PRINCIPAL (LÍNEAS 1 Y 2 UNIFORMES Y ALINEADAS A LA IZQUIERDA) */}
-                <BrutalistButton
-                  type="button"
-                  variant="ghost"
-                  onClick={() => {
-                    audioEngine.playPulse();
-                    onOpenChat(profile.id);
-                  }}
-                  aria-label={
-                    language === "es"
-                      ? `Abrir chat con ${dossier?.customAlias || profile.codename}`
-                      : `Open chat with ${dossier?.customAlias || profile.codename}`
-                  }
-                  className="w-full min-w-0 flex-1 flex flex-col !items-start !justify-center text-left cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-electricViolet rounded-xl !p-0 transition-transform active:scale-[0.99] h-auto"
-                >
-                  {/* Fila 1: Identidad escaneable + 1 señal prioritaria + hora (Alineado a la izquierda) */}
-                  <div className="w-full flex items-center justify-between gap-2 text-left">
-                    <div className="flex items-center gap-1.5 min-w-0 text-left">
-                      <span
-                        className={`text-sm truncate font-sans tracking-[-0.01em] text-left ${
-                          unreadCount > 0
-                            ? "text-glass-primary font-bold"
-                            : "text-glass-primary group-hover:text-electricViolet-glow font-semibold"
-                        } transition-colors`}
-                      >
-                        {dossier?.customAlias || profile.codename}
-                      </span>
-                      {profile.showAge && (
-                        <span className="text-xs text-glass-muted font-sans tabular-nums flex-shrink-0">
-                          · {profile.age}
-                        </span>
-                      )}
-                      {profile.verification?.isVerified && (
-                        <VerificationBadge verification={profile.verification} size="xs" />
-                      )}
-                      {isMatch && (
-                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold bg-mintNeon/20 text-mintNeon border border-mintNeon/40 shrink-0">
-                          <Zap className="w-2.5 h-2.5 fill-current" />
-                          <span>MATCH</span>
-                        </span>
-                      )}
-                      {/* Único badge contextual prioritario en línea 1 para proteger ancho de nombre en 320-360px */}
-                      {profile.onTheClock?.isActive ? (
-                        <TacticalBadge
-                          variant="violet"
-                          size="xs"
-                          className="!px-1.5 !py-0.5 !bg-electricViolet/20 !border-0 !text-electricViolet-glow font-semibold shrink-0"
-                          pulse
-                        >
-                          <span>YA</span>
-                        </TacticalBadge>
-                      ) : inCircle ? (
-                        <TacticalBadge
-                          variant="emerald"
-                          size="xs"
-                          className="!px-1.5 !py-0.5 !bg-mintNeon/20 !border-0 !text-mintNeon font-semibold shrink-0"
-                        >
-                          <span>CÍRCULO</span>
-                        </TacticalBadge>
-                      ) : !hasPactAccepted && threadStatus.hoursRemaining <= 24 ? (
-                        <span className="text-[10px] font-sans font-medium tabular-nums text-glass-muted bg-obsidian-hover/65 px-1.5 py-0.5 rounded-md border-0 shrink-0">
-                          {threadStatus.hoursRemaining}h
-                        </span>
-                      ) : null}
-                    </div>
-
-                    {lastMsg && (() => {
-                      const timeStr = formatLocaleTime24h(lastMsg.timestamp, language);
-                      if (!timeStr) return null;
-                      return (
-                        <span
-                          className={`text-[11px] font-sans tabular-nums flex-shrink-0 ${
-                            unreadCount > 0 ? "text-electricViolet-glow font-semibold" : "text-glass-muted"
-                          }`}
-                        >
-                          {timeStr}
-                        </span>
-                      );
-                    })()}
-                  </div>
-
-                  {/* Fila 2: Snippet sintetizado y etiquetas derechas (Alineado estrictamente a la izquierda desde la misma coordenada) */}
-                  <div className="w-full mt-1 flex items-center justify-between gap-2 text-left">
-                    <p
-                      className={`flex-1 min-w-0 text-left truncate font-sans text-xs ${
-                        unreadCount > 0
-                          ? "text-glass-primary font-semibold"
-                          : "text-glass-muted group-hover:text-glass-secondary"
-                      }`}
-                    >
-                      {snippetContent}
-                    </p>
-
-                    {/* Micro-etiquetas derechas: Tiene depto y contador no leídos */}
-                    <div className="flex items-center gap-1.5 flex-shrink-0">
-                      {hasHostingCapability(profile.mobility) && (
-                        <TacticalBadge
-                          variant="neutral"
-                          size="xs"
-                          className="!px-1.5 !py-0.5 !text-glass-muted !bg-obsidian-hover/65 !border-0"
-                        >
-                          <span>{language === "es" ? "Depto" : "Apt"}</span>
-                        </TacticalBadge>
-                      )}
-                      {unreadCount > 0 && (
-                        <TacticalBadge
-                          variant="violet"
-                          size="xs"
-                          className="!px-2 !py-0.5 !rounded-full shadow-violet-soft font-black text-white !bg-electricViolet"
-                        >
-                          <span>{unreadCount}</span>
-                        </TacticalBadge>
-                      )}
-                    </div>
-                  </div>
-                </BrutalistButton>
-              </div>
-            );
-          })
-        ) : (
-          /* ESTADO VACÍO CONTEXTUAL SEGÚN PESTAÑA (ADAPTATIVO DUAL-APPEARANCE) */
-          <div className="satin-surface-card rounded-[24px] border-0 p-8 text-center my-6 space-y-4">
-            <div className="w-14 h-14 rounded-[18px] bg-electricViolet/16 border-0 flex items-center justify-center mx-auto text-electricViolet-glow shadow-[0_0_20px_rgba(139,92,246,0.2)]">
-              <MessageSquare className="w-7 h-7" aria-hidden="true" />
-            </div>
-
-            <div className="space-y-1">
-              <h3 className="text-sm font-bold text-glass-primary tracking-tight">
-                {chatSubFilter === "hosting"
-                  ? (language === "es" ? "Sin chats con lugar disponible" : "No chats with host available")
+              );
+            })
+          ) : (
+            <EmptyState
+              icon={
+                normalizedQuery ? (
+                  <SearchX className="w-7 h-7" aria-hidden="true" />
+                ) : (
+                  <MessageSquare className="w-7 h-7" aria-hidden="true" />
+                )
+              }
+              iconTone="violet"
+              title={
+                normalizedQuery
+                  ? pickLang(
+                      language,
+                      "Sin coincidencias en tus hilos",
+                      "No matching threads",
+                      "Nenhuma conversa encontrada"
+                    )
+                  : chatSubFilter === "hosting"
+                  ? pickLang(
+                      language,
+                      "Sin chats con lugar disponible",
+                      "No chats with host available",
+                      "Sem conversas com local disponível"
+                    )
                   : chatSubFilter === "unread"
-                  ? (language === "es" ? "¡Estás al día!" : "All caught up!")
-                  : t.chat.noChatsTitle}
-              </h3>
-              <p className="text-xs text-glass-muted max-w-xs mx-auto leading-relaxed">
-                {chatSubFilter === "hosting"
-                  ? (language === "es"
-                      ? "Ninguno de tus chats actuales tiene lugar para recibir en este momento."
-                      : "None of your active chats have a place to host right now.")
+                  ? pickLang(
+                      language,
+                      "¡Estás al día!",
+                      "All caught up!",
+                      "Tudo em dia!"
+                    )
+                  : t.chat.noChatsTitle
+              }
+              description={
+                normalizedQuery
+                  ? pickLang(
+                      language,
+                      `No encontramos conversaciones que coincidan con "${searchQuery.trim()}".`,
+                      `No conversations matched "${searchQuery.trim()}".`,
+                      `Não encontramos conversas com "${searchQuery.trim()}".`
+                    )
+                  : chatSubFilter === "hosting"
+                  ? pickLang(
+                      language,
+                      "Ninguno de tus chats actuales tiene lugar para recibir en este momento.",
+                      "None of your active chats have a place to host right now.",
+                      "Nenhuma das suas conversas atuais tem local disponível no momento."
+                    )
                   : chatSubFilter === "unread"
-                  ? (language === "es"
-                      ? "No tenés mensajes pendientes de lectura en este momento."
-                      : "No unread messages right now.")
-                  : t.chat.noChatsDesc}
-              </p>
-            </div>
+                  ? pickLang(
+                      language,
+                      "No tenés mensajes pendientes de lectura en este momento.",
+                      "No unread messages right now.",
+                      "Você não tem mensagens não lidas no momento."
+                    )
+                  : t.chat.noChatsDesc
+              }
+              actions={
+                normalizedQuery || chatSubFilter !== "all" ? (
+                  <BrutalistButton
+                    variant="secondary"
+                    size="default"
+                    soundEffect="pulse"
+                    onClick={() => {
+                      setSearchQuery("");
+                      setChatSubFilter("all");
+                    }}
+                    aria-label={pickLang(
+                      language,
+                      "Ver todos los hilos",
+                      "View all threads",
+                      "Ver todas as conversas"
+                    )}
+                  >
+                    <span>
+                      {pickLang(
+                        language,
+                        "Ver todos los hilos",
+                        "View all threads",
+                        "Ver todas as conversas"
+                      )}
+                    </span>
+                  </BrutalistButton>
+                ) : (
+                  <BrutalistButton
+                    variant="primary"
+                    size="default"
+                    soundEffect="pulse"
+                    onClick={handleGoToRadar}
+                    aria-label={
+                      t.pulses?.goToGrid ||
+                      pickLang(language, "Explorar Radar", "Explore Radar", "Explorar Radar")
+                    }
+                  >
+                    <LayoutGrid className="w-4 h-4 stroke-[2.2]" aria-hidden="true" />
+                    <span>
+                      {t.pulses?.goToGrid ||
+                        pickLang(language, "Explorar Radar", "Explore Radar", "Explorar Radar")}
+                    </span>
+                  </BrutalistButton>
+                )
+              }
+            />
+          )}
+        </div>
+      )}
 
-            <div className="pt-2 flex justify-center">
-              {chatSubFilter !== "all" ? (
-                <BrutalistButton
-                  variant="outline"
-                  size="default"
-                  onClick={() => setChatSubFilter("all")}
-                  soundEffect="pulse"
-                  aria-label={language === "es" ? "Ver todos los chats" : "View all chats"}
-                >
-                  <span>{language === "es" ? "Ver todos los chats" : "View all chats"}</span>
-                </BrutalistButton>
-              ) : (
-                <BrutalistButton
-                  variant="primary"
-                  size="default"
-                  onClick={() => {
-                    setActiveView("grid");
-                    safeStartViewTransition(() => {
-                      router.push("/radar");
-                    });
-                  }}
-                  soundEffect="pulse"
-                  aria-label={t.pulses?.goToGrid || (language === "es" ? "Explorar Radar" : "Explore Radar")}
-                >
-                  <LayoutGrid className="w-4 h-4 stroke-[2.5]" />
-                  <span>{t.pulses?.goToGrid || (language === "es" ? "Explorar Radar" : "Explore Radar")}</span>
-                </BrutalistButton>
-              )}
-            </div>
-          </div>
-        )}
-      </div>
-    )}
-
-      {/* Espaciador de seguridad para scroll completo sobre dock de navegación */}
-      <div className="h-8 flex-shrink-0" aria-hidden="true" />
+      {/* Safe spacer for floating bottom dock */}
+      <div className="h-8 shrink-0" aria-hidden="true" />
     </div>
   );
 };

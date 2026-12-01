@@ -1,213 +1,314 @@
 "use client";
 
 import React from "react";
-import { useAuth, useSettings } from "@/context/VesselContext";
-import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
+import { useRouter } from "@/lib/navigation/router";
 import {
-  ShieldCheck,
-  ShieldAlert,
-  Fingerprint,
-  EyeOff,
   Camera,
   Check,
+  Crown,
+  EyeOff,
+  KeyRound,
+  Lock,
   RefreshCw,
-  Sparkles,
-  ChevronRight,
-  UserCheck,
-  AlertTriangle,
+  ShieldAlert,
+  ShieldCheck,
+  Zap,
 } from "lucide-react";
-import { BrutalistButton } from "@/components/ui";
+import { useAuth, useSettings } from "@/context/VesselContext";
+import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
+import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
+import { pickLang } from "@/lib/i18n/translations";
+import {
+  AlertBanner,
+  BrutalistButton,
+  InfoMetricTile,
+  SectionHeroHeader,
+  StealthCard,
+} from "@/components/ui";
 
 export const IdentityVerificationCard: React.FC = () => {
-  const {
-    myProfile,
-    openAuthModal,
-    openLivenessModal,
-    updateUserAvatar,
-  } = useAuth();
-  const { t } = useSettings();
+  const router = useRouter();
+  const { myProfile, openLivenessModal } = useAuth();
+  const { language, t } = useSettings();
+
+  const handleOpenIdentityVerify = () => {
+    audioEngine.playPulse();
+    safeStartViewTransition(() => {
+      router.push("/account/verify");
+    });
+  };
 
   const verification = myProfile.verification;
-  const isVerified = verification?.isVerified;
+  const isVerified = Boolean(verification?.isVerified);
+  const livenessLabel =
+    t?.account?.livenessMethod ||
+    pickLang(
+      language,
+      "Biometría Facial 3D",
+      "3D Face Liveness",
+      "Biometria Facial 3D"
+    );
+  const zkCertLabel =
+    t?.account?.zkCertLabel ||
+    pickLang(
+      language,
+      "Certificado criptográfico",
+      "Cryptographic certificate",
+      "Certificado criptográfico"
+    );
+
+  const validationMethodLabel =
+    verification?.method === "biometric_liveness"
+      ? livenessLabel
+      : verification?.method === "oauth_google"
+      ? "Google OAuth"
+      : pickLang(
+          language,
+          "Documento ID criptográfico",
+          "Cryptographic ID document",
+          "Documento ID criptográfico"
+        );
 
   return (
-    <div className="satin-surface-card rounded-2xl p-4 border-0 space-y-3.5 select-none shadow-card-elevation text-glass-primary">
-      {/* Cabecera de la Sección */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div
-            className={`p-2 rounded-xl ${
-              isVerified
-                ? "bg-mintNeon/15 text-mintNeon"
-                : "bg-red-500/15 text-red-400"
-            }`}
-          >
-            {isVerified ? (
-              <ShieldCheck className="w-5 h-5 stroke-[2.5]" />
-            ) : (
-              <ShieldAlert className="w-5 h-5" />
-            )}
-          </div>
-          <div>
-            <h3 className="text-xs font-bold text-glass-primary uppercase tracking-wider">
-              Identidad Digital & Verificación ID
-            </h3>
-            <p className="text-[10px] text-glass-secondary">
-              Protocolo Anti-Bot // Protección de Privacidad Facial
-            </p>
-          </div>
-        </div>
+    <StealthCard
+      tone="card"
+      padding="md"
+      radius="lg"
+      elevated={false}
+      testId="identity-verification-card"
+      className="space-y-4 select-none"
+    >
+      <SectionHeroHeader
+        compact
+        variant={isVerified ? "mint" : "blood"}
+        icon={
+          isVerified ? (
+            <ShieldCheck className="w-5 h-5" />
+          ) : (
+            <ShieldAlert className="w-5 h-5" />
+          )
+        }
+        title={pickLang(
+          language,
+          "Identidad digital y verificación",
+          "Digital identity & verification",
+          "Identidade digital e verificação"
+        )}
+        subtitle={pickLang(
+          language,
+          "Protección anti-bot y privacidad facial",
+          "Anti-bot protection and facial privacy",
+          "Proteção contra fakes e privacidade facial"
+        )}
+        tag={
+          isVerified
+            ? pickLang(language, "Verificado", "Verified", "Verificado")
+            : pickLang(language, "Pendiente", "Unverified", "Pendente")
+        }
+      />
 
-        <span
-          className={`text-[9px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full border-0 ${
-            isVerified
-              ? "bg-mintNeon text-obsidian-deep font-mono font-black shadow-mint-glow"
-              : "bg-red-900/40 text-red-300 font-mono shadow-sm"
-          }`}
-        >
-          {isVerified ? "100% Verificado" : "No Verificado"}
-        </span>
-      </div>
-
-      {/* Estado del Usuario */}
       {isVerified ? (
         <div className="space-y-3">
-          <div className="satin-well-input border-0 rounded-2xl p-3.5 space-y-2 text-xs shadow-sm">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] text-glass-secondary">Estado de Autenticidad:</span>
-              <span className="text-xs font-bold text-mintNeon flex items-center gap-1">
-                <Check className="w-3.5 h-3.5 stroke-[3]" />
-                <span>Humano Real Verificado</span>
-              </span>
-            </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <InfoMetricTile
+              icon={<Check className="w-4 h-4" />}
+              label={pickLang(
+                language,
+                "Autenticidad",
+                "Authenticity",
+                "Autenticidade"
+              )}
+              value={pickLang(
+                language,
+                "Humano real verificado",
+                "Verified real person",
+                "Pessoa real verificada"
+              )}
+              tone="emerald"
+            />
 
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] text-glass-secondary">Método de Validación:</span>
-              <span className="text-xs font-medium text-glass-primary">
-                {verification.method === "biometric_liveness"
-                  ? (t.account.livenessMethod || "Biometría Facial 3D")
-                  : verification.method === "oauth_google"
-                  ? "Google OAuth"
-                  : "Documento ID Criptográfico"}
-              </span>
-            </div>
+            <InfoMetricTile
+              icon={<ShieldCheck className="w-4 h-4" />}
+              label={pickLang(language, "Validación", "Method", "Método")}
+              value={validationMethodLabel}
+              tone="violet"
+            />
 
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] text-glass-secondary">Privacidad Facial Pública:</span>
-              <span className="text-xs font-bold text-glass-primary flex items-center gap-1">
-                {myProfile.isFogMode ? (
-                  <>
-                    <span className="text-sm">🌫️</span>
-                    <span className="text-electricViolet-glow">Modo Niebla (Foto Difuminada)</span>
-                  </>
+            <InfoMetricTile
+              icon={
+                myProfile.isFogMode ? (
+                  <EyeOff className="w-4 h-4" />
                 ) : (
-                  <>
-                    <Camera className="w-3.5 h-3.5 text-glass-secondary" />
-                    <span>Foto Real Nítida</span>
-                  </>
-                )}
-              </span>
-            </div>
-
-            {verification.certificateHash && (
-              <div className="flex items-center justify-between pt-1 border-0 text-[10px] font-mono">
-                <span className="text-glass-secondary/70">
-                  {t.account.zkCertLabel || "Certificado Criptográfico:"}
-                </span>
-                <span className="text-glass-secondary">{verification.certificateHash}</span>
-              </div>
-            )}
+                  <Camera className="w-4 h-4" />
+                )
+              }
+              label={pickLang(
+                language,
+                "Privacidad facial",
+                "Facial privacy",
+                "Privacidade facial"
+              )}
+              value={
+                myProfile.isFogMode
+                  ? pickLang(
+                      language,
+                      "Modo Niebla (difuminada)",
+                      "Fog Mode (blurred)",
+                      "Modo Névoa (desfocada)"
+                    )
+                  : pickLang(
+                      language,
+                      "Foto real nítida",
+                      "Clear real photo",
+                      "Foto real nítida"
+                    )
+              }
+              tone={myProfile.isFogMode ? "violet" : "default"}
+            />
           </div>
 
-          {/* Botones de Gestión (44px Touch Targets) */}
-          <div className="grid grid-cols-2 gap-2">
+          {verification?.certificateHash && (
+            <InfoMetricTile
+              icon={<KeyRound className="w-4 h-4" />}
+              label={zkCertLabel}
+              value={verification.certificateHash}
+              tone="default"
+            />
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <BrutalistButton
               variant="primary"
-              size="compact"
-              onClick={() => {
-                openLivenessModal();
-              }}
-              className="text-[11px] font-mono shadow-violet-soft"
-              title="Prueba de vida biométrica 3D"
+              size="default"
+              onClick={() => openLivenessModal()}
+              className="w-full min-h-[44px]"
+              title={pickLang(
+                language,
+                "Prueba de vida biométrica 3D",
+                "3D biometric liveness check",
+                "Prova de vida biométrica 3D"
+              )}
             >
-              <Camera className="w-3.5 h-3.5" />
-              <span>{t.account.livenessMethod || "Biometría Facial 3D"}</span>
+              <Camera className="w-4 h-4" aria-hidden="true" />
+              <span>{livenessLabel}</span>
             </BrutalistButton>
 
             <BrutalistButton
               variant="secondary"
-              size="compact"
-              onClick={() => {
-                openAuthModal("verify");
-              }}
-              className="text-[11px]"
+              size="default"
+              onClick={handleOpenIdentityVerify}
+              className="w-full min-h-[44px]"
             >
-              <RefreshCw className="w-3.5 h-3.5" />
-              <span>Re-verificar</span>
+              <RefreshCw className="w-4 h-4" aria-hidden="true" />
+              <span>
+                {pickLang(
+                  language,
+                  "Re-verificar",
+                  "Re-verify",
+                  "Revalidar"
+                )}
+              </span>
             </BrutalistButton>
           </div>
         </div>
       ) : (
-        /* Estado No Verificado */
         <div className="space-y-3">
-          <div className="p-3.5 bg-red-950/20 border-0 rounded-2xl text-xs space-y-2 shadow-sm">
-            <div className="font-bold text-red-300 flex items-center gap-1.5">
-              <ShieldAlert className="w-4 h-4 text-red-400" />
-              <span>Verificación de Identidad Requerida</span>
-            </div>
-            <p className="text-[11px] text-glass-secondary leading-relaxed font-sans">
-              Para erradicar perfiles falsos y bots, VESSEL exige validación digital de persona real. Podés mantener tu cara difuminada o usar un avatar mientras conservás tu estatus de Verificado.
-            </p>
+          <AlertBanner
+            tone="danger"
+            icon={<ShieldAlert className="w-4 h-4" />}
+            title={pickLang(
+              language,
+              "Verificación de identidad requerida",
+              "Identity verification required",
+              "Verificação de identidade necessária"
+            )}
+            description={pickLang(
+              language,
+              "Para evitar perfiles falsos y bots, VESSEL valida que sos una persona real. Podés mantener tu foto difuminada en Modo Niebla y conservar el sello verificado.",
+              "To prevent fake accounts and bots, VESSEL verifies real people while letting you keep your photo blurred in Fog Mode.",
+              "Para evitar perfis falsos, o VESSEL valida que você é uma pessoa real. Você pode manter sua foto desfocada no Modo Névoa com selo verificado."
+            )}
+          />
 
-            {/* Incentivos Exclusivos */}
-            <div className="pt-2 border-0 space-y-1.5 font-mono text-[10px]">
-              <span className="text-glass-primary font-bold uppercase tracking-wider block">
-                Beneficios Inmediatos al Verificar:
-              </span>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-glass-secondary">
-                <div className="flex items-center gap-1.5 p-1.5 rounded-lg satin-well-input border-0 shadow-sm">
-                  <span className="text-mintNeon font-bold">👑 Radar VIP:</span>
-                  <span>Prioridad en grilla</span>
-                </div>
-                <div className="flex items-center gap-1.5 p-1.5 rounded-lg satin-well-input border-0 shadow-sm">
-                  <span className="text-electricViolet-glow font-bold">⚡ +20 Karma:</span>
-                  <span>Respect Score boost</span>
-                </div>
-                <div className="flex items-center gap-1.5 p-1.5 rounded-lg satin-well-input border-0 shadow-sm">
-                  <span className="text-emerald-400 font-bold">🛡️ Escudo:</span>
-                  <span>Filtrá cuentas no verificadas</span>
-                </div>
-                <div className="flex items-center gap-1.5 p-1.5 rounded-lg satin-well-input border-0 shadow-sm">
-                  <span className="text-amber-400 font-bold">🔒 Privacidad:</span>
-                  <span>Zero-Knowledge local</span>
-                </div>
-              </div>
-            </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <InfoMetricTile
+              icon={<Crown className="w-4 h-4" />}
+              label="Radar VIP"
+              value={pickLang(
+                language,
+                "Prioridad en grilla",
+                "Priority visibility",
+                "Destaque na grade"
+              )}
+              tone="emerald"
+            />
+            <InfoMetricTile
+              icon={<Zap className="w-4 h-4" />}
+              label="+20 Karma"
+              value={pickLang(
+                language,
+                "Impulso en Score de respeto",
+                "Respect Score boost",
+                "Bônus no Score de respeito"
+              )}
+              tone="violet"
+            />
+            <InfoMetricTile
+              icon={<ShieldCheck className="w-4 h-4" />}
+              label={pickLang(language, "Escudo", "Shield", "Escudo")}
+              value={pickLang(
+                language,
+                "Filtrá cuentas no verificadas",
+                "Filter unverified accounts",
+                "Filtre contas não verificadas"
+              )}
+              tone="amber"
+            />
+            <InfoMetricTile
+              icon={<Lock className="w-4 h-4" />}
+              label={pickLang(language, "Privacidad", "Privacy", "Privacidade")}
+              value="Zero-Knowledge local"
+              tone="default"
+            />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <BrutalistButton
               variant="mint"
               size="default"
-              onClick={() => openAuthModal("verify")}
-              className="w-full font-mono text-xs font-black uppercase tracking-wider shadow-mint-glow"
+              onClick={handleOpenIdentityVerify}
+              className="w-full min-h-[44px]"
             >
-              <ShieldCheck className="w-4 h-4 stroke-[2.5]" />
-              <span>Verificar con DNI</span>
+              <ShieldCheck className="w-4 h-4" aria-hidden="true" />
+              <span>
+                {pickLang(
+                  language,
+                  "Verificar con DNI",
+                  "Verify with ID",
+                  "Verificar com Documento"
+                )}
+              </span>
             </BrutalistButton>
 
             <BrutalistButton
               variant="primary"
               size="default"
               onClick={() => openLivenessModal()}
-              className="w-full font-mono text-xs font-black uppercase tracking-wider shadow-violet-soft"
+              className="w-full min-h-[44px]"
             >
-              <Camera className="w-4 h-4 stroke-[2.5]" />
-              <span>Prueba Facial 3D</span>
+              <Camera className="w-4 h-4" aria-hidden="true" />
+              <span>
+                {pickLang(
+                  language,
+                  "Prueba facial 3D",
+                  "3D face check",
+                  "Checagem facial 3D"
+                )}
+              </span>
             </BrutalistButton>
           </div>
         </div>
       )}
-    </div>
+    </StealthCard>
   );
 };

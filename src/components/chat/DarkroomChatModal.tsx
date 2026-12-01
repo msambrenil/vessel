@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useMemo, useCallback } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/navigation/router";
 import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
 import {
   useChat,
@@ -10,39 +10,45 @@ import {
   useLogistics,
   useSettings,
   usePact,
-  useResonance,
   createFallbackProfile,
 } from "@/context/VesselContext";
 import {
-  Ghost,
   Zap,
   Trash2,
-  X,
-  MapPin,
-  Flame,
-  Shield,
   ShieldCheck,
-  Sparkles,
-  UserCheck,
+  HeartHandshake,
   RotateCcw,
+  StickyNote,
+  Eye,
+  EyeOff,
 } from "lucide-react";
-import { WriteTestimonialModal } from "@/components/profile/WriteTestimonialModal";
 import { SendMediaModal } from "./SendMediaModal";
 import { ChatMediaViewerModal } from "./ChatMediaViewerModal";
 import { BoundaryManagerModal } from "./BoundaryManagerModal";
-import { PrivateNoteModal } from "./PrivateNoteModal";
 import { KIND_CLOSURE_MESSAGES } from "@/data/energyCatalog";
+import { pickLang } from "@/lib/i18n/translations";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
+import { isProfileAvailableNow } from "@/lib/presence/availability";
+import { getLocalTodayIso } from "@/lib/calendar/dateLocale";
 import { ChatMediaAttachment } from "@/types/vessel";
 import { EncounterContextBar } from "./EncounterContextBar";
 import { ProfileDetailModal } from "@/components/profile/ProfileDetailModal";
+import { QuickPrivateNoteSheet } from "@/components/profile/QuickPrivateNoteSheet";
 import { ChatHeader } from "./ChatHeader";
 import { ChatTacticalMenu } from "./ChatTacticalMenu";
 import { ChatMessageStream } from "./ChatMessageStream";
 import { ChatQuickActionBar } from "./ChatQuickActionBar";
 import { ChatInputBar } from "./ChatInputBar";
-import { BrutalistButton } from "@/components/ui/BrutalistButton";
-import { StealthButton, ScrollEdgeGlassMask, TacticalBottomSheet } from "@/components/ui";
+import {
+  BrutalistButton,
+  BrutalistInput,
+  StealthButton,
+  StealthCard,
+  TacticalBadge,
+  AlertBanner,
+  ScrollEdgeGlassMask,
+  TacticalBottomSheet,
+} from "@/components/ui";
 import { PactBannerHeader } from "@/components/pact/PactBannerHeader";
 
 interface DarkroomChatModalProps {
@@ -88,11 +94,11 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
     archivePhotosToDossier,
     updateEncounterTicketStatus,
     confirmH2Ticket,
+    diaryEntries,
   } = useDiary();
   const { openEnRouteModal } = useLogistics();
   const { t, language } = useSettings();
-  const { openPactSheet, getPactByChatId, verifyPactPin } = usePact();
-  const { openSparkModal } = useResonance();
+  const { closePactSheet, getPactByChatId, verifyPactPin } = usePact();
   const activePactForChat = getPactByChatId(profileId);
 
   const [archivedMediaIds, setArchivedMediaIds] = useState<Record<string, boolean>>({});
@@ -101,15 +107,15 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
   const [isBurnMode, setIsBurnMode] = useState(false);
   const [isSendingMessage, setIsSendingMessage] = useState(false);
   const [isTogglingRetention, setIsTogglingRetention] = useState(false);
-  const [isWriteModalOpen, setIsWriteModalOpen] = useState(false);
   const [isKindClosureOpen, setIsKindClosureOpen] = useState(false);
   const [showRespectToast, setShowRespectToast] = useState(false);
   const [isTacticalMenuOpen, setIsTacticalMenuOpen] = useState(false);
   const [quickBarMode, setQuickBarMode] = useState<"quick" | "antiGhost">("quick");
   const [isFullProfileOpen, setIsFullProfileOpen] = useState(false);
-  const [isPrivateNoteModalOpen, setIsPrivateNoteModalOpen] = useState(false);
   const [isBoundaryModalOpen, setIsBoundaryModalOpen] = useState(false);
   const [isClearConfirmOpen, setIsClearConfirmOpen] = useState(false);
+  const [isPrivateNoteSheetOpen, setIsPrivateNoteSheetOpen] = useState(false);
+  const [isPrivateNoteRevealed, setIsPrivateNoteRevealed] = useState(false);
   const [isInputFocused, setIsInputFocused] = useState(false);
   const [isPinVerifyModalOpen, setIsPinVerifyModalOpen] = useState(false);
   const [pinInput, setPinInput] = useState("");
@@ -131,6 +137,9 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
   const isEncounterValidated = !!validatedEncounters[profileId];
   const activeBoundary = getBoundaryForProfile(profileId);
   const dossier = getProfileDossier(profileId);
+  const hasPrivateNote = Boolean(
+    dossier?.privateNotes?.trim() || dossier?.customAlias?.trim()
+  );
 
   const profile = (getProfileById ? getProfileById(profileId) : undefined) || profiles.find((p) => p.id === profileId) || createFallbackProfile(profileId);
   const currentRetention = profile ? getChatRetentionForProfile(profile.id) : "persistent";
@@ -138,17 +147,17 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
   const isMutual = profile ? hasMutualPulse(profile.id) : false;
 
   const tempoLabels: Record<string, string> = {
-    fast_carnal: language === "es" ? "⚡ Rápido & Carnal" : "⚡ Fast & Carnal",
-    sensual_slow: language === "es" ? "🔥 Sensual & Pausado" : "🔥 Sensual & Slow",
-    rough_dom: language === "es" ? "⛓️ Dominación & Fuerte" : "⛓️ Dom & Intense",
-    chill: language === "es" ? "🫂 Tranqui / Mimos" : "🫂 Chill / Cuddle",
+    fast_carnal: pickLang(language, "Rápido & Carnal", "Fast & Carnal", "Rápido e Carnal"),
+    sensual_slow: pickLang(language, "Sensual & Pausado", "Sensual & Slow", "Sensual e Sem Pressa"),
+    rough_dom: pickLang(language, "Dominación & Fuerte", "Dom & Intense", "Dominação e Intenso"),
+    chill: pickLang(language, "Tranqui / Mimos", "Chill / Cuddle", "De boa / Chamego"),
   };
 
   const protectionLabels: Record<string, string> = {
-    bareback_prep: language === "es" ? "PrEP e I=I" : "PrEP + U=U",
-    prep_doxypep: language === "es" ? "PrEP + Doxy-PEP" : "PrEP + Doxy-PEP",
-    condoms: language === "es" ? "Preservativo estricto" : "Strict Condoms",
-    discuss: language === "es" ? "Conversar en persona" : "Discuss in person",
+    bareback_prep: pickLang(language, "PrEP e I=I", "PrEP + U=U", "PrEP e I=I"),
+    prep_doxypep: pickLang(language, "PrEP + Doxy-PEP", "PrEP + Doxy-PEP", "PrEP + DoxyPEP"),
+    condoms: pickLang(language, "Preservativo estricto", "Strict Condoms", "Camisinha sempre"),
+    discuss: pickLang(language, "Conversar en persona", "Discuss in person", "Combinar na hora"),
   };
 
   const pinnedPreFlight = useMemo(() => {
@@ -168,7 +177,7 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
     if (isMutual && profile) {
       return {
         source: "mutual" as const,
-        tempo: profile.onTheClock?.isActive ? "fast_carnal" : "sensual_slow",
+        tempo: isProfileAvailableNow(profile) ? "fast_carnal" : "sensual_slow",
         protection: profile.healthStatus?.prep ? "bareback_prep" : "condoms",
         dynamics: profile.kinks || [],
         hosting: profile.hosting || profile.mobility,
@@ -267,14 +276,18 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
   }, [confirmH2Ticket]);
 
   const handleOpenRendezvousSheet = React.useCallback(() => {
-    if (openPactSheet) {
-      try {
-        openPactSheet(profileId, profile?.codename || profileId);
-      } catch {
-        // fallback
-      }
-    }
-  }, [openPactSheet, profileId, profile?.codename]);
+    closePactSheet?.();
+    safeStartViewTransition(() => {
+      router.push(`/chat/${profileId}/pact`);
+    });
+  }, [closePactSheet, profileId, router]);
+
+  const handleOpenEnRouteRoute = React.useCallback(() => {
+    openEnRouteModal?.(profile);
+    safeStartViewTransition(() => {
+      router.push(`/chat/${profileId}/en-route`);
+    });
+  }, [openEnRouteModal, profile, profileId, router]);
 
   const handleOpenBoundaries = React.useCallback(() => {
     setIsBoundaryModalOpen(true);
@@ -332,41 +345,6 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
     onClose();
   }, [currentRetention, profile.id, clearChatHistory, onClose]);
 
-
-  // Sincronización libre de re-renders con visualViewport para teclado virtual en iOS Safari / Android PWA
-  useEffect(() => {
-    if (typeof window === "undefined" || !window.visualViewport) return;
-
-    const vv = window.visualViewport;
-    let rafId = 0;
-
-    const syncViewportCssVar = () => {
-      cancelAnimationFrame(rafId);
-      rafId = requestAnimationFrame(() => {
-        if (chatShellRef.current) {
-          chatShellRef.current.style.setProperty(
-            "--vessel-vv-h",
-            `${Math.round(vv.height)}px`
-          );
-        }
-        // Evita que iOS Safari desplace el documento al enfocar el input y empuje ChatHeader fuera de pantalla
-        if (window.scrollY !== 0) {
-          window.scrollTo(0, 0);
-        }
-      });
-    };
-
-    vv.addEventListener("resize", syncViewportCssVar, { passive: true });
-    vv.addEventListener("scroll", syncViewportCssVar, { passive: true });
-    syncViewportCssVar();
-
-    return () => {
-      cancelAnimationFrame(rafId);
-      vv.removeEventListener("resize", syncViewportCssVar);
-      vv.removeEventListener("scroll", syncViewportCssVar);
-    };
-  }, []);
-
   useEffect(() => {
     return () => {
       if (getChatRetentionForProfile(profileId) === "ephemeral") {
@@ -375,12 +353,60 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
     };
   }, [profileId, getChatRetentionForProfile, clearChatHistory]);
 
+  // Desktop Escape shortcut to close active chat cleanly when no sub-modal is open
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (
+        isTacticalMenuOpen ||
+        isFullProfileOpen ||
+        isBoundaryModalOpen ||
+        isClearConfirmOpen ||
+        isPrivateNoteSheetOpen ||
+        isPinVerifyModalOpen ||
+        isSendMediaModalOpen ||
+        Boolean(activeViewerMedia)
+      ) {
+        return;
+      }
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      handleClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [
+    handleClose,
+    isTacticalMenuOpen,
+    isFullProfileOpen,
+    isBoundaryModalOpen,
+    isClearConfirmOpen,
+    isPrivateNoteSheetOpen,
+    isPinVerifyModalOpen,
+    isSendMediaModalOpen,
+    activeViewerMedia,
+  ]);
+
   return (
     <div
       ref={chatShellRef}
       role="region"
-      aria-label={language === "es" ? `Chat seguro con ${profile.codename}` : `Secure chat with ${profile.codename}`}
-      className="w-full flex-1 flex flex-col h-[var(--vessel-vv-h,100dvh)] max-h-[var(--vessel-vv-h,100dvh)] min-h-0 overflow-hidden bg-transparent select-none [overscroll-behavior:contain] text-glass-primary"
+      aria-label={pickLang(
+        language,
+        `Chat seguro con ${profile.codename}`,
+        `Secure chat with ${profile.codename}`,
+        `Chat seguro com ${profile.codename}`
+      )}
+      className="w-full flex-1 flex flex-col h-full max-h-full min-h-0 overflow-hidden bg-transparent select-none [overscroll-behavior:contain] text-glass-primary"
     >
       <div className="w-full flex-1 min-h-0 flex flex-col relative border-0 overflow-hidden [overscroll-behavior:contain]">
         {/* COLUMNA PRINCIPAL DE MENSAJES Y FLUJO DE CHAT */}
@@ -395,6 +421,8 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
             onToggleRetention={handleToggleRetention}
             onClose={handleClose}
             onOpenProfile={() => setIsFullProfileOpen(true)}
+            hasPrivateNote={hasPrivateNote}
+            onOpenPrivateNote={() => setIsPrivateNoteSheetOpen(true)}
             onOpenRendezvous={handleOpenRendezvousSheet}
             onToggleTacticalMenu={() => setIsTacticalMenuOpen(!isTacticalMenuOpen)}
             isTacticalMenuOpen={isTacticalMenuOpen}
@@ -405,36 +433,90 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
             }
           />
 
-          {/* Active Boundary Banner */}
-          {activeBoundary && activeBoundary.protocol && (
-            <div className="satin-surface-card bg-electricViolet/12 px-3.5 py-2 flex items-center justify-between gap-2 text-xs shrink-0 select-none z-10">
-              <div className="flex items-center gap-2 text-glass-primary min-w-0">
-                <ShieldCheck className="w-4 h-4 text-electricViolet-glow shrink-0" />
-                <span className="truncate font-medium">
-                  {language === "es"
-                    ? `Límite activo: este usuario está restringido.`
-                    : `Active boundary: user restricted.`}
-                </span>
-              </div>
-              <div className="flex items-center gap-1.5 shrink-0">
-                <StealthButton
-                  variant="primary"
-                  size="compact"
-                  onClick={handleReactivateUser}
-                  className="!bg-emerald-500 hover:!bg-emerald-400 !text-black font-extrabold text-[11px]"
+          {/* Discreet Private Note Strip (Collapsible for privacy, solo visible para vos) */}
+          {dossier?.privateNotes?.trim() && (
+            <div
+              data-testid="chat-private-note-strip"
+              className="px-3 pt-2 shrink-0 z-10 select-none"
+            >
+              <div className="satin-surface-card rounded-2xl px-3 py-2 flex items-center justify-between gap-2 text-xs font-sans">
+                <button
+                  type="button"
+                  onClick={() => setIsPrivateNoteRevealed((prev) => !prev)}
+                  className="flex items-center gap-2 min-w-0 flex-1 text-left cursor-pointer border-0 bg-transparent p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg"
                 >
-                  <RotateCcw className="w-3 h-3 mr-1 stroke-[2.5]" />
-                  {language === "es" ? "Reactivar" : "Reactivate"}
-                </StealthButton>
-                <StealthButton
+                  <StickyNote
+                    className="w-3.5 h-3.5 text-[var(--vessel-amber-ink)] shrink-0"
+                    aria-hidden="true"
+                  />
+                  {isPrivateNoteRevealed ? (
+                    <span className="text-glass-primary truncate">
+                      {dossier.privateNotes}
+                    </span>
+                  ) : (
+                    <span className="text-glass-secondary truncate">
+                      {pickLang(
+                        language,
+                        "Nota privada oculta (tocá para ver)",
+                        "Private note hidden (tap to reveal)",
+                        "Nota privada oculta (toque para ver)"
+                      )}
+                    </span>
+                  )}
+                  {isPrivateNoteRevealed ? (
+                    <EyeOff className="w-3.5 h-3.5 text-glass-muted shrink-0" aria-hidden="true" />
+                  ) : (
+                    <Eye className="w-3.5 h-3.5 text-glass-muted shrink-0" aria-hidden="true" />
+                  )}
+                </button>
+                <BrutalistButton
+                  type="button"
                   variant="ghost"
                   size="compact"
-                  onClick={handleOpenBoundaries}
-                  className="!text-glass-secondary hover:!text-glass-primary text-[11px]"
+                  onClick={() => setIsPrivateNoteSheetOpen(true)}
+                  className="!min-h-[32px] !px-2.5 text-[11px] font-semibold text-[var(--vessel-accent-ink)] shrink-0"
                 >
-                  {language === "es" ? "Ajustar" : "Edit"}
-                </StealthButton>
+                  {pickLang(language, "Editar", "Edit", "Editar")}
+                </BrutalistButton>
               </div>
+            </div>
+          )}
+
+          {/* Active Boundary Banner */}
+          {activeBoundary && activeBoundary.protocol && (
+            <div className="px-2.5 pt-2 shrink-0 z-10 select-none">
+              <AlertBanner
+                compact
+                tone="warning"
+                icon={<ShieldCheck className="w-4 h-4" />}
+                title={pickLang(
+                  language,
+                  "Límite activo: usuario restringido",
+                  "Active boundary: user restricted",
+                  "Limite ativo: perfil restrito"
+                )}
+                actions={
+                  <div className="flex items-center gap-1.5">
+                    <BrutalistButton
+                      variant="mint"
+                      size="compact"
+                      onClick={handleReactivateUser}
+                      className="text-xs"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>{pickLang(language, "Reactivar", "Reactivate", "Reativar")}</span>
+                    </BrutalistButton>
+                    <StealthButton
+                      variant="ghost"
+                      size="compact"
+                      onClick={handleOpenBoundaries}
+                      className="text-xs"
+                    >
+                      {pickLang(language, "Ajustar", "Edit", "Ajustar")}
+                    </StealthButton>
+                  </div>
+                }
+              />
             </div>
           )}
 
@@ -451,12 +533,17 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
             currentRetention={currentRetention}
             onToggleRetention={handleToggleRetention}
             onOpenFullProfile={() => setIsFullProfileOpen(true)}
-            onOpenPrivateNote={() => setIsPrivateNoteModalOpen(true)}
-            onOpenCreateDiary={() => openCreateDiaryModal(profile.id)}
-            onOpenEnRoute={() => openEnRouteModal(profile)}
+            hasPrivateNote={hasPrivateNote}
+            onOpenPrivateNote={() => setIsPrivateNoteSheetOpen(true)}
+            onOpenCreateDiary={() => {
+              openCreateDiaryModal(profile.id);
+              safeStartViewTransition(() => {
+                router.push("/diary/new");
+              });
+            }}
+            onOpenEnRoute={handleOpenEnRouteRoute}
             onReactivateUser={handleReactivateUser}
             isEncounterValidated={isEncounterValidated}
-            onOpenTestimonial={() => setIsWriteModalOpen(true)}
             onValidateEncounter={() => {
               setIsTacticalMenuOpen(false);
               if (activePactForChat) {
@@ -471,34 +558,71 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
             onClearMessages={() => setIsClearConfirmOpen(true)}
           />
 
-          {/* 3. BARRA CONTEXTUAL DINÁMICA DE ENCUENTRO (SE REPLIEGA AL ABRIR TECLADO EN MOBILE PARA EVITAR ASFIXIA VERTICAL) */}
-          {(!activePactForChat || activePactForChat.status === "completed" || activePactForChat.status === "expired") && (
-            <div className={isInputFocused ? "hidden sm:block shrink-0" : "shrink-0"}>
-              <EncounterContextBar
-                profile={profile}
-                onOpenRendezvousSheet={handleOpenRendezvousSheet}
-                onOpenEnRoute={() => openEnRouteModal(profile)}
-                onCancelRendezvousPin={activeRendezvous?.profileId === profile.id ? () => cancelRendezvousPin(profile.id) : undefined}
-                onOpenDossier={() => setIsFullProfileOpen(true)}
-              />
-            </div>
-          )}
+          {/* 3 + 6. FRANJA CONTEXTUAL ÚNICA PRIORIZADA (Pacto > PIN/Cita Hoy > Sintonía Previa) */}
+          {(() => {
+            const hasActivePact =
+              activePactForChat &&
+              activePactForChat.status !== "completed" &&
+              activePactForChat.status !== "expired";
+            const todayIso = getLocalTodayIso();
+            const hasEncounterBar =
+              activeRendezvous?.profileId === profile.id ||
+              (diaryEntries || []).some(
+                (entry) =>
+                  entry?.isUpcoming &&
+                  entry?.date === todayIso &&
+                  entry?.person?.profileId === profile.id
+              );
+
+            if (hasActivePact) {
+              return <PactBannerHeader chatId={profileId} partnerId={profileId} />;
+            }
+
+            if (hasEncounterBar) {
+              return (
+                <div className={isInputFocused ? "hidden sm:block shrink-0" : "shrink-0"}>
+                  <EncounterContextBar
+                    profile={profile}
+                    onOpenRendezvousSheet={handleOpenRendezvousSheet}
+                    onOpenEnRoute={handleOpenEnRouteRoute}
+                    onCancelRendezvousPin={
+                      activeRendezvous?.profileId === profile.id
+                        ? () => cancelRendezvousPin(profile.id)
+                        : undefined
+                    }
+                    onOpenDossier={() => setIsFullProfileOpen(true)}
+                  />
+                </div>
+              );
+            }
+
+            return null;
+          })()}
 
           {/* 4. TOAST DE RECOMPENSA DE RESPETO */}
           {showRespectToast && (
-            <div className="absolute top-16 left-3 right-3 z-30 bg-mintNeon text-obsidian-deep px-4 py-3 rounded-2xl shadow-mint-glow flex items-center justify-between animate-in slide-in-from-top duration-300 border-0">
-              <div className="flex items-center gap-2.5">
-                <Ghost className="w-5 h-5 stroke-[2.5]" />
-                <div>
-                  <span className="text-xs font-black block leading-tight tracking-wide uppercase">
+            <div className="absolute top-16 left-3 right-3 z-30 satin-surface-card bg-emerald-500/18 ring-1 ring-inset ring-emerald-500/35 text-glass-primary px-4 py-3 rounded-2xl shadow-card-elevation flex items-center justify-between gap-3 animate-in slide-in-from-top duration-300">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-emerald-500/20 text-[var(--vessel-sage-ink)] flex items-center justify-center shrink-0">
+                  <HeartHandshake className="w-5 h-5" aria-hidden="true" />
+                </div>
+                <div className="min-w-0 font-sans">
+                  <span className="text-xs font-bold block leading-tight text-glass-primary">
                     {t.chat.karmaToast}
                   </span>
-                  <span className="text-[10px] font-semibold opacity-90 block">
-                    Tu puntuación de Karma y visibilidad en el radar aumentaron.
+                  <span className="text-[11px] text-glass-secondary block">
+                    {pickLang(
+                      language,
+                      "Tu puntuación de Karma y visibilidad en el radar aumentaron.",
+                      "Your Respect Karma and radar visibility increased.",
+                      "Sua pontuação de Karma e visibilidade no radar aumentaram."
+                    )}
                   </span>
                 </div>
               </div>
-              <Zap className="w-4 h-4 fill-obsidian-deep" />
+              <TacticalBadge variant="emerald" size="xs">
+                +5 Karma
+              </TacticalBadge>
             </div>
           )}
 
@@ -509,92 +633,52 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
             fullscreen={false}
             hidePeekBar={true}
             testId="kind-closure-sheet"
-            title={language === "es" ? "Salida con onda · Cero ghosting" : "Kind exit · Anti-ghost"}
+            title={pickLang(
+              language,
+              "Salida con onda · Cero ghosting",
+              "Kind exit · Anti-ghost",
+              "Sair na boa · Sem ghosting"
+            )}
           >
             <div className="space-y-3.5 text-glass-primary">
               <p className="text-xs text-glass-secondary leading-relaxed font-sans">
-                {language === "es"
-                  ? "¿No hay chispa o preferís cortar acá? Elegí un cierre con la mejor onda en 1 toque. Sumás +5 Puntos de Respeto y cuidás la comunidad."
-                  : "No mutual spark? Choose a kind sign-off in 1 tap. Earn +5 Respect Karma and build a ghost-free community."}
+                {pickLang(
+                  language,
+                  "¿No hay chispa o preferís cortar acá? Elegí un cierre con la mejor onda en 1 toque. Sumás +5 Puntos de Respeto y cuidás la comunidad.",
+                  "No mutual spark? Choose a kind sign-off in 1 tap. Earn +5 Respect Karma and build a ghost-free community.",
+                  "Não rolou química ou prefere encerrar por aqui? Escolha uma resposta de boa em 1 toque. Você ganha +5 de Respeito."
+                )}
               </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 {KIND_CLOSURE_MESSAGES.map((msg) => (
-                  <BrutalistButton
+                  <StealthCard
                     key={msg.id}
+                    as="button"
                     type="button"
-                    variant="ghost"
+                    interactive
+                    tone="card"
+                    padding="sm"
+                    radius="md"
                     onClick={() => handleSendKindClosure(msg.text)}
-                    className="w-full text-left p-3 rounded-2xl satin-surface-card hover:bg-emerald-500/15 border-0 text-glass-primary text-xs flex items-start gap-2.5 transition-all group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 active:scale-[0.985] h-auto"
+                    className="w-full text-left flex items-start gap-2.5 hover:bg-emerald-500/12 ring-1 ring-inset ring-emerald-500/20 min-h-[56px]"
                   >
-                    <span className="text-base flex-shrink-0" aria-hidden="true">{msg.emoji}</span>
-                    <div className="min-w-0">
-                      <span className="font-sans font-bold text-emerald-400 block text-xs">
+                    <div className="w-8 h-8 rounded-xl bg-emerald-500/15 text-[var(--vessel-sage-ink)] flex items-center justify-center shrink-0 mt-0.5">
+                      <HeartHandshake className="w-4 h-4" aria-hidden="true" />
+                    </div>
+                    <div className="min-w-0 space-y-0.5 font-sans">
+                      <span className="font-bold text-[var(--vessel-sage-ink)] block text-xs">
                         {msg.title}
                       </span>
-                      <span className="text-glass-secondary text-[11px] leading-snug block group-hover:text-glass-primary pt-0.5">
+                      <span className="text-glass-secondary text-xs leading-snug block">
                         &quot;{msg.text}&quot;
                       </span>
                     </div>
-                  </BrutalistButton>
+                  </StealthCard>
                 ))}
               </div>
             </div>
           </TacticalBottomSheet>
-
-          {/* 6. PACTO TÁCTICO CONSOLIDADO (FASE 4) */}
-          <PactBannerHeader chatId={profileId} partnerId={profileId} />
-
-          {/* 6b. CINTA ULTRA-COMPACTA DE PACTO / PRE-FLIGHT (SE REPLIEGA EN MOBILE AL ENFOCAR INPUT PARA LIBERAR EL STREAM) */}
-          {pinnedPreFlight && !activeRendezvous && (!activePactForChat || activePactForChat.status === "completed" || activePactForChat.status === "expired") && (
-            <div
-              data-testid="pinned-preflight-banner"
-              className={`px-3 py-1.5 satin-surface-card bg-electricViolet/10 border-0 items-center justify-between gap-2 text-xs z-10 shrink-0 ${
-                isInputFocused ? "hidden sm:flex" : "flex"
-              }`}
-            >
-              <div className="flex items-center gap-2 min-w-0">
-                <Zap className="w-3.5 h-3.5 text-electricViolet-glow flex-shrink-0 fill-current" aria-hidden="true" />
-                <div className="flex items-center gap-1.5 text-[9.5px] sm:text-[10px] font-mono text-glass-secondary truncate">
-                  <span className="font-bold text-electricViolet-glow uppercase">
-                    {pinnedPreFlight.source === "explicit"
-                      ? (language === "es" ? "Pacto Confirmado" : "Confirmed")
-                      : (language === "es" ? "Sintonía Mutua" : "Mutual Vibe")}
-                  </span>
-                  <span>•</span>
-                  <span>{tempoLabels[pinnedPreFlight.tempo] || pinnedPreFlight.tempo}</span>
-                  <span>•</span>
-                  <span>{protectionLabels[pinnedPreFlight.protection] || pinnedPreFlight.protection}</span>
-                  {pinnedPreFlight.exitProtocol && (
-                    <>
-                      <span>•</span>
-                      <span className="text-purple-300">
-                        {pinnedPreFlight.exitProtocol === "fast_encounter"
-                          ? (language === "es" ? "⏱️ Sin sobremesa" : "⏱️ Fast exit")
-                          : pinnedPreFlight.exitProtocol === "chill_cuddle"
-                          ? (language === "es" ? "🫂 Ducha & charla" : "🫂 Cuddle")
-                          : (language === "es" ? "🌙 Pasar la noche" : "🌙 Sleepover")}
-                      </span>
-                    </>
-                  )}
-                </div>
-              </div>
-
-              <BrutalistButton
-                variant="outline"
-                size="sm"
-                soundEffect="none"
-                onClick={() => {
-                  audioEngine.playSubBass(60);
-                  handleOpenRendezvousSheet();
-                }}
-                aria-label="Ajustar sintonía"
-                className="!px-2 !py-0.5 !text-[9px] !rounded-lg !border-0 text-electricViolet-glow hover:text-glass-primary"
-              >
-                {language === "es" ? "Ajustar ⚡" : "Adjust ⚡"}
-              </BrutalistButton>
-            </div>
-          )}
 
           {/* 7. STREAM MODULAR DE MENSAJES (ÚNICA ÁREA CON SCROLL VERTICAL) */}
           <ChatMessageStream
@@ -623,10 +707,10 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
             onRetryMessage={handleRetryMessage}
           />
 
-          {/* 8 + 9. PIE INMUTABLE LIQUID GLASS (UN SOLO BACKDROP-FILTER + MÁSCARA ÓPTICA INFERIOR) */}
+          {/* 8 + 9. PIE SATINADO LIMPIO (EVITA DOBLE DOCK GLASS SOBRE BRUTALISTNAV) */}
           <footer
             data-testid="chat-sticky-footer"
-            className="shrink-0 relative z-20 flex flex-col liquid-glass-sticky-bar shadow-card-elevation text-glass-primary"
+            className="sticky bottom-0 shrink-0 z-20 flex flex-col satin-surface-card bg-obsidian-surface/95 lg:liquid-glass-sticky-bar shadow-card-elevation text-glass-primary"
           >
             <ScrollEdgeGlassMask
               edge="bottom"
@@ -635,21 +719,22 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
               className="absolute -top-10 bottom-auto inset-x-0 -z-10"
             />
 
-            {activeBoundary?.chatStatus !== "readonly" && activeBoundary?.chatStatus !== "disconnected" && (
-              <ChatQuickActionBar
-                quickBarMode={quickBarMode}
-                onChangeQuickBarMode={setQuickBarMode}
-                quickReplies={quickReplies}
-                kindClosureMessages={KIND_CLOSURE_MESSAGES}
-                isInputFocused={isInputFocused}
-                language={language}
-                onQuickReply={handleQuickReply}
-                onSendKindClosure={handleSendKindClosure}
-                onOpenKindClosureInfo={() => setIsKindClosureOpen(!isKindClosureOpen)}
-                onOpenSparkIcebreaker={() => openSparkModal(profileId)}
-                embeddedInFooter={true}
-              />
-            )}
+            {activeBoundary?.chatStatus !== "readonly" &&
+              activeBoundary?.chatStatus !== "disconnected" &&
+              (messages.length === 0 || quickBarMode === "antiGhost") && (
+                <ChatQuickActionBar
+                  quickBarMode={quickBarMode}
+                  onChangeQuickBarMode={setQuickBarMode}
+                  quickReplies={quickReplies}
+                  kindClosureMessages={KIND_CLOSURE_MESSAGES}
+                  isInputFocused={isInputFocused}
+                  language={language}
+                  onQuickReply={handleQuickReply}
+                  onSendKindClosure={handleSendKindClosure}
+                  onOpenKindClosureInfo={() => setIsKindClosureOpen(!isKindClosureOpen)}
+                  embeddedInFooter={true}
+                />
+              )}
 
             <ChatInputBar
               activeBoundary={activeBoundary}
@@ -668,7 +753,6 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
               onSendVoiceMessage={handleSendVoiceMessage}
               onOpenSendMedia={() => setIsSendMediaModalOpen(true)}
               onOpenBoundaryModal={handleOpenBoundaries}
-              onOpenActionHub={handleOpenRendezvousSheet}
               onReactivateUser={handleReactivateUser}
               embeddedInFooter={true}
             />
@@ -690,23 +774,6 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
               messageId={activeViewerMedia.messageId}
               senderCodename={activeViewerMedia.senderCodename}
               targetProfileId={profile.id}
-            />
-          )}
-
-          {isWriteModalOpen && (
-            <WriteTestimonialModal
-              profileId={profile.id}
-              profileCodename={profile.codename}
-              onClose={() => setIsWriteModalOpen(false)}
-            />
-          )}
-
-          {/* Modal de Nota Privada */}
-          {isPrivateNoteModalOpen && (
-            <PrivateNoteModal
-              isOpen={isPrivateNoteModalOpen}
-              onClose={() => setIsPrivateNoteModalOpen(false)}
-              profile={profile}
             />
           )}
 
@@ -742,16 +809,21 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
         fullscreen={false}
         hidePeekBar={true}
         testId="clear-chat-confirm-sheet"
-        title={language === "es" ? "¿Limpiar todo el historial?" : "Clear chat history?"}
+        title={pickLang(
+          language,
+          "¿Limpiar todo el historial?",
+          "Clear chat history?",
+          "Limpar todo o histórico?"
+        )}
         footer={
           <div className="grid grid-cols-2 gap-2.5 font-sans text-xs">
             <BrutalistButton
               variant="outline"
               size="default"
               onClick={() => setIsClearConfirmOpen(false)}
-              aria-label={language === "es" ? "Cancelar" : "Cancel"}
+              aria-label={pickLang(language, "Cancelar", "Cancel", "Cancelar")}
             >
-              {language === "es" ? "Cancelar" : "Cancel"}
+              {pickLang(language, "Cancelar", "Cancel", "Cancelar")}
             </BrutalistButton>
             <BrutalistButton
               variant="danger"
@@ -761,9 +833,9 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
                 clearChatHistory(profile.id);
                 setIsClearConfirmOpen(false);
               }}
-              aria-label={language === "es" ? "Confirmar" : "Confirm"}
+              aria-label={pickLang(language, "Confirmar", "Confirm", "Confirmar")}
             >
-              {language === "es" ? "Confirmar" : "Confirm"}
+              {pickLang(language, "Confirmar", "Confirm", "Confirmar")}
             </BrutalistButton>
           </div>
         }
@@ -774,9 +846,12 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
           </div>
           <p className="text-xs text-glass-secondary font-sans leading-relaxed max-w-sm mx-auto">
             {t.chat.clearHistoryConfirm ||
-              (language === "es"
-                ? "Se van a borrar todos los mensajes de esta charla en tu celu."
-                : "All messages in this chat will be deleted from your device.")}
+              pickLang(
+                language,
+                "Se van a borrar todos los mensajes de esta charla en tu celu.",
+                "All messages in this chat will be deleted from your device.",
+                "Todas as mensagens desta conversa serão apagadas do seu aparelho."
+              )}
           </p>
         </div>
       </TacticalBottomSheet>
@@ -791,7 +866,12 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
         fullscreen={false}
         hidePeekBar={true}
         testId="verify-pin-sheet"
-        title={language === "es" ? "Validar PIN de encuentro" : "Verify meeting PIN"}
+        title={pickLang(
+          language,
+          "Validar PIN de encuentro",
+          "Verify meeting PIN",
+          "Validar PIN do encontro"
+        )}
         footer={
           <div className="grid grid-cols-2 gap-2.5 font-sans text-xs">
             <BrutalistButton
@@ -801,9 +881,9 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
                 setIsPinVerifyModalOpen(false);
                 setPinError(null);
               }}
-              aria-label={language === "es" ? "Cancelar" : "Cancel"}
+              aria-label={pickLang(language, "Cancelar", "Cancel", "Cancelar")}
             >
-              {language === "es" ? "Cancelar" : "Cancel"}
+              {pickLang(language, "Cancelar", "Cancel", "Cancelar")}
             </BrutalistButton>
             <BrutalistButton
               variant="primary"
@@ -817,20 +897,22 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
                   validateEncounter(profile.id, "rendezvous_pin");
                   audioEngine.playVaultUnlock();
                   setIsPinVerifyModalOpen(false);
-                  setIsWriteModalOpen(true);
                 } else {
                   audioEngine.playSubBass(45, 0.2);
                   setPinError(
-                    language === "es"
-                      ? "PIN incorrecto. Solicitá el PIN de 4 dígitos a tu contacto."
-                      : "Invalid PIN. Request the 4-digit PIN from your contact."
+                    pickLang(
+                      language,
+                      "PIN incorrecto. Solicitá el PIN de 4 dígitos a tu contacto.",
+                      "Invalid PIN. Request the 4-digit PIN from your contact.",
+                      "PIN incorreto. Peça o PIN de 4 dígitos ao seu contato."
+                    )
                   );
                 }
               }}
               disabled={pinInput.length !== 4}
-              aria-label={language === "es" ? "Validar" : "Verify"}
+              aria-label={pickLang(language, "Validar", "Verify", "Validar")}
             >
-              {language === "es" ? "Validar" : "Verify"}
+              {pickLang(language, "Validar", "Verify", "Validar")}
             </BrutalistButton>
           </div>
         }
@@ -840,12 +922,15 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
             <ShieldCheck className="w-6 h-6 stroke-[2.2]" />
           </div>
           <p className="text-xs text-glass-secondary font-sans leading-relaxed max-w-sm mx-auto">
-            {language === "es"
-              ? "Ingresá el PIN de 4 dígitos acordado con tu contacto para validar el encuentro bilateral."
-              : "Enter the 4-digit PIN agreed upon with your contact to verify the bilateral encounter."}
+            {pickLang(
+              language,
+              "Ingresá el PIN de 4 dígitos acordado con tu contacto para validar el encuentro bilateral.",
+              "Enter the 4-digit PIN agreed upon with your contact to verify the bilateral encounter.",
+              "Digite o PIN de 4 dígitos combinado com seu contato para validar o encontro bilateral."
+            )}
           </p>
           <div className="space-y-2 max-w-xs mx-auto">
-            <input
+            <BrutalistInput
               type="password"
               inputMode="numeric"
               maxLength={4}
@@ -855,15 +940,21 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
                 setPinError(null);
               }}
               placeholder="••••"
-              aria-label={language === "es" ? "PIN de 4 dígitos" : "4-digit PIN"}
-              className="w-full min-h-[48px] satin-well-input border-none rounded-xl px-4 py-3 text-lg text-glass-primary placeholder-glass-muted focus:outline-none focus:ring-2 focus:ring-electricViolet transition-colors font-mono text-center tracking-widest"
+              aria-label={pickLang(language, "PIN de 4 dígitos", "4-digit PIN", "PIN de 4 dígitos")}
+              error={pinError || undefined}
+              className="!min-h-[48px] text-lg font-sans tabular-nums text-center tracking-[0.35em]"
             />
-            {pinError && (
-              <p className="text-bloodNeon text-xs font-sans font-medium leading-tight">{pinError}</p>
-            )}
           </div>
         </div>
       </TacticalBottomSheet>
+
+      <QuickPrivateNoteSheet
+        isOpen={isPrivateNoteSheetOpen}
+        onClose={() => setIsPrivateNoteSheetOpen(false)}
+        profileId={profile.id}
+        profileCodename={profile.codename}
+        language={language}
+      />
     </div>
   );
 };

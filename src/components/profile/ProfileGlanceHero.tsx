@@ -1,14 +1,19 @@
 "use client";
 
 import React from "react";
-import { VesselProfile, ProfileDossier } from "@/types/vessel";
+import { VesselProfile, ProfileDossier, SupportedLanguage } from "@/types/vessel";
 import { VerificationBadge } from "@/components/auth/VerificationBadge";
 import { AntiGhostBadge } from "@/components/auth/AntiGhostBadge";
 import { DOSSIER_VERDICT_CONFIG } from "@/data/dossierCatalog";
-import { ChevronLeft, ChevronRight, CheckCircle2 } from "lucide-react";
-import Image from "next/image";
+import { ChevronLeft, ChevronRight, CheckCircle2, EyeOff } from "lucide-react";
+import { ResponsiveImage } from "@/components/ui";
 import { isOptimizableImageUrl } from "@/lib/images/imageUtils";
-import { TranslationType } from "@/lib/i18n/translations";
+import { pickLang, TranslationType } from "@/lib/i18n/translations";
+import {
+  BrutalistButton,
+  HorizontalScrollRail,
+  TacticalBadge,
+} from "@/components/ui";
 
 interface ProfileGlanceHeroProps {
   profile: VesselProfile;
@@ -18,13 +23,12 @@ interface ProfileGlanceHeroProps {
   prevPhoto: () => void;
   nextPhoto: () => void;
   dossier?: ProfileDossier | null;
-  language: "es" | "en";
+  language: SupportedLanguage;
   t: TranslationType;
 }
 
 /**
- * ProfileGlanceHero — Cabecera de Escaneo Rápido (<3s)
- * Componente modular desacoplado para evaluación visual inmediata según Impeccable UI.
+ * ProfileGlanceHero — Cabecera fotográfica redondeada con scrims Cinema y carrusel táctil.
  */
 export const ProfileGlanceHero: React.FC<ProfileGlanceHeroProps> = ({
   profile,
@@ -37,209 +41,295 @@ export const ProfileGlanceHero: React.FC<ProfileGlanceHeroProps> = ({
   language,
   t,
 }) => {
+  const bodyStateBadge =
+    profile.bodyState === "open"
+      ? {
+          variant: "emerald" as const,
+          label: `${t.bodyState.open} · ${t.bodyState.openSub}`,
+          pulse: true,
+        }
+      : profile.bodyState === "occupied"
+      ? {
+          variant: "blood" as const,
+          label: `${t.bodyState.occupied} · ${t.bodyState.occupiedSub}`,
+          pulse: false,
+        }
+      : {
+          variant: "violet" as const,
+          label: `${t.bodyState.dormant} · ${t.bodyState.dormantSub}`,
+          pulse: false,
+        };
+
   return (
-    <div className="w-full md:w-[46%] lg:w-[42%] md:h-full md:overflow-y-auto p-0 md:p-5 border-0 space-y-4 custom-scrollbar">
-      {/* Contenedor Principal de Fotografía */}
+    <div className="w-full md:w-[46%] lg:w-[42%] xl:w-[40%] md:h-full md:max-h-full md:overflow-hidden md:flex md:flex-col md:gap-3 p-3 sm:p-4 md:p-5 border-0 space-y-3 md:space-y-0">
+      {/* Marco Principal Redondeado (Enmarcado Editorial Cinema) */}
       <div
         data-cinema-surface="true"
-        className="relative aspect-[4/5] sm:aspect-[4/4.5] md:aspect-[4/5] bg-black overflow-hidden group md:rounded-2xl border-0 shadow-lg"
+        className="relative aspect-[4/5] sm:aspect-[4/4.5] md:aspect-auto md:flex-1 md:min-h-0 w-full bg-black overflow-hidden group rounded-[24px] sm:rounded-[28px] ring-1 ring-inset ring-white/12 shadow-card-elevation"
       >
-        <Image
-          src={photos[selectedPhotoIdx] || profile.avatarUrl || "/placeholder-avatar.png"}
+        <ResponsiveImage
+          src={
+            photos[selectedPhotoIdx] ||
+            profile.avatarUrl ||
+            "/placeholder-avatar.png"
+          }
           alt={profile.codename}
           fill
           sizes="(max-width: 768px) 100vw, 42vw"
-          unoptimized={!isOptimizableImageUrl(photos[selectedPhotoIdx] || profile.avatarUrl)}
+          unoptimized={
+            !isOptimizableImageUrl(photos[selectedPhotoIdx] || profile.avatarUrl)
+          }
           priority
           className={`w-full h-full object-cover select-none transition-all duration-300 ${
             profile.isFogMode ? "blur-[8px] scale-105" : ""
           }`}
         />
 
-        {/* Gradiente de fondo para contraste */}
-        <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent opacity-90" />
+        {/* Scrims calibrados arriba y abajo para garantizar legibilidad AAA sobre cualquier foto */}
+        <div
+          className="absolute top-0 inset-x-0 h-24 bg-gradient-to-b from-[#0E0C0B]/70 via-[#0E0C0B]/30 to-transparent pointer-events-none z-10"
+          aria-hidden="true"
+        />
+        <div
+          className="absolute bottom-0 inset-x-0 h-[58%] bg-gradient-to-t from-[#0E0C0B]/96 via-[#0E0C0B]/74 via-50% to-transparent pointer-events-none z-10"
+          aria-hidden="true"
+        />
 
-        {/* Puntos / Barra de Navegación de Fotos */}
-        {photos.length > 1 && (
-          <div className="absolute top-3 left-4 right-4 flex gap-1.5 z-20">
-            {photos.map((_, idx) => (
-              <button
-                key={idx}
-                type="button"
-                onClick={() => setSelectedPhotoIdx(idx)}
-                aria-label={`Ver foto ${idx + 1}`}
-                className={`h-1.5 flex-1 rounded-full transition-all cursor-pointer ${
-                  selectedPhotoIdx === idx
-                    ? "bg-electricViolet shadow-violet-soft"
-                    : "bg-white/30 hover:bg-white/50"
-                }`}
-              />
-            ))}
+        {/* Zona Superior: Barras full-width de progreso + Modo Niebla + Contador */}
+        <div className="absolute top-4 inset-x-4 z-20 space-y-2.5 pointer-events-none">
+          {photos.length > 1 && (
+            <div className="w-full flex items-center gap-1.5 pointer-events-auto">
+              {photos.map((_, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => setSelectedPhotoIdx(idx)}
+                  aria-label={`Ver foto ${idx + 1}`}
+                  className={`h-1.5 flex-1 rounded-full border-0 p-0 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+                    selectedPhotoIdx === idx
+                      ? "bg-electricViolet shadow-violet-soft"
+                      : "bg-white/35 hover:bg-white/60"
+                  }`}
+                />
+              ))}
+            </div>
+          )}
+
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              {profile.isFogMode && (
+                <TacticalBadge
+                  cinema
+                  variant="neutral"
+                  size="xs"
+                  icon={<EyeOff className="w-3 h-3" aria-hidden="true" />}
+                  title="Modo Niebla: Rostro protegido por difuminado facial"
+                >
+                  {t.card.fogDetailBadge}
+                </TacticalBadge>
+              )}
+            </div>
+
+            {photos.length > 1 && (
+              <TacticalBadge
+                cinema
+                variant="neutral"
+                size="xs"
+                className="ml-auto tabular-nums"
+              >
+                {selectedPhotoIdx + 1} / {photos.length}
+              </TacticalBadge>
+            )}
           </div>
-        )}
+        </div>
 
-        {/* Zonas de Toque Izquierda/Derecha */}
+        {/* Zonas de Toque Izquierda/Derecha y Flechas Desktop */}
         {photos.length > 1 && (
           <>
             <button
               type="button"
               onClick={prevPhoto}
               aria-label="Foto anterior"
-              className="absolute top-0 bottom-0 left-0 w-1/3 z-10 focus:outline-none cursor-pointer"
+              className="absolute inset-y-0 left-0 w-1/3 z-10 p-0 bg-transparent border-0 focus:outline-none cursor-pointer"
             />
             <button
               type="button"
               onClick={nextPhoto}
               aria-label="Siguiente foto"
-              className="absolute top-0 bottom-0 right-0 w-1/3 z-10 focus:outline-none cursor-pointer"
+              className="absolute inset-y-0 right-0 w-1/3 z-10 p-0 bg-transparent border-0 focus:outline-none cursor-pointer"
             />
 
-            {/* Flechas de Navegación Desktop */}
-            <button
+            <BrutalistButton
               type="button"
+              variant="ghost"
+              size="icon"
               onClick={prevPhoto}
               aria-label="Foto anterior"
-              className="hidden md:flex absolute left-3 top-1/2 -translate-y-1/2 z-30 w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-black/60 backdrop-blur-md border-0 text-white items-center justify-center opacity-0 group-hover:opacity-100 hover:bg-black/90 transition-all cursor-pointer shadow-lg active:scale-95"
+              className="hidden md:inline-flex absolute left-3 top-1/2 -translate-y-1/2 z-30 w-10 h-10 min-w-0 min-h-0 p-0 rounded-full bg-[#14110F]/82 hover:bg-[#14110F]/95 text-white ring-1 ring-inset ring-white/18 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-all shadow-lg"
             >
-              <ChevronLeft className="w-5 h-5 stroke-[2.5]" />
-            </button>
-            <button
+              <ChevronLeft className="w-5 h-5 stroke-[2.25]" />
+            </BrutalistButton>
+            <BrutalistButton
               type="button"
+              variant="ghost"
+              size="icon"
               onClick={nextPhoto}
               aria-label="Siguiente foto"
-              className="hidden md:flex absolute right-3 top-1/2 -translate-y-1/2 z-30 w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-black/60 backdrop-blur-md border-0 text-white items-center justify-center opacity-0 group-hover:opacity-100 hover:bg-black/90 transition-all cursor-pointer shadow-lg active:scale-95"
+              className="hidden md:inline-flex absolute right-3 top-1/2 -translate-y-1/2 z-30 w-10 h-10 min-w-0 min-h-0 p-0 rounded-full bg-[#14110F]/82 hover:bg-[#14110F]/95 text-white ring-1 ring-inset ring-white/18 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-all shadow-lg"
             >
-              <ChevronRight className="w-5 h-5 stroke-[2.5]" />
-            </button>
+              <ChevronRight className="w-5 h-5 stroke-[2.25]" />
+            </BrutalistButton>
           </>
         )}
 
-        {/* Información Superpuesta en la Base de la Foto */}
-        <div className="absolute bottom-4 left-4 right-4 z-20 space-y-2">
-          <div className="flex items-center gap-2">
-            <span
-              className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${
-                profile.bodyState === "open"
-                  ? "bg-mintNeon shadow-mint-glow animate-pulse"
-                  : profile.bodyState === "occupied"
-                  ? "bg-bloodNeon shadow-blood-glow"
-                  : "bg-electricViolet shadow-violet-soft"
-              }`}
-            />
-            <span className="text-xs font-bold uppercase tracking-wider text-neutral-200 font-mono">
-              {profile.bodyState === "open" && `${t.bodyState.open} • ${t.bodyState.openSub}`}
-              {profile.bodyState === "occupied" && `${t.bodyState.occupied} • ${t.bodyState.occupiedSub}`}
-              {profile.bodyState === "dormant" && `${t.bodyState.dormant} • ${t.bodyState.dormantSub}`}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-2 flex-wrap">
-            <div className="flex items-baseline gap-2 flex-wrap">
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight drop-shadow-md flex items-center gap-2 flex-wrap">
-                {dossier?.customAlias ? (
-                  <>
-                    <span>{dossier.customAlias}</span>
-                    <span className="text-sm sm:text-base text-neutral-400 font-mono font-normal">
-                      ({profile.codename})
-                    </span>
-                  </>
-                ) : (
-                  profile.codename
-                )}
-              </h1>
-              {profile.showAge && (
-                <span className="text-xl text-neutral-300 font-medium">{profile.age}</span>
-              )}
-            </div>
+        {/* Base de la Foto: HUD Cinema con márgenes generosos (p-5 sm:p-6) */}
+        <div className="absolute bottom-0 inset-x-0 z-20 p-5 sm:p-6 space-y-2.5 pointer-events-none">
+          {/* Línea 1: Estado corporal + Veredicto del dossier */}
+          <div className="flex items-center gap-1.5 flex-wrap pointer-events-auto">
+            <TacticalBadge
+              cinema
+              variant={bodyStateBadge.variant}
+              size="xs"
+              pulse={bodyStateBadge.pulse}
+            >
+              {bodyStateBadge.label}
+            </TacticalBadge>
 
             {dossier?.rating && DOSSIER_VERDICT_CONFIG[dossier.rating] && (
-              <span
-                className={`px-3 py-1 rounded-full text-xs font-mono font-black border-0 uppercase shadow-sm flex items-center gap-1.5 ${DOSSIER_VERDICT_CONFIG[dossier.rating].badgeColor}`}
-                title={DOSSIER_VERDICT_CONFIG[dossier.rating].title[language]}
+              <TacticalBadge
+                cinema
+                variant="amber"
+                size="xs"
+                title={
+                  DOSSIER_VERDICT_CONFIG[dossier.rating].title[language] ||
+                  DOSSIER_VERDICT_CONFIG[dossier.rating].title.es
+                }
               >
-                <span>{DOSSIER_VERDICT_CONFIG[dossier.rating].icon}</span>
-                <span>{DOSSIER_VERDICT_CONFIG[dossier.rating].title[language]}</span>
+                <span aria-hidden="true">
+                  {DOSSIER_VERDICT_CONFIG[dossier.rating].icon}
+                </span>
+                <span>
+                  {DOSSIER_VERDICT_CONFIG[dossier.rating].title[language] ||
+                    DOSSIER_VERDICT_CONFIG[dossier.rating].title.es}
+                </span>
+              </TacticalBadge>
+            )}
+          </div>
+
+          {/* Línea 2: Identidad Principal */}
+          <div className="flex items-baseline gap-2.5 flex-wrap">
+            <h1 className="text-2xl sm:text-3xl font-sans font-extrabold text-white tracking-tight drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)] flex items-baseline gap-2 flex-wrap">
+              {dossier?.customAlias ? (
+                <>
+                  <span>{dossier.customAlias}</span>
+                  <span className="text-sm sm:text-base text-[#D5CBBF] font-sans font-medium">
+                    ({profile.codename})
+                  </span>
+                </>
+              ) : (
+                profile.codename
+              )}
+            </h1>
+            {profile.showAge && (
+              <span className="text-xl text-[#F5F0EA] font-sans font-semibold tabular-nums drop-shadow-[0_1px_4px_rgba(0,0,0,0.85)]">
+                {profile.age}
               </span>
+            )}
+          </div>
+
+          {/* Línea 3: Identidad & Confianza Compacta */}
+          <div className="flex items-center gap-1.5 flex-wrap pointer-events-auto">
+            {(profile.genderIdentity || profile.pronouns) && (
+              <TacticalBadge cinema variant="neutral" size="xs">
+                <span>
+                  {profile.genderIdentity}
+                  {profile.genderIdentity && profile.pronouns ? " · " : ""}
+                  {profile.pronouns && (
+                    <span className="text-[#FF9E8C] font-semibold">
+                      {profile.pronouns}
+                    </span>
+                  )}
+                </span>
+              </TacticalBadge>
             )}
 
             {profile.verification?.isVerified && (
-              <VerificationBadge verification={profile.verification} size="sm" showLabel />
+              <VerificationBadge
+                verification={profile.verification}
+                size="xs"
+                cinema
+                showLabel
+              />
             )}
 
             {profile.isAntiGhost && (
               <AntiGhostBadge
                 respectScore={profile.respectScore}
                 responseRateMinutes={profile.responseRateMinutes}
-                size="sm"
+                size="xs"
+                cinema
                 showLabel
               />
             )}
 
-            {/* Encuentros Validados Visible Inmediatamente en la Foto */}
             {profile.totalEncountersVerified > 0 && (
-              <div
-                className="inline-flex items-center gap-1.5 bg-mintNeon/20 border-0 px-2.5 py-1 rounded-full text-xs text-mintNeon font-mono font-bold shadow-mint-glow backdrop-blur-md"
-                title={`${profile.totalEncountersVerified} Encuentros físicos reales validados por Doble Consentimiento`}
-              >
-                <CheckCircle2 className="w-3.5 h-3.5 stroke-[2.5]" />
-                <span>
-                  {profile.totalEncountersVerified}{" "}
-                  {language === "es" ? "Encuentros Validados" : "Verified"}
-                </span>
-              </div>
-            )}
-          </div>
-
-          {/* Modo Niebla, Género y Pronombres */}
-          <div className="flex items-center gap-2 flex-wrap">
-            {profile.isFogMode && (
-              <div
-                className="inline-flex items-center gap-1.5 bg-black/70 backdrop-blur-md px-2.5 py-1 rounded-full border-0 text-xs text-neutral-200 font-mono font-bold shadow-sm"
-                title="Modo Niebla: Rostro protegido por difuminado facial"
-              >
-                <span>{t.card.fogDetailBadge}</span>
-              </div>
-            )}
-
-            {(profile.genderIdentity || profile.pronouns) && (
-              <div className="inline-flex items-center gap-1.5 bg-black/60 backdrop-blur-md px-2.5 py-1 rounded-full border-0 text-xs text-neutral-200 font-medium shadow-sm">
-                {profile.genderIdentity && <span>{profile.genderIdentity}</span>}
-                {profile.genderIdentity && profile.pronouns && <span>•</span>}
-                {profile.pronouns && (
-                  <span className="text-electricViolet-glow font-semibold">{profile.pronouns}</span>
+              <TacticalBadge
+                cinema
+                variant="emerald"
+                size="xs"
+                icon={<CheckCircle2 className="w-3 h-3" aria-hidden="true" />}
+                title={pickLang(
+                  language,
+                  `${profile.totalEncountersVerified} Encuentros físicos reales validados por Doble Consentimiento`,
+                  `${profile.totalEncountersVerified} Real meetups verified by Double Consent`,
+                  `${profile.totalEncountersVerified} Encontros reais validados por Duplo Consentimento`
                 )}
-              </div>
+              >
+                {profile.totalEncountersVerified}{" "}
+                {pickLang(language, "Validados", "Verified", "Validados")}
+              </TacticalBadge>
             )}
           </div>
         </div>
       </div>
 
-      {/* Miniaturas en Desktop */}
+      {/* Carrusel de Miniaturas Redondeadas (Móvil y Desktop) */}
       {photos.length > 1 && (
-        <div className="hidden md:flex items-center gap-2 overflow-x-auto py-1 px-1 no-scrollbar">
+        <HorizontalScrollRail
+          ariaLabel={pickLang(
+            language,
+            "Miniaturas de galería",
+            "Gallery thumbnails",
+            "Miniaturas da galeria"
+          )}
+          className="flex gap-2.5 py-1 px-0.5 md:shrink-0"
+        >
           {photos.map((photoUrl, idx) => (
-            <button
+            <BrutalistButton
               key={idx}
               type="button"
+              variant="ghost"
               onClick={() => setSelectedPhotoIdx(idx)}
               aria-label={`Ver foto ${idx + 1}`}
-              className={`relative w-12 h-14 rounded-xl overflow-hidden flex-shrink-0 border-0 transition-all cursor-pointer ${
+              className={`relative w-14 h-[64px] min-w-[56px] min-h-[64px] p-0 rounded-2xl overflow-hidden flex-shrink-0 border-0 transition-all cursor-pointer ${
                 selectedPhotoIdx === idx
-                  ? "ring-2 ring-electricViolet shadow-violet-soft scale-105"
+                  ? "ring-2 ring-electricViolet ring-offset-2 ring-offset-obsidian shadow-violet-soft opacity-100"
                   : "opacity-60 hover:opacity-100"
               }`}
             >
-              <Image
+              <ResponsiveImage
                 src={photoUrl || profile.avatarUrl || "/placeholder-avatar.png"}
                 alt=""
                 fill
-                sizes="48px"
-                unoptimized={!isOptimizableImageUrl(photoUrl || profile.avatarUrl)}
+                sizes="56px"
+                unoptimized={
+                  !isOptimizableImageUrl(photoUrl || profile.avatarUrl)
+                }
                 className="w-full h-full object-cover"
               />
-            </button>
+            </BrutalistButton>
           ))}
-        </div>
+        </HorizontalScrollRail>
       )}
     </div>
   );

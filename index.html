@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="es" data-glass-theme="light" class="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=3, user-scalable=yes, viewport-fit=cover, interactive-widget=resizes-content"
+    />
+    <title>VESSEL — Encuentros reales y cercanos</title>
+    <meta
+      name="description"
+      content="Conexiones reales, privacidad cuidada y radar cercano con diseño cálido editorial."
+    />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#FAF7F2" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#161311" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="VESSEL" />
+    <meta
+      name="format-detection"
+      content="telephone=no, date=no, address=no, email=no"
+    />
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="apple-touch-icon" href="/icon.svg" />
+    <script>
+      (function () {
+        try {
+          var mode = localStorage.getItem("vessel_glass_appearance");
+          if (mode !== "light" && mode !== "dark" && mode !== "system") {
+            var raw = localStorage.getItem("vessel_settings_v1");
+            if (raw) {
+              var parsed = JSON.parse(raw);
+              if (
+                parsed &&
+                (parsed.glassAppearance === "light" ||
+                  parsed.glassAppearance === "dark" ||
+                  parsed.glassAppearance === "system")
+              ) {
+                mode = parsed.glassAppearance;
+              }
+            }
+          }
+          if (mode !== "light" && mode !== "dark" && mode !== "system") {
+            mode = "system";
+          }
+          var prefersDark =
+            window.matchMedia &&
+            window.matchMedia("(prefers-color-scheme: dark)").matches;
+          var resolved =
+            mode === "system" ? (prefersDark ? "dark" : "light") : mode;
+          var el = document.documentElement;
+          el.setAttribute("data-glass-theme", resolved);
+          el.style.colorScheme = resolved;
+          el.classList.remove(resolved === "dark" ? "light" : "dark");
+          el.classList.add(resolved);
+          var color = resolved === "dark" ? "#161311" : "#FAF7F2";
+          var tcs = document.querySelectorAll('meta[name="theme-color"]');
+          for (var i = 0; i < tcs.length; i++) {
+            tcs[i].setAttribute("content", color);
+          }
+          var cs = document.querySelector('meta[name="color-scheme"]');
+          if (cs) cs.setAttribute("content", resolved);
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="bg-glass-canvas min-h-[100dvh] text-glass-primary antialiased transition-colors duration-200">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

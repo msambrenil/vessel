@@ -43,10 +43,10 @@ const toneBaseClasses: Record<StealthCardTone, string> = {
   card: `bg-obsidian-card text-glass-primary ${VESSEL_TOKENS.materials.satinCard}`,
   deep: `[--vessel-tone-bg:var(--vessel-satin-well-bg)] bg-obsidian-deep text-glass-primary ${VESSEL_TOKENS.materials.satinCard}`,
   hover: `[--vessel-tone-bg:var(--vessel-hex-hover)] bg-obsidian-hover text-glass-primary ${VESSEL_TOKENS.materials.satinCard}`,
-  violet: `[--vessel-tone-bg:rgba(139,92,246,0.14)] bg-electricViolet/14 text-glass-primary ring-1 ring-inset ring-electricViolet/25 ${VESSEL_TOKENS.materials.satinCard}`,
-  emerald: `[--vessel-tone-bg:rgba(16,185,129,0.15)] bg-mintNeon/15 text-glass-primary ring-1 ring-inset ring-mintNeon/25 ${VESSEL_TOKENS.materials.satinCard}`,
-  crimson: `[--vessel-tone-bg:rgba(244,63,94,0.15)] bg-bloodNeon/15 text-glass-primary ring-1 ring-inset ring-bloodNeon/25 ${VESSEL_TOKENS.materials.satinCard}`,
-  amber: `[--vessel-tone-bg:rgba(245,158,11,0.14)] bg-champagneGold/14 text-glass-primary ring-1 ring-inset ring-champagneGold/25 ${VESSEL_TOKENS.materials.satinCard}`,
+  violet: `[--vessel-tone-bg:var(--vessel-accent-subtle)] bg-electricViolet/12 text-glass-primary ring-1 ring-inset ring-electricViolet/25 ${VESSEL_TOKENS.materials.satinCard}`,
+  emerald: `[--vessel-tone-bg:var(--vessel-sage-subtle)] bg-mintNeon/12 text-glass-primary ring-1 ring-inset ring-mintNeon/25 ${VESSEL_TOKENS.materials.satinCard}`,
+  crimson: `[--vessel-tone-bg:var(--vessel-crimson-subtle)] bg-bloodNeon/12 text-glass-primary ring-1 ring-inset ring-bloodNeon/25 ${VESSEL_TOKENS.materials.satinCard}`,
+  amber: `[--vessel-tone-bg:var(--vessel-amber-subtle)] bg-champagneGold/12 text-glass-primary ring-1 ring-inset ring-champagneGold/25 ${VESSEL_TOKENS.materials.satinCard}`,
   glass: `text-glass-primary ${VESSEL_TOKENS.materials.hud}`,
 };
 

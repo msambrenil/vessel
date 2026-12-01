@@ -48,33 +48,44 @@ describe("AppSettingsSection — Configuración de Sistema", () => {
     vi.clearAllMocks();
   });
 
-  it("renderiza la sección de configuración con idioma y opciones generales sin selectores de modo claro", () => {
+  it("renderiza la sección de configuración con selector de apariencia Dual (Claro/Oscuro/Auto), idioma y opciones generales", () => {
     render(<AppSettingsSection />);
 
-    expect(screen.queryByText(/\bapple\b/i)).toBeNull();
-    expect(screen.queryByText(/claro \/ oscuro/i)).toBeNull();
-    expect(screen.getByText("Español (Rioplatense)")).toBeInTheDocument();
+    expect(screen.getByText("Apariencia")).toBeInTheDocument();
+    expect(screen.getByTestId("settings-theme-light-btn")).toBeInTheDocument();
+    expect(screen.getByTestId("settings-theme-dark-btn")).toBeInTheDocument();
+    expect(screen.getByTestId("settings-theme-system-btn")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("settings-theme-light-btn"));
+    expect(mockSetGlassAppearance).toHaveBeenCalledWith("light");
+
+    expect(screen.getByText("Español")).toBeInTheDocument();
+    expect(screen.getByText("Português (BR)")).toBeInTheDocument();
     expect(screen.getByText("English")).toBeInTheDocument();
+    expect(screen.getByTestId("settings-lang-es-btn")).toBeInTheDocument();
+    expect(screen.getByTestId("settings-lang-pt-btn")).toBeInTheDocument();
+    expect(screen.getByTestId("settings-lang-en-btn")).toBeInTheDocument();
   });
 
-  it("elimina entorno operativo, estado de radar, exportar/restaurar y command center; unifica sincronización y backup", () => {
+  it("mantiene solo controles esenciales (apariencia, idioma, audio/háptica, purga) sin ruido técnico", () => {
     render(<AppSettingsSection />);
 
-    // 8.1 - Sin entorno operativo
+    // Controles eliminados en Ola 1
     expect(screen.queryByText(/entorno operativo/i)).toBeNull();
-
-    // 8.2 - Sin estado de radar & GPS ni botones de fiesta en settings
     expect(screen.queryByText(/estado de radar/i)).toBeNull();
     expect(screen.queryByText(/llegué a la fiesta/i)).toBeNull();
-
-    // 8.3 - Sin exportar ni restaurar; opciones unificadas
     expect(screen.queryByText(/exportar copia/i)).toBeNull();
     expect(screen.queryByText(/restaurar copia/i)).toBeNull();
-    expect(screen.getByText(/Sincronización.*en la Nube/i)).toBeInTheDocument();
-    expect(screen.getByText(/Copia de Seguridad/i)).toBeInTheDocument();
-
-    // 8.4 - Sin command center
+    expect(screen.queryByText(/Sincronización.*en la Nube/i)).toBeNull();
+    expect(screen.queryByText(/Copia de Seguridad/i)).toBeNull();
+    expect(screen.queryByText(/Sistema de Unidades/i)).toBeNull();
     expect(screen.queryByText(/command center/i)).toBeNull();
     expect(screen.queryByText(/vessel ops/i)).toBeNull();
+
+    // Controles esenciales conservados
+    const es = getTranslations("es");
+    expect(screen.getByText(es.settings.soundLabel)).toBeInTheDocument();
+    expect(screen.getByText(es.settings.hapticLabel)).toBeInTheDocument();
+    expect(screen.getByText(es.settings.purgeBtn)).toBeInTheDocument();
   });
 });

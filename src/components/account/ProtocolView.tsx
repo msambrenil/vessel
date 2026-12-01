@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useMemo } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/navigation/router";
 import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
 import {
   useAuth,
@@ -53,11 +53,11 @@ import {
   Users,
   ChevronRight,
   Eye,
-  Sparkles,
-  QrCode,
+  MessageSquareHeart,
 } from "lucide-react";
 import { VoiceVibePlayer } from "@/components/profile/VoiceVibePlayer";
 import { getRoleDisplayLabel } from "@/data/roleActionCatalog";
+import { pickLang } from "@/lib/i18n/translations";
 
 export type ProtocolMacroTab = "public" | "vaults" | "logistics" | "security";
 
@@ -92,7 +92,9 @@ export const ProtocolView: React.FC = () => {
     isSyncingCloud,
     language,
     t,
+    featureFlags,
   } = useSettings();
+  const duoModeEnabled = Boolean(featureFlags?.duoModeEnabled);
 
   const [activeMacroTab, setActiveMacroTab] = useState<ProtocolMacroTab>("public");
   const [isCoverSelectorOpen, setIsCoverSelectorOpen] = useState(false);
@@ -144,7 +146,9 @@ export const ProtocolView: React.FC = () => {
     const cleanName = inlineName.trim().toUpperCase();
 
     if (!cleanName) {
-      setInlineNameError(language === "es" ? "El alias no puede estar vacío." : "Alias cannot be empty.");
+      setInlineNameError(
+        pickLang(language, "El alias no puede estar vacío.", "Alias cannot be empty.", "O apelido não pode ficar vazio.")
+      );
       return;
     }
 
@@ -159,7 +163,8 @@ export const ProtocolView: React.FC = () => {
 
     if (!check.isAvailable) {
       setInlineNameError(
-        check.message || (language === "es" ? "El alias ya se encuentra registrado." : "This alias is already taken.")
+        check.message ||
+          pickLang(language, "El alias ya se encuentra registrado.", "This alias is already taken.", "Esse apelido já está em uso.")
       );
       audioEngine.playSubBass(35, 0.4);
       return;
@@ -185,50 +190,50 @@ export const ProtocolView: React.FC = () => {
 
   const activeKinksCount = Object.values(myKinkMatrix || {}).filter((v) => v !== "pass").length;
   const activeBoundariesCount = Object.keys(connectionBoundaries || {}).length;
+  const pendingTestimonialsCount = (myReceivedTestimonials || []).filter(
+    (item) => item.status === "pending"
+  ).length;
+  const publicTestimonialsCount = (myReceivedTestimonials || []).filter(
+    (item) => item.status === "approved"
+  ).length;
 
   const livingArrangementLabel = useMemo(() => {
     switch (myHostCard?.livingArrangement) {
       case "solo":
-        return language === "es" ? "Solo" : "Alone";
+        return pickLang(language, "Solo", "Alone", "Sozinho");
       case "roommates":
-        return language === "es" ? "Con amigos" : "Roommates";
+        return pickLang(language, "Con amigos", "Roommates", "Com amigos");
       case "partner_aware":
-        return language === "es" ? "En pareja" : "Partner";
+        return pickLang(language, "En pareja", "Partner", "Com parceiro");
       case "hotel":
-        return language === "es" ? "Hotel" : "Hotel";
+        return "Hotel";
       default:
-        return language === "es" ? "Por coordinar" : "TBD";
+        return pickLang(language, "Por coordinar", "TBD", "A combinar");
     }
   }, [myHostCard?.livingArrangement, language]);
 
   const amenitiesCount = Object.values(myHostCard?.amenities || {}).filter(Boolean).length;
-  const suppliesCount = Object.values(myHostCard?.supplies || {}).filter(Boolean).length;
 
   return (
-    <div className="flex flex-col flex-1 p-3 sm:p-4 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] sm:pb-28 space-y-3.5 select-none bg-transparent text-glass-primary min-h-[100dvh]">
+    <div className="flex flex-col flex-1 p-3 sm:p-5 lg:p-8 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] lg:pb-10 space-y-5 select-none bg-transparent text-glass-primary min-h-[100dvh] w-full">
       {/* =========================================================================
           CABECERA HERO SUPERIOR CON ACCIONES RÁPIDAS
           ========================================================================= */}
       <SectionHeroHeader
-        title={t.account?.myProfileTitle || (language === "es" ? "MI PERFIL" : "MY PROFILE")}
+        title={t.account?.myProfileTitle || pickLang(language, "Mi perfil", "My profile", "Meu perfil")}
         tag={
           isSyncingCloud
-            ? language === "es"
-              ? "SINCRONIZANDO..."
-              : "SYNCING..."
+            ? pickLang(language, "SINCRONIZANDO...", "SYNCING...", "SINCRONIZANDO...")
             : isCloudConnected
-            ? language === "es"
-              ? "☁️ NUBE ACTIVA"
-              : "☁️ CLOUD SYNCED"
-            : language === "es"
-            ? "💾 GUARDADO LOCAL"
-            : "💾 LOCAL SAVED"
+            ? pickLang(language, "Nube activa", "Cloud active", "Nuvem ativa")
+            : pickLang(language, "Guardado local", "Local saved", "Salvo localmente")
         }
-        subtitle={
-          language === "es"
-            ? "Tu tarjeta viva, fotos, acuerdos de encuentro y blindaje."
-            : "Live tactical identity, photos, connection boundaries, and privacy shield."
-        }
+        subtitle={pickLang(
+          language,
+          "Tu tarjeta viva, fotos, acuerdos de encuentro y blindaje.",
+          "Live tactical identity, photos, connection boundaries, and privacy shield.",
+          "Seu perfil ao vivo, fotos, combinados de encontro e proteção."
+        )}
         variant="violet"
         icon={<User className="w-4 h-4 text-electricViolet-glow" />}
         actions={
@@ -249,15 +254,16 @@ export const ProtocolView: React.FC = () => {
                   router.push(`/radar/${targetId}`);
                 });
               }}
-              title={
-                language === "es"
-                  ? "Previsualizar cómo ven tu tarjeta los demás usuarios"
-                  : "Preview how other users see your public card"
-              }
+              title={pickLang(
+                language,
+                "Previsualizar cómo ven tu tarjeta los demás usuarios",
+                "Preview how other users see your public card",
+                "Visualizar como os outros veem seu perfil"
+              )}
               className="!rounded-full text-glass-primary hover:text-electricViolet-glow px-3"
             >
               <Eye className="w-3.5 h-3.5 text-electricViolet-glow" />
-              <span>{t.account?.previewMyProfileBtn || (language === "es" ? "Cómo me ven" : "Preview Card")}</span>
+              <span>{t.account?.previewMyProfileBtn || pickLang(language, "Cómo me ven", "Preview Card", "Como me veem")}</span>
             </BrutalistButton>
             <BrutalistButton
               variant="ghost"
@@ -267,25 +273,27 @@ export const ProtocolView: React.FC = () => {
                   router.push("/account/settings");
                 });
               }}
-              title={
-                language === "es"
-                  ? "Configuración de la App (Audio, nube, backups, cuenta)"
-                  : "App Settings (Audio, cloud, backups, account)"
-              }
-              aria-label={language === "es" ? "Configuración de la App" : "App Settings"}
+              title={pickLang(
+                language,
+                "Configuración de la App (Audio, nube, backups, cuenta)",
+                "App Settings (Audio, cloud, backups, account)",
+                "Configurações do App (Áudio, nuvem, backups, conta)"
+              )}
+              aria-label={pickLang(language, "Configuración de la App", "App Settings", "Configurações do App")}
               className="!rounded-full text-glass-secondary hover:text-glass-primary px-2.5"
             >
               <Sliders className="w-3.5 h-3.5" />
-              <span className="hidden min-[480px]:inline">{language === "es" ? "Ajustes" : "Settings"}</span>
+              <span className="hidden min-[480px]:inline">{pickLang(language, "Ajustes", "Settings", "Ajustes")}</span>
             </BrutalistButton>
           </GlassEffectUnion>
         }
       />
 
       {/* =========================================================================
-          1. COMPACT TACTICAL HERO CARD (TARJETA VIVA WYSIWYG)
+          GRID ADAPTATIVO DESKTOP: COLUMNA IZQUIERDA (TARJETA VIVA) + DERECHA (5 BENTO CARDS)
           ========================================================================= */}
-      <div className="satin-surface-card rounded-3xl p-3.5 sm:p-4 border-0 space-y-3 shadow-card-elevation relative overflow-hidden">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
+        <div className="lg:col-span-5 xl:col-span-4 lg:sticky lg:top-20 satin-surface-card rounded-3xl p-3.5 sm:p-4 border-0 space-y-3 shadow-card-elevation relative overflow-hidden">
         <div className="absolute top-0 right-0 w-48 h-48 bg-electricViolet/10 rounded-full blur-3xl pointer-events-none" />
 
         {/* Fila superior: Foto + Identidad + Badges de Confianza */}
@@ -306,8 +314,8 @@ export const ProtocolView: React.FC = () => {
                   audioEngine.playPulse();
                 }
               }}
-              className="w-20 h-28 sm:w-24 sm:h-32 rounded-2xl bg-neutral-900 overflow-hidden border-0 shadow-violet-soft relative group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet"
-              title={language === "es" ? "Hacé clic para cambiar tu Foto de Portada" : "Click to change your Cover Photo"}
+              className="w-20 h-28 sm:w-24 sm:h-32 rounded-2xl bg-obsidian-deep overflow-hidden border-0 shadow-violet-soft relative group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet"
+              title={pickLang(language, "Hacé clic para cambiar tu Foto de Portada", "Click to change your Cover Photo", "Toque para trocar sua Foto de Capa")}
             >
               {myProfile.avatarUrl ? (
                 <img
@@ -319,7 +327,7 @@ export const ProtocolView: React.FC = () => {
                   }`}
                 />
               ) : (
-                <div className="w-full h-full flex items-center justify-center bg-neutral-900 text-neutral-400">
+                <div className="w-full h-full flex items-center justify-center bg-obsidian-deep text-[#B5AAA0]">
                   <User className="w-10 h-10" />
                 </div>
               )}
@@ -327,33 +335,37 @@ export const ProtocolView: React.FC = () => {
               <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-transparent pointer-events-none" />
 
               {myProfile.isFogMode && (
-                <button
+                <BrutalistButton
                   type="button"
+                  variant="ghost"
+                  size="xs"
                   onClick={(e) => {
                     e.stopPropagation();
                     toggleFogMode();
                   }}
-                  className={`absolute top-1.5 left-1.5 cinema-satin-pill px-2 py-0.5 rounded-full border-0 text-[9px] font-mono font-bold text-electricViolet-glow flex items-center gap-1 shadow-md cursor-pointer hover:scale-105 active:scale-95 transition-transform z-10 ${VESSEL_TOKENS.touch.hitSlop}`}
-                  title={language === "es" ? "Modo Niebla activo. Hacé clic para desactivar" : "Fog Mode active. Click to disable"}
+                  className={`!absolute top-1.5 left-1.5 cinema-satin-pill !px-2 !py-0.5 !min-h-0 !rounded-full border-0 text-[9px] font-mono font-bold text-electricViolet-glow flex items-center gap-1 shadow-md cursor-pointer hover:scale-105 active:scale-95 transition-transform z-10 ${VESSEL_TOKENS.touch.hitSlop}`}
+                  title={pickLang(language, "Modo Niebla activo. Hacé clic para desactivar", "Fog Mode active. Click to disable", "Modo Neblina ativo. Toque para desativar")}
                 >
                   <EyeOff className="w-2.5 h-2.5" />
-                  <span>{t.account?.fogOn || "Niebla"}</span>
-                </button>
+                  <span>{t.account?.fogOn || pickLang(language, "Niebla", "Fog", "Neblina")}</span>
+                </BrutalistButton>
               )}
 
-              <button
+              <BrutalistButton
                 type="button"
+                variant="ghost"
+                size="compact-icon"
                 onClick={(e) => {
                   e.stopPropagation();
                   setIsCoverSelectorOpen(true);
                   audioEngine.playPulse();
                 }}
-                className={`absolute bottom-1.5 right-1.5 p-1.5 bg-black/75 hover:bg-electricViolet text-white/90 hover:text-white rounded-lg border-0 transition-all active:scale-95 flex items-center justify-center cursor-pointer min-w-[36px] min-h-[36px] z-10 shadow-md ${VESSEL_TOKENS.touch.hitSlop}`}
-                title={language === "es" ? "Cambiar Foto de Portada" : "Change Cover Photo"}
-                aria-label={language === "es" ? "Cambiar Foto de Portada" : "Change Cover Photo"}
+                className={`!absolute bottom-1.5 right-1.5 !p-1.5 !bg-black/75 hover:!bg-electricViolet text-white/90 hover:text-white !rounded-lg border-0 transition-all active:scale-95 flex items-center justify-center cursor-pointer !min-w-[36px] !min-h-[36px] z-10 shadow-md ${VESSEL_TOKENS.touch.hitSlop}`}
+                title={pickLang(language, "Cambiar Foto de Portada", "Change Cover Photo", "Trocar Foto de Capa")}
+                aria-label={pickLang(language, "Cambiar Foto de Portada", "Change Cover Photo", "Trocar Foto de Capa")}
               >
                 <Camera className="w-3.5 h-3.5 stroke-[2.2]" />
-              </button>
+              </BrutalistButton>
             </div>
           </div>
 
@@ -368,12 +380,13 @@ export const ProtocolView: React.FC = () => {
                       type="text"
                       value={inlineName}
                       error={inlineNameError || undefined}
-                      aria-label={language === "es" ? "Alias público" : "Public codename"}
+                      aria-label={pickLang(language, "Alias público", "Public codename", "Apelido público")}
                       onChange={(e) => {
                         setInlineName(e.target.value);
                         if (inlineNameError) setInlineNameError(null);
                       }}
                       onKeyDown={(e) => {
+                        if (e.nativeEvent.isComposing || e.keyCode === 229) return;
                         if (e.key === "Enter") handleSaveInlineName();
                         if (e.key === "Escape") {
                           setInlineName(myProfile.codename || "VESSEL_USER");
@@ -396,7 +409,11 @@ export const ProtocolView: React.FC = () => {
                       className="px-3 text-xs"
                     >
                       <Check className="w-3.5 h-3.5 stroke-[3]" />
-                      <span>{isCheckingName ? (language === "es" ? "Validando..." : "Checking...") : (language === "es" ? "Listo" : "Done")}</span>
+                      <span>
+                        {isCheckingName
+                          ? pickLang(language, "Validando...", "Checking...", "Validando...")
+                          : pickLang(language, "Listo", "Done", "Pronto")}
+                      </span>
                     </BrutalistButton>
                     <BrutalistButton
                       type="button"
@@ -407,7 +424,7 @@ export const ProtocolView: React.FC = () => {
                         setInlineNameError(null);
                         setIsEditingName(false);
                       }}
-                      aria-label={language === "es" ? "Cancelar" : "Cancel"}
+                      aria-label={pickLang(language, "Cancelar", "Cancel", "Cancelar")}
                     >
                       <X className="w-4 h-4" />
                     </BrutalistButton>
@@ -419,23 +436,25 @@ export const ProtocolView: React.FC = () => {
                     <span>{myProfile.codename || "VESSEL_USER"}</span>
                     {myProfile.showAge && (
                       <span className="text-sm sm:text-base font-mono font-bold text-glass-secondary">
-                        , {myProfile.age} {language === "es" ? "años" : "yo"}
+                        , {myProfile.age} {pickLang(language, "años", "yo", "anos")}
                       </span>
                     )}
                   </h1>
-                  <button
+                  <BrutalistButton
                     type="button"
+                    variant="ghost"
+                    size="compact-icon"
                     onClick={() => {
                       setIsEditingName(true);
                       setInlineName(myProfile.codename || "VESSEL_USER");
                       audioEngine.playPulse();
                     }}
-                    className={`p-1.5 min-h-[36px] min-w-[36px] rounded-lg text-glass-secondary hover:text-electricViolet-glow hover:bg-electricViolet/15 transition-all flex items-center justify-center cursor-pointer active:scale-95 ${VESSEL_TOKENS.touch.hitSlop}`}
+                    className={`!p-1.5 !min-h-[36px] !min-w-[36px] !rounded-lg text-glass-secondary hover:text-electricViolet-glow hover:bg-electricViolet/15 transition-all flex items-center justify-center cursor-pointer active:scale-95 ${VESSEL_TOKENS.touch.hitSlop}`}
                     title={t.account.codenameLabel}
                     aria-label={t.account.codenameLabel}
                   >
                     <Pencil className="w-3.5 h-3.5" />
-                  </button>
+                  </BrutalistButton>
                 </div>
               )}
 
@@ -443,7 +462,7 @@ export const ProtocolView: React.FC = () => {
               <div className="space-y-1 py-1">
                 <div className="flex items-center justify-between text-[10px] font-mono">
                   <span className="text-glass-secondary">
-                    {language === "es" ? "Completitud del Perfil" : "Profile Setup"}
+                    {pickLang(language, "Completitud del Perfil", "Profile Setup", "Preenchimento do Perfil")}
                   </span>
                   <span className="text-electricViolet-glow font-bold">
                     {profileCompleteness}%
@@ -463,35 +482,29 @@ export const ProtocolView: React.FC = () => {
                   <span className={`w-2 h-2 rounded-full ${myBodyState === "open" ? "bg-mintNeon shadow-mint" : "bg-electricViolet"} animate-pulse`} />
                   <span>
                     {myBodyState === "open"
-                      ? (language === "es" ? "En línea y con ganas" : "Active Transmission")
-                      : (language === "es" ? "Modo Sigilo (Oculto)" : "Stealth Mode (Hidden)")}
+                      ? pickLang(language, "En línea y con ganas", "Active Transmission", "Online e disponível")
+                      : pickLang(language, "Modo Sigilo (Oculto)", "Stealth Mode (Hidden)", "Modo Discreto (Oculto)")}
                   </span>
                 </div>
 
-                {/* Badge Táctico de Modo Dúo de Acceso Directo */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    audioEngine.playPulse();
-                    openDuoModal();
-                  }}
-                  className={`px-2.5 py-1 min-h-[36px] rounded-full text-[10px] font-mono font-black flex items-center gap-1.5 transition-all cursor-pointer border-0 active:scale-95 ${VESSEL_TOKENS.touch.hitSlop} ${
-                    myDuoLink?.isLinked
-                      ? "bg-electricViolet text-white shadow-violet-soft"
-                      : "satin-surface-card text-glass-secondary hover:text-glass-primary shadow-sm"
-                  }`}
-                  title={myDuoLink?.isLinked ? `Modo Dúo activo con @${myDuoLink.partnerCodename}` : "Vincular pareja en Modo Dúo"}
-                >
-                  <Users className="w-3 h-3" />
-                  <span>
-                    {myDuoLink?.isLinked
-                      ? `DÚO: @${myDuoLink.partnerCodename}`
-                      : (language === "es" ? "+ MODO DÚO" : "+ DUO MODE")}
-                  </span>
-                  {myDuoLink?.isLinked && (
+                {/* Badge Táctico de Modo Dúo (solo si duoModeEnabled está activo) */}
+                {duoModeEnabled && myDuoLink?.isLinked && (
+                  <BrutalistButton
+                    type="button"
+                    variant="primary"
+                    size="xs"
+                    onClick={() => {
+                      audioEngine.playPulse();
+                      openDuoModal();
+                    }}
+                    className={`!px-2.5 !py-1 !min-h-[36px] !rounded-full text-[11px] font-mono font-black flex items-center gap-1.5 ${VESSEL_TOKENS.touch.hitSlop}`}
+                    title={`Modo Dúo activo con @${myDuoLink.partnerCodename}`}
+                  >
+                    <Users className="w-3 h-3" />
+                    <span>{`DÚO: @${myDuoLink.partnerCodename}`}</span>
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
-                  )}
-                </button>
+                  </BrutalistButton>
+                )}
               </div>
             </div>
 
@@ -500,12 +513,12 @@ export const ProtocolView: React.FC = () => {
               {myHostCard?.hasPlace || hasHostingCapability(myProfile.mobility) ? (
                 <span className="text-[10px] font-mono font-black text-amber-500 bg-amber-500/15 border-0 px-2 py-0.5 rounded-full flex items-center gap-1 shadow-sm whitespace-nowrap">
                   <Home className="w-3 h-3" />
-                  <span>{language === "es" ? "Pongo Casa" : "Can Host"}</span>
+                  <span>{pickLang(language, "Pongo Casa", "Can Host", "Tenho Local")}</span>
                 </span>
               ) : (
                 <span className="text-[10px] font-mono font-bold text-glass-secondary satin-well-input border-0 px-2 py-0.5 rounded-full flex items-center gap-1 whitespace-nowrap shadow-sm">
                   <Car className="w-3 h-3" />
-                  <span>{language === "es" ? "Me muevo" : "Mobile"}</span>
+                  <span>{pickLang(language, "Me muevo", "Mobile", "Me desloco")}</span>
                 </span>
               )}
               {myProfile.verification?.isVerified && (
@@ -520,11 +533,11 @@ export const ProtocolView: React.FC = () => {
               {myProfile.totalEncountersVerified > 0 && (
                 <span
                   className="text-[10px] font-mono font-bold text-mintNeon bg-mintNeon/15 border-0 px-2 py-0.5 rounded-full flex items-center gap-1 shadow-sm whitespace-nowrap"
-                  title={`${myProfile.totalEncountersVerified} Encuentros físicos validados`}
+                  title={`${myProfile.totalEncountersVerified} ${pickLang(language, "Encuentros físicos validados", "Verified real meetups", "Encontros físicos validados")}`}
                 >
                   <CheckCircle2 className="w-3 h-3" />
                   <span>
-                    {myProfile.totalEncountersVerified} {language === "es" ? "Verificados" : "Verified"}
+                    {myProfile.totalEncountersVerified} {pickLang(language, "Verificados", "Verified", "Verificados")}
                   </span>
                 </span>
               )}
@@ -547,10 +560,10 @@ export const ProtocolView: React.FC = () => {
                 toggleFogMode(!myProfile.isFogMode);
               }
             }}
-            className="flex-1 px-3 py-2 flex items-center justify-between gap-2.5 min-h-[48px] cursor-pointer hover:bg-white/[0.04] transition-colors rounded-xl select-none"
+            className="flex-1 px-3 py-2 flex items-center justify-between gap-2.5 min-h-[48px] cursor-pointer hover:bg-glass-hover/50 transition-colors rounded-xl select-none"
           >
             <div className="flex items-center gap-2 min-w-0">
-              <span className="text-base flex-shrink-0">🌫️</span>
+              <EyeOff className="w-4 h-4 text-electricViolet-glow flex-shrink-0" aria-hidden="true" />
               <div className="min-w-0">
                 <div className="text-xs font-mono font-bold text-glass-primary truncate">
                   {t.account.fogModeTitle}
@@ -558,9 +571,7 @@ export const ProtocolView: React.FC = () => {
                 <span className="text-[10px] font-mono text-glass-secondary block truncate">
                   {myProfile.isFogMode
                     ? t.account.fogModeNearbyWarning
-                    : language === "es"
-                    ? "Foto nítida (Público)"
-                    : "Clear photo (Public)"}
+                    : pickLang(language, "Foto nítida (Público)", "Clear photo (Public)", "Foto nítida (Público)")}
                 </span>
               </div>
             </div>
@@ -594,45 +605,45 @@ export const ProtocolView: React.FC = () => {
                     {t.account?.voiceVibeSection || "Audio de Perfil (5s)"}
                   </span>
                   <span className="text-[10px] font-mono text-glass-secondary block truncate">
-                    {language === "es" ? "Sin audio grabado" : "No audio recorded"}
+                    {pickLang(language, "Sin audio grabado", "No audio recorded", "Sem áudio gravado")}
                   </span>
                 </div>
               )}
             </div>
 
             <div className="flex items-center gap-1.5 flex-shrink-0">
-              <button
+              <BrutalistButton
                 type="button"
+                variant="primary"
+                size="xs"
                 onClick={() => {
                   audioEngine.playPulse();
                   openVoiceRecorder();
                 }}
-                className={`px-2.5 py-1.5 min-h-[38px] rounded-lg bg-electricViolet hover:bg-electricViolet-glow text-white font-mono text-[10px] font-bold shadow-violet-soft transition-all active:scale-95 flex items-center gap-1 cursor-pointer ${VESSEL_TOKENS.touch.hitSlop}`}
+                className={`!px-2.5 !py-1.5 !min-h-[38px] !rounded-lg font-mono text-[10px] font-bold flex items-center gap-1 ${VESSEL_TOKENS.touch.hitSlop}`}
               >
                 <Mic className="w-3 h-3" />
                 <span>
                   {myVoiceVibe
-                    ? language === "es"
-                      ? "Cambiar"
-                      : "Re-record"
-                    : language === "es"
-                    ? "Grabar"
-                    : "Record 5s"}
+                    ? pickLang(language, "Cambiar", "Re-record", "Trocar")
+                    : pickLang(language, "Grabar", "Record 5s", "Gravar")}
                 </span>
-              </button>
+              </BrutalistButton>
               {myVoiceVibe && (
-                <button
+                <BrutalistButton
                   type="button"
+                  variant="danger"
+                  size="compact-icon"
                   onClick={() => {
                     audioEngine.playError();
                     deleteMyVoiceVibe();
                   }}
-                  className={`p-1.5 min-h-[38px] min-w-[38px] rounded-lg bg-bloodNeon/15 hover:bg-bloodNeon/25 border-0 text-bloodNeon flex items-center justify-center transition-colors cursor-pointer shadow-sm ${VESSEL_TOKENS.touch.hitSlop}`}
-                  title={language === "es" ? "Eliminar nota de voz" : "Delete voice note"}
-                  aria-label={language === "es" ? "Eliminar nota de voz" : "Delete voice note"}
+                  className={`!p-1.5 !min-h-[38px] !min-w-[38px] !rounded-lg !bg-bloodNeon/15 hover:!bg-bloodNeon/25 border-0 !text-bloodNeon flex items-center justify-center ${VESSEL_TOKENS.touch.hitSlop}`}
+                  title={pickLang(language, "Eliminar nota de voz", "Delete voice note", "Excluir áudio")}
+                  aria-label={pickLang(language, "Eliminar nota de voz", "Delete voice note", "Excluir áudio")}
                 >
                   <Trash2 className="w-3 h-3" />
-                </button>
+                </BrutalistButton>
               )}
             </div>
           </div>
@@ -654,60 +665,64 @@ export const ProtocolView: React.FC = () => {
           <div className="flex items-center justify-between gap-2">
             <span className="text-[10px] font-mono uppercase tracking-wider text-glass-secondary font-bold flex items-center gap-1.5">
               <Home className="w-3.5 h-3.5 text-amber-500" />
-              <span>{language === "es" ? "¿LUGAR HOY?" : "HOSTING TODAY?"}</span>
+              <span>{pickLang(language, "¿LUGAR HOY?", "HOSTING TODAY?", "LOCAL HOJE?")}</span>
             </span>
             <div className="flex items-center satin-well-input p-0.5 rounded-xl border-0 shadow-inner">
-              <button
+              <BrutalistButton
                 type="button"
+                variant="ghost"
+                size="sm"
                 onClick={() => {
                   audioEngine.playPulse();
                   updateMyHostCard?.({ hasPlace: true });
                   updateMyProfile({ mobility: "Pongo casa 🏠" });
                 }}
-                className={`relative px-2.5 py-1 min-h-[40px] rounded-lg text-xs font-mono font-bold transition-all flex items-center gap-1 cursor-pointer active:scale-95 border-0 ${
+                className={`relative !px-2.5 !py-1 !min-h-[40px] !rounded-lg text-xs font-mono font-bold transition-all flex items-center gap-1 border-0 ${
                   Boolean(myHostCard?.hasPlace)
-                    ? "bg-amber-400 text-black shadow-sm font-black"
+                    ? "!bg-amber-400 !text-black shadow-sm font-black"
                     : "text-glass-secondary hover:text-glass-primary"
                 }`}
               >
                 <Home className="w-3.5 h-3.5" />
-                <span>{language === "es" ? "Pongo Casa" : "Can Host"}</span>
-              </button>
-              <button
+                <span>{pickLang(language, "Pongo Casa", "Can Host", "Tenho Local")}</span>
+              </BrutalistButton>
+              <BrutalistButton
                 type="button"
+                variant="ghost"
+                size="sm"
                 onClick={() => {
                   audioEngine.playPulse();
                   updateMyHostCard?.({ hasPlace: false });
                   updateMyProfile({ mobility: "Voy a la tuya / Viajo 🚗" });
                 }}
-                className={`relative px-2.5 py-1 min-h-[40px] rounded-lg text-xs font-mono font-bold transition-all flex items-center gap-1 cursor-pointer active:scale-95 border-0 ${
+                className={`relative !px-2.5 !py-1 !min-h-[40px] !rounded-lg text-xs font-mono font-bold transition-all flex items-center gap-1 border-0 ${
                   !Boolean(myHostCard?.hasPlace)
-                    ? "bg-electricViolet text-white shadow-violet-soft font-black"
+                    ? "!bg-electricViolet !text-white shadow-violet-soft font-black"
                     : "text-glass-secondary hover:text-glass-primary"
                 }`}
               >
                 <Car className="w-3.5 h-3.5" />
-                <span>{language === "es" ? "Voy Yo" : "Mobile"}</span>
-              </button>
+                <span>{pickLang(language, "Voy Yo", "Mobile", "Vou até Você")}</span>
+              </BrutalistButton>
             </div>
           </div>
         </div>
       </div>
 
       {/* =========================================================================
-          2. BENTO GRID HUB DE 5 MÓDULOS TÁCTICOS (ALTERNATIVA A: 1-TAP EDIT)
+          2. BENTO GRID HUB DE 5 MÓDULOS TÁCTICOS
           ========================================================================= */}
-      <div className="space-y-2.5 pt-2">
+      <div className="lg:col-span-7 xl:col-span-8 space-y-2.5">
         <div className="flex items-center justify-between px-1">
           <span className="text-xs font-sans font-semibold text-glass-secondary tracking-[-0.01em]">
-            {language === "es" ? "Módulos de tu perfil" : "Profile modules"}
+            {pickLang(language, "Módulos de tu perfil", "Profile modules", "Módulos do seu perfil")}
           </span>
         </div>
 
         <div
           role="tablist"
-          aria-label={language === "es" ? "Módulos de configuración del perfil" : "Profile configuration modules"}
-          className="grid grid-cols-1 sm:grid-cols-2 gap-2.5"
+          aria-label={pickLang(language, "Módulos de configuración del perfil", "Profile configuration modules", "Módulos de configuração do perfil")}
+          className="grid grid-cols-1 sm:grid-cols-2 gap-3"
         >
           {/* Bento Card 1: Fotos & Álbumes */}
           <StealthCard
@@ -715,7 +730,7 @@ export const ProtocolView: React.FC = () => {
             role="tab"
             tone="surface"
             radius="xl"
-            aria-label={language === "es" ? "Álbumes & Bóvedas" : "Albums & Vaults"}
+            aria-label={pickLang(language, "Álbumes & Bóvedas", "Albums & Vaults", "Álbuns & Cofres")}
             onClick={() => {
               audioEngine.playPulse();
               safeStartViewTransition(() => {
@@ -731,16 +746,15 @@ export const ProtocolView: React.FC = () => {
               <div className="min-w-0 space-y-1">
                 <div className="flex items-center gap-2">
                   <h3 className="text-xs sm:text-sm font-sans font-bold text-glass-primary tracking-wide group-hover:text-electricViolet-glow transition-colors truncate">
-                    {language === "es" ? "Fotos & Bóvedas con Llave" : "Photos & Vaults"}
+                    {pickLang(language, "Fotos & Bóvedas con Llave", "Photos & Vaults", "Fotos & Cofres com Chave")}
                   </h3>
                   <TacticalBadge variant="violet" size="sm">
-                    {totalPhotosCount} {language === "es" ? "fotos" : "photos"}
+                    {totalPhotosCount} {pickLang(language, "fotos", "photos", "fotos")}
                   </TacticalBadge>
                 </div>
                 <p className="text-[11px] font-sans text-glass-secondary truncate">
-                  {publicAlbumsCount} {language === "es" ? "Públicas" : "Public"} • {privateAlbumsCount} {language === "es" ? "Con Llave" : "Locked"}
+                  {publicAlbumsCount} {pickLang(language, "Públicas", "Public", "Públicos")} • {privateAlbumsCount} {pickLang(language, "Con Llave", "Locked", "Com Chave")}
                 </p>
-                {/* Miniaturas de Fotos */}
                 {photoPreviews.length > 0 && (
                   <div className="flex items-center gap-1.5 pt-0.5" data-cinema-surface="true">
                     {photoPreviews.map((url, i) => (
@@ -752,23 +766,23 @@ export const ProtocolView: React.FC = () => {
                         className="w-7 h-7 rounded-lg object-cover border-0 shadow-sm"
                       />
                     ))}
-                    <span className="text-[10px] font-sans text-glass-secondary pl-1">
-                      {language === "es" ? "+ gestionar galería" : "+ manage gallery"}
+                    <span className="text-[11px] font-sans text-glass-secondary pl-1">
+                      {pickLang(language, "+ gestionar galería", "+ manage gallery", "+ gerenciar galeria")}
                     </span>
                   </div>
                 )}
               </div>
             </div>
-            <ChevronRight className="w-5 h-5 text-neutral-500 group-hover:text-electricViolet-glow group-hover:translate-x-0.5 transition-all flex-shrink-0" />
+            <ChevronRight className="w-5 h-5 text-glass-muted group-hover:text-electricViolet-glow group-hover:translate-x-0.5 transition-all flex-shrink-0" />
           </StealthCard>
 
-          {/* Bento Card 2: La Onda, Rol & Físico */}
+          {/* Bento Card 2: Mi Ficha & Lugar (Vibe + Logística Unificadas) */}
           <StealthCard
             as="button"
             role="tab"
             tone="surface"
             radius="xl"
-            aria-label={language === "es" ? "Ficha & Onda" : "Bio & Vibe"}
+            aria-label={pickLang(language, "Mi Ficha & Lugar", "Profile & Place", "Meu Perfil & Local")}
             onClick={() => {
               audioEngine.playPulse();
               safeStartViewTransition(() => {
@@ -782,71 +796,38 @@ export const ProtocolView: React.FC = () => {
                 <Zap className="w-6 h-6" />
               </div>
               <div className="min-w-0 space-y-1">
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
                   <h3 className="text-xs sm:text-sm font-sans font-bold text-glass-primary tracking-wide group-hover:text-electricViolet-glow transition-colors truncate">
-                    {language === "es" ? "La Onda, Rol & Físico" : "Role & Vibe"}
+                    {pickLang(language, "Mi Ficha & Lugar", "Profile & Hosting", "Meu Perfil & Local")}
                   </h3>
+                  <TacticalBadge variant="amber" size="xs">
+                    {myHostCard?.hasPlace
+                      ? pickLang(language, "Pongo Casa", "Host", "Tenho Local")
+                      : pickLang(language, "Voy Yo", "Mobile", "Vou até Você")}
+                  </TacticalBadge>
                 </div>
                 <p className="text-[11px] font-sans text-glass-primary font-bold truncate">
-                  {myProfile.role ? getRoleDisplayLabel(myProfile.role, language, t) : (language === "es" ? "Definí tu rol" : "Set role")}
-                  {myProfile.intentions?.[0] ? ` • ${myProfile.intentions[0]}` : ""}
+                  {myProfile.role
+                    ? getRoleDisplayLabel(myProfile.role, language, t)
+                    : pickLang(language, "Definí tu rol", "Set role", "Defina sua posição")}
+                  {myProfile.age ? ` • ${myProfile.age} ${pickLang(language, "años", "yo", "anos")}` : ""}
                 </p>
-                <p className="text-[10px] font-sans text-glass-secondary truncate">
-                  {myProfile.age} {language === "es" ? "años" : "yo"}
-                  {myProfile.heightCm ? ` • ${myProfile.heightCm}cm` : ""}
-                  {myProfile.yoSoy ? ` • ${myProfile.yoSoy}` : ""}
+                <p className="text-[11px] font-sans text-glass-secondary truncate">
+                  {livingArrangementLabel} • {amenitiesCount}{" "}
+                  {pickLang(language, "comodidades y salida", "amenities & exit", "comodidades e saída")}
                 </p>
               </div>
             </div>
-            <ChevronRight className="w-5 h-5 text-neutral-500 group-hover:text-electricViolet-glow group-hover:translate-x-0.5 transition-all flex-shrink-0" />
+            <ChevronRight className="w-5 h-5 text-glass-muted group-hover:text-electricViolet-glow group-hover:translate-x-0.5 transition-all flex-shrink-0" />
           </StealthCard>
 
-          {/* Bento Card 3: Tu Casa & Logística */}
+          {/* Bento Card 3: Morbos y Fetiches */}
           <StealthCard
             as="button"
             role="tab"
             tone="surface"
             radius="xl"
-            aria-label={language === "es" ? "Logística & Casa" : "Logistics & House"}
-            onClick={() => {
-              audioEngine.playPulse();
-              safeStartViewTransition(() => {
-                router.push("/account/logistics");
-              });
-            }}
-            className="flex items-center justify-between gap-3 group"
-          >
-            <div className="flex items-center gap-3.5 min-w-0">
-              <div className="w-12 h-12 rounded-2xl bg-amber-500/15 text-amber-300 border-0 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform shadow-sm">
-                <Home className="w-6 h-6" />
-              </div>
-              <div className="min-w-0 space-y-1">
-                <div className="flex items-center gap-2">
-                  <h3 className="text-xs sm:text-sm font-sans font-bold text-glass-primary tracking-wide group-hover:text-amber-300 transition-colors truncate">
-                    {language === "es" ? "Tu Casa & Logística" : "Place & Hosting"}
-                  </h3>
-                  <span className="text-[9px] font-sans font-black px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border-0 shadow-sm">
-                    {myHostCard?.hasPlace ? (language === "es" ? "Pongo Casa" : "Host") : (language === "es" ? "Voy Yo" : "Mobile")}
-                  </span>
-                </div>
-                <p className="text-[11px] font-sans text-glass-primary font-bold truncate">
-                  {livingArrangementLabel} • {amenitiesCount} {language === "es" ? "comodidades" : "amenities"}
-                </p>
-                <p className="text-[10px] font-sans text-glass-secondary truncate">
-                  {language === "es" ? "Insumos, salida pactada y clima de consumo" : "Supplies, exit protocol & atmosphere"}
-                </p>
-              </div>
-            </div>
-            <ChevronRight className="w-5 h-5 text-neutral-500 group-hover:text-amber-300 group-hover:translate-x-0.5 transition-all flex-shrink-0" />
-          </StealthCard>
-
-          {/* Bento Card 4: Morbos y Fetiches */}
-          <StealthCard
-            as="button"
-            role="tab"
-            tone="surface"
-            radius="xl"
-            aria-label={language === "es" ? "Morbos y Fetiches" : "Kinks & Desires"}
+            aria-label={pickLang(language, "Morbos y Fetiches", "Kinks & Desires", "Fetiches e Desejos")}
             onClick={() => {
               audioEngine.playPulse();
               safeStartViewTransition(() => {
@@ -862,27 +843,107 @@ export const ProtocolView: React.FC = () => {
               <div className="min-w-0 space-y-1">
                 <div className="flex items-center gap-2">
                   <h3 className="text-xs sm:text-sm font-sans font-bold text-glass-primary tracking-wide group-hover:text-bloodNeon transition-colors truncate">
-                    {language === "es" ? "Tus Morbos y Fetiches" : "Kinks & Desires"}
+                    {pickLang(language, "Tus Morbos y Fetiches", "Kinks & Desires", "Seus Fetiches e Desejos")}
                   </h3>
-                  <span className="text-[9px] font-sans font-black px-1.5 py-0.5 rounded-full bg-bloodNeon/20 text-bloodNeon border-0 shadow-sm">
-                    {activeKinksCount} {language === "es" ? "activos" : "active"}
+                  <span className="text-[11px] font-sans font-bold px-2 py-0.5 rounded-full bg-bloodNeon/20 text-bloodNeon border-0 shadow-sm">
+                    {activeKinksCount} {pickLang(language, "activos", "active", "ativos")}
                   </span>
                 </div>
                 <p className="text-[11px] font-sans text-glass-secondary truncate">
-                  {language === "es" ? "Solo visibles cuando ambos coinciden" : "Visible only on mutual match"}
+                  {pickLang(
+                    language,
+                    "Solo visibles cuando ambos coinciden",
+                    "Visible only on mutual match",
+                    "Visíveis só quando os dois combinam"
+                  )}
                 </p>
               </div>
             </div>
-            <ChevronRight className="w-5 h-5 text-neutral-500 group-hover:text-bloodNeon group-hover:translate-x-0.5 transition-all flex-shrink-0" />
+            <ChevronRight className="w-5 h-5 text-glass-muted group-hover:text-bloodNeon group-hover:translate-x-0.5 transition-all flex-shrink-0" />
           </StealthCard>
 
-          {/* Bento Card 5: Blindaje & Cuidado */}
+          {/* Bento Card 4: Testimonios Recibidos */}
           <StealthCard
             as="button"
             role="tab"
             tone="surface"
             radius="xl"
-            aria-label={language === "es" ? "Blindaje & Seguridad" : "Safety & Boundaries"}
+            data-testid="account-testimonials-card"
+            aria-label={pickLang(language, "Testimonios recibidos", "Received Testimonials", "Depoimentos recebidos")}
+            onClick={() => {
+              audioEngine.playPulse();
+              safeStartViewTransition(() => {
+                router.push("/account/testimonials");
+              });
+            }}
+            className="flex items-center justify-between gap-3 group"
+          >
+            <div className="flex items-center gap-3.5 min-w-0">
+              <div className="w-12 h-12 rounded-2xl bg-electricViolet/15 text-[var(--vessel-accent-ink)] border-0 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform shadow-sm">
+                <MessageSquareHeart className="w-6 h-6" />
+              </div>
+              <div className="min-w-0 space-y-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h3 className="text-xs sm:text-sm font-sans font-bold text-glass-primary tracking-wide group-hover:text-[var(--vessel-accent-ink)] transition-colors truncate">
+                    {pickLang(language, "Testimonios recibidos", "Received Testimonials", "Depoimentos recebidos")}
+                  </h3>
+                  {pendingTestimonialsCount > 0 && (
+                    <TacticalBadge variant="violet" size="xs" pulse>
+                      {pendingTestimonialsCount}{" "}
+                      {pickLang(
+                        language,
+                        pendingTestimonialsCount === 1 ? "nuevo" : "nuevos",
+                        "new",
+                        pendingTestimonialsCount === 1 ? "novo" : "novos"
+                      )}
+                    </TacticalBadge>
+                  )}
+                </div>
+                <p className="text-[11px] font-sans text-glass-primary font-bold truncate tabular-nums">
+                  {pendingTestimonialsCount > 0
+                    ? pickLang(
+                        language,
+                        `${pendingTestimonialsCount} por aprobar • ${publicTestimonialsCount} públicos`,
+                        `${pendingTestimonialsCount} to review • ${publicTestimonialsCount} public`,
+                        `${pendingTestimonialsCount} para aprovar • ${publicTestimonialsCount} públicos`
+                      )
+                    : pickLang(
+                        language,
+                        `${publicTestimonialsCount} ${
+                          publicTestimonialsCount === 1 ? "público en tu perfil" : "públicos en tu perfil"
+                        }`,
+                        `${publicTestimonialsCount} public on your profile`,
+                        `${publicTestimonialsCount} ${
+                          publicTestimonialsCount === 1 ? "público no seu perfil" : "públicos no seu perfil"
+                        }`
+                      )}
+                </p>
+                <p className="text-[11px] font-sans text-glass-secondary truncate">
+                  {pickLang(
+                    language,
+                    "Aprobá, ocultá o eliminá reseñas de encuentros",
+                    "Approve, hide or remove meetup reviews",
+                    "Aprove, oculte ou exclua avaliações de encontros"
+                  )}
+                </p>
+              </div>
+            </div>
+            <ChevronRight className="w-5 h-5 text-glass-muted group-hover:text-[var(--vessel-accent-ink)] group-hover:translate-x-0.5 transition-all flex-shrink-0" />
+          </StealthCard>
+
+          {/* Bento Card 5: Salud y Seguridad */}
+          <StealthCard
+            as="button"
+            role="tab"
+            tone="surface"
+            radius="xl"
+            aria-label={
+              language === "pt"
+                ? "Saúde e Segurança"
+                : language === "en"
+                ? "Health & Security"
+                : "Salud y Seguridad"
+            }
             onClick={() => {
               audioEngine.playPulse();
               safeStartViewTransition(() => {
@@ -898,63 +959,81 @@ export const ProtocolView: React.FC = () => {
               <div className="min-w-0 space-y-1">
                 <div className="flex items-center gap-2">
                   <h3 className="text-xs sm:text-sm font-sans font-bold text-glass-primary tracking-wide group-hover:text-mintNeon transition-colors truncate">
-                    {language === "es" ? "Blindaje & Seguridad" : "Safety & Care"}
+                    {language === "pt"
+                      ? "Saúde e Segurança"
+                      : language === "en"
+                      ? "Health & Security"
+                      : "Salud y Seguridad"}
                   </h3>
                   {myProfile.verification?.isVerified && (
-                    <span className="text-[9px] font-sans font-black px-1.5 py-0.5 rounded-full bg-mintNeon/20 text-mintNeon border-0 shadow-sm">
+                    <span className="text-[11px] font-sans font-bold px-2 py-0.5 rounded-full bg-mintNeon/20 text-mintNeon border-0 shadow-sm">
                       ✓ ID
                     </span>
                   )}
                 </div>
                 <p className="text-[11px] font-sans text-glass-primary font-bold truncate">
-                  {myProfile.respectScore || 98}% {language === "es" ? "Karma Anti-Ghost" : "Karma"} • {activeBoundariesCount} {language === "es" ? "límites" : "boundaries"}
+                  {myProfile.respectScore || 98}%{" "}
+                  {language === "pt"
+                    ? "Karma Zero Bolo"
+                    : language === "es"
+                    ? "Karma Anti-Ghost"
+                    : "Karma"}{" "}
+                  • {activeBoundariesCount}{" "}
+                  {language === "pt"
+                    ? "limites"
+                    : language === "es"
+                    ? "límites"
+                    : "boundaries"}
                 </p>
-                <p className="text-[10px] font-sans text-glass-secondary truncate">
-                  {language === "es" ? "Salud sexual (PrEP), GPS & Señuelo SOS" : "Sexual health, GPS & SOS"}
+                <p className="text-[11px] font-sans text-glass-secondary truncate">
+                  {language === "pt"
+                    ? "Doxy-PEP, PrEP, verificação 3D e 192"
+                    : language === "es"
+                    ? "Doxy-PEP, PrEP, verificación 3D y 107"
+                    : "Doxy-PEP, PrEP, 3D verify & 107"}
                 </p>
               </div>
             </div>
-            <ChevronRight className="w-5 h-5 text-neutral-500 group-hover:text-mintNeon group-hover:translate-x-0.5 transition-all flex-shrink-0" />
+            <ChevronRight className="w-5 h-5 text-glass-muted group-hover:text-mintNeon group-hover:translate-x-0.5 transition-all flex-shrink-0" />
           </StealthCard>
 
-          {/* Bento Card 6: Pase QR de Fiesta */}
+          {/* Bento Card 5: Ajustes & Apariencia */}
           <StealthCard
             as="button"
+            role="tab"
             tone="surface"
             radius="xl"
-            aria-label={language === "es" ? "Pase QR de Fiesta" : "Party QR Pass"}
+            aria-label={pickLang(language, "Ajustes & Apariencia", "Settings & Appearance", "Ajustes & Aparência")}
             onClick={() => {
               audioEngine.playPulse();
               safeStartViewTransition(() => {
-                router.push("/account/qr");
+                router.push("/account/settings");
               });
             }}
-            className="flex items-center justify-between gap-3 group"
+            className="col-span-1 sm:col-span-2 flex items-center justify-between gap-3 group"
           >
             <div className="flex items-center gap-3.5 min-w-0">
-              <div className="w-12 h-12 rounded-2xl bg-cyan-500/15 text-cyan-300 border-0 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform shadow-sm">
-                <QrCode className="w-6 h-6" />
+              <div className="w-12 h-12 rounded-2xl satin-well-input text-glass-primary border-0 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform shadow-sm">
+                <Sliders className="w-6 h-6" />
               </div>
               <div className="min-w-0 space-y-1">
-                <div className="flex items-center gap-2">
-                  <h3 className="text-xs sm:text-sm font-sans font-bold text-glass-primary tracking-wide group-hover:text-cyan-300 transition-colors truncate">
-                    {language === "es" ? "Pase QR de Fiesta" : "Party QR Pass"}
-                  </h3>
-                  <span className="text-[9px] font-sans font-black px-1.5 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border-0 shadow-sm">
-                    1-SEC
-                  </span>
-                </div>
-                <p className="text-[11px] font-sans text-glass-primary font-bold truncate">
-                  {language === "es" ? "Pase rápido para la pista" : "Fast QR pass for club floor"}
-                </p>
-                <p className="text-[10px] font-sans text-glass-secondary truncate">
-                  {language === "es" ? "Compartir perfil sin pedir número" : "Share profile instantly"}
+                <h3 className="text-xs sm:text-sm font-sans font-bold text-glass-primary tracking-wide group-hover:text-[var(--vessel-accent-ink)] transition-colors truncate">
+                  {pickLang(language, "Ajustes & Apariencia", "Settings & Appearance", "Ajustes & Aparência")}
+                </h3>
+                <p className="text-[11px] font-sans text-glass-secondary truncate">
+                  {pickLang(
+                    language,
+                    "Tema Claro/Oscuro, idioma, audio, purga y cuenta",
+                    "Light/Dark theme, language, audio, purge & account",
+                    "Tema Claro/Escuro, idioma, áudio, limpeza e conta"
+                  )}
                 </p>
               </div>
             </div>
-            <ChevronRight className="w-5 h-5 text-neutral-500 group-hover:text-cyan-300 group-hover:translate-x-0.5 transition-all flex-shrink-0" />
+            <ChevronRight className="w-5 h-5 text-glass-muted group-hover:text-[var(--vessel-accent-ink)] group-hover:translate-x-0.5 transition-all flex-shrink-0" />
           </StealthCard>
         </div>
+      </div>
       </div>
 
       {/* Modal de Selección / Subida de Foto de Portada */}

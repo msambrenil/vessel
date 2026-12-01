@@ -1,35 +1,75 @@
 "use client";
 
-import React from "react";
-import { useRouter, useParams } from "next/navigation";
+import React, { useCallback } from "react";
+import { lazyComponent } from "@/lib/ui/lazyComponent";
+import { useRouter, useParams } from "@/lib/navigation/router";
 import { useChat } from "@/context/VesselContext";
-import { DarkroomChatModal } from "@/components/chat/DarkroomChatModal";
 import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
+import { ChatListSkeleton } from "@/components/chat/ChatListSkeleton";
+
+const DarkroomChatModal = lazyComponent(() =>
+  import("@/components/chat/DarkroomChatModal").then((m) => ({
+    default: m.DarkroomChatModal,
+  }))
+);
+
+const DarkroomListView = lazyComponent(
+  () =>
+    import("@/components/chat/DarkroomListView").then((m) => ({
+      default: m.DarkroomListView,
+    })),
+  ChatListSkeleton
+);
 
 interface ChatRoomPageProps {
   params?: Promise<{ id: string }>;
 }
 
-export default function ChatRoomPage({ params: _paramsProp }: ChatRoomPageProps) {
+export default function ChatRoomPage({
+  params: _paramsProp,
+}: ChatRoomPageProps) {
   const router = useRouter();
   const routeParams = useParams();
   const { setActiveChatProfileId } = useChat();
 
   const profileId = (routeParams?.id as string) || "unknown";
 
-  const handleClose = () => {
+  const handleClose = useCallback(() => {
     setActiveChatProfileId(null);
     safeStartViewTransition(() => {
       router.push("/chat");
     });
-  };
+  }, [router, setActiveChatProfileId]);
+
+  const handleSelectChat = useCallback(
+    (nextProfileId: string) => {
+      if (nextProfileId === profileId) return;
+      setActiveChatProfileId(nextProfileId);
+      safeStartViewTransition(() => {
+        router.push(`/chat/${nextProfileId}`);
+      });
+    },
+    [profileId, router, setActiveChatProfileId]
+  );
 
   return (
-    <div className="w-full flex-1 h-[100dvh] max-h-[100dvh] min-h-0 overflow-hidden flex flex-col bg-transparent text-glass-primary">
-      <DarkroomChatModal
-        profileId={profileId}
-        onClose={handleClose}
-      />
+    <div className="w-full flex-1 h-full max-h-full min-h-0 overflow-hidden flex bg-transparent text-glass-primary">
+      {/* Desktop Master-Detail Sidebar: fixed thread list on left */}
+      <aside
+        data-testid="chat-master-detail-sidebar"
+        className="hidden lg:flex lg:flex-col lg:w-[340px] xl:w-[372px] shrink-0 h-full min-h-0 overflow-y-auto custom-scrollbar border-r border-glass-rim/35 bg-obsidian-card/30"
+      >
+        <DarkroomListView
+          onOpenChat={handleSelectChat}
+          selectedProfileId={profileId}
+          compactPane={true}
+        />
+      </aside>
+
+      {/* Active Conversation Pane */}
+      <div className="flex-1 min-w-0 h-full max-h-full min-h-0 overflow-hidden flex flex-col">
+        <DarkroomChatModal profileId={profileId} onClose={handleClose} />
+      </div>
     </div>
   );
 }

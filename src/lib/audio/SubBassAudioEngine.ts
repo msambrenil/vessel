@@ -1,20 +1,25 @@
-// Web Audio API analog synth for physical/carnal sound & haptic feedback
+// Web Audio API organic acoustic synthesizer & tactile haptic engine for VESSEL
+// Architecture: Editorial Silence on UI controls + 5 discreet, warm organic tones (260Hz–660Hz)
+
+interface ToneNoteOptions {
+  type?: OscillatorType;
+  startFreq: number;
+  endFreq: number;
+  startTimeOffset?: number;
+  duration: number;
+  peakGain: number;
+  attack?: number;
+  cutoffHz?: number;
+}
 
 class SubBassAudioEngine {
   private ctx: AudioContext | null = null;
   private isMuted: boolean = false;
   private hapticsEnabled: boolean = true;
-  private fillOscillator: OscillatorNode | null = null;
-  private fillGain: GainNode | null = null;
   private isAudioUnlocked: boolean = false;
   private unlockListeners: ((unlocked: boolean) => void)[] = [];
   private hasAttachedGestureListeners: boolean = false;
   private hasAttachedVisibilityListener: boolean = false;
-  private chatAudioBuffer: AudioBuffer | null = null;
-  private isChatAudioLoading: boolean = false;
-  private workletNode: AudioWorkletNode | null = null;
-  private isWorkletLoaded: boolean = false;
-  private isWorkletLoading: boolean = false;
 
   constructor() {
     if (typeof window !== "undefined") {
@@ -28,7 +33,7 @@ class SubBassAudioEngine {
   }
 
   public getIsWorkletLoaded(): boolean {
-    return this.isWorkletLoaded;
+    return false;
   }
 
   public subscribeAudioUnlocked(callback: (unlocked: boolean) => void): () => void {
@@ -72,9 +77,6 @@ class SubBassAudioEngine {
   }
 
   public async suspendAudioOnHidden(): Promise<void> {
-    if (this.fillOscillator) {
-      this.stopFillSound();
-    }
     if (this.ctx && this.ctx.state === "running") {
       try {
         await this.ctx.suspend();
@@ -100,7 +102,7 @@ class SubBassAudioEngine {
         await this.ctx.resume();
       }
 
-      // iOS Safari silent buffer ping to force hardware output unlock
+      // iOS Safari silent buffer ping to unlock hardware audio route
       const silentBuffer = this.ctx.createBuffer(1, 1, 22050);
       const source = this.ctx.createBufferSource();
       source.buffer = silentBuffer;
@@ -119,8 +121,6 @@ class SubBassAudioEngine {
             detail: { sampleRate: this.ctx.sampleRate },
           })
         );
-        this.preloadChatMessageSound().catch(() => {});
-        this.initAudioWorklet().catch(() => {});
       }
       return true;
     }
@@ -129,37 +129,10 @@ class SubBassAudioEngine {
   }
 
   /**
-   * Carga y conecta el procesador AudioWorklet en un hilo de renderizado de audio dedicado
+   * Preserved as a safe no-op returning false (all synthesis runs inline via native Web Audio nodes).
    */
   public async initAudioWorklet(): Promise<boolean> {
-    if (typeof window === "undefined" || this.isWorkletLoaded || this.isWorkletLoading) {
-      return this.isWorkletLoaded;
-    }
-    this.initContext();
-    if (!this.ctx || !("audioWorklet" in this.ctx)) {
-      return false;
-    }
-
-    this.isWorkletLoading = true;
-    try {
-      await this.ctx.audioWorklet.addModule("/audio-processors/sub-bass-processor.js");
-      this.workletNode = new AudioWorkletNode(this.ctx, "sub-bass-processor");
-      this.workletNode.port.onmessage = (e) => {
-        if (e.data && e.data.type === "phase-attack") {
-          this.triggerTacticalPulse();
-        }
-      };
-      this.workletNode.connect(this.ctx.destination);
-      this.isWorkletLoaded = true;
-      return true;
-    } catch {
-      // Fallback seguro a osciladores nativos si el entorno bloquea AudioWorklet
-      this.isWorkletLoaded = false;
-      this.workletNode = null;
-      return false;
-    } finally {
-      this.isWorkletLoading = false;
-    }
+    return false;
   }
 
   private notifyUnlockListeners(unlocked: boolean) {
@@ -194,23 +167,78 @@ class SubBassAudioEngine {
       }
     }
     if (this.ctx && this.ctx.state === "suspended") {
-      this.ctx.resume().then(() => {
-        if (this.ctx?.state === "running" && !this.isAudioUnlocked) {
-          this.isAudioUnlocked = true;
-          this.notifyUnlockListeners(true);
-        }
-      }).catch(() => {});
+      this.ctx
+        .resume()
+        .then(() => {
+          if (this.ctx?.state === "running" && !this.isAudioUnlocked) {
+            this.isAudioUnlocked = true;
+            this.notifyUnlockListeners(true);
+          }
+        })
+        .catch(() => {});
     } else if (this.ctx && this.ctx.state === "running" && !this.isAudioUnlocked) {
       this.isAudioUnlocked = true;
       this.notifyUnlockListeners(true);
     }
   }
 
+  /**
+   * Shared click-free Web Audio envelope helper using warm lowpass filtering.
+   */
+  private playToneNote({
+    type = "sine",
+    startFreq,
+    endFreq,
+    startTimeOffset = 0,
+    duration,
+    peakGain,
+    attack = 0.006,
+    cutoffHz = 1600,
+  }: ToneNoteOptions): void {
+    if (this.isMuted) return;
+    this.initContext();
+    if (!this.ctx || typeof this.ctx.createOscillator !== "function" || typeof this.ctx.createGain !== "function") {
+      return;
+    }
+
+    const start = this.ctx.currentTime + Math.max(0, startTimeOffset);
+    const safeAttack = Math.min(Math.max(attack, 0.003), duration * 0.4);
+    const safePeak = Math.max(peakGain, 0.001);
+    const end = start + Math.max(duration, safeAttack + 0.02);
+
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    const filter =
+      typeof this.ctx.createBiquadFilter === "function"
+        ? this.ctx.createBiquadFilter()
+        : null;
+
+    osc.type = type;
+    osc.frequency.setValueAtTime(Math.max(startFreq, 20), start);
+    if (endFreq !== startFreq) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(endFreq, 20), end);
+    }
+
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.linearRampToValueAtTime(safePeak, start + safeAttack);
+    gain.gain.exponentialRampToValueAtTime(0.0001, end);
+
+    if (filter) {
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(cutoffHz, start);
+      osc.connect(filter);
+      filter.connect(gain);
+    } else {
+      osc.connect(gain);
+    }
+    gain.connect(this.ctx.destination);
+
+    osc.start(start);
+    osc.stop(end + 0.01);
+  }
+
   public setMuted(muted: boolean) {
     this.isMuted = muted;
-    if (muted && this.fillOscillator) {
-      this.stopFillSound();
-    }
   }
 
   public getIsMuted(): boolean {
@@ -226,8 +254,7 @@ class SubBassAudioEngine {
   }
 
   /**
-   * Ejecuta vibración táctil física respetando permisos y compatibilidad de hardware.
-   * Funciona incluso en modo silenciado para permitir retroalimentación stealth en clubs/darkrooms.
+   * Executes physical haptic vibration even when audio is muted (Stealth mode).
    */
   public triggerHaptic(pattern: number | number[]) {
     if (!this.hapticsEnabled) return;
@@ -236,91 +263,196 @@ class SubBassAudioEngine {
       try {
         navigator.vibrate(pattern);
       } catch {
-        // Ignorar silenciosamente si el dispositivo bloquea la vibración
+        // Ignore silently if device blocks vibration
       }
     }
   }
 
-  // Micro-vibración táctil rápida (10-12ms) para pings, clics y pulsos
   public triggerTacticalPulse() {
     this.triggerHaptic(12);
   }
 
-  // Vibración táctil física tipo Toque (Nudge): ráfaga intermitente
   public triggerNudgeHaptic() {
     this.triggerHaptic([70, 45, 70, 45, 120]);
   }
 
-  // Doble pulso de alerta táctil (20ms vibración, 35ms pausa, 20ms vibración)
   public triggerWarningHaptic() {
     this.triggerHaptic([20, 35, 20]);
   }
 
-  // Patrón táctil de confirmación exitosa o desbloqueo
   public triggerSuccessHaptic() {
     this.triggerHaptic([15, 40, 25]);
   }
 
-  // Patrón de emergencia táctica / Alerta SOS de alta prioridad
   public triggerEmergencyBurst() {
     this.triggerHaptic([80, 40, 80, 40, 120]);
   }
 
-  // Patrón táctil de encuentro inminente / cita agendada
   public triggerEncounterImminentHaptic() {
     this.triggerHaptic([20, 40, 20]);
   }
 
-  // Patrón táctil de alerta de seguridad / Pin Rendezvous / Doble consentimiento
   public triggerSafetyAlertHaptic() {
     this.triggerHaptic([40, 60, 80]);
   }
 
-  /**
-   * Patrón háptico identitario de VESSEL ("The Vessel Swell / Crescendo"):
-   * 6 pulsos ascendentes (15ms -> 180ms) mientras las pausas se acortan (90ms -> 30ms),
-   * simulando un contenedor cargándose de presión física hasta el desborde.
-   */
   public triggerVesselCrescendoHaptic() {
     this.triggerHaptic([15, 90, 25, 75, 40, 60, 65, 45, 100, 30, 180]);
   }
 
+  // =====================================================================
+  // THE 5 CORE VESSEL ORGANIC SOUNDS
+  // =====================================================================
+
   /**
-   * Alerta sensorial completa Crescendo VESSEL:
-   * Ejecuta la vibración creciente acompañada de una rampa sub-grave analógica (45Hz -> 88Hz).
+   * 1. Message Received ("Velvet Drop", ~140ms):
+   * Warm two-note ascending drop (D4 293.66Hz -> A4 440Hz) for incoming 1:1 & group messages.
    */
-  public playVesselCrescendoAlert() {
-    this.triggerVesselCrescendoHaptic();
-
+  public playMessageReceived() {
+    this.triggerTacticalPulse();
     if (this.isMuted) return;
-    this.initContext();
-    if (!this.ctx) return;
 
-    const now = this.ctx.currentTime;
-    const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-    const filter = this.ctx.createBiquadFilter();
-
-    filter.type = "lowpass";
-    filter.frequency.setValueAtTime(280, now);
-
-    osc.type = "triangle";
-    osc.frequency.setValueAtTime(45, now);
-    osc.frequency.exponentialRampToValueAtTime(88, now + 0.85);
-
-    gain.gain.setValueAtTime(0.02, now);
-    gain.gain.linearRampToValueAtTime(0.42, now + 0.75);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.95);
-
-    osc.connect(filter);
-    filter.connect(gain);
-    gain.connect(this.ctx.destination);
-
-    osc.start(now);
-    osc.stop(now + 0.96);
+    this.playToneNote({
+      type: "sine",
+      startFreq: 293.66,
+      endFreq: 293.66,
+      startTimeOffset: 0,
+      duration: 0.07,
+      peakGain: 0.14,
+      attack: 0.005,
+      cutoffHz: 1600,
+    });
+    this.playToneNote({
+      type: "triangle",
+      startFreq: 440,
+      endFreq: 440,
+      startTimeOffset: 0.055,
+      duration: 0.085,
+      peakGain: 0.15,
+      attack: 0.006,
+      cutoffHz: 1600,
+    });
   }
 
-  // Sutil sonido mecánico de switch para cambios de estado corporal
+  /**
+   * 2. Message Sent ("Soft Wood Tap", ~55ms):
+   * Ultra-short, gentle organic tap (F4 349.23Hz -> 280Hz) for outgoing chat/group messages.
+   */
+  public playMessageSent() {
+    this.triggerTacticalPulse();
+    if (this.isMuted) return;
+
+    this.playToneNote({
+      type: "sine",
+      startFreq: 349.23,
+      endFreq: 280,
+      startTimeOffset: 0,
+      duration: 0.055,
+      peakGain: 0.09,
+      attack: 0.004,
+      cutoffHz: 1100,
+    });
+  }
+
+  /**
+   * 3. Pulse / Match Spark ("Warm Spark", ~220ms):
+   * Silky interval (A4 440Hz -> E5 659.25Hz) for incoming pulses, mutual matches, and sent pulses.
+   */
+  public playPulseMatch(hapticPattern?: number | number[]) {
+    this.triggerHaptic(hapticPattern ?? [70, 45, 70, 45, 120]);
+    if (this.isMuted) return;
+
+    this.playToneNote({
+      type: "sine",
+      startFreq: 440,
+      endFreq: 440,
+      startTimeOffset: 0,
+      duration: 0.1,
+      peakGain: 0.14,
+      attack: 0.006,
+      cutoffHz: 2000,
+    });
+    this.playToneNote({
+      type: "triangle",
+      startFreq: 659.25,
+      endFreq: 659.25,
+      startTimeOffset: 0.085,
+      duration: 0.135,
+      peakGain: 0.15,
+      attack: 0.008,
+      cutoffHz: 2000,
+    });
+  }
+
+  /**
+   * 4. Milestone Confirmed ("Matte Glass Chord", ~260ms):
+   * Gentle 3-note triad arpeggio (D4 -> F4 -> A4) for Pact sealed, arrival <50m, vault unlocked, group created.
+   */
+  public playMilestoneConfirm(hapticPattern?: number | number[]) {
+    this.triggerHaptic(hapticPattern ?? [15, 40, 25]);
+    if (this.isMuted) return;
+
+    const notes = [293.66, 349.23, 440];
+    notes.forEach((freq, idx) => {
+      this.playToneNote({
+        type: "sine",
+        startFreq: freq,
+        endFreq: freq,
+        startTimeOffset: idx * 0.06,
+        duration: 0.13,
+        peakGain: 0.14,
+        attack: 0.007,
+        cutoffHz: 1800,
+      });
+    });
+  }
+
+  /**
+   * 5. Soft Alert / Critical Error ("Soft Muted Thud", ~160ms):
+   * Dampened double pulse (220Hz -> 165Hz, pure sine, lowpass 600Hz) without harsh sawtooth edges.
+   */
+  public playSoftAlert(hapticPattern?: number | number[]) {
+    this.triggerHaptic(hapticPattern ?? [20, 35, 20]);
+    if (this.isMuted) return;
+
+    this.playToneNote({
+      type: "sine",
+      startFreq: 220,
+      endFreq: 165,
+      startTimeOffset: 0,
+      duration: 0.075,
+      peakGain: 0.16,
+      attack: 0.005,
+      cutoffHz: 600,
+    });
+    this.playToneNote({
+      type: "sine",
+      startFreq: 200,
+      endFreq: 155,
+      startTimeOffset: 0.085,
+      duration: 0.075,
+      peakGain: 0.14,
+      attack: 0.005,
+      cutoffHz: 600,
+    });
+  }
+
+  // =====================================================================
+  // UI MICRO-INTERACTIONS — 100% SILENT (HAPTIC-ONLY)
+  // =====================================================================
+
+  public playPulse() {
+    this.triggerHaptic(10);
+  }
+
+  public playRadarPing() {
+    this.triggerHaptic(10);
+  }
+
+  public playSubBass(_frequency: number = 45, duration: number = 0.4) {
+    this.triggerHaptic(Math.min(Math.round(duration * 50), 25));
+  }
+
   public playStateSwitch(state: "open" | "occupied" | "dormant") {
     if (state === "open") {
       this.triggerHaptic(12);
@@ -329,495 +461,52 @@ class SubBassAudioEngine {
     } else {
       this.triggerHaptic(8);
     }
-
-    if (this.isMuted) return;
-    this.initContext();
-    if (!this.ctx) return;
-
-    const now = this.ctx.currentTime;
-    const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-    const filter = this.ctx.createBiquadFilter();
-
-    filter.type = "lowpass";
-    filter.frequency.setValueAtTime(400, now);
-
-    if (state === "open") {
-      // Tono cálido ascendente (Raw Amber)
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(65, now);
-      osc.frequency.exponentialRampToValueAtTime(130, now + 0.12);
-      gain.gain.setValueAtTime(0.35, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
-    } else if (state === "occupied") {
-      // Golpe seco y grave (Cold Concrete)
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(80, now);
-      osc.frequency.exponentialRampToValueAtTime(40, now + 0.18);
-      gain.gain.setValueAtTime(0.4, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
-    } else {
-      // Susurro descendente (Dormant)
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(50, now);
-      osc.frequency.exponentialRampToValueAtTime(25, now + 0.25);
-      gain.gain.setValueAtTime(0.2, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
-    }
-
-    osc.connect(filter);
-    filter.connect(gain);
-    gain.connect(this.ctx.destination);
-
-    osc.start(now);
-    osc.stop(now + 0.3);
   }
 
-  // Inicio de oscilación de llenado (Hold-to-Fill)
-  public startFillSound() {
-    if (this.isMuted) return;
-    this.initContext();
-    if (!this.ctx) return;
+  public startFillSound() {}
+  public updateFillProgress(_progress: number) {}
+  public stopFillSound() {}
+  public playAmbientPreview(_vibe: string) {}
+  public stopAmbientPreview() {}
 
-    if (this.fillOscillator) {
-      this.stopFillSound();
-    }
+  // =====================================================================
+  // SEMANTIC ADAPTERS MAPPED TO THE 5 NEW ORGANIC SOUNDS
+  // =====================================================================
 
-    const now = this.ctx.currentTime;
-    this.fillOscillator = this.ctx.createOscillator();
-    this.fillGain = this.ctx.createGain();
-
-    this.fillOscillator.type = "triangle";
-    this.fillOscillator.frequency.setValueAtTime(45, now); // Frecuencia de sub-bajo
-    this.fillGain.gain.setValueAtTime(0.01, now);
-    this.fillGain.gain.linearRampToValueAtTime(0.25, now + 0.1);
-
-    this.fillOscillator.connect(this.fillGain);
-    this.fillGain.connect(this.ctx.destination);
-
-    this.fillOscillator.start(now);
-  }
-
-  // Modula la frecuencia a medida que el recipiente se llena
-  public updateFillProgress(progress: number) {
-    if (this.isMuted || !this.ctx || !this.fillOscillator || !this.fillGain) return;
-
-    const clamped = Math.min(Math.max(progress, 0), 1);
-    const now = this.ctx.currentTime;
-    
-    // Sube de 45Hz a 110Hz con vibración creciente
-    const freq = 45 + clamped * 65;
-    this.fillOscillator.frequency.setValueAtTime(freq, now);
-    this.fillGain.gain.setValueAtTime(0.1 + clamped * 0.25, now);
-  }
-
-  // Detiene el sonido de llenado
-  public stopFillSound() {
-    if (!this.fillOscillator || !this.ctx) return;
-    try {
-      const now = this.ctx.currentTime;
-      if (this.fillGain) {
-        this.fillGain.gain.linearRampToValueAtTime(0.001, now + 0.05);
-      }
-      this.fillOscillator.stop(now + 0.05);
-    } catch {
-      // Ignorar si ya estaba detenido
-    }
-    this.fillOscillator = null;
-    this.fillGain = null;
-  }
-
-  // Sonido de señal transmitida al completar el llenado ("Yield the space")
-  public playSignalSent() {
-    this.stopFillSound();
-    this.triggerHaptic([20, 30, 45]);
-    if (this.isMuted) return;
-    this.initContext();
-    if (!this.ctx) return;
-
-    const now = this.ctx.currentTime;
-    const osc = this.ctx.createOscillator();
-    const subOsc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(140, now);
-    osc.frequency.exponentialRampToValueAtTime(50, now + 0.4);
-
-    subOsc.type = "sine";
-    subOsc.frequency.setValueAtTime(55, now);
-    subOsc.frequency.exponentialRampToValueAtTime(30, now + 0.5);
-
-    gain.gain.setValueAtTime(0.45, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
-
-    osc.connect(gain);
-    subOsc.connect(gain);
-    gain.connect(this.ctx.destination);
-
-    osc.start(now);
-    subOsc.start(now);
-    osc.stop(now + 0.55);
-    subOsc.stop(now + 0.55);
-  }
-
-  // Pulso general de interfaz o mensaje
-  public playPulse() {
-    this.playRadarPing();
-  }
-
-  /**
-   * Precarga y decodifica el sonido MP3 de chat en el AudioContext para reproducción a latencia cero
-   */
-  public async preloadChatMessageSound(): Promise<void> {
-    if (typeof window === "undefined" || this.chatAudioBuffer || this.isChatAudioLoading) return;
-    this.isChatAudioLoading = true;
-    try {
-      this.initContext();
-      if (!this.ctx) return;
-      const res = await fetch("/sounds/chat-message.mp3");
-      if (!res.ok) return;
-      const arrayBuffer = await res.arrayBuffer();
-      this.chatAudioBuffer = await this.ctx.decodeAudioData(arrayBuffer);
-    } catch {
-      // Ignorar si aún no hay interacción de usuario o falla de decodificación
-    } finally {
-      this.isChatAudioLoading = false;
-    }
-  }
-
-  /**
-   * Reproduce el sonido de mensaje de chat (envío y recepción) usando el archivo MP3 del usuario.
-   * Utiliza Web Audio API con AudioBuffer a latencia cero y fallback resiliente a HTML5 Audio.
-   */
   public playChatMessageSound() {
-    this.triggerTacticalPulse();
-    if (this.isMuted) return;
-    if (typeof window === "undefined") return;
-
-    this.initContext();
-
-    if (this.ctx && this.chatAudioBuffer && this.ctx.state === "running") {
-      try {
-        const source = this.ctx.createBufferSource();
-        source.buffer = this.chatAudioBuffer;
-        const gain = this.ctx.createGain();
-        gain.gain.setValueAtTime(0.75, this.ctx.currentTime);
-        source.connect(gain);
-        gain.connect(this.ctx.destination);
-        source.start(0);
-        return;
-      } catch {}
-    }
-
-    try {
-      const audio = new Audio("/sounds/chat-message.mp3");
-      audio.volume = 0.75;
-      audio.play().catch(() => {});
-      if (!this.chatAudioBuffer) {
-        this.preloadChatMessageSound();
-      }
-    } catch {}
+    this.playMessageReceived();
   }
 
-  /**
-   * Notificación sensorial de Toque (Nudge) entrante.
-   * Emite una vibración física tipo toque intermitente y una modulación acústica sub-bass analógica (~68Hz -> 45Hz).
-   */
   public playNudgeReceived() {
-    this.triggerNudgeHaptic();
-    if (this.isMuted) return;
-    this.initContext();
-    if (!this.ctx) return;
-
-    const now = this.ctx.currentTime;
-    const osc = this.ctx.createOscillator();
-    const subOsc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-
-    osc.type = "sawtooth";
-    osc.frequency.setValueAtTime(75, now);
-    osc.frequency.exponentialRampToValueAtTime(45, now + 0.32);
-
-    subOsc.type = "sine";
-    subOsc.frequency.setValueAtTime(60, now);
-    subOsc.frequency.exponentialRampToValueAtTime(35, now + 0.35);
-
-    gain.gain.setValueAtTime(0.28, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
-
-    osc.connect(gain);
-    subOsc.connect(gain);
-    gain.connect(this.ctx.destination);
-
-    osc.start(now);
-    subOsc.start(now);
-    osc.stop(now + 0.38);
-    subOsc.stop(now + 0.38);
+    this.playPulseMatch([70, 45, 70, 45, 120]);
   }
 
-  // Pulso profundo de sub-bajo a medida (ej: 45Hz)
-  public playSubBass(frequency: number = 45, duration: number = 0.4) {
-    this.triggerHaptic(Math.min(Math.round(duration * 50), 30));
-    if (this.isMuted) return;
-    this.initContext();
-    if (!this.ctx) return;
-
-    // Vía 1: AudioWorkletProcessor de baja latencia fuera del hilo principal
-    if (this.isWorkletLoaded && this.workletNode && this.ctx.state === "running") {
-      try {
-        this.workletNode.port.postMessage({
-          type: "trigger-pulse",
-          frequency,
-          duration,
-        });
-        return;
-      } catch {
-        // Fallback transparente a oscilador si falla la comunicación del worklet
-      }
-    }
-
-    // Vía 2: Oscilador analógico estándar de Web Audio API (fallback)
-    const now = this.ctx.currentTime;
-    const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(frequency, now);
-    osc.frequency.exponentialRampToValueAtTime(frequency * 0.7, now + duration);
-
-    gain.gain.setValueAtTime(0.5, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
-    osc.connect(gain);
-    gain.connect(this.ctx.destination);
-
-    osc.start(now);
-    osc.stop(now + duration + 0.05);
+  public playSignalSent() {
+    this.playPulseMatch([20, 30, 45]);
   }
 
-  // Alerta sensorial de cita o encuentro inminente
-  public playEncounterImminent() {
-    this.triggerEncounterImminentHaptic();
-    if (this.isMuted) return;
-    this.playSubBass(55, 0.35);
-  }
-
-  // Alerta sensorial de seguridad táctica / Rendezvous PIN
-  public playSafetyAlert() {
-    this.triggerSafetyAlertHaptic();
-    if (this.isMuted) return;
-    this.playError();
-  }
-
-  // Pulso de Radar
-  public playRadarPing() {
-    this.triggerHaptic(10);
-    if (this.isMuted) return;
-    this.initContext();
-    if (!this.ctx) return;
-
-    const now = this.ctx.currentTime;
-    const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(420, now);
-    osc.frequency.exponentialRampToValueAtTime(220, now + 0.18);
-
-    gain.gain.setValueAtTime(0.12, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
-
-    osc.connect(gain);
-    gain.connect(this.ctx.destination);
-
-    osc.start(now);
-    osc.stop(now + 0.22);
-  }
-
-  // Desbloqueo de Bóveda Privada
-  public playVaultUnlock() {
-    this.triggerHaptic([15, 30, 25, 40, 35]);
-    if (this.isMuted) return;
-    this.initContext();
-    if (!this.ctx) return;
-
-    const now = this.ctx.currentTime;
-    const osc1 = this.ctx.createOscillator();
-    const osc2 = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-
-    osc1.type = "sawtooth";
-    osc2.type = "sine";
-
-    osc1.frequency.setValueAtTime(70, now);
-    osc1.frequency.exponentialRampToValueAtTime(140, now + 0.3);
-
-    osc2.frequency.setValueAtTime(105, now);
-    osc2.frequency.exponentialRampToValueAtTime(210, now + 0.3);
-
-    const filter = this.ctx.createBiquadFilter();
-    filter.type = "lowpass";
-    filter.frequency.setValueAtTime(300, now);
-    filter.frequency.linearRampToValueAtTime(1200, now + 0.3);
-
-    gain.gain.setValueAtTime(0.3, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
-
-    osc1.connect(filter);
-    osc2.connect(filter);
-    filter.connect(gain);
-    gain.connect(this.ctx.destination);
-
-    osc1.start(now);
-    osc2.start(now);
-    osc1.stop(now + 0.45);
-    osc2.stop(now + 0.45);
-  }
-
-  // Tono de éxito / Validación / PIN de encuentro (armónicos cálidos)
   public playSuccess() {
-    this.triggerHaptic([12, 50, 18]);
-    if (this.isMuted) return;
-    this.initContext();
-    if (!this.ctx) return;
-
-    const now = this.ctx.currentTime;
-    const osc1 = this.ctx.createOscillator();
-    const osc2 = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-
-    osc1.type = "sine";
-    osc2.type = "triangle";
-
-    osc1.frequency.setValueAtTime(65, now);
-    osc1.frequency.exponentialRampToValueAtTime(130, now + 0.15);
-
-    osc2.frequency.setValueAtTime(130, now);
-    osc2.frequency.exponentialRampToValueAtTime(260, now + 0.2);
-
-    gain.gain.setValueAtTime(0.25, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
-
-    osc1.connect(gain);
-    osc2.connect(gain);
-    gain.connect(this.ctx.destination);
-
-    osc1.start(now);
-    osc2.start(now);
-    osc1.stop(now + 0.3);
-    osc2.stop(now + 0.3);
+    this.playMilestoneConfirm([12, 50, 18]);
   }
 
-  // Tono de error o alerta
+  public playVaultUnlock() {
+    this.playMilestoneConfirm([15, 30, 25, 40, 35]);
+  }
+
+  public playEncounterImminent() {
+    this.playMilestoneConfirm([20, 40, 20]);
+  }
+
+  public playVesselCrescendoAlert() {
+    this.playMilestoneConfirm([15, 90, 25, 75, 40, 60, 65, 45, 100, 30, 180]);
+  }
+
   public playError() {
-    this.triggerHaptic([30, 40, 30]);
-    if (this.isMuted) return;
-    this.initContext();
-    if (!this.ctx) return;
-
-    const now = this.ctx.currentTime;
-    const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-
-    osc.type = "sawtooth";
-    osc.frequency.setValueAtTime(95, now);
-    osc.frequency.exponentialRampToValueAtTime(45, now + 0.2);
-
-    gain.gain.setValueAtTime(0.3, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-
-    osc.connect(gain);
-    gain.connect(this.ctx.destination);
-
-    osc.start(now);
-    osc.stop(now + 0.25);
+    this.playSoftAlert([30, 40, 30]);
   }
 
-  // Generador de frecuencias de ambiente tácticas para Hospedaje (Soundtrack Vibe)
-  private ambientInterval: NodeJS.Timeout | null = null;
-  private ambientOsc: OscillatorNode | null = null;
-  private ambientGain: GainNode | null = null;
-
-  public playAmbientPreview(vibe: string) {
-    if (this.isMuted) return;
-    this.initContext();
-    if (!this.ctx) return;
-    this.stopAmbientPreview();
-
-    const now = this.ctx.currentTime;
-
-    if (vibe === "dark_techno" || vibe === "berlin_industrial") {
-      // Pulso rítmico simulando kick/sub a 128 BPM (~468ms)
-      const intervalMs = vibe === "dark_techno" ? 468 : 520;
-      let count = 0;
-      const playBeat = () => {
-        if (!this.ctx) return;
-        const t = this.ctx.currentTime;
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.type = vibe === "berlin_industrial" ? "sawtooth" : "sine";
-        osc.frequency.setValueAtTime(vibe === "berlin_industrial" ? 75 : 55, t);
-        osc.frequency.exponentialRampToValueAtTime(35, t + 0.15);
-        gain.gain.setValueAtTime(0.25, t);
-        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
-        osc.start(t);
-        osc.stop(t + 0.2);
-        count++;
-        if (count >= 12) {
-          this.stopAmbientPreview();
-        }
-      };
-      playBeat();
-      this.ambientInterval = setInterval(playBeat, intervalMs);
-    } else {
-      // Tono continuo sub-bass o sensual (50Hz / 60Hz con filtro sutil)
-      const freq = vibe === "subbass_50hz" ? 50 : vibe === "sensual_downtempo" ? 65 : 45;
-      this.ambientOsc = this.ctx.createOscillator();
-      this.ambientGain = this.ctx.createGain();
-      const filter = this.ctx.createBiquadFilter();
-
-      filter.type = "lowpass";
-      filter.frequency.setValueAtTime(150, now);
-
-      this.ambientOsc.type = "sine";
-      this.ambientOsc.frequency.setValueAtTime(freq, now);
-
-      this.ambientGain.gain.setValueAtTime(0.001, now);
-      this.ambientGain.gain.linearRampToValueAtTime(0.2, now + 0.5);
-
-      this.ambientOsc.connect(filter);
-      filter.connect(this.ambientGain);
-      this.ambientGain.connect(this.ctx.destination);
-
-      this.ambientOsc.start(now);
-
-      // Auto-detener después de 6 segundos
-      this.ambientInterval = setTimeout(() => {
-        this.stopAmbientPreview();
-      }, 6000);
-    }
-  }
-
-  public stopAmbientPreview() {
-    if (this.ambientInterval) {
-      clearInterval(this.ambientInterval);
-      clearTimeout(this.ambientInterval as unknown as NodeJS.Timeout);
-      this.ambientInterval = null;
-    }
-    if (this.ambientOsc) {
-      try {
-        this.ambientOsc.stop();
-        this.ambientOsc.disconnect();
-      } catch {}
-      this.ambientOsc = null;
-    }
-    if (this.ambientGain) {
-      this.ambientGain.disconnect();
-      this.ambientGain = null;
-    }
+  public playSafetyAlert() {
+    this.playSoftAlert([40, 60, 80]);
   }
 }
 

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { POST } from "@/app/api/admin/verify-passcode/route";
+import { POST } from "../../../api/admin/verify-passcode";
 
 describe("POST /api/admin/verify-passcode — Endpoint Seguro de Autenticación", () => {
   const originalEnv = process.env;

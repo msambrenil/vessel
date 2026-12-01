@@ -105,7 +105,6 @@ vi.mock("@/context/VesselContext", () => {
     useRadarMatrix: getMockState,
     usePact: getMockState,
     useLogistics: getMockState,
-    useResonance: getMockState,
     useChat: getMockState,
     useDiary: getMockState,
   };
@@ -116,34 +115,28 @@ describe("Paso 5 · El Pacto Táctico Unificado & Hold-to-Reveal", () => {
     vi.clearAllMocks();
   });
 
-  describe("TacticalPactSheet — Convergencia de 4 Módulos & Snap Points", () => {
-    it("renderiza la Bottom Sheet con los 4 módulos unificados", () => {
+  describe("TacticalPactSheet — Flujo Simplificado en 3 Pasos (Ola 2)", () => {
+    it("renderiza la Bottom Sheet con los 3 pasos simplificados", () => {
       render(<TacticalPactSheet />);
 
       // Título y Cabecera
-      expect(screen.getByText("EL PACTO TÁCTICO")).toBeInTheDocument();
-      expect(screen.getByText(/Sintonía bilateral con MATEO_PALERMO/i)).toBeInTheDocument();
+      expect(screen.getByText(/Pactar Encuentro/i)).toBeInTheDocument();
+      expect(screen.getByText("3 PASOS")).toBeInTheDocument();
 
-      // Módulo 1: Protocolo de Salida
-      expect(screen.getByText(/1\. (Protocolo de Salida|Cómo nos despedimos)/i)).toBeInTheDocument();
+      // Paso 1: ¿Dónde y cuándo? + Waypoints en 2 fases + En camino
+      expect(screen.getByText("1. ¿Dónde y cuándo?")).toBeInTheDocument();
+      expect(screen.getAllByText(/Mi casa/i).length).toBeGreaterThanOrEqual(1);
+      expect(screen.getByText(/Fase 1 · Esquina pública/i)).toBeInTheDocument();
+      expect(screen.getByText(/Fase 2 · Depto \(se abre al llegar\)/i)).toBeInTheDocument();
+      expect(screen.getByText(/Avisar que salí/i)).toBeInTheDocument();
+
+      // Paso 2: Cuidados y despedida
+      expect(screen.getByText("2. Cuidados y despedida")).toBeInTheDocument();
+      expect(screen.getAllByText(/PrEP \+ I=I/i).length).toBeGreaterThanOrEqual(1);
       expect(screen.getAllByText(/Sin sobremesa/i).length).toBeGreaterThanOrEqual(1);
 
-      // Módulo 2: Pre-Flight Checklist
-      expect(screen.getByText("2. Sintonía Previa (Pre-Flight Checklist)")).toBeInTheDocument();
-      expect(screen.getAllByText(/⚡ Rápido & Carnal/i).length).toBeGreaterThanOrEqual(1);
-      expect(screen.getAllByText(/PrEP \+ I=I/i).length).toBeGreaterThanOrEqual(1);
-      expect(screen.getAllByText(/100% Sobrio 💧/i).length).toBeGreaterThanOrEqual(1);
-
-      // Módulo 3: Host Card & Espacio
-      expect(screen.getByText("3. Ficha de Hospedaje & Espacio (Host Card)")).toBeInTheDocument();
-      expect(screen.getAllByText(/Hospedo yo 🏠|Pongo casa 🏠/i).length).toBeGreaterThanOrEqual(1);
-      expect(screen.getAllByText(/Ducha lista/i).length).toBeGreaterThanOrEqual(1);
-
-      // Módulo 4: Waypoints en 2 Fases & En Camino
-      expect(screen.getByText("4. Waypoint en 2 Fases (Anti-Doxxing)")).toBeInTheDocument();
-      expect(screen.getByText(/FASE 1: ESQUINA DE APROXIMACIÓN PÚBLICA/i)).toBeInTheDocument();
-      expect(screen.getByText(/FASE 2: PISO, DEPTO & TIMBRE/i)).toBeInTheDocument();
-      expect(screen.getByText(/Avisar que salí \(En Camino\)/i)).toBeInTheDocument();
+      // Paso 3: Deslizar para confirmar
+      expect(screen.getByText(/3\. Deslizá para confirmar el encuentro/i)).toBeInTheDocument();
     });
 
     it("renderiza la barra táctil limpia y el botón ergonómico de cerrar a la izquierda", () => {

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import dynamic from "next/dynamic";
+import { lazyComponent } from "@/lib/ui/lazyComponent";
 import {
   StaffMember,
   ManagedUserProfile,
@@ -31,66 +31,104 @@ import {
   verifyUserProfile,
   toggleUserForcedFogMode,
   changeUserPlan,
-  clearUserDuressAlert,
   calculateDashboardMetrics,
   isTestOrMockProfileId,
-  isTestOrMockProfile,
   deleteUserByAdmin,
   recordDeletedUserId,
   isDeletedUserId,
 } from "@/lib/admin/adminService";
 import { AdminHeader } from "@/components/admin/AdminHeader";
 import { AdminNav, AdminTabId } from "@/components/admin/AdminNav";
-import { isLocalEnvironment } from "@/lib/storage/localStorageSync";
-import { DashboardOverviewTab } from "@/components/admin/tabs/DashboardOverviewTab";
-import { UserManagementTab } from "@/components/admin/tabs/UserManagementTab";
-import { MembershipsTab } from "@/components/admin/tabs/MembershipsTab";
-import { ModerationTab } from "@/components/admin/tabs/ModerationTab";
-import { StaffManagementTab } from "@/components/admin/tabs/StaffManagementTab";
-import { AuditLogsTab } from "@/components/admin/tabs/AuditLogsTab";
-import { BetaManagementTab } from "@/components/admin/tabs/BetaManagementTab";
-import { KinksManagementTab } from "@/components/admin/tabs/KinksManagementTab";
-import { HotspotsManagementTab } from "@/components/admin/tabs/HotspotsManagementTab";
-import { SystemVersionTab } from "@/components/admin/tabs/SystemVersionTab";
 import { AdminAuthGuard } from "@/components/admin/AdminAuthGuard";
 import {
-  useSettings,
   useRadarMatrix,
   useLogistics,
   useAuth,
+  useSettings,
 } from "@/context/VesselContext";
-import { createVipInviteCode } from "@/lib/firebase/inviteService";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import { getAllKinks } from "@/lib/kinks/kinkAdminService";
 import {
-  SegmentedTabGroup,
-  StealthBadge,
-  StealthButton,
-  StealthCard,
+  ConnectedButtonGroup,
+  Skeleton,
+  ToastProvider,
 } from "@/components/ui";
 import {
-  BatteryCharging,
-  ChevronDown,
-  ChevronUp,
-  FlaskConical,
-  Radio,
-  Sparkles,
+  Compass,
+  CreditCard,
+  FileText,
+  Flame,
+  ShieldAlert,
   Ticket,
-  Waves,
-  Wrench,
+  UserCog,
+  Users,
 } from "lucide-react";
+
+const TabFallback = () => (
+  <div className="space-y-4 py-2">
+    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      <Skeleton className="h-32 w-full" />
+      <Skeleton className="h-32 w-full" />
+      <Skeleton className="h-32 w-full" />
+      <Skeleton className="h-32 w-full" />
+    </div>
+    <Skeleton className="h-72 w-full" />
+  </div>
+);
+
+const DashboardOverviewTab = lazyComponent(
+  () => import("@/components/admin/tabs/DashboardOverviewTab").then((m) => ({ default: m.DashboardOverviewTab })),
+  TabFallback
+);
+const UserManagementTab = lazyComponent(
+  () => import("@/components/admin/tabs/UserManagementTab").then((m) => ({ default: m.UserManagementTab })),
+  TabFallback
+);
+const ModerationTab = lazyComponent(
+  () => import("@/components/admin/tabs/ModerationTab").then((m) => ({ default: m.ModerationTab })),
+  TabFallback
+);
+const HotspotsManagementTab = lazyComponent(
+  () => import("@/components/admin/tabs/HotspotsManagementTab").then((m) => ({ default: m.HotspotsManagementTab })),
+  TabFallback
+);
+const KinksManagementTab = lazyComponent(
+  () => import("@/components/admin/tabs/KinksManagementTab").then((m) => ({ default: m.KinksManagementTab })),
+  TabFallback
+);
+const MembershipsTab = lazyComponent(
+  () => import("@/components/admin/tabs/MembershipsTab").then((m) => ({ default: m.MembershipsTab })),
+  TabFallback
+);
+const BetaManagementTab = lazyComponent(
+  () => import("@/components/admin/tabs/BetaManagementTab").then((m) => ({ default: m.BetaManagementTab })),
+  TabFallback
+);
+const StaffManagementTab = lazyComponent(
+  () => import("@/components/admin/tabs/StaffManagementTab").then((m) => ({ default: m.StaffManagementTab })),
+  TabFallback
+);
+const AuditLogsTab = lazyComponent(
+  () => import("@/components/admin/tabs/AuditLogsTab").then((m) => ({ default: m.AuditLogsTab })),
+  TabFallback
+);
+const SystemVersionTab = lazyComponent(
+  () => import("@/components/admin/tabs/SystemVersionTab").then((m) => ({ default: m.SystemVersionTab })),
+  TabFallback
+);
 
 export default function AdminConsolePage() {
   const { profiles, filteredProfiles } = useRadarMatrix();
-  const {
-    isGpsHibernating,
-    confirmPartyArrivalLock,
-    checkOutOfEvent,
-    tacticalHotspots,
-  } = useLogistics();
+  const { tacticalHotspots } = useLogistics();
   const { authUser } = useAuth();
-  const [vipCopiedMsg, setVipCopiedMsg] = useState<string | null>(null);
+  const { featureFlags } = useSettings();
+
   const [activeTab, setActiveTab] = useState<AdminTabId>("dashboard");
+  const [communityView, setCommunityView] = useState<"users" | "moderation">("users");
+  const [catalogView, setCatalogView] = useState<"kinks" | "hotspots">("kinks");
+  const [growthView, setGrowthView] = useState<"beta" | "memberships">("beta");
+  const [governanceView, setGovernanceView] = useState<"staff" | "audit">("staff");
+
   const [staffList, setStaffList] = useState<StaffMember[]>([]);
   const [currentStaff, setCurrentStaff] = useState<StaffMember | null>(null);
   const [users, setUsers] = useState<ManagedUserProfile[]>([]);
@@ -99,40 +137,26 @@ export default function AdminConsolePage() {
   const [quotaSettings, setQuotaSettings] = useState<GlobalQuotaSettings | null>(null);
   const [selectedUser, setSelectedUser] = useState<ManagedUserProfile | null>(null);
   const [isClientReady, setIsClientReady] = useState(false);
-  const [isDevToolsOpen, setIsDevToolsOpen] = useState(false);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
 
-  // Perfiles reales activos (incluyendo al usuario propio real si inició sesión real)
   const liveRealProfiles = useMemo(() => {
     const map = new Map<string, (typeof profiles)[number]>();
     for (const p of filteredProfiles) {
-      if (p && p.id && !isDeletedUserId(p.id)) {
-        map.set(p.id, p);
-      }
+      if (p && p.id && !isDeletedUserId(p.id)) map.set(p.id, p);
     }
     for (const p of profiles) {
-      if (p && p.id && !isDeletedUserId(p.id)) {
-        map.set(p.id, p);
-      }
+      if (p && p.id && !isDeletedUserId(p.id)) map.set(p.id, p);
     }
     return Array.from(map.values());
   }, [profiles, filteredProfiles]);
 
-  // Carga inicial y reactiva de datos en cliente
   const refreshData = useCallback(() => {
-    const loadedStaff = getStaffMembers();
-    const activeStaff = getActiveStaffSession();
-    const rawUsers = getManagedProfiles("real", liveRealProfiles);
-    const loadedReports = getModerationReports();
-    const loadedLogs = getAdminAuditLogs();
-    const loadedQuotas = getGlobalQuotaSettings();
-
-    setStaffList(loadedStaff);
-    setCurrentStaff(activeStaff);
-    setUsers(rawUsers);
-    setReports(loadedReports);
-    setAuditLogs(loadedLogs);
-    setQuotaSettings(loadedQuotas);
+    setStaffList(getStaffMembers());
+    setCurrentStaff(getActiveStaffSession());
+    setUsers(getManagedProfiles("real", liveRealProfiles));
+    setReports(getModerationReports("real"));
+    setAuditLogs(getAdminAuditLogs("real"));
+    setQuotaSettings(getGlobalQuotaSettings());
   }, [liveRealProfiles]);
 
   useEffect(() => {
@@ -140,18 +164,15 @@ export default function AdminConsolePage() {
     setIsClientReady(true);
   }, [refreshData]);
 
-  // Sincronización en la nube para personal real en Firestore
   useEffect(() => {
     fetchRealStaffFromCloud().then((cloudStaff) => {
       if (cloudStaff && cloudStaff.length > 0) {
         setStaffList(cloudStaff);
-        const active = getActiveStaffSession();
-        setCurrentStaff(active);
+        setCurrentStaff(getActiveStaffSession());
       }
     });
   }, [authUser]);
 
-  // Sincronización en tiempo real de todos los usuarios registrados en Firestore (nunca desaparecen)
   useEffect(() => {
     fetchRealUsersFromCloud().then((cloudUsers) => {
       if (cloudUsers && cloudUsers.length > 0) {
@@ -163,25 +184,44 @@ export default function AdminConsolePage() {
         setUsers(cloudUsers.filter((u) => !isTestOrMockProfileId(u.id)));
       }
     });
-    return () => {
-      unsubUsers();
-    };
+    return () => unsubUsers();
   }, []);
 
-  // Manejo de cambio de operador activo (RBAC)
+  const handleNavigateLegacyOrModule = useCallback(
+    (target: AdminTabId | "users" | "moderation" | "memberships" | "beta" | "kinks") => {
+      if (target === "users") {
+        setActiveTab("community");
+        setCommunityView("users");
+      } else if (target === "moderation") {
+        setActiveTab("community");
+        setCommunityView("moderation");
+      } else if (target === "memberships") {
+        setActiveTab("growth");
+        setGrowthView("memberships");
+      } else if (target === "beta") {
+        setActiveTab("growth");
+        setGrowthView("beta");
+      } else if (target === "kinks") {
+        setActiveTab("catalog");
+        setCatalogView("kinks");
+      } else {
+        setActiveTab(target);
+      }
+    },
+    []
+  );
+
   const handleSwitchStaff = (staffId: string) => {
     const switched = setActiveStaffSession(staffId, "real");
     setCurrentStaff(switched);
-    // Si el nuevo rol no tiene acceso a la pestaña actual, volver al dashboard
-    if (switched.role !== "superadmin" && activeTab === "staff") {
-      setActiveTab("dashboard");
+    if (switched.role !== "superadmin" && activeTab === "governance") {
+      setGovernanceView("audit");
     }
-    if (switched.role === "moderator" && activeTab === "memberships") {
+    if (switched.role === "moderator" && activeTab === "growth") {
       setActiveTab("dashboard");
     }
   };
 
-  // Acciones sobre usuarios
   const handleApplyModeration = (
     userId: string,
     status: UserModerationStatus,
@@ -191,7 +231,6 @@ export default function AdminConsolePage() {
     if (!currentStaff) return;
     applyUserModeration(userId, status, reason, currentStaff, hours, "real", users);
     refreshData();
-    // Actualizar usuario seleccionado si está abierto
     if (selectedUser?.id === userId) {
       setSelectedUser((prev) => (prev ? { ...prev, moderationStatus: status } : null));
     }
@@ -203,7 +242,9 @@ export default function AdminConsolePage() {
     refreshData();
     if (selectedUser?.id === userId) {
       setSelectedUser((prev) =>
-        prev ? { ...prev, respectScore: Math.min(100, Math.max(0, (prev.respectScore || 85) + delta)) } : null
+        prev
+          ? { ...prev, respectScore: Math.min(100, Math.max(0, (prev.respectScore || 85) + delta)) }
+          : null
       );
     }
   };
@@ -217,10 +258,7 @@ export default function AdminConsolePage() {
         prev
           ? {
               ...prev,
-              verification: {
-                ...prev.verification,
-                isVerified: approved,
-              },
+              verification: { ...prev.verification, isVerified: approved },
             }
           : null
       );
@@ -232,7 +270,9 @@ export default function AdminConsolePage() {
     toggleUserForcedFogMode(userId, forceFog, currentStaff, "real", users);
     refreshData();
     if (selectedUser?.id === userId) {
-      setSelectedUser((prev) => (prev ? { ...prev, isFogMode: forceFog, forcedFogMode: forceFog } : null));
+      setSelectedUser((prev) =>
+        prev ? { ...prev, isFogMode: forceFog, forcedFogMode: forceFog } : null
+      );
     }
   };
 
@@ -247,28 +287,16 @@ export default function AdminConsolePage() {
     }
   };
 
-  const handleClearDuress = (userId: string) => {
-    if (!currentStaff) return;
-    clearUserDuressAlert(userId, currentStaff, "real", users);
-    refreshData();
-    if (selectedUser?.id === userId) {
-      setSelectedUser((prev) => (prev ? { ...prev, hasSafetyAlert: false } : null));
-    }
-  };
-
   const handleDeleteUser = async (userId: string) => {
     if (!currentStaff) return;
     recordDeletedUserId(userId, "real");
     setUsers((prev) => prev.filter((u) => u.id !== userId));
-    if (selectedUser?.id === userId) {
-      setSelectedUser(null);
-    }
+    if (selectedUser?.id === userId) setSelectedUser(null);
     audioEngine.playSubBass(45);
     await deleteUserByAdmin(userId, currentStaff, "real", users);
     refreshData();
   };
 
-  // Resolución de reportes
   const handleResolveReport = (
     reportId: string,
     newStatus: ModerationReport["status"],
@@ -280,20 +308,17 @@ export default function AdminConsolePage() {
     refreshData();
   };
 
-  // Guardado de cuotas maestras
   const handleSaveQuotaSettings = (newSettings: GlobalQuotaSettings) => {
     if (!currentStaff) return;
     saveGlobalQuotaSettings(newSettings, currentStaff);
     refreshData();
   };
 
-  // Guardado de lista de personal
   const handleSaveStaffList = (list: StaffMember[]) => {
     saveStaffMembers(list, "real");
     refreshData();
   };
 
-  // Registro de auditoría manual
   const handleLogManualAction = (action: AuditActionType, details: string) => {
     if (!currentStaff) return;
     logAdminAction({
@@ -306,22 +331,15 @@ export default function AdminConsolePage() {
     refreshData();
   };
 
-  // Métricas calculadas
-  const metrics = useMemo(() => {
-    return calculateDashboardMetrics(users, reports);
-  }, [users, reports]);
-
-  const usersWithDuress = useMemo(() => {
-    return users.filter((u) => u.hasSafetyAlert);
-  }, [users]);
-
-  const pendingReportsCount = useMemo(() => {
-    return reports.filter((r) => r.status === "pending" || r.status === "investigating").length;
-  }, [reports]);
-
-  const unlimitedCount = useMemo(() => {
-    return users.filter((u) => u.isUnlimited || u.userPlan === "unlimited").length;
-  }, [users]);
+  const metrics = useMemo(() => calculateDashboardMetrics(users, reports), [users, reports]);
+  const pendingReportsCount = useMemo(
+    () => reports.filter((r) => r.status === "pending" || r.status === "investigating").length,
+    [reports]
+  );
+  const unlimitedCount = useMemo(
+    () => users.filter((u) => u.isUnlimited || u.userPlan === "unlimited").length,
+    [users]
+  );
 
   if (!isClientReady || !currentStaff || !quotaSettings) {
     return (
@@ -336,235 +354,220 @@ export default function AdminConsolePage() {
     );
   }
 
-  return (
-    <AdminAuthGuard>
-      <div className="min-h-[100dvh] bg-transparent text-glass-primary flex flex-col lg:flex-row selection:bg-electricViolet selection:text-white">
-        {/* Barra Lateral Ejecutiva Fija (Desktop) & Drawer Desplegable (Móvil) */}
-        <AdminNav
-          activeTab={activeTab}
-          onSelectTab={setActiveTab}
-          staffRole={currentStaff.role}
-          pendingReportsCount={pendingReportsCount}
-          totalUsersCount={users.length}
-          unlimitedCount={unlimitedCount}
-          kinksCount={getAllKinks().length}
-          hotspotsCount={tacticalHotspots.length}
-          estimatedMrrUsd={metrics.estimatedMrrUsd}
-          activeUsersNow={metrics.activeUsersNow}
-          activeDuressCount={usersWithDuress.length}
-          currentStaff={currentStaff}
-          staffList={staffList}
-          onSwitchStaff={handleSwitchStaff}
-          isOpenMobile={isMobileNavOpen}
-          onCloseMobile={() => setIsMobileNavOpen(false)}
-        />
+  const nocheVivaEnabled = Boolean(featureFlags?.nocheVivaEnabled);
 
-        {/* Área de Trabajo y Contenido Principal (Derecha en Escritorio) */}
-        <div className="flex-1 flex flex-col min-w-0">
-          {/* Cabecera Táctica con Breadcrumbs, Staff Switcher y HUD */}
-          <AdminHeader
+  return (
+    <ToastProvider>
+      <AdminAuthGuard>
+        <div className="min-h-[100dvh] bg-transparent text-glass-primary flex flex-col lg:flex-row selection:bg-electricViolet selection:text-white font-sans">
+          <AdminNav
+            activeTab={activeTab}
+            onSelectTab={setActiveTab}
+            staffRole={currentStaff.role}
+            pendingReportsCount={pendingReportsCount}
+            totalUsersCount={users.length}
+            unlimitedCount={unlimitedCount}
+            kinksCount={getAllKinks().length}
+            hotspotsCount={tacticalHotspots.length}
+            activeUsersNow={metrics.activeUsersNow}
             currentStaff={currentStaff}
             staffList={staffList}
             onSwitchStaff={handleSwitchStaff}
-            activeDuressCount={usersWithDuress.length}
-            pendingReportsCount={pendingReportsCount}
-            activeTab={activeTab}
-            onOpenMobileNav={() => setIsMobileNavOpen(true)}
+            isOpenMobile={isMobileNavOpen}
+            onCloseMobile={() => setIsMobileNavOpen(false)}
           />
 
-          {/* Contenedor Principal de la Consola */}
-          <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 pb-20">
-        {/* Master Environment Control Bar */}
-        <StealthCard
-          tone="surface"
-          padding="lg"
-          className="mb-6 space-y-3"
-        >
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-xs font-sans font-bold tracking-[-0.01em] text-electricViolet-glow">
-                  Control maestro · Base de datos en vivo
-                </span>
-                <StealthBadge
-                  variant="emerald"
-                  size="sm"
-                  pulse
-                >
-                  {`Firestore Real-Time (${profiles.length} perfiles en Matrix)`}
-                </StealthBadge>
-              </div>
-              <p className="text-xs font-sans text-neutral-400 mt-1">
-                Operando directamente sobre la base de datos Firestore y perfiles sincronizados en tiempo real.
-              </p>
-            </div>
+          <div className="flex-1 flex flex-col min-w-0">
+            <AdminHeader
+              currentStaff={currentStaff}
+              staffList={staffList}
+              onSwitchStaff={handleSwitchStaff}
+              pendingReportsCount={pendingReportsCount}
+              activeTab={activeTab}
+              onOpenMobileNav={() => setIsMobileNavOpen(true)}
+            />
 
-            <div className="flex items-center gap-3 flex-wrap">
-              <StealthBadge variant="emerald" size="lg" pulse>
-                En línea real · Firestore Sync
-              </StealthBadge>
+            <main className="flex-1 w-full max-w-[2200px] mx-auto px-4 sm:px-6 lg:px-8 py-5 pb-20 space-y-6">
+              {activeTab === "dashboard" && (
+                <DashboardOverviewTab
+                  metrics={metrics}
+                  onNavigateTab={handleNavigateLegacyOrModule}
+                />
+              )}
 
-              {isLocalEnvironment() && (
-                <StealthButton
-                  type="button"
-                  variant={isDevToolsOpen ? "primary" : "secondary"}
-                  onClick={() => setIsDevToolsOpen(!isDevToolsOpen)}
-                  title="Herramientas de simulación para desarrollo local"
-                >
-                  <Wrench className="w-4 h-4" />
-                  <span className="hidden sm:inline">Simulación y Dev Tools</span>
-                  {isDevToolsOpen ? (
-                    <ChevronUp className="w-3.5 h-3.5" />
+              {activeTab === "community" && (
+                <div className="space-y-5">
+                  <ConnectedButtonGroup
+                    scheme="standard"
+                    variant="violet"
+                    ariaLabel="Vistas de comunidad"
+                    value={communityView}
+                    onChange={setCommunityView}
+                    className="max-w-md"
+                    options={[
+                      {
+                        value: "users",
+                        label: `Usuarios (${users.length})`,
+                        icon: <Users className="w-4 h-4" />,
+                      },
+                      ...(currentStaff.role !== "support"
+                        ? [
+                            {
+                              value: "moderation" as const,
+                              label: `Denuncias (${pendingReportsCount})`,
+                              icon: <ShieldAlert className="w-4 h-4" />,
+                            },
+                          ]
+                        : []),
+                    ]}
+                  />
+
+                  {communityView === "users" ? (
+                    <UserManagementTab
+                      users={users}
+                      currentStaff={currentStaff}
+                      selectedUser={selectedUser}
+                      onSelectUser={setSelectedUser}
+                      onApplyModeration={handleApplyModeration}
+                      onAdjustKarma={handleAdjustKarma}
+                      onVerifyUser={handleVerifyUser}
+                      onToggleFogMode={handleToggleFogMode}
+                      onChangePlan={handleChangePlan}
+                      onDeleteUser={handleDeleteUser}
+                    />
                   ) : (
-                    <ChevronDown className="w-3.5 h-3.5" />
+                    <ModerationTab
+                      reports={reports}
+                      currentStaff={currentStaff}
+                      users={users}
+                      onResolveReport={handleResolveReport}
+                      onSelectUserForInspection={(u) => {
+                        setSelectedUser(u);
+                        setCommunityView("users");
+                      }}
+                    />
                   )}
-                </StealthButton>
+                </div>
               )}
-            </div>
+
+              {activeTab === "catalog" && (
+                <div className="space-y-5">
+                  <ConnectedButtonGroup
+                    scheme="standard"
+                    variant="violet"
+                    ariaLabel="Catálogos de plataforma"
+                    value={catalogView}
+                    onChange={setCatalogView}
+                    className="max-w-md"
+                    options={[
+                      {
+                        value: "kinks",
+                        label: `Morbos y fetiches (${getAllKinks().length})`,
+                        icon: <Flame className="w-4 h-4" />,
+                      },
+                      {
+                        value: "hotspots",
+                        label: `Lugares (${tacticalHotspots.length})`,
+                        icon: <Compass className="w-4 h-4" />,
+                      },
+                    ]}
+                  />
+
+                  {catalogView === "kinks" ? (
+                    <KinksManagementTab currentStaff={currentStaff} />
+                  ) : (
+                    <HotspotsManagementTab
+                      currentStaff={currentStaff}
+                      nocheVivaEnabled={nocheVivaEnabled}
+                    />
+                  )}
+                </div>
+              )}
+
+              {activeTab === "growth" && (
+                <div className="space-y-5">
+                  <ConnectedButtonGroup
+                    scheme="standard"
+                    variant="violet"
+                    ariaLabel="Invitaciones VIP y membresías"
+                    value={growthView}
+                    onChange={setGrowthView}
+                    className="max-w-md"
+                    options={[
+                      {
+                        value: "beta",
+                        label: "Invitaciones VIP",
+                        icon: <Ticket className="w-4 h-4" />,
+                      },
+                      {
+                        value: "memberships",
+                        label: "Membresías y cuotas",
+                        icon: <CreditCard className="w-4 h-4" />,
+                      },
+                    ]}
+                  />
+
+                  {growthView === "beta" ? (
+                    <BetaManagementTab />
+                  ) : (
+                    <MembershipsTab
+                      users={users}
+                      currentStaff={currentStaff}
+                      quotaSettings={quotaSettings}
+                      onSaveQuotaSettings={handleSaveQuotaSettings}
+                      onChangePlan={handleChangePlan}
+                    />
+                  )}
+                </div>
+              )}
+
+              {activeTab === "system" && (
+                <SystemVersionTab currentStaff={currentStaff} />
+              )}
+
+              {activeTab === "governance" && (
+                <div className="space-y-5">
+                  <ConnectedButtonGroup
+                    scheme="standard"
+                    variant="violet"
+                    ariaLabel="Gobernanza y auditoría"
+                    value={currentStaff.role === "superadmin" ? governanceView : "audit"}
+                    onChange={setGovernanceView}
+                    className="max-w-md"
+                    options={[
+                      ...(currentStaff.role === "superadmin"
+                        ? [
+                            {
+                              value: "staff" as const,
+                              label: "Equipo y roles",
+                              icon: <UserCog className="w-4 h-4" />,
+                            },
+                          ]
+                        : []),
+                      {
+                        value: "audit",
+                        label: "Registro de auditoría",
+                        icon: <FileText className="w-4 h-4" />,
+                      },
+                    ]}
+                  />
+
+                  {governanceView === "staff" && currentStaff.role === "superadmin" ? (
+                    <StaffManagementTab
+                      staffList={staffList}
+                      currentStaff={currentStaff}
+                      onSaveStaffList={handleSaveStaffList}
+                      onLogAction={handleLogManualAction}
+                    />
+                  ) : (
+                    <AuditLogsTab logs={auditLogs} />
+                  )}
+                </div>
+              )}
+            </main>
           </div>
-
-          {isLocalEnvironment() && isDevToolsOpen && (
-            <div className="pt-3 mt-2 satin-well-input rounded-[14px] p-3 flex flex-wrap items-center gap-2.5 animate-in fade-in">
-              <span className="text-xs font-sans font-semibold text-neutral-300 mr-1">
-                Herramientas de simulación:
-              </span>
-
-              <StealthButton
-                type="button"
-                variant="primary"
-                size="sm"
-                onClick={async () => {
-                  const randomSuffix = Math.floor(10 + Math.random() * 89);
-                  const res = await createVipInviteCode({
-                    code: `VESSEL-VIP-${randomSuffix}`,
-                    maxUses: 25,
-                    note: "Beta Tester Asignado desde Ops Command",
-                  });
-                  if (typeof navigator !== "undefined" && navigator.clipboard) {
-                    await navigator.clipboard.writeText(res.shareUrl);
-                  }
-                  setVipCopiedMsg(`Copiado: ?vip=${res.code}`);
-                  setTimeout(() => setVipCopiedMsg(null), 4000);
-                }}
-              >
-                <Ticket className="w-3.5 h-3.5" />
-                <span>{vipCopiedMsg || "Generar y copiar link VIP Beta"}</span>
-              </StealthButton>
-
-              {!isGpsHibernating ? (
-                <StealthButton
-                  type="button"
-                  variant="mint"
-                  size="sm"
-                  onClick={() => confirmPartyArrivalLock("techno_bunker")}
-                  title="Fija ubicación en la fiesta por 4h, apaga el GPS continuo para ahorrar batería y dispara la vibración in-crescendo VESSEL"
-                >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>Llegué a la fiesta (Anclar 4h + Hibernar GPS)</span>
-                </StealthButton>
-              ) : (
-                <StealthButton
-                  type="button"
-                  variant="amber"
-                  size="sm"
-                  onClick={() => checkOutOfEvent()}
-                >
-                  <BatteryCharging className="w-3.5 h-3.5" />
-                  <span>GPS hibernando (Anclado 4h) · Salir de fiesta</span>
-                </StealthButton>
-              )}
-
-              <StealthButton
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={() => audioEngine.playVesselCrescendoAlert()}
-                title="Patrón Háptico [15,90,25,75,40,60,65,45,100,30,180] + Sub-Bass Sweep 45Hz ➔ 88Hz"
-              >
-                <Waves className="w-3.5 h-3.5" />
-                <span>Probar vibración Crescendo (45Hz–88Hz)</span>
-              </StealthButton>
-            </div>
-          )}
-        </StealthCard>
-        {activeTab === "dashboard" && (
-          <DashboardOverviewTab
-            metrics={metrics}
-            usersWithDuress={usersWithDuress}
-            onNavigateTab={(tab) => setActiveTab(tab)}
-            onSelectUserForInspection={(u) => {
-              setSelectedUser(u);
-              setActiveTab("users");
-            }}
-          />
-        )}
-
-        {activeTab === "users" && (
-          <UserManagementTab
-            users={users}
-            currentStaff={currentStaff}
-            selectedUser={selectedUser}
-            onSelectUser={setSelectedUser}
-            onApplyModeration={handleApplyModeration}
-            onAdjustKarma={handleAdjustKarma}
-            onVerifyUser={handleVerifyUser}
-            onToggleFogMode={handleToggleFogMode}
-            onChangePlan={handleChangePlan}
-            onClearDuress={handleClearDuress}
-            onDeleteUser={handleDeleteUser}
-          />
-        )}
-
-        {activeTab === "kinks" && (
-          <KinksManagementTab currentStaff={currentStaff} />
-        )}
-
-        {activeTab === "hotspots" && (
-          <HotspotsManagementTab currentStaff={currentStaff} />
-        )}
-
-        {activeTab === "memberships" && (
-          <MembershipsTab
-            users={users}
-            currentStaff={currentStaff}
-            quotaSettings={quotaSettings}
-            onSaveQuotaSettings={handleSaveQuotaSettings}
-            onChangePlan={handleChangePlan}
-          />
-        )}
-
-        {activeTab === "moderation" && (
-          <ModerationTab
-            reports={reports}
-            currentStaff={currentStaff}
-            users={users}
-            onResolveReport={handleResolveReport}
-            onSelectUserForInspection={(u) => {
-              setSelectedUser(u);
-              setActiveTab("users");
-            }}
-          />
-        )}
-
-        {activeTab === "beta" && <BetaManagementTab />}
-
-        {activeTab === "staff" && currentStaff.role === "superadmin" && (
-          <StaffManagementTab
-            staffList={staffList}
-            currentStaff={currentStaff}
-            onSaveStaffList={handleSaveStaffList}
-            onLogAction={handleLogManualAction}
-          />
-        )}
-
-        {activeTab === "audit" && <AuditLogsTab logs={auditLogs} />}
-
-        {activeTab === "system" && (
-          <SystemVersionTab currentStaff={currentStaff} />
-        )}
-          </main>
         </div>
-      </div>
-    </AdminAuthGuard>
+      </AdminAuthGuard>
+    </ToastProvider>
   );
 }

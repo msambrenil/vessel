@@ -1,7 +1,6 @@
 "use client";
 
-import React from "react";
-import { motion } from "framer-motion";
+import React, { useId } from "react";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import {
   VESSEL_TOKENS,
@@ -28,8 +27,13 @@ export interface SegmentedTabGroupProps<T extends string = string> {
   variant?: "obsidian" | "violet" | "glass";
   testId?: string;
   ariaLabel?: string;
+  idPrefix?: string;
 }
 
+/**
+ * M3 Expressive CSS-First Connected Tab Group (replaces deprecated SegmentedButton
+ * Framer Motion wrappers while preserving WAI-ARIA tablist contracts).
+ */
 export function SegmentedTabGroup<T extends string = string>({
   tabs,
   activeTab,
@@ -39,10 +43,10 @@ export function SegmentedTabGroup<T extends string = string>({
   variant = "obsidian",
   testId = "segmented-tab-group",
   ariaLabel = "Selector de pestañas segmentado",
+  idPrefix,
 }: SegmentedTabGroupProps<T>) {
-  const reactId = React.useId();
-  const groupId = `segmented-tab-${reactId}`;
-
+  const autoId = useId();
+  const resolvedPrefix = idPrefix || autoId;
   const handleSelect = (id: T) => {
     audioEngine.playSubBass(60, 0.08);
     onChange(id);
@@ -51,12 +55,10 @@ export function SegmentedTabGroup<T extends string = string>({
   const handleKeyDown = (e: React.KeyboardEvent, currentIndex: number) => {
     if (e.key === "ArrowRight") {
       e.preventDefault();
-      const nextIndex = (currentIndex + 1) % tabs.length;
-      handleSelect(tabs[nextIndex].id);
+      handleSelect(tabs[(currentIndex + 1) % tabs.length].id);
     } else if (e.key === "ArrowLeft") {
       e.preventDefault();
-      const prevIndex = (currentIndex - 1 + tabs.length) % tabs.length;
-      handleSelect(tabs[prevIndex].id);
+      handleSelect(tabs[(currentIndex - 1 + tabs.length) % tabs.length].id);
     } else if (e.key === "Home") {
       e.preventDefault();
       handleSelect(tabs[0].id);
@@ -83,14 +85,19 @@ export function SegmentedTabGroup<T extends string = string>({
       role="tablist"
       aria-label={ariaLabel}
       suppressHydrationWarning
-      className={`flex items-center gap-1 p-1 border-0 ${VESSEL_TOKENS.concentric.segmented.outer} select-none touch-manipulation ${containerVariantClasses[variant]} ${className}`.trim()}
+      className={`m3e-connected-group flex items-center gap-1 p-1 border-0 ${VESSEL_TOKENS.concentric.segmented.outer} select-none touch-manipulation ${containerVariantClasses[variant]} ${className}`.trim()}
     >
       {tabs.map((tab, index) => {
         const isActive = activeTab === tab.id;
+        const activeLensClass =
+          variant === "violet"
+            ? VESSEL_TOKENS.materials.lensViolet
+            : VESSEL_TOKENS.materials.lens;
 
         return (
           <button
             key={tab.id}
+            id={`${resolvedPrefix}-tab-${tab.id}`}
             type="button"
             role="tab"
             aria-selected={isActive}
@@ -100,13 +107,13 @@ export function SegmentedTabGroup<T extends string = string>({
             onPointerMove={updateInteractiveSpecularPointer}
             onKeyDown={(e) => handleKeyDown(e, index)}
             title={tab.title}
-            className={`relative flex-1 flex items-center justify-center gap-1.5 ${
+            className={`m3e-connected-item relative flex-1 flex items-center justify-center gap-1.5 ${
               VESSEL_TOKENS.concentric.segmented.inner
-            } ${VESSEL_TOKENS.materials.interactive} font-sans font-medium tracking-[-0.01em] transition-colors duration-150 cursor-pointer select-none active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary border-0 ${
+            } ${VESSEL_TOKENS.materials.interactive} font-sans font-semibold tracking-[-0.01em] transition-colors duration-150 cursor-pointer select-none active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary border-0 ${
               sizeClasses[size]
             } ${
               isActive
-                ? `text-glass-primary font-semibold ${tab.accentClass || ""}`
+                ? `${activeLensClass} text-glass-primary ring-1 ring-inset ring-glass-rim after:content-[''] after:absolute after:bottom-0.5 after:inset-x-3 after:h-[2px] after:rounded-full after:bg-electricViolet ${tab.accentClass || ""}`
                 : "text-glass-muted hover:text-glass-primary hover:bg-obsidian-hover/45"
             }`.trim()}
             style={{
@@ -116,20 +123,6 @@ export function SegmentedTabGroup<T extends string = string>({
                   : undefined,
             }}
           >
-            {isActive && (
-              <motion.div
-                layoutId={groupId}
-                className={`absolute inset-0 ${
-                  VESSEL_TOKENS.concentric.segmented.inner
-                } ${
-                  variant === "violet"
-                    ? VESSEL_TOKENS.materials.lensViolet
-                    : VESSEL_TOKENS.materials.lens
-                } pointer-events-none`}
-                transition={VESSEL_TOKENS.motion.lensLiquidSpring}
-              />
-            )}
-
             <span className="relative z-10 flex items-center justify-center gap-1.5 min-w-0 max-w-full">
               {tab.icon && (
                 <span className="inline-flex shrink-0" aria-hidden="true">

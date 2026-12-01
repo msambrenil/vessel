@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 
-describe("SubBassAudioEngine — Motor Acústico Sub-Bass & Respuesta Háptica", () => {
+describe("SubBassAudioEngine — Silencio Editorial + 5 Señales Orgánicas & Háptica", () => {
   const originalVibrate = navigator.vibrate;
   let vibrateMock: ReturnType<typeof vi.fn>;
 
@@ -17,6 +17,7 @@ describe("SubBassAudioEngine — Motor Acústico Sub-Bass & Respuesta Háptica",
   });
 
   afterEach(() => {
+    (audioEngine as unknown as { ctx: unknown }).ctx = null;
     Object.defineProperty(navigator, "vibrate", {
       value: originalVibrate,
       configurable: true,
@@ -75,16 +76,110 @@ describe("SubBassAudioEngine — Motor Acústico Sub-Bass & Respuesta Háptica",
     expect(vibrateMock).toHaveBeenCalledWith(10);
   });
 
+  it("mantiene las micro-interacciones de UI en silencio acústico (cero osciladores Web Audio, solo háptica)", () => {
+    const fakeOsc = {
+      type: "sine",
+      frequency: { setValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() },
+      connect: vi.fn(),
+      start: vi.fn(),
+      stop: vi.fn(),
+    };
+    const fakeCtx = {
+      currentTime: 0,
+      state: "running",
+      createOscillator: vi.fn(() => fakeOsc),
+      createBiquadFilter: vi.fn(),
+      createGain: vi.fn(),
+      destination: {},
+    };
+    (audioEngine as unknown as { ctx: unknown }).ctx = fakeCtx;
+
+    audioEngine.playPulse();
+    audioEngine.playRadarPing();
+    audioEngine.playSubBass(60, 0.3);
+    audioEngine.playStateSwitch("open");
+
+    expect(fakeCtx.createOscillator).not.toHaveBeenCalled();
+    expect(vibrateMock).toHaveBeenCalled();
+  });
+
+  it("sintetiza las 5 señales orgánicas con Web Audio API (sin sawtooth ni MP3 externos)", () => {
+    const createdTypes: OscillatorType[] = [];
+    const createMockOsc = () => {
+      const osc = {
+        type: "sine" as OscillatorType,
+        frequency: { setValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() },
+        connect: vi.fn(),
+        start: vi.fn(),
+        stop: vi.fn(),
+      };
+      return new Proxy(osc, {
+        set(target, prop, value) {
+          if (prop === "type") createdTypes.push(value as OscillatorType);
+          (target as Record<string | symbol, unknown>)[prop] = value;
+          return true;
+        },
+      });
+    };
+
+    const fakeCtx = {
+      currentTime: 1,
+      state: "running",
+      createOscillator: vi.fn(createMockOsc),
+      createBiquadFilter: vi.fn(() => ({
+        type: "lowpass",
+        frequency: { setValueAtTime: vi.fn() },
+        connect: vi.fn(),
+      })),
+      createGain: vi.fn(() => ({
+        gain: {
+          setValueAtTime: vi.fn(),
+          linearRampToValueAtTime: vi.fn(),
+          exponentialRampToValueAtTime: vi.fn(),
+        },
+        connect: vi.fn(),
+      })),
+      destination: {},
+    };
+    (audioEngine as unknown as { ctx: unknown }).ctx = fakeCtx;
+
+    audioEngine.playMessageReceived(); // 2 notes
+    audioEngine.playMessageSent(); // 1 note
+    audioEngine.playPulseMatch(); // 2 notes
+    audioEngine.playMilestoneConfirm(); // 3 notes
+    audioEngine.playSoftAlert(); // 2 notes
+
+    expect(fakeCtx.createOscillator).toHaveBeenCalledTimes(10);
+    expect(createdTypes.every((t) => t === "sine" || t === "triangle")).toBe(true);
+    expect(createdTypes).not.toContain("sawtooth");
+  });
+
+  it("no sintetiza osciladores en las 5 señales cuando isMuted es true, pero conserva la háptica", () => {
+    const fakeCtx = {
+      currentTime: 0,
+      state: "running",
+      createOscillator: vi.fn(),
+    };
+    (audioEngine as unknown as { ctx: unknown }).ctx = fakeCtx;
+
+    audioEngine.setMuted(true);
+    audioEngine.playMessageReceived();
+    audioEngine.playMessageSent();
+    audioEngine.playPulseMatch();
+    audioEngine.playMilestoneConfirm();
+    audioEngine.playSoftAlert();
+
+    expect(fakeCtx.createOscillator).not.toHaveBeenCalled();
+    expect(vibrateMock).toHaveBeenCalledTimes(5);
+  });
+
   it("debe invocar patrones táctiles diferenciados según el evento acústico", () => {
-    // Éxito / PIN / Validación
     audioEngine.playSuccess();
     expect(vibrateMock).toHaveBeenCalledWith([12, 50, 18]);
 
-    // Error / Alerta
     audioEngine.playError();
     expect(vibrateMock).toHaveBeenCalledWith([30, 40, 30]);
 
-    // Señal enviada ("Yield the space")
     audioEngine.playSignalSent();
     expect(vibrateMock).toHaveBeenCalledWith([20, 30, 45]);
   });
@@ -97,7 +192,6 @@ describe("SubBassAudioEngine — Motor Acústico Sub-Bass & Respuesta Háptica",
 
     expect(typeof unlockedState).toBe("boolean");
 
-    // Simular desbloqueo por gesto de usuario
     const success = await audioEngine.unlockAudioOnUserGesture();
     expect(typeof success).toBe("boolean");
     expect(audioEngine.getIsAudioUnlocked()).toBe(unlockedState);
@@ -110,7 +204,7 @@ describe("SubBassAudioEngine — Motor Acústico Sub-Bass & Respuesta Háptica",
     await expect(audioEngine.resumeAudioOnVisible()).resolves.toBeUndefined();
   });
 
-  it("debe invocar los nuevos patrones hápticos contextuales (Encounter Imminent y Safety Alert)", () => {
+  it("debe invocar los patrones hápticos contextuales (Encounter Imminent y Safety Alert)", () => {
     audioEngine.triggerEncounterImminentHaptic();
     expect(vibrateMock).toHaveBeenCalledWith([20, 40, 20]);
 
@@ -124,11 +218,9 @@ describe("SubBassAudioEngine — Motor Acústico Sub-Bass & Respuesta Háptica",
     expect(vibrateMock).toHaveBeenCalledWith([40, 60, 80]);
   });
 
-  it("debe manejar initAudioWorklet de forma segura retornando booleano", async () => {
+  it("retorna false en initAudioWorklet al haber migrado 100% a síntesis orgánica nativa", async () => {
     const isLoaded = await audioEngine.initAudioWorklet();
-    expect(typeof isLoaded).toBe("boolean");
-    expect(typeof audioEngine.getIsWorkletLoaded()).toBe("boolean");
+    expect(isLoaded).toBe(false);
+    expect(audioEngine.getIsWorkletLoaded()).toBe(false);
   });
 });
-
-

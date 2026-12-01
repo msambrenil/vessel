@@ -36,11 +36,27 @@ service cloud.firestore {
       allow list: if isAdmin();
       // Solo administradores pueden emitir nuevos códigos de invitación
       allow create: if isAdmin();
-      // Redención controlada: Un usuario autenticado solo puede actualizar usesCount y agregar su propio UID
+      // Redención controlada: código activo, cupo disponible, incremento exacto +1 y registro del UID propio
       allow update: if isAdmin() || (
         isAuthenticated() &&
+        resource.data.isActive == true &&
+        resource.data.usesCount is number &&
+        resource.data.maxUses is number &&
+        resource.data.usesCount < resource.data.maxUses &&
+        request.resource.data.usesCount == resource.data.usesCount + 1 &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usesCount', 'redeemedByUids', 'updatedAt']) &&
-        request.auth.uid in request.resource.data.redeemedByUids
+        request.resource.data.redeemedByUids is list &&
+        request.auth.uid in request.resource.data.redeemedByUids &&
+        (
+          (!('redeemedByUids' in resource.data) && request.resource.data.redeemedByUids.size() == 1) ||
+          (
+            'redeemedByUids' in resource.data &&
+            resource.data.redeemedByUids is list &&
+            !(request.auth.uid in resource.data.redeemedByUids) &&
+            request.resource.data.redeemedByUids.hasAll(resource.data.redeemedByUids) &&
+            request.resource.data.redeemedByUids.size() == resource.data.redeemedByUids.size() + 1
+          )
+        )
       );
       allow delete: if isAdmin();
     }
@@ -62,43 +78,113 @@ service cloud.firestore {
       match /dossiers/{dossierId} {
         allow read, write: if isOwner(userId) || isAdmin();
       }
+
+      match /group_prefs/{groupId} {
+        allow read, write: if isOwner(userId) || isAdmin();
+      }
     }
 
-    // Helper para verificar participantes de chat de forma segura
+    // Helper para verificar participantes de chat de forma segura en subcolecciones (sin confiar en request.resource.data)
     function isChatMember(chatId) {
       return isAuthenticated() && (
-        (resource != null && resource.data.participants != null && request.auth.uid in resource.data.participants) ||
-        (request.resource != null && request.resource.data.participants != null && request.auth.uid in request.resource.data.participants) ||
-        chatId.matches('.*' + request.auth.uid + '.*')
+        (
+          exists(/databases/$(database)/documents/vessel_chats/$(chatId)) &&
+          (
+            ('participants' in get(/databases/$(database)/documents/vessel_chats/$(chatId)).data &&
+             get(/databases/$(database)/documents/vessel_chats/$(chatId)).data.participants is list &&
+             request.auth.uid in get(/databases/$(database)/documents/vessel_chats/$(chatId)).data.participants) ||
+            (!('participants' in get(/databases/$(database)/documents/vessel_chats/$(chatId)).data) &&
+             chatId.matches('(^|.*_)' + request.auth.uid + '(_.*|$)'))
+          )
+        ) ||
+        (
+          !exists(/databases/$(database)/documents/vessel_chats/$(chatId)) &&
+          chatId.matches('(^|.*_)' + request.auth.uid + '(_.*|$)')
+        )
       );
     }
 
     // Chats efímeros en tiempo real y darkroom (Acceso exclusivo para los participantes legítimos)
     match /vessel_chats/{chatId} {
-      allow read: if isChatMember(chatId) || isAdmin();
-      allow create: if isChatMember(chatId);
-      allow update, delete: if isChatMember(chatId) || isAdmin();
+      allow read: if isAdmin() || (
+        isAuthenticated() && (
+          (resource != null && 'participants' in resource.data && resource.data.participants is list && request.auth.uid in resource.data.participants) ||
+          ((resource == null || !('participants' in resource.data)) && chatId.matches('(^|.*_)' + request.auth.uid + '(_.*|$)'))
+        )
+      );
+      allow create: if isAdmin() || (
+        isAuthenticated() &&
+        'participants' in request.resource.data &&
+        request.resource.data.participants is list &&
+        request.resource.data.participants.size() >= 1 &&
+        request.resource.data.participants.size() <= 10 &&
+        request.auth.uid in request.resource.data.participants &&
+        chatId.matches('(^|.*_)' + request.auth.uid + '(_.*|$)')
+      );
+      allow update: if isAdmin() || (
+        isAuthenticated() &&
+        (
+          ('participants' in resource.data && resource.data.participants is list && request.auth.uid in resource.data.participants) ||
+          (!('participants' in resource.data) && chatId.matches('(^|.*_)' + request.auth.uid + '(_.*|$)'))
+        ) &&
+        (
+          !('participants' in request.resource.data.diff(resource.data).affectedKeys()) ||
+          (
+            request.resource.data.participants is list &&
+            request.resource.data.participants.size() >= 1 &&
+            request.resource.data.participants.size() <= 10 &&
+            request.auth.uid in request.resource.data.participants &&
+            (
+              !('participants' in resource.data) ||
+              (
+                resource.data.participants is list &&
+                request.resource.data.participants.size() == resource.data.participants.size() &&
+                request.resource.data.participants.hasAll(resource.data.participants) &&
+                resource.data.participants.hasAll(request.resource.data.participants)
+              )
+            )
+          )
+        )
+      );
+      allow delete: if isAdmin() || (
+        isAuthenticated() && (
+          ('participants' in resource.data && resource.data.participants is list && request.auth.uid in resource.data.participants) ||
+          (!('participants' in resource.data) && chatId.matches('(^|.*_)' + request.auth.uid + '(_.*|$)'))
+        )
+      );
 
       match /messages/{messageId} {
         allow read: if isAuthenticated() && (
+          isChatMember(chatId) ||
           (resource != null && (resource.data.senderId == request.auth.uid || resource.data.recipientId == request.auth.uid)) ||
-          chatId.matches('.*' + request.auth.uid + '.*') ||
           isAdmin()
         );
-        // Anti-Spoofing P0: Solo el usuario autenticado puede ser el remitente legítimo del mensaje
-        allow create: if isAuthenticated() &&
+        // Anti-Spoofing P0: Solo miembros legítimos del chat pueden enviar mensajes y deben ser el remitente real
+        allow create: if isAdmin() || (
+          isAuthenticated() &&
+          isChatMember(chatId) &&
           request.resource.data.senderId == request.auth.uid &&
-          (chatId.matches('.*' + request.auth.uid + '.*') || request.resource.data.recipientId != null);
-        allow update: if isAuthenticated() && (
-          chatId.matches('.*' + request.auth.uid + '.*') ||
-          (resource != null && resource.data.senderId == request.auth.uid) ||
-          request.resource.data.isBurned == true ||
-          isAdmin()
+          (!('text' in request.resource.data) || (request.resource.data.text is string && request.resource.data.text.size() <= 10000))
         );
-        allow delete: if isAuthenticated() && (
-          chatId.matches('.*' + request.auth.uid + '.*') ||
-          (resource != null && resource.data.senderId == request.auth.uid) ||
-          isAdmin()
+        // Solo participantes verificados del chat (o remitente/destinatario del mensaje) o admins pueden actualizar
+        allow update: if isAdmin() || (
+          isAuthenticated() &&
+          (
+            isChatMember(chatId) ||
+            (resource != null && (
+              resource.data.senderId == request.auth.uid ||
+              resource.data.recipientId == request.auth.uid
+            ))
+          ) &&
+          (!('senderId' in request.resource.data.diff(resource.data).affectedKeys()) ||
+           request.resource.data.senderId == resource.data.senderId) &&
+          (!('text' in request.resource.data) || (request.resource.data.text is string && request.resource.data.text.size() <= 10000))
+        );
+        allow delete: if isAdmin() || (
+          isAuthenticated() && (
+            isChatMember(chatId) ||
+            (resource != null && resource.data.senderId == request.auth.uid)
+          )
         );
       }
     }
@@ -155,10 +241,42 @@ service cloud.firestore {
       allow read, write: if isAdmin();
     }
 
+    // Validador estricto para reportes de Beta Testers (evita bloat de documentos y abuso de cuota)
+    function isValidBetaReport(data) {
+      return data.keys().hasAll([
+          'id', 'userId', 'userCodename', 'type', 'title',
+          'description', 'currentPath', 'deviceInfo', 'status', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'userId', 'userCodename', 'userAvatar', 'type', 'title',
+          'description', 'currentPath', 'deviceInfo', 'recentLogs',
+          'status', 'createdAt', 'createdAtServer'
+        ]) &&
+        data.id is string && data.id.size() > 0 && data.id.size() <= 120 &&
+        data.userId is string && data.userId.size() > 0 && data.userId.size() <= 128 &&
+        data.userCodename is string && data.userCodename.size() > 0 && data.userCodename.size() <= 80 &&
+        (!('userAvatar' in data) || data.userAvatar == null || (data.userAvatar is string && data.userAvatar.size() <= 2000)) &&
+        data.type in ['bug', 'ui_ux', 'performance', 'suggestion'] &&
+        data.title is string && data.title.size() > 0 && data.title.size() <= 200 &&
+        data.description is string && data.description.size() > 0 && data.description.size() <= 2000 &&
+        data.currentPath is string && data.currentPath.size() <= 300 &&
+        data.deviceInfo is map &&
+        data.deviceInfo.keys().hasOnly(['userAgent', 'screenResolution', 'batteryLevel', 'batteryCharging', 'batteryMode']) &&
+        (!('userAgent' in data.deviceInfo) || (data.deviceInfo.userAgent is string && data.deviceInfo.userAgent.size() <= 500)) &&
+        (!('screenResolution' in data.deviceInfo) || (data.deviceInfo.screenResolution is string && data.deviceInfo.screenResolution.size() <= 100)) &&
+        (!('batteryLevel' in data.deviceInfo) || data.deviceInfo.batteryLevel == null || (data.deviceInfo.batteryLevel is number && data.deviceInfo.batteryLevel >= 0 && data.deviceInfo.batteryLevel <= 100)) &&
+        (!('batteryCharging' in data.deviceInfo) || data.deviceInfo.batteryCharging == null || data.deviceInfo.batteryCharging is bool) &&
+        (!('batteryMode' in data.deviceInfo) || data.deviceInfo.batteryMode == null || (data.deviceInfo.batteryMode is string && data.deviceInfo.batteryMode.size() <= 50)) &&
+        (!('recentLogs' in data) || (data.recentLogs is list && data.recentLogs.size() <= 20)) &&
+        data.status == 'new' &&
+        data.createdAt is number &&
+        (!('createdAtServer' in data) || data.createdAtServer is timestamp);
+    }
+
     // Reportes de Beta Testers (Bug reporting, telemetría y diagnóstico de campo)
     match /vessel_beta_reports/{reportId} {
-      // Cualquier usuario o tester (incluso antes de registrarse) puede enviar un reporte
-      allow create: if true;
+      // Cualquier usuario o tester (incluso antes de registrarse) puede enviar un reporte acotado y validado
+      allow create: if isValidBetaReport(request.resource.data);
       // Solo el equipo administrativo puede auditar, actualizar estado o depurar reportes
       allow read, update, delete: if isAdmin();
     }
@@ -189,12 +307,18 @@ service cloud.firestore {
       allow read: if true;
       // Solo admins o propuestas comunitarias legítimas con estado 'proposed'
       allow create: if isAdmin() || (
-        isAuthenticated() && request.resource.data.status == 'proposed'
+        isAuthenticated() &&
+        request.resource.data.status == 'proposed' &&
+        request.resource.data.name is string &&
+        request.resource.data.name.size() > 0 &&
+        request.resource.data.name.size() <= 120 &&
+        (!('address' in request.resource.data) || (request.resource.data.address is string && request.resource.data.address.size() <= 200)) &&
+        (!('description' in request.resource.data) || (request.resource.data.description is string && request.resource.data.description.size() <= 1000))
       );
-      // Actualizaciones permitidas para usuarios: afluencia, confirmaciones, calificaciones o reportes
+      // Actualizaciones permitidas para usuarios: afluencia, confirmaciones, calificaciones o reportes (status reservado a admins)
       allow update: if isAdmin() || (
         isAuthenticated() &&
-        // No permitir alterar metadatos estructurales (nombre, dirección, coordenadas, geohash)
+        // No permitir alterar metadatos estructurales ni el campo 'status' (solo isAdmin() puede aprobar/suspender)
         request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'activeVesselsCount',
           'confirmedByUserIds',
@@ -204,9 +328,11 @@ service cloud.firestore {
           'rating',
           'reports',
           'reportsCount',
-          'status',
           'updatedAt'
-        ])
+        ]) &&
+        (!('confirmedByUserIds' in request.resource.data) || (request.resource.data.confirmedByUserIds is list && request.resource.data.confirmedByUserIds.size() <= 500)) &&
+        (!('ratings' in request.resource.data) || (request.resource.data.ratings is list && request.resource.data.ratings.size() <= 500)) &&
+        (!('reports' in request.resource.data) || (request.resource.data.reports is list && request.resource.data.reports.size() <= 500))
       );
       allow delete: if isAdmin();
     }
@@ -215,6 +341,250 @@ service cloud.firestore {
     match /vessel_system_control/{docId} {
       allow read: if true;
       allow write: if isAdmin();
+    }
+
+    // Helper para verificar membresía activa en un grupo de forma segura (sin confiar en request.resource.data)
+    function isGroupMember(groupId) {
+      return isAuthenticated() &&
+        exists(/databases/$(database)/documents/vessel_groups/$(groupId)) &&
+        'memberIds' in get(/databases/$(database)/documents/vessel_groups/$(groupId)).data &&
+        get(/databases/$(database)/documents/vessel_groups/$(groupId)).data.memberIds is list &&
+        request.auth.uid in get(/databases/$(database)/documents/vessel_groups/$(groupId)).data.memberIds;
+    }
+
+    // Validador para creación de grupos en vessel_groups
+    function isValidGroupCreate(data) {
+      return data.keys().hasOnly([
+          'id',
+          'name',
+          'description',
+          'category',
+          'coverImageUrl',
+          'visibility',
+          'inviteCode',
+          'neighborhood',
+          'rules',
+          'createdBy',
+          'adminIds',
+          'memberIds',
+          'memberCount',
+          'createdAt',
+          'updatedAt',
+          'createdAtRaw',
+          'updatedAtRaw',
+          'lastMessagePreview',
+          'lastMessageSenderId',
+          'lastMessageSenderName',
+          'lastMessageAt'
+        ]) &&
+        data.createdBy == request.auth.uid &&
+        data.adminIds is list &&
+        data.adminIds.size() >= 1 &&
+        data.adminIds.size() <= 20 &&
+        request.auth.uid in data.adminIds &&
+        data.memberIds is list &&
+        request.auth.uid in data.memberIds &&
+        data.memberIds.size() == 1 &&
+        data.memberCount == 1 &&
+        data.name is string &&
+        data.name.size() > 0 &&
+        data.name.size() <= 50 &&
+        data.description is string &&
+        data.description.size() <= 240 &&
+        data.visibility in ['public', 'invite_only'] &&
+        (!('id' in data) || (data.id is string && data.id.size() > 0 && data.id.size() <= 128)) &&
+        (!('category' in data) || (data.category is string && data.category.size() <= 40)) &&
+        (!('neighborhood' in data) || data.neighborhood == null || (data.neighborhood is string && data.neighborhood.size() <= 120)) &&
+        (!('inviteCode' in data) || data.inviteCode == null || (data.inviteCode is string && data.inviteCode.size() <= 20)) &&
+        (!('coverImageUrl' in data) || data.coverImageUrl == null || (data.coverImageUrl is string && data.coverImageUrl.size() <= 350000)) &&
+        (!('rules' in data) || (data.rules is list && data.rules.size() <= 10)) &&
+        (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 64)) &&
+        (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64)) &&
+        (!('createdAtRaw' in data) || data.createdAtRaw is timestamp) &&
+        (!('updatedAtRaw' in data) || data.updatedAtRaw is timestamp) &&
+        (!('lastMessagePreview' in data) || data.lastMessagePreview == null || (data.lastMessagePreview is string && data.lastMessagePreview.size() <= 120)) &&
+        (!('lastMessageSenderId' in data) || data.lastMessageSenderId == null || (data.lastMessageSenderId is string && data.lastMessageSenderId.size() <= 128)) &&
+        (!('lastMessageSenderName' in data) || data.lastMessageSenderName == null || (data.lastMessageSenderName is string && data.lastMessageSenderName.size() <= 80)) &&
+        (!('lastMessageAt' in data) || data.lastMessageAt == null || (data.lastMessageAt is string && data.lastMessageAt.size() <= 64));
+    }
+
+    // Caso A: Administrador del grupo actualizando metadatos o vista previa del último mensaje
+    function isValidGroupAdminUpdate() {
+      return 'adminIds' in resource.data &&
+        resource.data.adminIds is list &&
+        request.auth.uid in resource.data.adminIds &&
+        !('createdBy' in request.resource.data.diff(resource.data).affectedKeys()) &&
+        !('createdAt' in request.resource.data.diff(resource.data).affectedKeys()) &&
+        !('createdAtRaw' in request.resource.data.diff(resource.data).affectedKeys()) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'name',
+          'description',
+          'category',
+          'coverImageUrl',
+          'visibility',
+          'inviteCode',
+          'neighborhood',
+          'rules',
+          'adminIds',
+          'memberIds',
+          'memberCount',
+          'lastMessagePreview',
+          'lastMessageSenderId',
+          'lastMessageSenderName',
+          'lastMessageAt',
+          'updatedAt',
+          'updatedAtRaw'
+        ]) &&
+        (!('name' in request.resource.data.diff(resource.data).affectedKeys()) || (request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 50)) &&
+        (!('description' in request.resource.data.diff(resource.data).affectedKeys()) || (request.resource.data.description is string && request.resource.data.description.size() <= 240)) &&
+        (!('visibility' in request.resource.data.diff(resource.data).affectedKeys()) || request.resource.data.visibility in ['public', 'invite_only']) &&
+        (!('category' in request.resource.data.diff(resource.data).affectedKeys()) || (request.resource.data.category is string && request.resource.data.category.size() <= 40)) &&
+        (!('neighborhood' in request.resource.data.diff(resource.data).affectedKeys()) || request.resource.data.neighborhood == null || (request.resource.data.neighborhood is string && request.resource.data.neighborhood.size() <= 120)) &&
+        (!('inviteCode' in request.resource.data.diff(resource.data).affectedKeys()) || request.resource.data.inviteCode == null || (request.resource.data.inviteCode is string && request.resource.data.inviteCode.size() <= 20)) &&
+        (!('coverImageUrl' in request.resource.data.diff(resource.data).affectedKeys()) || request.resource.data.coverImageUrl == null || (request.resource.data.coverImageUrl is string && request.resource.data.coverImageUrl.size() <= 350000)) &&
+        (!('rules' in request.resource.data.diff(resource.data).affectedKeys()) || (request.resource.data.rules is list && request.resource.data.rules.size() <= 10)) &&
+        (!('adminIds' in request.resource.data.diff(resource.data).affectedKeys()) || (request.resource.data.adminIds is list && request.resource.data.adminIds.size() >= 1 && request.resource.data.adminIds.size() <= 20)) &&
+        (!('memberIds' in request.resource.data.diff(resource.data).affectedKeys()) || (request.resource.data.memberIds is list && request.resource.data.memberIds.size() <= 500)) &&
+        (!('memberCount' in request.resource.data.diff(resource.data).affectedKeys()) || (request.resource.data.memberCount is number && request.resource.data.memberCount >= 0)) &&
+        (!('lastMessagePreview' in request.resource.data.diff(resource.data).affectedKeys()) || request.resource.data.lastMessagePreview == null || (request.resource.data.lastMessagePreview is string && request.resource.data.lastMessagePreview.size() <= 120)) &&
+        (!('lastMessageSenderId' in request.resource.data.diff(resource.data).affectedKeys()) || request.resource.data.lastMessageSenderId == null || (request.resource.data.lastMessageSenderId is string && request.resource.data.lastMessageSenderId.size() <= 128)) &&
+        (!('lastMessageSenderName' in request.resource.data.diff(resource.data).affectedKeys()) || request.resource.data.lastMessageSenderName == null || (request.resource.data.lastMessageSenderName is string && request.resource.data.lastMessageSenderName.size() <= 80)) &&
+        (!('lastMessageAt' in request.resource.data.diff(resource.data).affectedKeys()) || request.resource.data.lastMessageAt == null || (request.resource.data.lastMessageAt is string && request.resource.data.lastMessageAt.size() <= 64)) &&
+        (!('updatedAt' in request.resource.data.diff(resource.data).affectedKeys()) || (request.resource.data.updatedAt is string && request.resource.data.updatedAt.size() <= 64)) &&
+        (!('updatedAtRaw' in request.resource.data.diff(resource.data).affectedKeys()) || request.resource.data.updatedAtRaw is timestamp);
+    }
+
+    // Caso B: Miembro actualizando únicamente la vista previa del último mensaje al enviar un mensaje
+    function isValidGroupPreviewUpdate() {
+      return 'memberIds' in resource.data &&
+        resource.data.memberIds is list &&
+        request.auth.uid in resource.data.memberIds &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'lastMessagePreview',
+          'lastMessageSenderId',
+          'lastMessageSenderName',
+          'lastMessageAt',
+          'updatedAt'
+        ]) &&
+        request.resource.data.lastMessageSenderId == request.auth.uid &&
+        (!('lastMessagePreview' in request.resource.data) || (request.resource.data.lastMessagePreview is string && request.resource.data.lastMessagePreview.size() <= 120)) &&
+        (!('lastMessageSenderName' in request.resource.data) || (request.resource.data.lastMessageSenderName is string && request.resource.data.lastMessageSenderName.size() <= 80)) &&
+        (!('lastMessageAt' in request.resource.data) || (request.resource.data.lastMessageAt is string && request.resource.data.lastMessageAt.size() <= 64)) &&
+        (!('updatedAt' in request.resource.data) || (request.resource.data.updatedAt is string && request.resource.data.updatedAt.size() <= 64));
+    }
+
+    // Caso C: Auto-ingreso (no miembro agregando únicamente su propio UID y sumando 1 a memberCount)
+    function isValidGroupJoin() {
+      return 'memberIds' in resource.data &&
+        resource.data.memberIds is list &&
+        !(request.auth.uid in resource.data.memberIds) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds', 'memberCount', 'updatedAt']) &&
+        request.resource.data.memberIds is list &&
+        request.resource.data.memberIds.size() <= 500 &&
+        request.auth.uid in request.resource.data.memberIds &&
+        request.resource.data.memberIds.hasAll(resource.data.memberIds) &&
+        request.resource.data.memberIds.size() == resource.data.memberIds.size() + 1 &&
+        request.resource.data.memberCount == request.resource.data.memberIds.size() &&
+        (!('updatedAt' in request.resource.data.diff(resource.data).affectedKeys()) || (request.resource.data.updatedAt is string && request.resource.data.updatedAt.size() <= 64));
+    }
+
+    // Caso D: Auto-salida (miembro removiendo únicamente su propio UID y restando 1 a memberCount)
+    function isValidGroupLeave() {
+      return 'memberIds' in resource.data &&
+        resource.data.memberIds is list &&
+        request.auth.uid in resource.data.memberIds &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds', 'memberCount', 'updatedAt']) &&
+        request.resource.data.memberIds is list &&
+        !(request.auth.uid in request.resource.data.memberIds) &&
+        resource.data.memberIds.hasAll(request.resource.data.memberIds) &&
+        request.resource.data.memberIds.size() == resource.data.memberIds.size() - 1 &&
+        request.resource.data.memberCount == request.resource.data.memberIds.size() &&
+        (!('updatedAt' in request.resource.data.diff(resource.data).affectedKeys()) || (request.resource.data.updatedAt is string && request.resource.data.updatedAt.size() <= 64));
+    }
+
+    // Validador estricto de mensajes de grupo (solo texto, sin adjuntos multimedia)
+    function isValidGroupMessageCreate(groupId, data) {
+      return data.keys().hasOnly([
+          'id',
+          'groupId',
+          'senderId',
+          'senderCodename',
+          'senderAvatarUrl',
+          'senderIsFogMode',
+          'text',
+          'timestamp',
+          'createdAt',
+          'isSystemEvent',
+          'timestampRaw'
+        ]) &&
+        data.senderId == request.auth.uid &&
+        data.groupId == groupId &&
+        data.text is string &&
+        data.text.size() > 0 &&
+        data.text.size() <= 2000 &&
+        !('mediaUrl' in data) &&
+        !('mediaAttachment' in data) &&
+        (!('id' in data) || (data.id is string && data.id.size() > 0 && data.id.size() <= 128)) &&
+        (!('senderCodename' in data) || (data.senderCodename is string && data.senderCodename.size() <= 80)) &&
+        (!('senderAvatarUrl' in data) || data.senderAvatarUrl == null || (data.senderAvatarUrl is string && data.senderAvatarUrl.size() <= 350000)) &&
+        (!('senderIsFogMode' in data) || data.senderIsFogMode is bool) &&
+        (!('isSystemEvent' in data) || data.isSystemEvent is bool) &&
+        (!('timestamp' in data) || (data.timestamp is string && data.timestamp.size() <= 64)) &&
+        (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 64)) &&
+        (!('timestampRaw' in data) || data.timestampRaw is timestamp);
+    }
+
+    // Grupos comunitarios y salas temáticas (visibilidad controlada, membresía atómica y chat solo texto)
+    match /vessel_groups/{groupId} {
+      // Lectura puntual por ID permitida para previews de invitación; listados restringidos a grupos públicos o donde el usuario es miembro
+      allow get: if isAdmin() || (
+        isAuthenticated() && (
+          resource == null ||
+          resource.data.visibility == 'public' ||
+          ('memberIds' in resource.data && resource.data.memberIds is list && request.auth.uid in resource.data.memberIds) ||
+          (resource.data.visibility == 'invite_only' && 'inviteCode' in resource.data)
+        )
+      );
+      allow list: if isAdmin() || (
+        isAuthenticated() && (
+          resource.data.visibility == 'public' ||
+          ('memberIds' in resource.data && resource.data.memberIds is list && request.auth.uid in resource.data.memberIds)
+        )
+      );
+      allow create: if isAdmin() || (
+        isAuthenticated() &&
+        isValidGroupCreate(request.resource.data)
+      );
+      allow update: if isAdmin() || (
+        isAuthenticated() && (
+          isValidGroupAdminUpdate() ||
+          isValidGroupPreviewUpdate() ||
+          isValidGroupJoin() ||
+          isValidGroupLeave()
+        )
+      );
+      allow delete: if isAdmin() || (
+        isAuthenticated() &&
+        resource.data.createdBy == request.auth.uid
+      );
+
+      match /messages/{messageId} {
+        allow read: if isAdmin() || (
+          isAuthenticated() &&
+          isGroupMember(groupId)
+        );
+        allow create: if isAdmin() || (
+          isAuthenticated() &&
+          isGroupMember(groupId) &&
+          isValidGroupMessageCreate(groupId, request.resource.data)
+        );
+        allow update: if isAdmin();
+        allow delete: if isAdmin() || (
+          isAuthenticated() &&
+          isGroupMember(groupId) &&
+          resource.data.senderId == request.auth.uid
+        );
+      }
     }
 
     // Denegación por defecto para cualquier otra ruta no declarada

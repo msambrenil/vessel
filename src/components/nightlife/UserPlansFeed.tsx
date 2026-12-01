@@ -1,33 +1,67 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
-  Plus,
-  Users,
-  Clock,
-  MapPin,
   Check,
-  X,
+  Clock,
+  Coffee,
+  ExternalLink,
+  EyeOff,
+  FilterX,
+  MapPin,
   Moon,
-  Building2,
+  PartyPopper,
+  Plus,
+  Sparkles,
   Ticket,
-  Shield,
-  Zap,
+  Users,
+  Wine,
+  X,
 } from "lucide-react";
-import { useNocheViva } from "@/context/domains/NocheVivaContext";
-import { useAuth } from "@/context/domains/AuthContext";
-import { SpontaneousPlanType } from "@/types/vessel";
+import { useAuth, useNocheViva } from "@/context/VesselContext";
+import { SpontaneousPlanType, UserSpontaneousPlan } from "@/types/vessel";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import {
-  StealthButton,
-  StealthBadge,
+  AlertBanner,
+  BrutalistButton,
+  EmptyState,
+  FilterPill,
+  HorizontalScrollRail,
   StealthCard,
-  StealthChoiceChip,
-  GlassEffectContainer,
-  LiquidMorphTransition,
+  TacticalAvatar,
+  TacticalBadge,
 } from "@/components/ui";
 
+type PlanFilterCategory = "all" | SpontaneousPlanType;
+
+const PLAN_TYPE_META: Record<
+  SpontaneousPlanType,
+  { label: string; icon: React.ReactNode }
+> = {
+  previa: { label: "Previa", icon: <Wine className="h-3.5 w-3.5" /> },
+  boliche: {
+    label: "Boliches & Fiestas",
+    icon: <PartyPopper className="h-3.5 w-3.5" />,
+  },
+  cruising: { label: "Cruising", icon: <EyeOff className="h-3.5 w-3.5" /> },
+  after: { label: "After", icon: <Moon className="h-3.5 w-3.5" /> },
+  chill: { label: "Chill", icon: <Coffee className="h-3.5 w-3.5" /> },
+  sport: { label: "Deporte & aire", icon: <Sparkles className="h-3.5 w-3.5" /> },
+};
+
+function formatRemainingTime(expiresAt: number): string {
+  const diffMs = Math.max(0, expiresAt - Date.now());
+  const totalMins = Math.floor(diffMs / 60000);
+  if (totalMins < 60) return `${Math.max(1, totalMins)}m`;
+  const hours = Math.floor(totalMins / 60);
+  const mins = totalMins % 60;
+  return mins > 0 ? `${hours}h ${mins}m` : `${hours}h`;
+}
+
 export const UserPlansFeed: React.FC = () => {
+  const { currentUserUid } = useAuth();
+  const currentUserId = currentUserUid || "my_profile_user";
+
   const {
     userPlans,
     selectedZoneFilter,
@@ -38,342 +72,382 @@ export const UserPlansFeed: React.FC = () => {
     isOrganizerEventsEnabled,
   } = useNocheViva();
 
-  const { currentUserUid } = useAuth();
-  const currentUserId = currentUserUid || "my_profile_user";
+  const [selectedCategory, setSelectedCategory] =
+    useState<PlanFilterCategory>("all");
 
-  const [categoryFilter, setCategoryFilter] = useState<string>("all");
+  const filterCategories = useMemo(() => {
+    const items: Array<{
+      id: PlanFilterCategory;
+      label: string;
+      icon: React.ReactNode;
+    }> = [
+      { id: "all", label: "Todos", icon: <Sparkles className="h-3.5 w-3.5" /> },
+      { id: "previa", label: "Previa", icon: PLAN_TYPE_META.previa.icon },
+      ...(isOrganizerEventsEnabled
+        ? [
+            {
+              id: "boliche" as const,
+              label: "Boliches & Fiestas",
+              icon: PLAN_TYPE_META.boliche.icon,
+            },
+          ]
+        : []),
+      { id: "cruising", label: "Cruising", icon: PLAN_TYPE_META.cruising.icon },
+      { id: "after", label: "After", icon: PLAN_TYPE_META.after.icon },
+      { id: "chill", label: "Chill", icon: PLAN_TYPE_META.chill.icon },
+    ];
+    return items;
+  }, [isOrganizerEventsEnabled]);
 
-  const planTypeLabels: Record<SpontaneousPlanType, string> = {
-    previa: "Previa",
-    boliche: "Boliche",
-    after: "After",
-    cruising: "Cruising",
-    chill: "Chill",
-    sport: "Deporte",
-  };
-
-  const filteredPlans = userPlans.filter((plan) => {
-    if (!isOrganizerEventsEnabled && plan.isOrganizerEvent) return false;
-    if (categoryFilter !== "all" && plan.type !== categoryFilter) return false;
-    if (selectedZoneFilter && plan.zoneNeighborhood !== selectedZoneFilter) return false;
-    return true;
-  });
-
-  const categories = [
-    { id: "all", label: "Todos" },
-    { id: "previa", label: "Previas 🍸" },
-    ...(isOrganizerEventsEnabled
-      ? [{ id: "boliche", label: "Boliches & Fiestas 🪩" }]
-      : []),
-    { id: "cruising", label: "Cruising 🌑" },
-    { id: "after", label: "Afters 🌙" },
-    { id: "chill", label: "Chill 🛋️" },
-  ];
-
-  const formatTimeLeft = (expiresAt: number): string => {
-    const diffMs = expiresAt - Date.now();
-    if (diffMs <= 0) return "Expirado";
-    const hours = Math.floor(diffMs / (1000 * 60 * 60));
-    const mins = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
-    if (hours > 0) return `${hours}h ${mins}m`;
-    return `${mins}m`;
-  };
+  const filteredAndSortedPlans = useMemo(() => {
+    const safePlans = Array.isArray(userPlans) ? userPlans : [];
+    return safePlans
+      .filter((plan) => {
+        if (!isOrganizerEventsEnabled && plan.isOrganizerEvent) return false;
+        if (selectedCategory !== "all" && plan.type !== selectedCategory) {
+          return false;
+        }
+        if (
+          selectedZoneFilter &&
+          plan.zoneNeighborhood.toLowerCase() !==
+            selectedZoneFilter.toLowerCase()
+        ) {
+          return false;
+        }
+        return true;
+      })
+      .sort((a, b) => {
+        // Open/active plans before full/expired plans
+        const aFull = a.status === "full" || a.status === "expired" ? 1 : 0;
+        const bFull = b.status === "full" || b.status === "expired" ? 1 : 0;
+        if (aFull !== bFull) return aFull - bFull;
+        return (b.createdAt ?? 0) - (a.createdAt ?? 0);
+      });
+  }, [
+    userPlans,
+    isOrganizerEventsEnabled,
+    selectedCategory,
+    selectedZoneFilter,
+  ]);
 
   return (
-    <div data-testid="user-plans-feed" className="space-y-4">
-      {/* Actions & Category Filters Bar */}
-      <GlassEffectContainer namespace="nightlife-plan-filters" spacing={8} morphMode="layout" className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-transparent p-0">
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1">
-          {categories.map((cat) => (
-            <LiquidMorphTransition key={cat.id} morphId={`plan-cat-${cat.id}`}>
-              <StealthChoiceChip
-                selected={categoryFilter === cat.id}
-                size="sm"
-                variant="violet"
-                activeStyle="tinted"
-                soundEffect="none"
-                onClick={() => {
-                  audioEngine.playSubBass(50, 0.1);
-                  setCategoryFilter(cat.id);
-                }}
-                label={cat.label}
-                className="shrink-0"
-              />
-            </LiquidMorphTransition>
-          ))}
-        </div>
+    <div data-testid="user-plans-feed" className="flex flex-col gap-4">
+      {/* 1. Primary Action Bar + Category Filters */}
+      <div className="flex flex-col gap-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 flex-col">
+            <h2 className="text-sm font-bold text-glass-primary">
+              Planes abiertos ahora
+            </h2>
+            <p className="text-xs text-glass-secondary tabular-nums">
+              {filteredAndSortedPlans.length}{" "}
+              {filteredAndSortedPlans.length === 1
+                ? "plan disponible"
+                : "planes disponibles"}
+            </p>
+          </div>
 
-        <LiquidMorphTransition morphId="publish-plan-btn">
-          <StealthButton
+          <BrutalistButton
             type="button"
             variant="primary"
             size="sm"
-            onClick={openPlanCreator}
-            className="shrink-0"
+            onClick={() => {
+              audioEngine.playPulse();
+              openPlanCreator();
+            }}
+            className="min-h-[44px] shrink-0 rounded-full px-4 text-xs font-semibold"
           >
-            <Plus className="w-4 h-4 stroke-[2.5]" aria-hidden="true" />
-            <span>Publicar Plan</span>
-          </StealthButton>
-        </LiquidMorphTransition>
-      </GlassEffectContainer>
+            <Plus className="h-4 w-4" />
+            <span>Armar plan</span>
+          </BrutalistButton>
+        </div>
 
-      {/* Active Zone Filter Chip */}
-      {selectedZoneFilter && (
-        <StealthCard
-          tone="violet"
-          padding="sm"
-          radius="md"
-          elevated={false}
-          className="flex items-center gap-2 text-xs font-sans text-electricViolet-glow"
+        <HorizontalScrollRail
+          ariaLabel="Filtrar planes por tipo"
+          className="items-center gap-1.5 pb-0.5"
         >
-          <span>Filtrando por barrio:</span>
-          <span className="font-bold text-glass-primary inline-flex items-center gap-1">
-            <MapPin className="w-3.5 h-3.5 text-electricViolet-glow" aria-hidden="true" />
-            <span>{selectedZoneFilter}</span>
-          </span>
-          <StealthButton
-            type="button"
-            variant="ghost"
-            size="compact-icon"
-            onClick={() => setSelectedZoneFilter(null)}
-            aria-label="Quitar filtro de barrio"
-            title="Quitar filtro de barrio"
-            className="ml-auto"
-          >
-            <X className="w-3.5 h-3.5" aria-hidden="true" />
-          </StealthButton>
-        </StealthCard>
-      )}
+          {filterCategories.map((cat) => (
+            <FilterPill
+              key={cat.id}
+              label={cat.label}
+              icon={cat.icon}
+              active={selectedCategory === cat.id}
+              variant="violet"
+              size="sm"
+              onClick={() => {
+                audioEngine.playPulse();
+                setSelectedCategory(cat.id);
+              }}
+            />
+          ))}
+        </HorizontalScrollRail>
 
-      {/* Plans Feed */}
-      {filteredPlans.length === 0 ? (
-        <StealthCard
-          tone="deep"
-          padding="lg"
-          radius="lg"
-          elevated={false}
-          className="text-center space-y-2"
-        >
-          <Moon className="w-8 h-8 text-neutral-500 mx-auto" aria-hidden="true" />
-          <h4 className="font-sans text-sm font-bold text-glass-primary tracking-[-0.01em]">
-            No hay planes activos en este filtro
-          </h4>
-          <p className="text-xs font-sans text-glass-secondary max-w-sm mx-auto">
-            Sé el primero en armar una previa, salida o punto de encuentro en la ciudad.
-          </p>
-        </StealthCard>
+        {selectedZoneFilter && (
+          <AlertBanner
+            tone="info"
+            compact
+            icon={<MapPin className="h-4 w-4 text-[var(--vessel-accent-ink)]" />}
+            title={`Filtrado por barrio: ${selectedZoneFilter}`}
+            actions={
+              <BrutalistButton
+                type="button"
+                variant="glass"
+                size="sm"
+                onClick={() => setSelectedZoneFilter(null)}
+                className="min-h-[36px] rounded-full px-3 text-xs font-semibold"
+              >
+                <FilterX className="h-3.5 w-3.5" />
+                <span>Ver todos</span>
+              </BrutalistButton>
+            }
+          />
+        )}
+      </div>
+
+      {/* 2. Plans Stream */}
+      {filteredAndSortedPlans.length === 0 ? (
+        <EmptyState
+          icon={<Users className="h-6 w-6" />}
+          iconTone="violet"
+          title="Todavía no hay planes con este filtro"
+          description="Podés limpiar el filtro actual o armar tu propia salida para que personas cercanas pidan lugar."
+          actions={
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              {(selectedZoneFilter || selectedCategory !== "all") && (
+                <BrutalistButton
+                  type="button"
+                  variant="glass"
+                  size="sm"
+                  onClick={() => {
+                    setSelectedZoneFilter(null);
+                    setSelectedCategory("all");
+                  }}
+                  className="min-h-[44px] rounded-full px-4"
+                >
+                  Limpiar filtros
+                </BrutalistButton>
+              )}
+              <BrutalistButton
+                type="button"
+                variant="primary"
+                size="sm"
+                onClick={() => {
+                  audioEngine.playPulse();
+                  openPlanCreator();
+                }}
+                className="min-h-[44px] rounded-full px-4"
+              >
+                <Plus className="h-4 w-4" />
+                <span>Armar plan ahora</span>
+              </BrutalistButton>
+            </div>
+          }
+        />
       ) : (
-        <div className="space-y-3">
-          {filteredPlans.map((plan) => {
+        <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
+          {filteredAndSortedPlans.map((plan: UserSpontaneousPlan) => {
+            const typeMeta = PLAN_TYPE_META[plan.type] || PLAN_TYPE_META.previa;
             const isCreator = plan.creatorUserId === currentUserId;
             const isJoined = plan.joinedUserIds.includes(currentUserId);
-            const hasRequested = plan.pendingRequestUserIds.includes(currentUserId);
-            const isFull = plan.status === "full" || plan.joinedUserIds.length >= plan.capacity;
-            const typeLabel = planTypeLabels[plan.type] || plan.type;
+            const isPending = plan.pendingRequestUserIds.includes(currentUserId);
+            const isFull =
+              plan.status === "full" ||
+              plan.joinedUserIds.length >= plan.capacity;
 
             return (
               <StealthCard
                 key={plan.id}
-                tone={plan.isOrganizerEvent ? "amber" : "card"}
+                tone={
+                  plan.isOrganizerEvent
+                    ? "amber"
+                    : isJoined || isCreator
+                    ? "violet"
+                    : "card"
+                }
                 padding="md"
-                radius="lg"
-                className="space-y-3"
+                radius="xl"
+                className="flex flex-col gap-3"
               >
-                {/* Plan Header */}
-                <div className="flex items-start justify-between gap-3">
-                  <div className="space-y-1.5 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <StealthBadge variant="violet" size="xs">
-                        {typeLabel}
-                      </StealthBadge>
-                      {plan.isOrganizerEvent && (
-                        <StealthBadge
-                          variant="amber"
-                          size="xs"
-                          icon={<Building2 className="w-3 hand-3" />}
-                        >
-                          {plan.organizerBadge || "ORGANIZADOR VERIFICADO 🪩"}
-                        </StealthBadge>
-                      )}
-                      {plan.ticketPrice && (
-                        <StealthBadge variant="gold" size="xs">
-                          🎟️ {plan.ticketPrice}
-                        </StealthBadge>
-                      )}
-                      <span className="text-xs font-sans text-glass-secondary inline-flex items-center gap-1">
-                        <MapPin className="w-3 h-3 text-glass-secondary" aria-hidden="true" />
-                        <span>{plan.zoneNeighborhood}</span>
-                      </span>
-                    </div>
-
-                    <h4 className="font-sans text-sm font-bold text-glass-primary leading-tight tracking-[-0.01em]">
-                      {plan.title}
-                    </h4>
-                  </div>
-
-                  <StealthBadge
-                    variant="neutral"
-                    size="xs"
-                    mono
-                    icon={<Clock className="w-3 h-3 text-neutral-400" />}
-                    className="shrink-0 satin-well-input"
-                  >
-                    {formatTimeLeft(plan.expiresAt)}
-                  </StealthBadge>
-                </div>
-
-                {/* Description */}
-                <p className="text-xs text-glass-secondary font-sans leading-relaxed">
-                  {plan.description}
-                </p>
-
-                {/* Venue Address for Organizer Events */}
-                {plan.venueAddress && (
-                  <div className="text-xs font-sans text-glass-secondary flex items-center gap-1.5 satin-well-input px-3 py-2 rounded-[14px]">
-                    <MapPin className="w-3.5 h-3.5 text-electricViolet-glow shrink-0" aria-hidden="true" />
-                    <span>
-                      Local físico: <strong className="text-glass-primary font-semibold">{plan.venueAddress}</strong>
-                    </span>
-                  </div>
-                )}
-
-                {/* Plan Footer */}
-                <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                  <div className="flex items-center gap-3 text-xs font-sans">
-                    <div className="flex items-center gap-2">
-                      <img
-                        src={plan.creatorAvatarUrl}
-                        alt={plan.creatorCodename}
-                        className="w-6 h-6 rounded-full object-cover border-0 bg-glass-card"
-                      />
-                      <span className="text-glass-primary font-semibold text-xs">
+                {/* Header: Author + Category & Status */}
+                <div className="flex items-start justify-between gap-2.5">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <TacticalAvatar
+                      src={plan.creatorAvatarUrl}
+                      alt={plan.creatorCodename}
+                      codename={plan.creatorCodename}
+                      size="sm"
+                      borderVariant={plan.isOrganizerEvent ? "amber" : "violet"}
+                    />
+                    <div className="flex min-w-0 flex-col">
+                      <span className="truncate text-xs font-bold text-glass-primary">
                         {plan.creatorCodename}
                       </span>
-                    </div>
-
-                    <span className="text-glass-muted">•</span>
-
-                    <span className="text-glass-secondary text-xs flex items-center gap-1">
-                      <Users className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>
-                        <span className="font-mono font-semibold text-glass-primary">
-                          {plan.joinedUserIds.length}/{plan.capacity}
-                        </span>{" "}
-                        cupos
+                      <span className="flex items-center gap-1 text-[11px] font-medium text-glass-secondary">
+                        <MapPin className="h-3.5 w-3.5 shrink-0 text-[var(--vessel-accent-ink)]" />
+                        <span className="truncate">{plan.zoneNeighborhood}</span>
                       </span>
-                    </span>
+                    </div>
                   </div>
 
-                  {/* Participation Actions */}
-                  <div>
-                    {plan.isOrganizerEvent ? (
-                      <a
-                        href={plan.ticketUrl || "#"}
-                        target={plan.ticketUrl ? "_blank" : undefined}
-                        rel="noopener noreferrer"
-                        className="w-full sm:w-auto px-4 py-2.5 min-h-[44px] rounded-[14px] bg-amber-500/20 hover:bg-amber-500/30 border-0 text-champagneGold font-sans text-xs font-semibold transition-all shadow-[0_8px_24px_rgba(0,0,0,0.45)] flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
-                      >
-                        <Ticket className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>Conseguir Entrada 🎟️</span>
-                      </a>
-                    ) : isCreator ? (
-                      <StealthBadge variant="neutral" size="default">
-                        Tu Plan • Sos anfitrión
-                      </StealthBadge>
-                    ) : isJoined ? (
-                      <StealthBadge
-                        variant="emerald"
-                        size="default"
-                        icon={<Check className="w-3.5 h-3.5 stroke-[2.5]" />}
-                      >
-                        Confirmado en el Plan
-                      </StealthBadge>
-                    ) : hasRequested ? (
-                      <StealthBadge
+                  <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+                    {plan.isOrganizerEvent && (
+                      <TacticalBadge
                         variant="amber"
-                        size="default"
-                        icon={<Clock className="w-3.5 h-3.5" />}
+                        size="sm"
+                        icon={<Sparkles className="h-3 w-3" />}
                       >
-                        Solicitud Pendiente
-                      </StealthBadge>
-                    ) : isFull ? (
-                      <StealthBadge variant="neutral" size="default">
-                        Cupo Completo
-                      </StealthBadge>
-                    ) : (
-                      <StealthButton
-                        type="button"
-                        variant="secondary"
-                        size="default"
-                        soundEffect="none"
-                        onClick={() => requestJoinPlan(plan.id)}
-                        className="w-full sm:w-auto !bg-electricViolet/20 hover:!bg-electricViolet/30 !text-electricViolet-glow"
-                      >
-                        <Zap className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>Pedir Lugar</span>
-                      </StealthButton>
+                        {plan.organizerBadge || "Organizador verificado"}
+                      </TacticalBadge>
                     )}
+
+                    <TacticalBadge
+                      variant={plan.isOrganizerEvent ? "amber" : "violet"}
+                      size="sm"
+                      icon={typeMeta.icon}
+                    >
+                      {typeMeta.label}
+                    </TacticalBadge>
                   </div>
                 </div>
 
-                {/* Commercial Event Legal Notice */}
-                {plan.isOrganizerEvent && (
-                  <div className="text-[11px] font-sans text-glass-muted satin-well-input rounded-[10px] px-2.5 py-1.5 flex items-center gap-1.5">
-                    <Shield className="w-3.5 h-3.5 text-glass-muted shrink-0" aria-hidden="true" />
-                    <span>Tablón informativo. Admisión y evento sujetos a Ley 24.240 y Ley 26.370.</span>
-                  </div>
-                )}
+                {/* Title & Description */}
+                <div className="flex flex-col gap-1">
+                  <h3 className="text-base font-bold leading-snug text-glass-primary">
+                    {plan.title}
+                  </h3>
+                  <p className="text-xs leading-relaxed text-glass-secondary">
+                    {plan.description}
+                  </p>
+                </div>
 
-                {/* Pending Requests Panel for Host */}
-                {isCreator && plan.pendingRequestUserIds.length > 0 && (
-                  <StealthCard
-                    tone="violet"
-                    padding="sm"
-                    radius="md"
-                    elevated={false}
-                    className="space-y-2"
-                  >
-                    <span className="font-sans text-xs font-bold text-electricViolet-glow block tracking-[-0.01em]">
-                      Solicitudes pendientes (<span className="font-mono">{plan.pendingRequestUserIds.length}</span>)
+                {/* Metrics row */}
+                <div className="flex flex-wrap items-center gap-2 text-xs text-glass-muted tabular-nums">
+                  <span className="inline-flex items-center gap-1.5 rounded-full satin-well-input px-2.5 py-1 font-semibold text-glass-primary">
+                    <Users className="h-3.5 w-3.5 text-[var(--vessel-sage-ink)]" />
+                    {plan.joinedUserIds.length}/{plan.capacity} cupos
+                  </span>
+
+                  <span className="inline-flex items-center gap-1.5 rounded-full satin-well-input px-2.5 py-1 font-medium text-glass-secondary">
+                    <Clock className="h-3.5 w-3.5 text-[var(--vessel-amber-ink)]" />
+                    Expira en {formatRemainingTime(plan.expiresAt)}
+                  </span>
+
+                  {plan.ticketPrice && (
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/12 px-2.5 py-1 font-semibold text-[var(--vessel-amber-ink)]">
+                      <Ticket className="h-3.5 w-3.5" />
+                      {plan.ticketPrice}
                     </span>
-                    <div className="space-y-1.5">
+                  )}
+
+                  {plan.venueAddress && (
+                    <span className="inline-flex items-center gap-1 text-xs text-glass-secondary">
+                      <MapPin className="h-3.5 w-3.5 shrink-0" />
+                      <span>{plan.venueAddress}</span>
+                    </span>
+                  )}
+                </div>
+
+                {/* Pending join requests management for plan creator */}
+                {isCreator && plan.pendingRequestUserIds.length > 0 && (
+                  <div className="flex flex-col gap-2 rounded-2xl satin-well-input p-3">
+                    <span className="text-xs font-bold text-[var(--vessel-accent-ink)]">
+                      Solicitudes pendientes ({plan.pendingRequestUserIds.length})
+                    </span>
+                    <div className="flex flex-col gap-2">
                       {plan.pendingRequestUserIds.map((applicantId) => (
                         <div
                           key={applicantId}
-                          className="flex items-center justify-between gap-2 p-2 rounded-[12px] satin-well-input border-0"
+                          className="flex items-center justify-between gap-2"
                         >
-                          <span className="font-sans text-xs text-glass-primary">
-                            Usuario: <span className="font-mono">{applicantId.slice(0, 10)}</span>
+                          <span className="truncate text-xs font-semibold text-glass-primary">
+                            {applicantId}
                           </span>
-                          <div className="flex items-center gap-1.5">
-                            <StealthButton
+                          <div className="flex shrink-0 items-center gap-1.5">
+                            <BrutalistButton
                               type="button"
                               variant="mint"
-                              size="compact"
-                              soundEffect="none"
+                              size="sm"
                               onClick={() =>
                                 respondToJoinRequest(plan.id, applicantId, "accept")
                               }
+                              className="min-h-[44px] rounded-xl px-3 text-xs font-semibold"
                             >
-                              Aceptar
-                            </StealthButton>
-                            <StealthButton
+                              <Check className="h-3.5 w-3.5" />
+                              <span>Aceptar</span>
+                            </BrutalistButton>
+                            <BrutalistButton
                               type="button"
-                              variant="secondary"
-                              size="compact"
-                              soundEffect="none"
+                              variant="ghost"
+                              size="sm"
                               onClick={() =>
                                 respondToJoinRequest(plan.id, applicantId, "decline")
                               }
+                              aria-label={`Rechazar a ${applicantId}`}
+                              className="min-h-[44px] min-w-[44px] rounded-xl px-2.5 text-xs text-[var(--vessel-crimson-ink)]"
                             >
-                              Rechazar
-                            </StealthButton>
+                              <X className="h-3.5 w-3.5" />
+                            </BrutalistButton>
                           </div>
                         </div>
                       ))}
                     </div>
-                  </StealthCard>
+                  </div>
                 )}
+
+                {/* Thumb-first actions footer */}
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  {plan.isOrganizerEvent && plan.ticketUrl ? (
+                    <BrutalistButton
+                      type="button"
+                      variant="amber"
+                      size="sm"
+                      onClick={() => {
+                        audioEngine.playPulse();
+                        window.open(plan.ticketUrl, "_blank", "noopener,noreferrer");
+                      }}
+                      className="min-h-[44px] flex-1 rounded-xl text-xs font-semibold"
+                    >
+                      <Ticket className="h-3.5 w-3.5" />
+                      <span>Conseguir Entrada</span>
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </BrutalistButton>
+                  ) : isCreator ? (
+                    <TacticalBadge variant="violet" size="default">
+                      Sos anfitrión de este plan
+                    </TacticalBadge>
+                  ) : isJoined ? (
+                    <TacticalBadge
+                      variant="emerald"
+                      size="default"
+                      icon={<Check className="h-3.5 w-3.5" />}
+                    >
+                      Ya estás sumado al plan
+                    </TacticalBadge>
+                  ) : isPending ? (
+                    <TacticalBadge
+                      variant="amber"
+                      size="default"
+                      icon={<Clock className="h-3.5 w-3.5" />}
+                    >
+                      Solicitud enviada · Esperando OK
+                    </TacticalBadge>
+                  ) : (
+                    <BrutalistButton
+                      type="button"
+                      variant={isFull ? "ghost" : "primary"}
+                      size="sm"
+                      disabled={isFull}
+                      onClick={() => {
+                        audioEngine.playPulse();
+                        requestJoinPlan(plan.id);
+                      }}
+                      className="min-h-[44px] flex-1 rounded-xl text-xs font-semibold"
+                    >
+                      <Users className="h-3.5 w-3.5" />
+                      <span>{isFull ? "Cupo completo" : "Pedir lugar"}</span>
+                    </BrutalistButton>
+                  )}
+                </div>
               </StealthCard>
             );
           })}

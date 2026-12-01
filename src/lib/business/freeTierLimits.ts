@@ -8,7 +8,7 @@ export const FREE_TIER_LIMITS = {
   maxPhotosPerAlbum: 10,
   maxBioLength: 280,
   canUseVideo: false,
-  maxFreeRadarDistanceMeters: 1000,
+  maxFreeRadarDistanceMeters: 10000,
   maxFreeProfilesInMatrix: 99,
   isGridQuotaEnforced: false,
   partyPassDurationHours: 24,
@@ -17,3 +17,8 @@ export const FREE_TIER_LIMITS = {
 } as const;
 
 export type FreeTierLimits = typeof FREE_TIER_LIMITS;
+
+export const SUBSCRIPTION_PRICING = {
+  monthlyUsd: 14.99,
+  currency: "USD",
+} as const;

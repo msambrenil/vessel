@@ -65,19 +65,19 @@ export const FilterPill: React.FC<FilterPillProps> = ({
 
   const activeStyles: Record<FilterPillVariant, string> = {
     default:
-      "bg-electricViolet text-white font-semibold shadow-[inset_0_1px_0_0_rgba(255,255,255,0.28),0_4px_16px_rgba(139,92,246,0.35)] border-0",
+      "bg-glass-primary text-glass-canvas font-semibold shadow-card-elevation border-0",
     violet:
-      "bg-electricViolet text-white font-semibold shadow-[inset_0_1px_0_0_rgba(255,255,255,0.28),0_4px_16px_rgba(139,92,246,0.35)] border-0",
+      "bg-electricViolet text-white font-semibold shadow-[inset_0_1px_0_0_rgba(255,255,255,0.24),0_4px_14px_rgba(224,90,71,0.28)] border-0",
     purple:
-      "bg-electricViolet text-white font-semibold shadow-[inset_0_1px_0_0_rgba(255,255,255,0.28),0_4px_16px_rgba(139,92,246,0.35)] border-0",
+      "bg-electricViolet text-white font-semibold shadow-[inset_0_1px_0_0_rgba(255,255,255,0.24),0_4px_14px_rgba(224,90,71,0.28)] border-0",
     amber:
-      "bg-amber-600 text-white font-semibold shadow-[inset_0_1px_0_0_rgba(255,255,255,0.28),0_4px_16px_rgba(245,158,11,0.35)] border-0",
+      "bg-amber-600 text-white font-semibold shadow-[inset_0_1px_0_0_rgba(255,255,255,0.24),0_4px_14px_rgba(196,116,36,0.28)] border-0",
     emerald:
-      "bg-emerald-600 text-white font-semibold shadow-[inset_0_1px_0_0_rgba(255,255,255,0.28),0_4px_16px_rgba(16,185,129,0.35)] border-0",
+      "bg-emerald-600 text-white font-semibold shadow-[inset_0_1px_0_0_rgba(255,255,255,0.24),0_4px_14px_rgba(46,125,91,0.28)] border-0",
     cyan:
-      "bg-cyan-600 text-white font-semibold shadow-[inset_0_1px_0_0_rgba(255,255,255,0.28),0_4px_16px_rgba(8,145,178,0.35)] border-0",
+      "bg-sky-700 text-white font-semibold shadow-[inset_0_1px_0_0_rgba(255,255,255,0.24),0_4px_14px_rgba(3,105,161,0.24)] border-0",
     blood:
-      "bg-bloodNeon text-white font-semibold shadow-[inset_0_1px_0_0_rgba(255,255,255,0.28),0_4px_16px_rgba(244,63,94,0.35)] border-0",
+      "bg-bloodNeon text-white font-semibold shadow-[inset_0_1px_0_0_rgba(255,255,255,0.24),0_4px_14px_rgba(214,61,66,0.28)] border-0",
   };
 
   const idleStyles = `${VESSEL_TOKENS.materials.pill} text-glass-secondary font-medium hover:text-glass-primary border-0 transition-colors`;
@@ -117,7 +117,7 @@ export const FilterPill: React.FC<FilterPillProps> = ({
           )}
           <span className="whitespace-nowrap truncate">{label}</span>
           {typeof count === "number" && count > 0 && (
-            <span className="text-[11px] px-1.5 py-0.5 rounded-full font-mono shrink-0 bg-black/25 text-white font-semibold shadow-xs">
+            <span className="text-[11px] px-1.5 py-0.5 rounded-full font-sans tabular-nums shrink-0 bg-black/20 text-white font-semibold shadow-xs">
               {count}
             </span>
           )}
@@ -165,10 +165,10 @@ export const FilterPill: React.FC<FilterPillProps> = ({
       <span className="whitespace-nowrap truncate">{label}</span>
       {typeof count === "number" && count > 0 && (
         <span
-          className={`text-[11px] px-1.5 py-0.5 rounded-full font-mono shrink-0 ${
+          className={`text-[11px] px-1.5 py-0.5 rounded-full font-sans tabular-nums shrink-0 ${
             active
-              ? "bg-black/25 text-white font-semibold"
-              : "bg-obsidian-surface text-glass-muted"
+              ? "bg-black/20 text-white font-semibold"
+              : "bg-obsidian-hover text-glass-muted"
           }`}
         >
           {count}

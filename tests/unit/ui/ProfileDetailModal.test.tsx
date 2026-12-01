@@ -74,6 +74,7 @@ const mockOpenVoiceRecorder = vi.fn();
 const mockGetMutualKinkMatches = vi.fn().mockReturnValue([]);
 const mockUnlockVault = vi.fn();
 const mockValidateEncounter = vi.fn();
+const mockAddTestimonial = vi.fn();
 const mockPlayVoiceVibe = vi.fn();
 const mockStopVoiceVibe = vi.fn();
 const mockHasMutualPulse = vi.fn().mockReturnValue(false);
@@ -100,6 +101,8 @@ const mockVesselState = {
   unlockVault: mockUnlockVault,
   validatedEncounters: {},
   validateEncounter: mockValidateEncounter,
+  addTestimonial: mockAddTestimonial,
+  myReceivedTestimonials: [],
   activePlayingVoiceId: null,
   playVoiceVibe: mockPlayVoiceVibe,
   stopVoiceVibe: mockStopVoiceVibe,
@@ -142,12 +145,13 @@ vi.mock("@/lib/audio/SubBassAudioEngine", () => ({
   },
 }));
 
-describe("ProfileDetailModal — Refactor Ergonómico de 3 Pestañas (Fase 3)", () => {
+describe("ProfileDetailModal — Flujo Único Limpio (Ola 2)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockGetMutualKinkMatches.mockReturnValue([]);
   });
 
-  it("debe renderizar el encabezado y el perfil con la pestaña Perfil por defecto", () => {
+  it("debe renderizar el encabezado y la ficha de un único scroll sin pestañas", () => {
     render(
       <ProfileDetailModal
         profile={mockProfile}
@@ -159,10 +163,19 @@ describe("ProfileDetailModal — Refactor Ergonómico de 3 Pestañas (Fase 3)", 
     expect(screen.getAllByText("VALENTIN_CYBER").length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText("Atlético / Gym")).toBeInTheDocument();
     expect(screen.getByText(/Diseñador visual y de noche/i)).toBeInTheDocument();
-    expect(screen.getByTestId("tab-profile-trigger")).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByText(/Tiene lugar/i)).toBeInTheDocument();
+    expect(screen.getByText(/Negativo en PrEP/i)).toBeInTheDocument();
+    expect(screen.getByText(/Humano Verificado 3D/i)).toBeInTheDocument();
+
+    // Sin pestañas redundantes ni hash técnico
+    expect(screen.queryByTestId("tab-profile-trigger")).toBeNull();
+    expect(screen.queryByTestId("tab-chemistry-trigger")).toBeNull();
+    expect(screen.queryByTestId("tab-trust-trigger")).toBeNull();
+    expect(screen.queryByText(/0x7F2A/i)).toBeNull();
   });
 
-  it("permite alternar entre las 3 pestañas tácticas (Perfil, Química & Morbo, Confianza)", () => {
+  it("muestra las coincidencias ciegas de morbo (Mutual Kinks) al tope cuando existen matches", () => {
+    mockGetMutualKinkMatches.mockReturnValue([{ kinkId: "leather" }]);
     render(
       <ProfileDetailModal
         profile={mockProfile}
@@ -171,21 +184,9 @@ describe("ProfileDetailModal — Refactor Ergonómico de 3 Pestañas (Fase 3)", 
       />
     );
 
-    // 1. Pestaña Perfil (por defecto)
-    expect(screen.getByText(/Diseñador visual y de noche/i)).toBeInTheDocument();
-
-    // 2. Alternar a Pestaña Química & Morbo
-    const chemistryTab = screen.getByTestId("tab-chemistry-trigger");
-    fireEvent.click(chemistryTab);
-    expect(screen.getByText("Encuentro hoy")).toBeInTheDocument();
-    expect(screen.getByText("Solo con protección")).toBeInTheDocument();
-
-    // 3. Alternar a Pestaña Confianza
-    const trustTab = screen.getByTestId("tab-trust-trigger");
-    fireEvent.click(trustTab);
-    expect(screen.getByText(/Disponibilidad de Casa/i)).toBeInTheDocument();
-    expect(screen.getByText("TIENE CASA 🏠")).toBeInTheDocument();
-    expect(screen.getByText(/Negativo en PrEP/i)).toBeInTheDocument();
+    const mutualCard = screen.getByTestId("profile-detail-mutual-kinks");
+    expect(mutualCard).toBeInTheDocument();
+    expect(mutualCard).toHaveTextContent(/Coincidencia secreta/i);
   });
 
   it("debe enviar un pulso instantáneo al tocar el botón kinetic en el dock", () => {
@@ -250,8 +251,7 @@ describe("ProfileDetailModal — Refactor Ergonómico de 3 Pestañas (Fase 3)", 
     expect(mockToggleFavorite).toHaveBeenCalledWith(mockProfile.id);
   });
 
-  it("despliega el flujo de Coordinar Cita ⚡ al hacer clic en el CTA primario", async () => {
-    const { audioEngine } = await import("@/lib/audio/SubBassAudioEngine");
+  it("mantiene el dock limpio (solo Toque y Chatear) sin botón redundante de Pactar encuentro", () => {
     render(
       <ProfileDetailModal
         profile={mockProfile}
@@ -260,11 +260,12 @@ describe("ProfileDetailModal — Refactor Ergonómico de 3 Pestañas (Fase 3)", 
       />
     );
 
-    const sintonizarBtns = screen.getAllByRole("button", { name: /Pactar encuentro|Coordinar Cita|Sintonizar con Pre-Flight/i });
-    expect(sintonizarBtns.length).toBeGreaterThanOrEqual(1);
-    fireEvent.click(sintonizarBtns[0]);
-
-    expect(audioEngine.playSubBass).toHaveBeenCalledWith(60);
+    expect(
+      screen.queryByRole("button", { name: /Pactar encuentro/i })
+    ).toBeNull();
+    expect(
+      screen.getByRole("button", { name: /Abrir chat efímero/i })
+    ).toBeInTheDocument();
   });
 
   it("renderiza de forma segura un perfil real de producción con campos undefined (galleryUrls, healthStatus, etc.)", () => {
@@ -284,7 +285,6 @@ describe("ProfileDetailModal — Refactor Ergonómico de 3 Pestañas (Fase 3)", 
       distanceMeters: 200,
       statement: "En la Matrix de verdad",
       hivStatus: "Negativo en PrEP" as const,
-      // Los siguientes campos suelen venir ausentes en documentos directos de Firestore:
       galleryUrls: undefined,
       healthStatus: undefined,
       testimonials: undefined,
@@ -306,15 +306,69 @@ describe("ProfileDetailModal — Refactor Ergonómico de 3 Pestañas (Fase 3)", 
     }).not.toThrow();
 
     expect(screen.getAllByText("OPERATIVO_REAL").length).toBeGreaterThanOrEqual(1);
+  });
 
-    // Navegar por las pestañas para asegurar que ninguna subsección falle
-    const chemistryTab = screen.getByTestId("tab-chemistry-trigger");
-    fireEvent.click(chemistryTab);
-    expect(screen.getByRole("tab", { selected: true })).toBe(chemistryTab);
+  it("muestra el banner On-The-Clock e indicadores de confianza en el flujo único", () => {
+    const readyProfile = {
+      ...mockProfile,
+      onTheClock: {
+        isActive: true,
+        durationMinutes: 60,
+        startedAt: "2026-10-04T12:00:00Z",
+        expiresAt: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
+        statusNote: "Disponible ahora por Palermo",
+      },
+    } as unknown as VesselProfile;
 
-    const trustTab = screen.getByTestId("tab-trust-trigger");
-    fireEvent.click(trustTab);
-    expect(screen.getByRole("tab", { selected: true })).toBe(trustTab);
+    render(
+      <ProfileDetailModal
+        profile={readyProfile}
+        onClose={mockOnClose}
+        onOpenChat={mockOnOpenChat}
+      />
+    );
+
+    const onTheClockBanner = screen.getByTestId("profile-detail-on-the-clock-banner");
+    expect(onTheClockBanner).toBeInTheDocument();
+    expect(onTheClockBanner).toHaveTextContent(/Disponible ahora por Palermo/i);
+    expect(screen.getByText(/Humano Verificado 3D/i)).toBeInTheDocument();
+    expect(screen.getByText(/Cero plantones/i)).toBeInTheDocument();
+  });
+
+  it("muestra el bloque de Nota privada y Testimonios & Doble Consentimiento", () => {
+    const profileWithTestimonials = {
+      ...mockProfile,
+      testimonials: [
+        {
+          id: "t-1",
+          authorId: "usr-2",
+          authorCodename: "MATEO_CABA",
+          authorAvatar: "",
+          content: "Súper puntual y buena onda.",
+          tags: ["Puntual", "Respetuoso"],
+          createdAt: "Hoy",
+          status: "approved" as const,
+        },
+      ],
+    } as unknown as VesselProfile;
+
+    render(
+      <ProfileDetailModal
+        profile={profileWithTestimonials}
+        onClose={mockOnClose}
+        onOpenChat={mockOnOpenChat}
+      />
+    );
+
+    expect(screen.getByTestId("profile-private-note-card")).toBeInTheDocument();
+    const testimonialsCard = screen.getByTestId("profile-testimonials-card");
+    expect(testimonialsCard).toBeInTheDocument();
+    expect(testimonialsCard).toHaveTextContent(/Testimonios & Doble Consentimiento/i);
+    expect(testimonialsCard).toHaveTextContent(/MATEO_CABA/);
+    expect(testimonialsCard).toHaveTextContent(/Súper puntual y buena onda\./);
+
+    fireEvent.click(screen.getByTestId("profile-private-note-edit-btn"));
+    expect(screen.getByTestId("quick-private-note-sheet")).toBeInTheDocument();
   });
 });
 

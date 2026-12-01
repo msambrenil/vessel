@@ -8,6 +8,7 @@ import {
   useRadarMatrix,
   useDiary,
 } from "@/context/VesselContext";
+import { useGroupsOptional } from "@/context/domains/GroupsContext";
 import {
   MessageCircle,
   Compass,
@@ -18,15 +19,18 @@ import {
 } from "lucide-react";
 import { ActiveNavView } from "@/types/vessel";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
-import { useRouter, usePathname } from "next/navigation";
-import Link from "next/link";
+import { useRouter, usePathname } from "@/lib/navigation/router";
+import Link from "@/lib/navigation/router";
 import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
+import { pickLang } from "@/lib/i18n/translations";
 import {
+  BrutalistButton,
   GlassEffectContainer,
   ScrollEdgeGlassMask,
   VESSEL_TOKENS,
   updateInteractiveSpecularPointer,
 } from "@/components/ui";
+import { VesselLogo } from "@/components/brand/VesselLogo";
 
 const MotionLink = motion.create(Link);
 
@@ -38,6 +42,13 @@ interface NavBadgeConfig {
   variant: "crimson" | "violet";
 }
 
+interface NavSubItemConfig {
+  id: string;
+  href: string;
+  label: string;
+  isActive: boolean;
+}
+
 interface NavNodeConfig {
   id: ActiveNavView;
   href: string;
@@ -45,21 +56,46 @@ interface NavNodeConfig {
   ariaLabel: string;
   Icon: LucideIcon;
   badge?: NavBadgeConfig | null;
+  subItems?: NavSubItemConfig[];
 }
 
-export const BrutalistNav: React.FC = () => {
+export interface BrutalistNavProps {
+  hasTopHeader?: boolean;
+  isHiddenByKeyboard?: boolean;
+}
+
+export const BrutalistNav: React.FC<BrutalistNavProps> = ({
+  hasTopHeader: _hasTopHeader = true,
+  isHiddenByKeyboard = false,
+}) => {
   const router = useRouter();
   const pathname = usePathname();
   const { activeView, setActiveView, unreadPulsesCount } = useRadarMatrix();
-  const { language } = useSettings();
+  const { language, featureFlags } = useSettings();
+  const nocheVivaEnabled = Boolean(featureFlags?.nocheVivaEnabled);
   const { unreadMessagesCount } = useChat();
   const { diaryEntries } = useDiary();
+  const groupsCtx =
+    typeof useGroupsOptional === "function" ? useGroupsOptional() : undefined;
+  const unreadGroupsCount = groupsCtx?.unreadGroupsCount ?? 0;
 
   const [isMounted, setIsMounted] = useState(false);
+  const [urlQueryTab, setUrlQueryTab] = useState<string>("");
 
   useEffect(() => {
     setIsMounted(true);
   }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const syncSearch = () => {
+      const params = new URLSearchParams(window.location.search);
+      setUrlQueryTab(params.get("tab") || "");
+    };
+    syncSearch();
+    window.addEventListener("popstate", syncSearch);
+    return () => window.removeEventListener("popstate", syncSearch);
+  }, [pathname]);
 
   const upcomingCount = useMemo(
     () => diaryEntries?.filter((e) => e.isUpcoming).length || 0,
@@ -67,7 +103,8 @@ export const BrutalistNav: React.FC = () => {
   );
 
   const currentTab: ActiveNavView = useMemo(() => {
-    if (pathname?.startsWith("/chat")) return "chat";
+    if (pathname?.startsWith("/chat") || pathname?.startsWith("/groups"))
+      return "chat";
     if (pathname?.startsWith("/diary")) return "diary";
     if (pathname?.startsWith("/nightlife")) return "nightlife";
     if (pathname?.startsWith("/account")) return "account";
@@ -83,21 +120,33 @@ export const BrutalistNav: React.FC = () => {
 
   const navNodes: NavNodeConfig[] = useMemo(() => {
     const unreadMsgs = unreadMessagesCount || 0;
+    const unreadGrps = unreadGroupsCount || 0;
     const unreadPulses = unreadPulsesCount || 0;
-    const totalHilosUpdates = unreadMsgs + unreadPulses;
+    const totalHilosUpdates = unreadMsgs + unreadGrps + unreadPulses;
 
-    const hilosBadgeTitle =
-      language === "es"
-        ? unreadPulses > 0 && unreadMsgs > 0
-          ? `${totalHilosUpdates} novedades (${unreadMsgs} mensajes, ${unreadPulses} toques)`
-          : unreadPulses > 0
-          ? `${unreadPulses} toques entrantes`
-          : `${unreadMsgs} mensajes sin leer`
-        : unreadPulses > 0 && unreadMsgs > 0
+    const hilosBadgeTitle = pickLang(
+      language,
+      unreadPulses > 0 && unreadMsgs > 0
+        ? `${totalHilosUpdates} novedades (${unreadMsgs} mensajes, ${unreadPulses} toques)`
+        : unreadPulses > 0
+        ? `${unreadPulses} toques entrantes`
+        : `${unreadMsgs} mensajes sin leer`,
+      unreadPulses > 0 && unreadMsgs > 0
         ? `${totalHilosUpdates} updates (${unreadMsgs} messages, ${unreadPulses} taps)`
         : unreadPulses > 0
         ? `${unreadPulses} incoming taps`
-        : `${unreadMsgs} unread messages`;
+        : `${unreadMsgs} unread messages`,
+      unreadPulses > 0 && unreadMsgs > 0
+        ? `${totalHilosUpdates} novidades (${unreadMsgs} mensagens, ${unreadPulses} toques)`
+        : unreadPulses > 0
+        ? `${unreadPulses} toques recebidos`
+        : `${unreadMsgs} mensagens não lidas`
+    );
+
+    const hilosLabel = pickLang(language, "Hilos", "Threads", "Conversas");
+    const nightLabel = pickLang(language, "Noche", "Night", "Noite");
+    const diaryLabel = pickLang(language, "Agenda", "Diary", "Agenda");
+    const accountLabel = pickLang(language, "Perfil", "Profile", "Perfil");
 
     return [
       {
@@ -106,12 +155,42 @@ export const BrutalistNav: React.FC = () => {
         label: "Radar",
         ariaLabel: "Radar",
         Icon: Compass,
+        subItems: [
+          {
+            id: "radar-echo",
+            href: "/radar/echo",
+            label: pickLang(
+              language,
+              "Publicar estado",
+              "Post status",
+              "Publicar status"
+            ),
+            isActive: pathname === "/radar/echo",
+          },
+          {
+            id: "radar-filters",
+            href: "/radar/filters",
+            label: pickLang(language, "Filtros", "Filters", "Filtros"),
+            isActive: pathname === "/radar/filters",
+          },
+          {
+            id: "radar-travel",
+            href: "/radar/travel",
+            label: pickLang(
+              language,
+              "Modo Viajero",
+              "Travel Mode",
+              "Modo Viajante"
+            ),
+            isActive: pathname === "/radar/travel",
+          },
+        ],
       },
       {
         id: "chat",
         href: "/chat",
-        label: language === "es" ? "Hilos" : "Threads",
-        ariaLabel: language === "es" ? "Hilos" : "Threads",
+        label: hilosLabel,
+        ariaLabel: hilosLabel,
         Icon: MessageCircle,
         badge:
           isMounted && totalHilosUpdates > 0
@@ -119,155 +198,395 @@ export const BrutalistNav: React.FC = () => {
                 testId: "hilos-unread-badge",
                 text: totalHilosUpdates > 9 ? "9+" : totalHilosUpdates,
                 title: hilosBadgeTitle,
-                ariaLabel:
-                  language === "es"
-                    ? `${totalHilosUpdates} novedades`
-                    : `${totalHilosUpdates} updates`,
+                ariaLabel: pickLang(
+                  language,
+                  `${totalHilosUpdates} novedades`,
+                  `${totalHilosUpdates} updates`,
+                  `${totalHilosUpdates} novidades`
+                ),
                 variant: "crimson",
               }
             : null,
+        subItems: [
+          {
+            id: "chat-messages",
+            href: "/chat",
+            label: pickLang(language, "Mensajes", "Messages", "Mensagens"),
+            isActive:
+              (pathname === "/chat" &&
+                urlQueryTab !== "groups" &&
+                urlQueryTab !== "pulses") ||
+              Boolean(pathname?.startsWith("/chat/")),
+          },
+          {
+            id: "chat-groups",
+            href: "/chat?tab=groups",
+            label: pickLang(language, "Grupos", "Groups", "Grupos"),
+            isActive:
+              (pathname === "/chat" && urlQueryTab === "groups") ||
+              Boolean(pathname?.startsWith("/groups")),
+          },
+          {
+            id: "chat-pulses",
+            href: "/chat?tab=pulses",
+            label: pickLang(language, "Toques", "Nudges", "Toques"),
+            isActive: pathname === "/chat" && urlQueryTab === "pulses",
+          },
+        ],
       },
-      {
-        id: "nightlife",
-        href: "/nightlife",
-        label: language === "es" ? "Noche" : "Night",
-        ariaLabel: language === "es" ? "Noche" : "Night",
-        Icon: Sparkles,
-      },
+      ...(nocheVivaEnabled
+        ? [
+            {
+              id: "nightlife" as ActiveNavView,
+              href: "/nightlife",
+              label: nightLabel,
+              ariaLabel: nightLabel,
+              Icon: Sparkles,
+            },
+          ]
+        : []),
       {
         id: "diary",
         href: "/diary",
-        label: language === "es" ? "Agenda" : "Diary",
-        ariaLabel: language === "es" ? "Agenda" : "Diary",
+        label: diaryLabel,
+        ariaLabel: diaryLabel,
         Icon: Calendar,
         badge:
           isMounted && upcomingCount > 0
             ? {
                 testId: "diary-upcoming-badge",
                 text: upcomingCount,
-                ariaLabel:
-                  language === "es"
-                    ? `${upcomingCount} citas próximas`
-                    : `${upcomingCount} upcoming dates`,
+                ariaLabel: pickLang(
+                  language,
+                  `${upcomingCount} citas próximas`,
+                  `${upcomingCount} upcoming dates`,
+                  `${upcomingCount} encontros próximos`
+                ),
                 variant: "violet",
               }
             : null,
+        subItems: [
+          {
+            id: "diary-new",
+            href: "/diary/new",
+            label: pickLang(
+              language,
+              "Nueva cita",
+              "New date",
+              "Novo encontro"
+            ),
+            isActive: pathname === "/diary/new",
+          },
+          {
+            id: "diary-exposure",
+            href: "/diary/exposure",
+            label: pickLang(
+              language,
+              "Aviso anónimo ETS",
+              "Anonymous STI alert",
+              "Aviso anônimo de IST"
+            ),
+            isActive: pathname === "/diary/exposure",
+          },
+        ],
       },
       {
         id: "account",
         href: "/account",
-        label: language === "es" ? "Perfil" : "Profile",
-        ariaLabel: language === "es" ? "Perfil" : "Profile",
+        label: accountLabel,
+        ariaLabel: accountLabel,
         Icon: User,
+        subItems: [
+          {
+            id: "account-security",
+            href: "/account/security",
+            label: pickLang(
+              language,
+              "Salud y Seguridad",
+              "Health & Security",
+              "Saúde e Segurança"
+            ),
+            isActive:
+              pathname === "/account/security" || pathname === "/safety",
+          },
+          {
+            id: "account-photos",
+            href: "/account/photos",
+            label: pickLang(
+              language,
+              "Fotos y álbumes",
+              "Photos & albums",
+              "Fotos e álbuns"
+            ),
+            isActive: pathname === "/account/photos",
+          },
+          {
+            id: "account-vibe",
+            href: "/account/vibe",
+            label: pickLang(
+              language,
+              "Mi ficha y lugar",
+              "Card & place",
+              "Minha ficha e local"
+            ),
+            isActive: pathname === "/account/vibe",
+          },
+          {
+            id: "account-kinks",
+            href: "/account/kinks",
+            label: pickLang(language, "Morbos", "Kinks", "Fetiches"),
+            isActive: pathname === "/account/kinks",
+          },
+          {
+            id: "account-testimonials",
+            href: "/account/testimonials",
+            label: pickLang(
+              language,
+              "Testimonios",
+              "Testimonials",
+              "Depoimentos"
+            ),
+            isActive: pathname === "/account/testimonials",
+          },
+          {
+            id: "account-settings",
+            href: "/account/settings",
+            label: pickLang(language, "Ajustes", "Settings", "Ajustes"),
+            isActive: pathname === "/account/settings",
+          },
+        ],
       },
     ];
-  }, [language, isMounted, unreadMessagesCount, unreadPulsesCount, upcomingCount]);
+  }, [
+    language,
+    isMounted,
+    unreadMessagesCount,
+    unreadGroupsCount,
+    unreadPulsesCount,
+    upcomingCount,
+    nocheVivaEnabled,
+    pathname,
+    urlQueryTab,
+  ]);
+
+  const navigateWithTransition = (
+    e: React.MouseEvent,
+    targetHref: string,
+    navId: ActiveNavView
+  ) => {
+    setActiveView(navId);
+    const [targetPath, targetQuery] = targetHref.split("?");
+    if (targetQuery) {
+      const nextTab = new URLSearchParams(targetQuery).get("tab") || "";
+      setUrlQueryTab(nextTab);
+    } else {
+      setUrlQueryTab("");
+    }
+    const currentFull =
+      typeof window !== "undefined"
+        ? `${window.location.pathname}${window.location.search}`
+        : pathname;
+    if (currentFull !== targetHref) {
+      e.preventDefault();
+      safeStartViewTransition(() => {
+        router.push(targetHref);
+      });
+    } else if (pathname !== targetPath) {
+      e.preventDefault();
+      safeStartViewTransition(() => {
+        router.push(targetHref);
+      });
+    }
+  };
 
   return (
     <nav
       role="navigation"
-      aria-label={
-        language === "es"
-          ? "Navegación Principal de VESSEL"
-          : "VESSEL Primary Navigation"
-      }
-      className="fixed bottom-0 left-0 right-0 z-40 px-2 sm:px-4 pointer-events-none pb-[max(env(safe-area-inset-bottom,0px),10px)] select-none"
+      aria-label={pickLang(
+        language,
+        "Navegación Principal de VESSEL",
+        "VESSEL Primary Navigation",
+        "Navegação Principal do VESSEL"
+      )}
+      aria-hidden={isHiddenByKeyboard || undefined}
+      data-keyboard-hidden={isHiddenByKeyboard ? "true" : undefined}
+      className={`fixed bottom-0 left-0 right-0 z-40 px-2 sm:px-4 lg:top-4 lg:bottom-4 lg:left-4 lg:right-auto lg:w-[84px] xl:w-[236px] lg:px-0 lg:pb-0 pointer-events-none pb-[max(env(safe-area-inset-bottom,0px),10px)] select-none transition-[transform,opacity] duration-200 ease-out ${
+        isHiddenByKeyboard
+          ? "translate-y-full opacity-0 lg:translate-y-0 lg:opacity-100"
+          : "translate-y-0 opacity-100"
+      }`}
     >
-      {/* Adaptive Liquid Glass bottom scroll edge diffraction mask (iOS 26 bottomEdgeEffect) */}
-      <ScrollEdgeGlassMask
-        edge="bottom"
-        intensity="hard"
-        heightClassName="h-32"
-        className="fixed -z-10"
-      />
+      {/* Adaptive Liquid Glass bottom scroll edge diffraction mask (mobile dock only) */}
+      {!isHiddenByKeyboard && (
+        <ScrollEdgeGlassMask
+          edge="bottom"
+          intensity="hard"
+          heightClassName="h-32"
+          className="fixed -z-10 lg:hidden"
+        />
+      )}
 
-      <div className="w-full max-w-lg sm:max-w-xl mx-auto pointer-events-auto">
-        {/* Suspended Liquid Glass Dock — Solid Glass Body with 36px Blur & High Text Contrast */}
+      <div
+        className={`w-full max-w-lg sm:max-w-xl lg:max-w-none lg:h-full mx-auto ${
+          isHiddenByKeyboard
+            ? "pointer-events-none lg:pointer-events-auto"
+            : "pointer-events-auto"
+        }`}
+      >
+        {/* Suspended Liquid Glass Dock (Mobile) / Full-Height Floating Left Rail (Desktop lg+) */}
         <GlassEffectContainer
           namespace="primary-dock"
           spacing={6}
-          className={`w-full block ${VESSEL_TOKENS.materials.chrome} liquid-glass-dock ${VESSEL_TOKENS.concentric.dock.outer} ${VESSEL_TOKENS.concentric.dock.padding}`}
+          className={`w-full block lg:h-full lg:flex lg:flex-col ${VESSEL_TOKENS.materials.chrome} liquid-glass-dock ${VESSEL_TOKENS.concentric.dock.outer} ${VESSEL_TOKENS.concentric.dock.padding} lg:py-3`}
         >
-          <div className="grid grid-cols-5 items-center gap-1 sm:gap-1.5 w-full">
-            {navNodes.map(({ id, href, label, ariaLabel, Icon, badge }) => {
-              const isActive = currentTab === id;
+          {/* Desktop Brand Anchor above Navigation Rail */}
+          <div className="hidden lg:flex flex-col items-center xl:items-stretch w-full shrink-0">
+            <BrutalistButton
+              type="button"
+              variant="ghost"
+              data-testid="desktop-rail-logo"
+              title="VESSEL · Radar"
+              aria-label="VESSEL · Radar"
+              onClick={() => {
+                audioEngine.playPulse();
+                setActiveView("grid");
+                if (pathname !== "/radar") {
+                  safeStartViewTransition(() => {
+                    router.push("/radar");
+                  });
+                }
+              }}
+              className="!min-h-[44px] !w-full !px-2 xl:!px-3.5 !rounded-[20px] flex items-center justify-center xl:justify-start border-0 !bg-transparent hover:!bg-obsidian-hover/55 shrink-0"
+            >
+              <VesselLogo
+                size={26}
+                showWordmark={false}
+                className="xl:hidden"
+              />
+              <VesselLogo
+                size={28}
+                showWordmark={true}
+                className="hidden xl:inline-flex"
+              />
+            </BrutalistButton>
+            <div
+              className="h-px w-full bg-glass-rim/35 my-2"
+              aria-hidden="true"
+            />
+          </div>
 
-              return (
-                <MotionLink
-                  key={id}
-                  href={href}
-                  prefetch
-                  whileTap={{ scale: 0.95 }}
-                  onPointerMove={updateInteractiveSpecularPointer}
-                  onClick={(e) => {
-                    if (!isActive) audioEngine.playPulse();
-                    setActiveView(id);
-                    if (pathname !== href) {
-                      e.preventDefault();
-                      safeStartViewTransition(() => {
-                        router.push(href);
-                      });
-                    }
-                  }}
-                  className={`relative flex flex-col items-center justify-center w-full py-1 h-[54px] sm:h-[56px] ${VESSEL_TOKENS.concentric.dock.inner} border-0 liquid-glass-interactive transition-colors duration-200 group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary select-none ${
-                    isActive
-                      ? "text-glass-primary"
-                      : "text-glass-secondary hover:text-glass-primary hover:bg-obsidian-hover/55"
-                  }`}
-                  aria-label={ariaLabel}
-                  aria-current={isActive ? "page" : undefined}
-                >
-                  {isActive && (
-                    <motion.div
-                      layoutId="glass-nav-pill-orb"
-                      className={`absolute inset-0 ${VESSEL_TOKENS.concentric.dock.inner} ${VESSEL_TOKENS.materials.lensViolet} pointer-events-none`}
-                      transition={VESSEL_TOKENS.motion.lensLiquidSpring}
-                    />
-                  )}
+          <div
+            className={`grid ${
+              nocheVivaEnabled ? "grid-cols-5" : "grid-cols-4"
+            } lg:flex lg:flex-col lg:flex-1 lg:min-h-0 lg:overflow-y-auto custom-scrollbar items-center xl:items-stretch gap-1 sm:gap-1.5 xl:gap-1 w-full`}
+          >
+            {navNodes.map(
+              ({ id, href, label, ariaLabel, Icon, badge, subItems }) => {
+                const isActive = currentTab === id;
 
-                  <div className="relative z-10 w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center shrink-0">
-                    <Icon
-                      className={`w-5 h-5 transition-all duration-200 ${
-                        isActive
-                          ? "text-glass-primary stroke-[2.3] drop-shadow-[0_0_8px_rgba(139,92,246,0.45)]"
-                          : "stroke-[1.95] text-glass-secondary group-hover:text-glass-primary group-hover:scale-105"
-                      }`}
-                    />
-                    <AnimatePresence initial={false}>
-                      {badge && (
-                        <motion.span
-                          key={badge.testId}
-                          initial={{ opacity: 0, scale: 0.5 }}
-                          animate={{ opacity: 1, scale: 1 }}
-                          exit={{ opacity: 0, scale: 0.5 }}
-                          transition={VESSEL_TOKENS.motion.morphDropletSpring}
-                          data-testid={badge.testId}
-                          title={badge.title}
-                          aria-label={badge.ariaLabel}
-                          className={`absolute -top-1 -right-2 z-20 ${
-                            badge.variant === "crimson"
-                              ? "min-w-[17px] h-[17px] text-[10px] px-1 bg-gradient-to-b from-rose-400 to-bloodNeon shadow-[inset_0_1px_0_0_rgba(255,255,255,0.42),0_3px_10px_rgba(244,63,94,0.5)]"
-                              : "min-w-[16px] h-[16px] text-[9.5px] px-1 bg-gradient-to-b from-purple-400 to-electricViolet shadow-[inset_0_1px_0_0_rgba(255,255,255,0.38),0_3px_10px_rgba(139,92,246,0.45)]"
-                          } text-white font-mono font-bold tabular-nums rounded-full ring-1 ring-glass-canvas flex items-center justify-center pointer-events-none`}
-                        >
-                          {badge.text}
-                        </motion.span>
-                      )}
-                    </AnimatePresence>
-                  </div>
-
-                  <span
-                    className={`relative z-10 text-[11px] font-sans tracking-[-0.01em] truncate transition-colors duration-200 ${
-                      isActive
-                        ? "font-semibold text-glass-primary"
-                        : "font-medium text-glass-secondary group-hover:text-glass-primary"
-                    }`}
+                return (
+                  <div
+                    key={id}
+                    className="w-full flex flex-col items-center xl:items-stretch"
                   >
-                    {label}
-                  </span>
-                </MotionLink>
-              );
-            })}
+                    <MotionLink
+                      href={href}
+                      prefetch
+                      whileTap={{ scale: 0.95 }}
+                      onPointerMove={updateInteractiveSpecularPointer}
+                      onClick={(e) => {
+                        if (!isActive) audioEngine.playPulse();
+                        navigateWithTransition(e, href, id);
+                      }}
+                      className={`relative flex flex-col xl:flex-row items-center justify-center xl:justify-start xl:gap-3 xl:px-3.5 w-full py-1 h-[54px] sm:h-[56px] lg:h-[54px] xl:h-[44px] ${VESSEL_TOKENS.concentric.dock.inner} border-0 liquid-glass-interactive transition-colors duration-200 group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary select-none ${
+                        isActive
+                          ? "text-glass-primary"
+                          : "text-glass-secondary hover:text-glass-primary hover:bg-obsidian-hover/55"
+                      }`}
+                      aria-label={ariaLabel}
+                      aria-current={isActive ? "page" : undefined}
+                    >
+                      {isActive && (
+                        <motion.div
+                          layoutId="glass-nav-pill-orb"
+                          className={`absolute inset-0 ${VESSEL_TOKENS.concentric.dock.inner} ${VESSEL_TOKENS.materials.lensViolet} pointer-events-none`}
+                          transition={VESSEL_TOKENS.motion.lensLiquidSpring}
+                        />
+                      )}
+
+                      <div className="relative z-10 w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center shrink-0">
+                        <Icon
+                          className={`w-5 h-5 transition-all duration-200 ${
+                            isActive
+                              ? "text-[var(--vessel-accent-ink)] stroke-[2.25]"
+                              : "stroke-[1.9] text-glass-secondary group-hover:text-glass-primary group-hover:scale-105"
+                          }`}
+                        />
+                        <AnimatePresence initial={false}>
+                          {badge && (
+                            <motion.span
+                              key={badge.testId}
+                              initial={{ opacity: 0, scale: 0.5 }}
+                              animate={{ opacity: 1, scale: 1 }}
+                              exit={{ opacity: 0, scale: 0.5 }}
+                              transition={VESSEL_TOKENS.motion.morphDropletSpring}
+                              data-testid={badge.testId}
+                              title={badge.title}
+                              aria-label={badge.ariaLabel}
+                              className={`absolute -top-1 -right-2 z-20 ${
+                                badge.variant === "crimson"
+                                  ? "min-w-[17px] h-[17px] text-[10px] px-1 bg-bloodNeon shadow-[0_2px_8px_rgba(214,61,66,0.38)]"
+                                  : "min-w-[16px] h-[16px] text-[10px] px-1 bg-primary shadow-[0_2px_8px_rgba(224,90,71,0.34)]"
+                              } text-white font-sans font-bold tabular-nums rounded-full ring-1 ring-glass-canvas flex items-center justify-center pointer-events-none`}
+                            >
+                              {badge.text}
+                            </motion.span>
+                          )}
+                        </AnimatePresence>
+                      </div>
+
+                      <span
+                        className={`relative z-10 text-[11px] xl:text-sm font-sans tracking-[-0.01em] truncate transition-colors duration-200 ${
+                          isActive
+                            ? "font-semibold text-[var(--vessel-accent-ink)]"
+                            : "font-medium text-glass-secondary group-hover:text-glass-primary"
+                        }`}
+                      >
+                        {label}
+                      </span>
+                    </MotionLink>
+
+                    {/* Desktop xl+ Curated Submenu Rail */}
+                    {subItems && subItems.length > 0 && (
+                      <div
+                        data-testid={`desktop-submenu-${id}`}
+                        className="hidden xl:flex flex-col border-l border-glass-rim/35 ml-5 pl-2.5 mt-1 mb-2 space-y-0.5"
+                      >
+                        {subItems.map((sub) => (
+                          <Link
+                            key={sub.id}
+                            href={sub.href}
+                            prefetch
+                            onClick={(e) => {
+                              audioEngine.playPulse();
+                              navigateWithTransition(e, sub.href, id);
+                            }}
+                            aria-current={sub.isActive ? "page" : undefined}
+                            className={`flex items-center min-h-[32px] px-2.5 py-1 rounded-[12px] text-xs font-sans transition-colors truncate ${
+                              sub.isActive
+                                ? "bg-electricViolet/12 text-[var(--vessel-accent-ink)] font-semibold"
+                                : "text-glass-secondary hover:text-glass-primary hover:bg-obsidian-hover/45 font-medium"
+                            }`}
+                          >
+                            <span className="truncate">{sub.label}</span>
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              }
+            )}
           </div>
         </GlassEffectContainer>
       </div>

@@ -3,11 +3,12 @@ import React from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
 
 const mockPush = vi.fn();
+const mockReplace = vi.fn();
 
-vi.mock("next/navigation", () => ({
+vi.mock("@/lib/navigation/router", () => ({
   useRouter: () => ({
     push: mockPush,
-    replace: vi.fn(),
+    replace: mockReplace,
     back: vi.fn(),
     prefetch: vi.fn(),
   }),
@@ -35,33 +36,55 @@ vi.mock("@/components/account/tabs/LogisticsTab", () => ({
   LogisticsTab: () => <div data-testid="logistics-tab">LogisticsTab Content</div>,
 }));
 
-vi.mock("@/components/account/tabs/BoundariesTab", () => ({
-  BoundariesTab: () => <div data-testid="boundaries-tab">BoundariesTab Content</div>,
+vi.mock("@/components/diary/DiaryHealthSection", () => ({
+  DiaryHealthSection: () => <div data-testid="diary-health-section">DiaryHealth Content</div>,
+}));
+
+vi.mock("@/components/safety/EmergencyLinesCard", () => ({
+  EmergencyLinesCard: () => <div data-testid="emergency-lines-card">EmergencyLines Content</div>,
+}));
+
+vi.mock("@/components/account/LocationPrivacySection", () => ({
+  LocationPrivacySection: () => <div data-testid="location-privacy-section">LocationPrivacy Content</div>,
 }));
 
 vi.mock("@/components/account/tabs/ReputationTab", () => ({
   ReputationTab: () => <div data-testid="reputation-tab">ReputationTab Content</div>,
 }));
 
-vi.mock("@/components/account/AppSettingsSection", () => ({
-  AppSettingsSection: () => <div data-testid="app-settings-section">AppSettings Content</div>,
+vi.mock("@/components/account/BoundariesListCard", () => ({
+  BoundariesListCard: () => <div data-testid="boundaries-list-card">BoundariesList Content</div>,
 }));
 
-vi.mock("@/components/profile/QuickShareQrModal", () => ({
-  QuickShareQrModal: ({ onClose }: { onClose: () => void }) => (
-    <div data-testid="quick-share-qr">
-      <span>QR Content</span>
-      <button data-testid="btn-close-qr" onClick={onClose}>
-        Cerrar
-      </button>
-    </div>
-  ),
+vi.mock("@/components/account/AppSettingsSection", () => ({
+  AppSettingsSection: () => <div data-testid="app-settings-section">AppSettings Content</div>,
 }));
 
 vi.mock("@/context/VesselContext", () => ({
   useSettings: () => ({
     language: "es",
     t: {},
+  }),
+  useAuth: () => ({
+    myProfile: {
+      id: "user-test-01",
+      codename: "TEST_ME",
+      hivStatus: "Negativo en PrEP",
+      respectScore: 98,
+      verification: { isVerified: true },
+    },
+  }),
+  useDiary: () => ({
+    diaryEntries: [],
+    doxyPepTrackers: [],
+    addDoxyPepTracker: vi.fn(),
+    toggleHealthReminderResolved: vi.fn(),
+  }),
+  useLogistics: () => ({
+    geoPrivacyLevel: "exact_discretized",
+  }),
+  useChat: () => ({
+    boundaries: {},
   }),
 }));
 
@@ -71,7 +94,6 @@ import AccountKinksPage from "@/app/account/kinks/page";
 import AccountLogisticsPage from "@/app/account/logistics/page";
 import AccountSecurityPage from "@/app/account/security/page";
 import AccountSettingsPage from "@/app/account/settings/page";
-import AccountQrPage from "@/app/account/qr/page";
 
 describe("Zero-Modal — Fase 3 (Centro de Identidad y Ajustes)", () => {
   beforeEach(() => {
@@ -85,9 +107,10 @@ describe("Zero-Modal — Fase 3 (Centro de Identidad y Ajustes)", () => {
     expect(mockPush).toHaveBeenCalledWith("/account");
   });
 
-  it("AccountVibePage debe renderizar BioTab y volver a /account", () => {
+  it("AccountVibePage debe renderizar BioTab + LogisticsTab unificados y volver a /account", () => {
     render(<AccountVibePage />);
     expect(screen.getByTestId("bio-tab")).toBeInTheDocument();
+    expect(screen.getByTestId("logistics-tab")).toBeInTheDocument();
     fireEvent.click(screen.getByLabelText("Volver a Mi Perfil"));
     expect(mockPush).toHaveBeenCalledWith("/account");
   });
@@ -99,18 +122,31 @@ describe("Zero-Modal — Fase 3 (Centro de Identidad y Ajustes)", () => {
     expect(mockPush).toHaveBeenCalledWith("/account");
   });
 
-  it("AccountLogisticsPage debe renderizar LogisticsTab y volver a /account", () => {
+  it("AccountLogisticsPage debe redirigir a /account/vibe", () => {
     render(<AccountLogisticsPage />);
-    expect(screen.getByTestId("logistics-tab")).toBeInTheDocument();
-    fireEvent.click(screen.getByLabelText("Volver a Mi Perfil"));
-    expect(mockPush).toHaveBeenCalledWith("/account");
+    expect(mockReplace).toHaveBeenCalledWith("/account/vibe");
   });
 
-  it("AccountSecurityPage debe renderizar tabs y sub-componentes", () => {
+  it("AccountSecurityPage debe mostrar Salud Sexual de entrada, mantener jerarquía y permitir filtrar secciones", () => {
     render(<AccountSecurityPage />);
+
+    // Todos los bloques visibles inmediatamente al entrar en orden jerárquico
+    expect(screen.getByTestId("security-posture-summary")).toBeInTheDocument();
+    expect(screen.getByTestId("diary-health-section")).toBeInTheDocument();
+    expect(screen.getByTestId("emergency-lines-card")).toBeInTheDocument();
+    expect(screen.getByTestId("location-privacy-section")).toBeInTheDocument();
     expect(screen.getByTestId("reputation-tab")).toBeInTheDocument();
-    fireEvent.click(screen.getByText("Límites & Privacidad"));
-    expect(screen.getByTestId("boundaries-tab")).toBeInTheDocument();
+    expect(screen.getByTestId("boundaries-list-card")).toBeInTheDocument();
+
+    // Filtrar a Límites
+    fireEvent.click(screen.getByTestId("security-pill-boundaries"));
+    expect(screen.getByTestId("boundaries-list-card")).toBeInTheDocument();
+    expect(screen.queryByTestId("diary-health-section")).not.toBeInTheDocument();
+
+    // Volver a Todo
+    fireEvent.click(screen.getByTestId("security-pill-all"));
+    expect(screen.getByTestId("diary-health-section")).toBeInTheDocument();
+
     fireEvent.click(screen.getByLabelText("Volver a Mi Perfil"));
     expect(mockPush).toHaveBeenCalledWith("/account");
   });
@@ -119,13 +155,6 @@ describe("Zero-Modal — Fase 3 (Centro de Identidad y Ajustes)", () => {
     render(<AccountSettingsPage />);
     expect(screen.getByTestId("app-settings-section")).toBeInTheDocument();
     fireEvent.click(screen.getByLabelText("Volver a Mi Perfil"));
-    expect(mockPush).toHaveBeenCalledWith("/account");
-  });
-
-  it("AccountQrPage debe renderizar QuickShareQrModal y volver a /account", () => {
-    render(<AccountQrPage />);
-    expect(screen.getByTestId("quick-share-qr")).toBeInTheDocument();
-    fireEvent.click(screen.getByTestId("btn-close-qr"));
     expect(mockPush).toHaveBeenCalledWith("/account");
   });
 });

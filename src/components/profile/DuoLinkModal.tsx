@@ -9,6 +9,7 @@ import {
 } from "@/context/VesselContext";
 import { VesselProfile } from "@/types/vessel";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
+import { pickLang } from "@/lib/i18n/translations";
 import {
   Users,
   X,
@@ -24,7 +25,7 @@ import {
   Share2,
 } from "lucide-react";
 import { generateQrMatrix } from "@/lib/qr/tacticalQrEngine";
-import { BrutalistButton, BrutalistModal } from "@/components/ui";
+import { BrutalistButton, BrutalistModal, BrutalistInput, SearchInput } from "@/components/ui";
 
 export const DuoLinkModal: React.FC = () => {
   const {
@@ -98,17 +99,27 @@ export const DuoLinkModal: React.FC = () => {
       }
       title={
         <div className="flex items-center gap-1.5">
-          <span>{language === "es" ? "MODO DÚO // PAREJA VINCULADA" : "DUO MODE // PARTNER LINK"}</span>
+          <span>
+            {pickLang(
+              language,
+              "MODO DÚO // PAREJA VINCULADA",
+              "DUO MODE // PARTNER LINK",
+              "MODO DUPLA // PARCEIRO VINCULADO"
+            )}
+          </span>
           <span className="text-[9px] px-2 py-0.5 rounded-full bg-electricViolet text-white font-extrabold shadow-violet-soft">
-            {myDuoLink?.isLinked ? "ACTIVO" : "DISPONIBLE"}
+            {myDuoLink?.isLinked
+              ? pickLang(language, "ACTIVO", "ACTIVE", "ATIVO")
+              : pickLang(language, "DISPONIBLE", "AVAILABLE", "DISPONÍVEL")}
           </span>
         </div>
       }
-      subtitle={
-        language === "es"
-          ? "Conexión transparente para parejas abiertas y vínculos éticos"
-          : "Transparent connection for open couples and ethical dynamics"
-      }
+      subtitle={pickLang(
+        language,
+        "Conexión transparente para parejas abiertas y vínculos éticos",
+        "Transparent connection for open couples and ethical dynamics",
+        "Conexão transparente para casais abertos e dinâmicas consensuais"
+      )}
       maxWidth="md"
       ariaLabel="Modo Dúo"
       contentClassName="p-4 space-y-4"
@@ -182,9 +193,12 @@ export const DuoLinkModal: React.FC = () => {
             /* ESTADO 2: VINCULAR NUEVA PAREJA */
             <div className="space-y-4">
               <p className="text-xs text-glass-secondary leading-relaxed font-sans">
-                {language === "es"
-                  ? "Vinculá tu perfil con tu pareja para buscar personas, tríos o citas compartidas. Ambos perfiles se mostrarán conectados en la Matriz."
-                  : "Link your profile with your partner to find mutual dates, couples or threesomes."}
+                {pickLang(
+                  language,
+                  "Vinculá tu perfil con tu pareja para buscar personas, tríos o citas compartidas. Ambos perfiles se mostrarán conectados en la Matriz.",
+                  "Link your profile with your partner to find mutual dates, couples or threesomes.",
+                  "Vincule seu perfil ao do seu parceiro para buscar pessoas, ménages ou encontros juntos. Os dois perfis aparecem conectados no Radar."
+                )}
               </p>
 
               {/* Selector de Modo: Vincular por Perfil/Código vs Generar Mi QR */}
@@ -203,7 +217,7 @@ export const DuoLinkModal: React.FC = () => {
                   }`}
                 >
                   <LinkIcon className="w-3.5 h-3.5" />
-                  <span>{language === "es" ? "Vincular Pareja" : "Link Partner"}</span>
+                  <span>{pickLang(language, "Vincular Pareja", "Link Partner", "Vincular Parceiro")}</span>
                 </BrutalistButton>
                 <BrutalistButton
                   type="button"
@@ -219,7 +233,7 @@ export const DuoLinkModal: React.FC = () => {
                   }`}
                 >
                   <QrCode className="w-3.5 h-3.5" />
-                  <span>{language === "es" ? "Mi Código QR" : "My QR Code"}</span>
+                  <span>{pickLang(language, "Mi Código QR", "My QR Code", "Meu QR Code")}</span>
                 </BrutalistButton>
               </div>
 
@@ -232,7 +246,7 @@ export const DuoLinkModal: React.FC = () => {
                         viewBox="-2 -2 33 33"
                         className="w-full h-full"
                         role="img"
-                        aria-label="Código QR de Modo Dúo"
+                        aria-label={pickLang(language, "Código QR de Modo Dúo", "Duo Mode QR Code", "QR Code do Modo Dupla")}
                       >
                         <rect x="-2" y="-2" width="33" height="33" fill="#FFFFFF" />
                         {qrMatrix.map((row, rIdx) =>
@@ -254,7 +268,7 @@ export const DuoLinkModal: React.FC = () => {
                     </div>
                     <div className="pt-3 w-full bg-neutral-50/80 rounded-b-2xl pb-1">
                       <span className="text-[10px] font-mono text-neutral-500 uppercase tracking-wider block">
-                        Tu Código de Pareja
+                        {pickLang(language, "Tu Código de Pareja", "Your Partner Code", "Seu Código de Casal")}
                       </span>
                       <span className="text-base font-mono font-black text-neutral-950 tracking-wider">
                         {myDuoCode}
@@ -279,70 +293,73 @@ export const DuoLinkModal: React.FC = () => {
                       {copiedCode ? <Check className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4" />}
                       <span>
                         {copiedCode
-                          ? (language === "es" ? "¡Copiado!" : "Copied!")
-                          : (language === "es" ? "Copiar Código" : "Copy Code")}
+                          ? pickLang(language, "¡Copiado!", "Copied!", "Copiado!")
+                          : pickLang(language, "Copiar Código", "Copy Code", "Copiar Código")}
                       </span>
                     </BrutalistButton>
                   </div>
                   <p className="text-[11px] text-glass-muted font-sans leading-relaxed">
-                    {language === "es"
-                      ? "Mostrale este código o QR a tu pareja. Al ingresarlo en su VESSEL, ambos perfiles quedarán enlazados automáticamente en la Matriz con tarjeta doble."
-                      : "Show this QR code to your partner to link both profiles on the Matrix."}
+                    {pickLang(
+                      language,
+                      "Mostrale este código o QR a tu pareja. Al ingresarlo en su VESSEL, ambos perfiles quedarán enlazados automáticamente en la Matriz con tarjeta doble.",
+                      "Show this QR code to your partner to link both profiles on the Matrix.",
+                      "Mostre este código ou QR para o seu parceiro. Ao inserir no VESSEL dele, os dois perfis ficam conectados automaticamente no Radar."
+                    )}
                   </p>
                 </div>
               ) : (
                 /* SUB-PESTAÑA LINK: SELECCIONAR O INGRESAR CÓDIGO */
                 <>
                   {/* Ingreso Rápido de Código de Pareja */}
-                  <div className="space-y-1.5">
-                    <label className="font-mono text-[11px] text-glass-muted uppercase tracking-wider block">
-                      {language === "es" ? "Código de Pareja (Opcional)" : "Partner Code"}
-                    </label>
-                    <div className="flex gap-2">
-                      <input
-                        type="text"
-                        value={partnerCodeInput}
-                        onChange={(e) => {
-                          const val = e.target.value.toUpperCase();
-                          setPartnerCodeInput(val);
-                          // Auto match candidate
-                          const found = candidateProfiles.find(
-                            (c) =>
-                              c.codename.toUpperCase() === val ||
-                              val.includes(c.codename.slice(0, 4).toUpperCase())
-                          );
-                          if (found) {
-                            setSelectedPartner(found);
-                          }
-                        }}
-                        placeholder="Ej: DUO-SANT-7X o @CODENAME"
-                        className="flex-1 p-2.5 rounded-xl satin-well-input border-0 text-glass-primary font-mono text-base sm:text-xs placeholder:text-glass-muted focus:outline-none focus:ring-1 focus:ring-electricViolet"
-                      />
-                    </div>
-                  </div>
+                  <BrutalistInput
+                    label={pickLang(language, "Código de Pareja (Opcional)", "Partner Code", "Código de Parceiro (Opcional)")}
+                    type="text"
+                    value={partnerCodeInput}
+                    onChange={(e) => {
+                      const val = e.target.value.toUpperCase();
+                      setPartnerCodeInput(val);
+                      // Auto match candidate
+                      const found = candidateProfiles.find(
+                        (c) =>
+                          c.codename.toUpperCase() === val ||
+                          val.includes(c.codename.slice(0, 4).toUpperCase())
+                      );
+                      if (found) {
+                        setSelectedPartner(found);
+                      }
+                    }}
+                    placeholder={pickLang(
+                      language,
+                      "Ej: DUO-SANT-7X o @CODENAME",
+                      "E.g. DUO-SANT-7X or @CODENAME",
+                      "Ex: DUO-SANT-7X ou @CODENAME"
+                    )}
+                    className="font-mono"
+                  />
 
                   {/* Título de Pareja */}
-                  <div className="space-y-1.5">
-                    <label className="font-mono text-[11px] text-glass-muted uppercase tracking-wider block">
-                      {language === "es" ? "Nombre o Título Conjunto" : "Joint Title"}
-                    </label>
-                    <input
-                      type="text"
-                      value={jointTitle}
-                      onChange={(e) => setJointTitle(e.target.value)}
-                      placeholder={
-                        selectedPartner
-                          ? `${myProfile.codename} & ${selectedPartner.codename}`
-                          : "Ej: Santi & Nico // Pareja Abierta"
-                      }
-                      className="w-full p-2.5 rounded-xl satin-well-input border-0 text-glass-primary font-mono text-base sm:text-xs placeholder:text-glass-muted focus:outline-none focus:ring-1 focus:ring-electricViolet"
-                    />
-                  </div>
+                  <BrutalistInput
+                    label={pickLang(language, "Nombre o Título Conjunto", "Joint Title", "Nome ou Título em Conjunto")}
+                    type="text"
+                    value={jointTitle}
+                    onChange={(e) => setJointTitle(e.target.value)}
+                    placeholder={
+                      selectedPartner
+                        ? `${myProfile.codename} & ${selectedPartner.codename}`
+                        : pickLang(
+                            language,
+                            "Ej: Santi & Nico // Pareja Abierta",
+                            "E.g. Alex & Sam // Open Couple",
+                            "Ex: Rafa & Gui // Casal Aberto"
+                          )
+                    }
+                    className="font-mono"
+                  />
 
               {/* Selector de Pareja */}
               <div className="space-y-2">
                 <label className="font-mono text-[11px] text-glass-muted uppercase tracking-wider block">
-                  {language === "es" ? "Elegir Pareja" : "Select Partner"}
+                  {pickLang(language, "Elegir Pareja", "Select Partner", "Escolher Parceiro")}
                 </label>
 
                 {/* Acceso Rápido desde Favoritos */}
@@ -388,16 +405,12 @@ export const DuoLinkModal: React.FC = () => {
                 )}
 
                 {/* Buscador de Candidatos */}
-                <div className="relative">
-                  <Search className="w-3.5 h-3.5 text-glass-muted absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Buscar por apodo o bio..."
-                    className="w-full pl-9 pr-3 py-2 rounded-xl satin-well-input border-0 text-glass-primary font-mono text-base sm:text-xs placeholder:text-glass-muted focus:outline-none focus:ring-1 focus:ring-electricViolet"
-                  />
-                </div>
+                <SearchInput
+                  value={searchQuery}
+                  onChange={setSearchQuery}
+                  ariaLabel="Buscar candidatos de pareja"
+                  placeholder="Buscar por apodo o bio..."
+                />
 
                 {/* Lista de Perfiles Candidatos */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto pr-1">

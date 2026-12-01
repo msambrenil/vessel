@@ -71,8 +71,16 @@ describe("ProfileCard — Píldora de Telemetría Táctica & Ausencia de Colisi�
     expect(topLeftBadge).toBeNull();
   });
 
-  it("en perfiles lejanos (>1km), debe unificar la señal remota en la píldora superior derecha con tag REMOTO y satélite", () => {
-    const distantProfile = createMockProfile({ distanceMeters: 1500 });
+  it("en perfiles lejanos (>10km), debe unificar la señal remota en la píldora superior derecha con tag REMOTO y satélite", () => {
+    const distantProfile = createMockProfile({
+      distanceMeters: 12000,
+      discretizedDistance: {
+        rawMeters: 12000,
+        displayLabel: "~12.0km",
+        rangeCategory: ">2.5km",
+        isObfuscated: true,
+      },
+    });
     render(
       <ProfileCard
         profile={distantProfile}
@@ -83,7 +91,7 @@ describe("ProfileCard — Píldora de Telemetría Táctica & Ausencia de Colisi�
 
     // Debe mostrar la píldora con REMOTO y la distancia
     expect(screen.getByText("REMOTO")).toBeInTheDocument();
-    expect(screen.getByText("~1.4km")).toBeInTheDocument();
+    expect(screen.getByText("~12.0km")).toBeInTheDocument();
   });
 
   it("al presionar la foto o cuerpo de la card, abre la página del perfil completo llamando a onSelect", () => {
@@ -175,7 +183,7 @@ describe("ProfileCard — Píldora de Telemetría Táctica & Ausencia de Colisi�
 
     const gradient = container.querySelector(".bg-gradient-to-t");
     expect(gradient).not.toBeNull();
-    expect(gradient?.className).toContain("from-black");
+    expect(gradient?.className).toContain("from-[#161311]");
     expect(gradient?.className).toContain("to-transparent");
   });
 
@@ -225,15 +233,11 @@ describe("ProfileCard — Píldora de Telemetría Táctica & Ausencia de Colisi�
 
       const hostBadge = screen.getByTestId(`host-badge-${hostProfile.id}`);
       expect(hostBadge).toBeInTheDocument();
-      expect(hostBadge).toHaveTextContent("🏠");
-      expect(hostBadge.textContent?.trim()).toBe("🏠");
-
-      // Al presionar el botón de la casa, despliega "Tiene Lugar"
-      fireEvent.click(hostBadge);
-      expect(screen.getAllByText(/Tiene Lugar/i).length).toBeGreaterThanOrEqual(1);
+      expect(hostBadge).toHaveTextContent("Casa");
+      expect(hostBadge).toHaveAttribute("aria-label", expect.stringMatching(/Recibe Solo|Tiene Lugar/i));
     });
 
-    it("en perfiles que pueden viajar, renderiza solo el ícono 🚗 y al presionar despliega 'Tiene transporte'", () => {
+    it("en perfiles que pueden viajar, renderiza el indicador inline 'Se mueve' sin abrir perfil al tocar", () => {
       const travelProfile = createMockProfile({
         mobility: "Voy a la tuya / Viajo 🚗",
         hostCard: undefined,
@@ -249,14 +253,7 @@ describe("ProfileCard — Píldora de Telemetría Táctica & Ausencia de Colisi�
 
       const hostBadge = screen.getByTestId(`host-badge-${travelProfile.id}`);
       expect(hostBadge).toBeInTheDocument();
-      expect(hostBadge).toHaveTextContent("🚗");
-      // Inicialmente no muestra texto extra para mantener la tarjeta zen
-      expect(hostBadge.textContent?.trim()).toBe("🚗");
-
-      // Al presionar el ícono del autito, despliega la leyenda "Tiene transporte"
-      fireEvent.click(hostBadge);
-      expect(screen.getAllByText(/Tiene transporte/i).length).toBeGreaterThanOrEqual(1);
-      // No debe abrir el perfil completo al tocar el autito
+      expect(hostBadge).toHaveTextContent("Se mueve");
       expect(mockOnSelect).not.toHaveBeenCalled();
     });
 
@@ -295,7 +292,7 @@ describe("ProfileCard — Píldora de Telemetría Táctica & Ausencia de Colisi�
         />
       );
 
-      expect(screen.getByText(/LISTO \d+m/)).toBeInTheDocument();
+      expect(screen.getByText(/Listo \d+m/i)).toBeInTheDocument();
     });
 
     it("mantiene la tarjeta limpia en Bento Puro: no renderiza la barra pesada de botones y delega las acciones al Quick Peek", () => {
@@ -331,6 +328,8 @@ describe("ProfileCard — Píldora de Telemetría Táctica & Ausencia de Colisi�
 
       expect(toqueBtn).toBeInTheDocument();
       expect(chatBtn).toBeInTheDocument();
+      expect(toqueBtn.className).toContain("after:-inset-2");
+      expect(chatBtn.className).toContain("after:-inset-2");
 
       fireEvent.click(chatBtn);
       expect(mockOnOpenChat).toHaveBeenCalledWith(targetProfile.id);
@@ -355,8 +354,9 @@ describe("ProfileCard — Píldora de Telemetría Táctica & Ausencia de Colisi�
         />
       );
 
-      // Debe mostrar el alias personalizado
+      // Debe mostrar el alias personalizado como principal y el codename entre paréntesis
       expect(screen.getByText("Alias Personalizado")).toBeInTheDocument();
+      expect(screen.getByText(`(${targetProfile.codename})`)).toBeInTheDocument();
 
       // Debe reflejar el conteo de toques +3
       expect(screen.getByText("+3")).toBeInTheDocument();
@@ -371,6 +371,31 @@ describe("ProfileCard — Píldora de Telemetría Táctica & Ausencia de Colisi�
       const toqueBtn = screen.getByTestId(`quick-toque-btn-${targetProfile.id}`);
       fireEvent.click(toqueBtn);
       expect(mockTransmit).toHaveBeenCalledWith(targetProfile.id);
+
+      // El botón de chat no debe tener borde wireframe blanco
+      const chatBtn = screen.getByTestId(`quick-chat-btn-${targetProfile.id}`);
+      expect(chatBtn.className).not.toContain("border-white/15");
+      expect(chatBtn.className).toContain("border-0");
+    });
+
+    it("muestra el badge de afinidad mutua cuando hay kinks compartidos", () => {
+      const targetProfile = createMockProfile({ distanceMeters: 250 });
+
+      render(
+        <ProfileCard
+          profile={targetProfile}
+          onSelect={mockOnSelect}
+          onOpenChat={mockOnOpenChat}
+          mutualMatches={[
+            { id: "leather", label: "Cuero", level: "love" } as never,
+            { id: "darkroom", label: "Darkroom", level: "love" } as never,
+          ]}
+        />
+      );
+
+      const affinityBadge = screen.getByTestId(`mutual-affinity-badge-${targetProfile.id}`);
+      expect(affinityBadge).toBeInTheDocument();
+      expect(affinityBadge).toHaveTextContent("2");
     });
   });
 });

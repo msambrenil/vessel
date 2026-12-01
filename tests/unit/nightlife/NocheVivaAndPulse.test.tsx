@@ -18,7 +18,7 @@ import { NightlifeView } from "@/components/nightlife/NightlifeView";
 import { UserSignal } from "@/types/vessel";
 
 // Mock de router
-vi.mock("next/navigation", () => ({
+vi.mock("@/lib/navigation/router", () => ({
   useRouter: () => ({
     push: vi.fn(),
     back: vi.fn(),
@@ -228,7 +228,7 @@ describe("Fase 5 — Noche Viva: Pulso Barrial y Planes Espontáneos", () => {
 
       expect(screen.getByTestId("city-pulse-heat-map")).toBeInTheDocument();
       expect(screen.getByText(/Blindaje de Privacidad k-Anonimato/i)).toBeInTheDocument();
-      expect(screen.getByText("Palermo Soho")).toBeInTheDocument();
+      expect(screen.getAllByText("Palermo Soho").length).toBeGreaterThanOrEqual(1);
       expect(screen.getByText("San Telmo")).toBeInTheDocument();
     });
 
@@ -282,15 +282,31 @@ describe("Fase 5 — Noche Viva: Pulso Barrial y Planes Espontáneos", () => {
   });
 
   describe("NightlifeView & Control de Organizadores (Admin Flag)", () => {
-    it("debe mostrar las pestañas canónicas de Noche Viva", () => {
+    it("debe mostrar hero Noche Viva, 3 pestañas y alternar paneles role=tabpanel", () => {
       render(
         <NocheVivaProvider>
           <NightlifeView />
         </NocheVivaProvider>
       );
 
-      expect(screen.getByRole("tab", { name: /boliches & joda/i })).toBeInTheDocument();
-      expect(screen.getByRole("tab", { name: /planes espontáneos/i })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: /noche viva/i })).toBeInTheDocument();
+
+      const eventsTab = screen.getByRole("tab", { name: /boliches & joda/i });
+      const heatmapTab = screen.getByRole("tab", { name: /mapa de calor/i });
+      const plansTab = screen.getByRole("tab", { name: /planes espontáneos/i });
+
+      expect(eventsTab).toBeInTheDocument();
+      expect(heatmapTab).toBeInTheDocument();
+      expect(plansTab).toBeInTheDocument();
+      expect(screen.getByRole("tabpanel")).toHaveAttribute("id", "nightlife-panel-events");
+
+      fireEvent.click(heatmapTab);
+      expect(screen.getByRole("tabpanel")).toHaveAttribute("id", "nightlife-panel-heatmap");
+      expect(screen.getByRole("heading", { name: /pulso barrial en vivo/i })).toBeInTheDocument();
+
+      fireEvent.click(plansTab);
+      expect(screen.getByRole("tabpanel")).toHaveAttribute("id", "nightlife-panel-plans");
+      expect(screen.getByRole("button", { name: /armar plan/i })).toBeInTheDocument();
     });
   });
 });

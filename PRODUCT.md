@@ -7,8 +7,8 @@ Documento maestro de producto y contexto para el sistema de diseño e ingenierí
 ## 1. Plataforma & Restricciones Técnicas
 
 * **Plataforma Principal:** Web Mobile-First & Progressive Web App (PWA) instalable.
-* **Stack:** Next.js 16 (App Router), React 19, TypeScript 7.0+ estricto, Tailwind CSS v4.3.
-* **Arquitectura:** Zero-Modal nativo con rutas reales Next.js 16 App Router y View Transitions. Dock inferior de 5 nodos Thumb-First (`[Radar, Hilos, Noche, Agenda, Perfil]`). Cero historias de Instagram en Radar (botón táctico "Enviar ECO" y filtros rápidos 1-tap).
+* **Stack:** React 19, Vite 8, React Router v7, TypeScript 7.0+ estricto, Tailwind CSS v4.3 y Vercel Functions (`/api/*`).
+* **Arquitectura:** Zero-Modal nativo con rutas reales de React Router v7 (`src/router.tsx`) y View Transitions. Dock inferior de 5 nodos Thumb-First (`[Radar, Hilos, Noche, Agenda, Perfil]`). Cero historias de Instagram en Radar (botón táctico "Enviar ECO" y filtros rápidos 1-tap).
 * **Entorno de Uso Real:**
   * Uso nocturno y en baja luminosidad (cama, clubes, transporte público, aeropuertos).
   * Conexiones móviles fluctuantes e intermitentes (metro, áreas concurridas).

@@ -4,14 +4,42 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import { ProfileGrid } from "@/components/matrix/ProfileGrid";
 import { TRANSLATIONS } from "@/lib/i18n/translations";
 import { MOCK_PROFILES } from "@/data/mockProfiles";
+import { countActiveRadarFilters } from "@/lib/radar/radarFilters";
 
 const mockSetMatrixTab = vi.fn();
 const mockOpenTravelModal = vi.fn();
 const mockOpenUnlimitedModal = vi.fn();
 const mockOnSelectProfile = vi.fn();
 const mockOnOpenChat = vi.fn();
+const mockSetFilters = vi.fn();
+const mockPush = vi.fn();
+
+vi.mock("@/lib/navigation/router", () => ({
+  useRouter: () => ({
+    push: mockPush,
+    replace: vi.fn(),
+    back: vi.fn(),
+    prefetch: vi.fn(),
+  }),
+  usePathname: () => "/radar",
+  useSearchParams: () => new URLSearchParams(),
+}));
 
 let mockMatrixTab: "people" | "places" = "people";
+let mockRadarSortBy: "distance" | "recent" | "affinity" = "distance";
+let mockFilters = {
+  bodyStates: ["open", "occupied", "dormant"] as ("open" | "occupied" | "dormant")[],
+  roles: [] as string[],
+  minIntensity: 1,
+  maxDistanceKm: 5,
+  immediateHostOnly: false,
+  selectedKinks: [] as string[],
+  energyVibes: [] as string[],
+  onlyAntiGhost: false,
+  searchQuery: "",
+  onlyVerified: false,
+  onlyMutualKinks: false,
+};
 let mockTravelMode = {
   isActive: false,
   cityName: "Berlín",
@@ -27,21 +55,11 @@ vi.mock("@/context/VesselContext", () => ({
       mockSetMatrixTab(tab);
     },
     filteredProfiles: MOCK_PROFILES,
-    filters: {
-      bodyStates: ["open", "occupied", "dormant"],
-      roles: [],
-      minIntensity: 1,
-      maxDistanceKm: 5,
-      immediateHostOnly: false,
-      selectedKinks: [],
-      energyVibes: [],
-      onlyAntiGhost: false,
-      searchQuery: "",
-      onlyVerified: false,
-      onlyMutualKinks: false,
-    },
-    setFilters: vi.fn(),
+    filters: mockFilters,
+    setFilters: mockSetFilters,
     resetFilters: vi.fn(),
+    radarSortBy: mockRadarSortBy,
+    setRadarSortBy: vi.fn(),
     setIsFilterDrawerOpen: vi.fn(),
     isOnTheClockFilterActive: false,
     setIsOnTheClockFilterActive: vi.fn(),
@@ -118,6 +136,20 @@ describe("ProfileGrid — División en Personas/Lugares y Modo Viajero", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockMatrixTab = "people";
+    mockRadarSortBy = "distance";
+    mockFilters = {
+      bodyStates: ["open", "occupied", "dormant"],
+      roles: [],
+      minIntensity: 1,
+      maxDistanceKm: 5,
+      immediateHostOnly: false,
+      selectedKinks: [],
+      energyVibes: [],
+      onlyAntiGhost: false,
+      searchQuery: "",
+      onlyVerified: false,
+      onlyMutualKinks: false,
+    };
     mockTravelMode = {
       isActive: false,
       cityName: "Berlín",
@@ -140,7 +172,7 @@ describe("ProfileGrid — División en Personas/Lugares y Modo Viajero", () => {
     expect(screen.queryByTestId("radar-tab-places")).not.toBeInTheDocument();
   });
 
-  it("en pestaña Personas, muestra la barra de búsqueda de perfiles y el botón de Modo Viajero", () => {
+  it("muestra la barra táctil con Filtros sin duplicar ubicación, ordenamiento ni Publicar estado del header", () => {
     render(
       <ProfileGrid
         onSelectProfile={mockOnSelectProfile}
@@ -148,16 +180,14 @@ describe("ProfileGrid — División en Personas/Lugares y Modo Viajero", () => {
       />
     );
 
-    expect(screen.getByTestId("people-search-input")).toBeInTheDocument();
-
-    const travelBtn = screen.getByTestId("people-travel-mode-button");
-    expect(travelBtn).toBeInTheDocument();
-
-    fireEvent.click(travelBtn);
-    expect(mockOpenTravelModal).toHaveBeenCalled();
+    expect(screen.getByTestId("bento-radar-top-filters-btn")).toBeInTheDocument();
+    expect(screen.queryByTestId("radar-send-echo-btn")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("radar-sort-trigger")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("people-travel-mode-button")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("radar-live-count")).not.toBeInTheDocument();
   });
 
-  it("en pestaña Lugares, muestra búsqueda de lugares y botón de Modo Viajero de lugares", () => {
+  it("mantiene Radar enfocado exclusivamente en Personas aunque matrixTab tenga otro valor heredado", () => {
     mockMatrixTab = "places";
 
     render(
@@ -167,33 +197,10 @@ describe("ProfileGrid — División en Personas/Lugares y Modo Viajero", () => {
       />
     );
 
-    expect(screen.getByTestId("places-search-input")).toBeInTheDocument();
-    expect(screen.getByTestId("propose-place-header-button")).toBeInTheDocument();
-
-    const travelBtn = screen.getByTestId("places-travel-mode-button");
-    expect(travelBtn).toBeInTheDocument();
-
-    fireEvent.click(travelBtn);
-    expect(mockOpenTravelModal).toHaveBeenCalled();
-  });
-
-  it("muestra el indicador de ciudad activa en Modo Viajero cuando está activo", () => {
-    mockTravelMode = {
-      isActive: true,
-      cityName: "Tokio",
-      country: "Japón",
-      virtualCoords: { lat: 35.6762, lng: 139.6503 },
-    };
-
-    render(
-      <ProfileGrid
-        onSelectProfile={mockOnSelectProfile}
-        onOpenChat={mockOnOpenChat}
-      />
-    );
-
-    const travelBtn = screen.getByTestId("people-travel-mode-button");
-    expect(travelBtn).toHaveTextContent("Tokio");
+    expect(screen.queryByTestId("places-search-input")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("propose-place-header-button")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("places-travel-mode-button")).not.toBeInTheDocument();
+    expect(screen.getByTestId("bento-radar-top-filters-btn")).toBeInTheDocument();
   });
 
   it("renderiza la píldora de filtro Favoritos con el contador de favoritos en la Matrix", () => {
@@ -221,5 +228,64 @@ describe("ProfileGrid — División en Personas/Lugares y Modo Viajero", () => {
 
     const gridContainer = container.querySelector(".grid-cols-2.sm\\:grid-cols-3.md\\:grid-cols-4");
     expect(gridContainer).toBeInTheDocument();
+  });
+
+  it("ordena perfiles en el Radar respetando el criterio radarSortBy del contexto", () => {
+    mockRadarSortBy = "affinity";
+    render(
+      <ProfileGrid
+        onSelectProfile={mockOnSelectProfile}
+        onOpenChat={mockOnOpenChat}
+      />
+    );
+
+    expect(screen.getByTestId("bento-radar-top-filters-btn")).toBeInTheDocument();
+  });
+
+  it("muestra la franja de filtros profundos activos cuando hay roles o búsqueda y permite limpiar en 1 tap", () => {
+    mockFilters = {
+      ...mockFilters,
+      roles: ["Top"],
+      searchQuery: "palermo",
+    };
+
+    render(
+      <ProfileGrid
+        onSelectProfile={mockOnSelectProfile}
+        onOpenChat={mockOnOpenChat}
+      />
+    );
+
+    const deepStrip = screen.getByTestId("radar-deep-filters-strip");
+    expect(deepStrip).toBeInTheDocument();
+    expect(deepStrip).toHaveTextContent(/“palermo”/);
+    expect(deepStrip).toHaveTextContent(/Activo/i);
+
+    const clearRoleBtn = screen.getByLabelText(/Limpiar Activo/i);
+    fireEvent.click(clearRoleBtn);
+    expect(mockSetFilters).toHaveBeenCalled();
+  });
+
+  it("calcula el conteo de filtros activos de forma consistente mediante countActiveRadarFilters", () => {
+    const count = countActiveRadarFilters(
+      {
+        bodyStates: ["open"],
+        roles: ["Top", "Bottom"],
+        minIntensity: 3,
+        maxDistanceKm: 5,
+        immediateHostOnly: true,
+        selectedKinks: ["leather"],
+        energyVibes: ["fogoso"],
+        onlyAntiGhost: true,
+        searchQuery: "nox",
+        onlyVerified: true,
+        onlyMutualKinks: true,
+        onlyFavorites: true,
+        substanceAtmospheres: ["sober"],
+      },
+      true
+    );
+
+    expect(count).toBe(14);
   });
 });

@@ -1,14 +1,17 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
+import { useRouter } from "@/lib/navigation/router";
 import { useDiary, useSettings, useChat } from "@/context/VesselContext";
 import { Calendar, MessageCircle, CheckCircle2, X } from "lucide-react";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import { getLocalTodayIso } from "@/lib/calendar/dateLocale";
-
-import { BrutalistButton } from "@/components/ui";
+import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
+import { pickLang } from "@/lib/i18n/translations";
+import { BrutalistButton, StealthCard, TacticalBadge } from "@/components/ui";
 
 export const UpcomingEncounterBanner: React.FC = () => {
+  const router = useRouter();
   const { diaryEntries, openCreateDiaryModal } = useDiary();
   const { language } = useSettings();
   const { setActiveChatProfileId } = useChat();
@@ -34,90 +37,125 @@ export const UpcomingEncounterBanner: React.FC = () => {
   const todayIso = getLocalTodayIso();
   const isToday = nextEncounter.date === todayIso;
   const dateLabel = isToday
-    ? language === "es"
-      ? "HOY"
-      : "TODAY"
+    ? pickLang(language, "Hoy", "Today", "Hoje")
     : nextEncounter.date.slice(5).replace("-", "/");
 
   return (
-    <div
+    <StealthCard
+      tone="glass"
+      padding="sm"
+      radius="lg"
       role="region"
-      aria-label={
-        language === "es" ? "Próxima cita agendada" : "Upcoming scheduled encounter"
-      }
-      className="w-full px-2 sm:px-3 pb-1 bg-transparent select-none"
+      aria-label={pickLang(
+        language,
+        "Próxima cita agendada",
+        "Upcoming scheduled encounter",
+        "Próximo encontro agendado"
+      )}
+      className="w-full flex items-center justify-between gap-2 shadow-card select-none text-glass-primary"
     >
-      <div className="max-w-4xl mx-auto rounded-2xl liquid-glass-sheet border-none px-2.5 py-1.5 flex items-center justify-between gap-2 shadow-card text-glass-primary">
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="w-2 h-2 rounded-full bg-bloodNeon animate-ping flex-shrink-0" />
-          <Calendar className="w-3.5 h-3.5 text-bloodNeon flex-shrink-0" />
-          <div className="flex items-center gap-1.5 text-[10.5px] font-mono truncate">
-            <span className="text-bloodNeon font-black uppercase tracking-wider">
-              {dateLabel} {nextEncounter.time ? `${nextEncounter.time} hs` : ""}
-            </span>
-            <span className="text-glass-muted">·</span>
-            <span className="text-glass-primary font-extrabold truncate">
-              {nextEncounter.person.codename}
-            </span>
-            {nextEncounter.location?.name && (
-              <>
-                <span className="text-glass-muted hidden sm:inline">·</span>
-                <span className="text-glass-secondary truncate hidden sm:inline">
-                  {nextEncounter.location.name}
-                </span>
-              </>
-            )}
-          </div>
-        </div>
-
-        <div className="flex items-center gap-1.5 flex-shrink-0">
-          {nextEncounter.person.profileId && (
-            <BrutalistButton
-              type="button"
-              variant="ghost"
-              size="compact"
-              soundEffect="none"
-              onClick={() => {
-                audioEngine.playPulse();
-                setActiveChatProfileId(nextEncounter.person.profileId!);
-              }}
-              className="!px-2.5 !py-1 min-h-[36px] !rounded-xl satin-well-input hover:brightness-110 border-0 text-glass-primary text-[9.5px] font-mono font-bold flex items-center gap-1"
-              title={language === "es" ? "Abrir chat con el contacto" : "Open chat with contact"}
-            >
-              <MessageCircle className="w-3 h-3 text-electricViolet-glow" />
-              <span className="hidden xs:inline">Chat</span>
-            </BrutalistButton>
+      <div className="flex items-center gap-2 min-w-0">
+        <TacticalBadge
+          variant="blood"
+          size="xs"
+          pulse
+          icon={<Calendar className="w-3 h-3" aria-hidden="true" />}
+        >
+          {dateLabel}
+          {nextEncounter.time ? ` ${nextEncounter.time} hs` : ""}
+        </TacticalBadge>
+        <div className="flex items-center gap-1.5 text-xs font-sans min-w-0 truncate">
+          <span className="text-glass-primary font-bold truncate">
+            {nextEncounter.person.codename}
+          </span>
+          {nextEncounter.location?.name && (
+            <>
+              <span className="text-glass-muted hidden sm:inline" aria-hidden="true">
+                ·
+              </span>
+              <span className="text-glass-secondary truncate hidden sm:inline">
+                {nextEncounter.location.name}
+              </span>
+            </>
           )}
+        </div>
+      </div>
 
+      <div className="flex items-center gap-1.5 flex-shrink-0">
+        {nextEncounter.person.profileId && (
           <BrutalistButton
             type="button"
             variant="ghost"
             size="compact"
             soundEffect="none"
             onClick={() => {
+              const targetId = nextEncounter.person.profileId!;
               audioEngine.playPulse();
-              openCreateDiaryModal(nextEncounter.person.profileId, nextEncounter.id);
+              setActiveChatProfileId(targetId);
+              safeStartViewTransition(() => {
+                router.push(`/chat/${targetId}`);
+              });
             }}
-            className="!px-2.5 !py-1 min-h-[36px] !rounded-xl !bg-bloodNeon/25 hover:!bg-bloodNeon/40 border-0 text-white text-[9.5px] font-mono font-bold flex items-center gap-1 shadow-sm"
-            title={language === "es" ? "Ver o confirmar cita en Agenda" : "View or confirm encounter in Diary"}
+            className="!px-2.5 !py-1.5 min-h-[44px] !rounded-xl satin-well-input hover:brightness-110 border-0 text-glass-primary text-xs font-sans font-semibold flex items-center gap-1.5"
+            title={pickLang(
+              language,
+              "Abrir chat con el contacto",
+              "Open chat with contact",
+              "Abrir chat com o contato"
+            )}
           >
-            <CheckCircle2 className="w-3 h-3 text-emerald-400" />
-            <span>{language === "es" ? "Cita" : "Details"}</span>
+            <MessageCircle
+              className="w-3.5 h-3.5 text-[var(--vessel-accent-ink)]"
+              aria-hidden="true"
+            />
+            <span className="hidden xs:inline">Chat</span>
           </BrutalistButton>
+        )}
 
-          <BrutalistButton
-            type="button"
-            variant="ghost"
-            size="compact-icon"
-            soundEffect="none"
-            onClick={() => setDismissedId(nextEncounter.id)}
-            aria-label={language === "es" ? "Ocultar recordatorio de cita" : "Dismiss encounter reminder"}
-            className="w-8 h-8 min-h-[32px] min-w-[32px] !rounded-xl text-glass-secondary hover:text-glass-primary hover:!bg-glass-card/10"
-          >
-            <X className="w-3.5 h-3.5" />
-          </BrutalistButton>
-        </div>
+        <BrutalistButton
+          type="button"
+          variant="danger"
+          size="compact"
+          soundEffect="none"
+          onClick={() => {
+            audioEngine.playPulse();
+            openCreateDiaryModal(
+              nextEncounter.person.profileId,
+              nextEncounter.id
+            );
+            safeStartViewTransition(() => {
+              router.push("/diary/new");
+            });
+          }}
+          className="!px-3 !py-1.5 min-h-[44px] !rounded-xl text-xs font-sans font-semibold flex items-center gap-1.5 shadow-sm"
+          title={pickLang(
+            language,
+            "Ver o confirmar cita en Agenda",
+            "View or confirm encounter in Diary",
+            "Ver ou confirmar encontro na Agenda"
+          )}
+        >
+          <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          <span>{pickLang(language, "Cita", "Details", "Encontro")}</span>
+        </BrutalistButton>
+
+        <BrutalistButton
+          type="button"
+          variant="ghost"
+          size="icon"
+          soundEffect="none"
+          onClick={() => setDismissedId(nextEncounter.id)}
+          aria-label={pickLang(
+            language,
+            "Ocultar recordatorio de cita",
+            "Dismiss encounter reminder",
+            "Ocultar lembrete de encontro"
+          )}
+          className="!rounded-xl text-glass-secondary hover:text-glass-primary"
+        >
+          <X className="w-4 h-4" aria-hidden="true" />
+        </BrutalistButton>
       </div>
-    </div>
+    </StealthCard>
   );
 };

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useMemo, useEffect, useCallback } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/navigation/router";
 import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
 import {
   Activity,
@@ -22,16 +22,29 @@ import {
 import { VesselProfile } from "@/types/vessel";
 import { PulseCard } from "./PulseCard";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
-import { isGhostOrMockProfile, isGhostOrMockProfileId } from "@/lib/firebase/matrixService";
-import { SegmentedTabGroup, SegmentedTabItem } from "@/components/ui/SegmentedTabGroup";
-import { BrutalistButton } from "@/components/ui/BrutalistButton";
-import { BrutalistModal } from "@/components/ui/BrutalistModal";
+import { pickLang } from "@/lib/i18n/translations";
+import {
+  isGhostOrMockProfile,
+  isGhostOrMockProfileId,
+} from "@/lib/firebase/matrixService";
+import {
+  SegmentedTabGroup,
+  SegmentedTabItem,
+  BrutalistButton,
+  TacticalBadge,
+  EmptyState,
+  ConfirmDialog,
+} from "@/components/ui";
 
 export interface PulsesViewProps {
   onOpenChat: (profileId: string) => void;
+  embedded?: boolean;
 }
 
-export const PulsesView: React.FC<PulsesViewProps> = ({ onOpenChat }) => {
+export const PulsesView: React.FC<PulsesViewProps> = ({
+  onOpenChat,
+  embedded = false,
+}) => {
   const {
     profiles,
     knownProfiles,
@@ -60,10 +73,21 @@ export const PulsesView: React.FC<PulsesViewProps> = ({ onOpenChat }) => {
     });
   }, [setActiveView, router]);
 
-  const [activeTab, setActiveTab] = useState<"received" | "mutual" | "sent">("received");
+  const handleScheduleEncounter = useCallback(
+    (profileId: string) => {
+      openCreateDiaryModal(profileId);
+      safeStartViewTransition(() => {
+        router.push("/diary/new");
+      });
+    },
+    [openCreateDiaryModal, router]
+  );
+
+  const [activeTab, setActiveTab] = useState<"received" | "mutual" | "sent">(
+    "received"
+  );
   const [showConfirmClearModal, setShowConfirmClearModal] = useState(false);
 
-  // Mapas de resolución dual (ID y Codename) combinando perfiles activos y conocidos de la caché
   const { profilesById, profilesByCodename } = useMemo(() => {
     const byId = new Map<string, VesselProfile>();
     const byCode = new Map<string, VesselProfile>();
@@ -95,7 +119,6 @@ export const PulsesView: React.FC<PulsesViewProps> = ({ onOpenChat }) => {
     [profilesById, profilesByCodename, getProfileById]
   );
 
-  // Hidratación de Toques Recibidos
   const enrichedReceivedPulses = useMemo(() => {
     return receivedPulses
       .filter((pulse) => !isGhostOrMockProfileId(pulse.fromProfileId))
@@ -113,10 +136,12 @@ export const PulsesView: React.FC<PulsesViewProps> = ({ onOpenChat }) => {
         if (isGhostOrMockProfile(item.profile)) return false;
         return true;
       })
-      .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+      .sort(
+        (a, b) =>
+          new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+      );
   }, [receivedPulses, resolveProfile]);
 
-  // Hidratación de Toques Enviados + Toques de Reencuentro ("Te vi en la pista")
   const enrichedSentPulses = useMemo(() => {
     const itemsMap = new Map<
       string,
@@ -142,23 +167,23 @@ export const PulsesView: React.FC<PulsesViewProps> = ({ onOpenChat }) => {
     });
 
     return Array.from(itemsMap.values()).sort(
-      (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+      (a, b) =>
+        new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
     );
   }, [transmissions, sentPulsesMeta, resolveProfile]);
 
-  // Toques Mutuos (química recíproca confirmada)
   const enrichedMutualPulses = useMemo(() => {
-    return enrichedReceivedPulses.filter((item) => hasMutualPulse(item.profile.id));
+    return enrichedReceivedPulses.filter((item) =>
+      hasMutualPulse(item.profile.id)
+    );
   }, [enrichedReceivedPulses, hasMutualPulse]);
 
-  // Conteo de toques ya vistos que pueden descartarse sin tocar mutuos
   const cleanableReadCount = useMemo(() => {
     return enrichedReceivedPulses.filter(
       (item) => item.isRead && !hasMutualPulse(item.profile.id)
     ).length;
   }, [enrichedReceivedPulses, hasMutualPulse]);
 
-  // Marcar pulsos recibidos como leídos al visualizar la pestaña Recibidos (3.5s para no apagar el badge antes de tiempo)
   useEffect(() => {
     if (activeTab === "received" && unreadPulsesCount > 0) {
       const timer = setTimeout(() => {
@@ -168,64 +193,47 @@ export const PulsesView: React.FC<PulsesViewProps> = ({ onOpenChat }) => {
     }
   }, [activeTab, unreadPulsesCount, markPulsesAsRead]);
 
-  // Pestañas segmentadas para el componente del Design System
   const tabs: SegmentedTabItem<"received" | "mutual" | "sent">[] = useMemo(
     () => [
       {
         id: "received",
-        label: language === "es" ? "Recibidos" : "Inbox",
+        label: pickLang(language, "Recibidos", "Inbox", "Recebidos"),
         icon: <ArrowDownLeft className="w-3.5 h-3.5 shrink-0" />,
-        badge: (
-          <span
-            className={`text-[9.5px] px-1.5 py-0.2 rounded-full font-mono font-bold shrink-0 ${
-              unreadPulsesCount > 0
-                ? "bg-bloodNeon text-white font-black animate-pulse"
-                : activeTab === "received"
-                ? "bg-black/40 text-white font-black"
-                : "bg-white/10 text-neutral-300"
-            }`}
-          >
-            {enrichedReceivedPulses.length}
-          </span>
-        ),
+        badge:
+          unreadPulsesCount > 0 ? (
+            <TacticalBadge variant="danger" size="xs" pulse>
+              {enrichedReceivedPulses.length}
+            </TacticalBadge>
+          ) : (
+            <TacticalBadge variant="neutral" size="xs">
+              {enrichedReceivedPulses.length}
+            </TacticalBadge>
+          ),
       },
       {
         id: "mutual",
-        label: language === "es" ? "Onda Mutua" : "Mutual",
-        icon: <Flame className="w-3.5 h-3.5 text-emerald-400 shrink-0" />,
-        accentClass:
-          "bg-emerald-500/25 border border-emerald-400/60 text-emerald-300 font-black",
+        label: pickLang(language, "Onda Mutua", "Mutual", "Sintonia Mútua"),
+        icon: (
+          <Flame className="w-3.5 h-3.5 text-[var(--vessel-sage-ink)] shrink-0" />
+        ),
         badge: (
-          <span
-            className={`text-[9.5px] px-1.5 py-0.2 rounded-full font-mono font-bold shrink-0 ${
-              activeTab === "mutual"
-                ? "bg-emerald-950 text-emerald-300 font-black"
-                : "bg-white/10 text-neutral-300"
-            }`}
-          >
+          <TacticalBadge variant="emerald" size="xs">
             {enrichedMutualPulses.length}
-          </span>
+          </TacticalBadge>
         ),
       },
       {
         id: "sent",
-        label: language === "es" ? "Enviados" : "Sent",
+        label: pickLang(language, "Enviados", "Sent", "Enviados"),
         icon: <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />,
         badge: (
-          <span
-            className={`text-[9.5px] px-1.5 py-0.2 rounded-full font-mono font-bold shrink-0 ${
-              activeTab === "sent"
-                ? "bg-black/40 text-white font-black"
-                : "bg-white/10 text-neutral-300"
-            }`}
-          >
+          <TacticalBadge variant="neutral" size="xs">
             {enrichedSentPulses.length}
-          </span>
+          </TacticalBadge>
         ),
       },
     ],
     [
-      activeTab,
       enrichedMutualPulses.length,
       enrichedReceivedPulses.length,
       enrichedSentPulses.length,
@@ -236,47 +244,86 @@ export const PulsesView: React.FC<PulsesViewProps> = ({ onOpenChat }) => {
 
   return (
     <section
-      aria-label={t.pulses?.title || (language === "es" ? "Toques" : "Taps")}
-      className="flex flex-col flex-1 p-3 sm:p-4 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] sm:pb-28 space-y-4 select-none bg-glass-canvas min-h-[calc(100dvh-140px)]"
+      aria-label={t.pulses?.title || pickLang(language, "Toques", "Taps", "Toques")}
+      className={
+        embedded
+          ? "flex flex-col space-y-3 select-none"
+          : "flex flex-col flex-1 p-3 sm:p-4 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] sm:pb-28 space-y-4 select-none bg-transparent min-h-[calc(100dvh-140px)]"
+      }
     >
-      {/* CABECERA TÁCTICA */}
-      <header className="border-b border-glass-rim pb-3 space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <div className="min-w-0">
-            <h1 className="text-base sm:text-lg font-extrabold text-glass-primary tracking-tight flex items-center gap-2">
-              <Activity className="w-5 h-5 text-electricViolet-glow stroke-[2.4] shrink-0" />
-              <span className="truncate">{t.pulses?.title || "Toques"}</span>
-            </h1>
-            <p className="text-xs text-glass-muted truncate">
-              {t.pulses?.subtitle}
-            </p>
+      {/* Header / Sub-navigation for Pulses */}
+      <header className="space-y-2.5">
+        {!embedded ? (
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <h1 className="text-base sm:text-lg font-sans font-bold text-glass-primary tracking-tight flex items-center gap-2">
+                <Activity
+                  className="w-5 h-5 text-[var(--vessel-accent-ink)] stroke-[2.2] shrink-0"
+                  aria-hidden="true"
+                />
+                <span className="truncate">{t.pulses?.title || "Toques"}</span>
+              </h1>
+              {t.pulses?.subtitle && (
+                <p className="text-xs font-sans text-glass-muted truncate">
+                  {t.pulses.subtitle}
+                </p>
+              )}
+            </div>
+
+            {cleanableReadCount > 0 && activeTab === "received" && (
+              <BrutalistButton
+                variant="secondary"
+                size="sm"
+                soundEffect="pulse"
+                onClick={() => setShowConfirmClearModal(true)}
+                aria-label={t.pulses?.clearAll || "Limpiar vistos"}
+                className="shrink-0"
+              >
+                <Trash2 className="w-3.5 h-3.5 text-glass-muted" aria-hidden="true" />
+                <span className="hidden sm:inline">
+                  {t.pulses?.clearAll || "Limpiar vistos"}
+                </span>
+                <span className="sm:hidden font-sans tabular-nums">
+                  ({cleanableReadCount})
+                </span>
+              </BrutalistButton>
+            )}
           </div>
+        ) : (
+          cleanableReadCount > 0 &&
+          activeTab === "received" && (
+            <div className="flex items-center justify-between px-1">
+              <span className="text-xs font-sans text-glass-muted">
+                {pickLang(
+                  language,
+                  "Tocá un perfil para corresponder o abrir chat.",
+                  "Tap a profile to return interest or chat.",
+                  "Toque em um perfil para retribuir ou abrir o chat."
+                )}
+              </span>
+              <BrutalistButton
+                variant="ghost"
+                size="sm"
+                soundEffect="pulse"
+                onClick={() => setShowConfirmClearModal(true)}
+                aria-label={t.pulses?.clearAll || "Limpiar vistos"}
+                className="shrink-0"
+              >
+                <Trash2 className="w-3.5 h-3.5 text-glass-muted" aria-hidden="true" />
+                <span>{t.pulses?.clearAll || "Limpiar vistos"}</span>
+              </BrutalistButton>
+            </div>
+          )
+        )}
 
-          {cleanableReadCount > 0 && activeTab === "received" && (
-            <BrutalistButton
-              variant="secondary"
-              size="sm"
-              soundEffect="pulse"
-              onClick={() => setShowConfirmClearModal(true)}
-              aria-label={t.pulses?.clearAll || "Limpiar vistos"}
-              className="text-xs py-1 px-2.5 shrink-0"
-            >
-              <Trash2 className="w-3.5 h-3.5 mr-1 text-neutral-400" />
-              <span className="hidden sm:inline">{t.pulses?.clearAll || "Limpiar vistos"}</span>
-              <span className="sm:hidden font-mono">({cleanableReadCount})</span>
-            </BrutalistButton>
-          )}
-        </div>
-
-        {/* Selector de Pestañas del Design System */}
         <SegmentedTabGroup
+          idPrefix="pulses"
           tabs={tabs}
           activeTab={activeTab}
           onChange={(tabId) => setActiveTab(tabId)}
-          size="default"
+          size={embedded ? "sm" : "default"}
           variant="obsidian"
           ariaLabel={t.pulses?.title || "Selector de Toques"}
-          className="shadow-card-elevation"
         />
       </header>
 
@@ -285,52 +332,55 @@ export const PulsesView: React.FC<PulsesViewProps> = ({ onOpenChat }) => {
         <div
           id="panel-pulses-received"
           role="tabpanel"
-          aria-labelledby="tab-pulses-received"
+          aria-labelledby="pulses-tab-received"
           className="space-y-3"
         >
           {enrichedReceivedPulses.length === 0 ? (
-            <div className="flex flex-col items-center justify-center p-8 text-center rounded-3xl satin-surface-card border-0 space-y-4 my-6 shadow-card-elevation">
-              <div className="w-14 h-14 rounded-2xl bg-electricViolet/10 border border-electricViolet/30 flex items-center justify-center text-electricViolet shadow-violet-soft">
-                <Activity className="w-7 h-7 stroke-[1.8] animate-pulse" />
-              </div>
-              <div className="max-w-xs space-y-1">
-                <h2 className="text-sm font-bold text-glass-primary uppercase tracking-wider font-mono">
-                  {t.pulses?.emptyReceivedTitle}
-                </h2>
-                <p className="text-xs text-glass-muted leading-relaxed">
-                  {t.pulses?.emptyReceivedDesc}
-                </p>
-              </div>
+            <EmptyState
+              icon={<Activity className="w-7 h-7" aria-hidden="true" />}
+              iconTone="violet"
+              title={
+                t.pulses?.emptyReceivedTitle ||
+                pickLang(
+                  language,
+                  "Bandeja tranquila por ahora",
+                  "Quiet inbox for now",
+                  "Caixa tranquila por enquanto"
+                )
+              }
+              description={t.pulses?.emptyReceivedDesc}
+              actions={
+                <>
+                  {myBodyState === "dormant" && (
+                    <BrutalistButton
+                      variant="mint"
+                      size="default"
+                      soundEffect="pulse"
+                      onClick={() => {
+                        audioEngine.playStateSwitch("open");
+                        setMyBodyState("open");
+                      }}
+                    >
+                      <Zap className="w-4 h-4 fill-current" aria-hidden="true" />
+                      <span>
+                        {t.pulses?.activateVisibilityCta ||
+                          "Ponerme disponible ya"}
+                      </span>
+                    </BrutalistButton>
+                  )}
 
-              <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
-                {myBodyState === "dormant" && (
                   <BrutalistButton
-                    variant="mint"
+                    variant="primary"
                     size="default"
                     soundEffect="pulse"
-                    onClick={() => {
-                      audioEngine.playStateSwitch("open");
-                      setMyBodyState("open");
-                    }}
-                    className="text-xs font-black uppercase font-mono"
+                    onClick={handleGoToGrid}
                   >
-                    <Zap className="w-4 h-4 mr-1.5 fill-current" />
-                    <span>{t.pulses?.activateVisibilityCta || "Ponerme disponible ya"}</span>
+                    <LayoutGrid className="w-4 h-4 stroke-[2.2]" aria-hidden="true" />
+                    <span>{t.pulses?.goToGrid || "Ver perfiles cerca"}</span>
                   </BrutalistButton>
-                )}
-
-                <BrutalistButton
-                  variant="primary"
-                  size="default"
-                  soundEffect="pulse"
-                  onClick={handleGoToGrid}
-                  className="text-xs font-black uppercase font-mono"
-                >
-                  <LayoutGrid className="w-4 h-4 mr-1.5 stroke-[2.5]" />
-                  <span>{t.pulses?.goToGrid || "Ver perfiles cerca"}</span>
-                </BrutalistButton>
-              </div>
-            </div>
+                </>
+              }
+            />
           ) : (
             enrichedReceivedPulses.map((item) => (
               <PulseCard
@@ -347,7 +397,7 @@ export const PulsesView: React.FC<PulsesViewProps> = ({ onOpenChat }) => {
                 onSelectProfile={setSelectedProfile}
                 onReturnPulse={returnPulse}
                 onOpenChat={onOpenChat}
-                onScheduleEncounter={(profileId) => openCreateDiaryModal(profileId)}
+                onScheduleEncounter={handleScheduleEncounter}
                 onDismissPulse={clearPulse}
               />
             ))
@@ -355,39 +405,40 @@ export const PulsesView: React.FC<PulsesViewProps> = ({ onOpenChat }) => {
         </div>
       )}
 
-      {/* PANEL 2: ONDA MUTUA (CONFIRMADOS PARA ENCUENTRO) */}
+      {/* PANEL 2: ONDA MUTUA */}
       {activeTab === "mutual" && (
         <div
           id="panel-pulses-mutual"
           role="tabpanel"
-          aria-labelledby="tab-pulses-mutual"
+          aria-labelledby="pulses-tab-mutual"
           className="space-y-3"
         >
           {enrichedMutualPulses.length === 0 ? (
-            <div className="flex flex-col items-center justify-center p-8 text-center rounded-3xl satin-surface-card border-0 space-y-4 my-6 shadow-card-elevation">
-              <div className="w-14 h-14 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
-                <Flame className="w-7 h-7 stroke-[1.8]" />
-              </div>
-              <div className="max-w-xs space-y-1">
-                <h2 className="text-sm font-bold text-glass-primary uppercase tracking-wider font-mono">
-                  {t.pulses?.emptyMutualTitle}
-                </h2>
-                <p className="text-xs text-glass-muted leading-relaxed">
-                  {t.pulses?.emptyMutualDesc}
-                </p>
-              </div>
-
-              <BrutalistButton
-                variant="primary"
-                size="default"
-                soundEffect="pulse"
-                onClick={handleGoToGrid}
-                className="text-xs font-black uppercase font-mono"
-              >
-                <LayoutGrid className="w-4 h-4 mr-1.5 stroke-[2.5]" />
-                <span>{t.pulses?.goToGrid || "Ver perfiles cerca"}</span>
-              </BrutalistButton>
-            </div>
+            <EmptyState
+              icon={<Flame className="w-7 h-7" aria-hidden="true" />}
+              iconTone="emerald"
+              title={
+                t.pulses?.emptyMutualTitle ||
+                pickLang(
+                  language,
+                  "Sin ondas mutuas todavía",
+                  "No mutual waves yet",
+                  "Nenhuma sintonia mútua ainda"
+                )
+              }
+              description={t.pulses?.emptyMutualDesc}
+              actions={
+                <BrutalistButton
+                  variant="primary"
+                  size="default"
+                  soundEffect="pulse"
+                  onClick={handleGoToGrid}
+                >
+                  <LayoutGrid className="w-4 h-4 stroke-[2.2]" aria-hidden="true" />
+                  <span>{t.pulses?.goToGrid || "Ver perfiles cerca"}</span>
+                </BrutalistButton>
+              }
+            />
           ) : (
             enrichedMutualPulses.map((item) => (
               <PulseCard
@@ -403,7 +454,7 @@ export const PulsesView: React.FC<PulsesViewProps> = ({ onOpenChat }) => {
                 formatDist={formatDist}
                 onSelectProfile={setSelectedProfile}
                 onOpenChat={onOpenChat}
-                onScheduleEncounter={(profileId) => openCreateDiaryModal(profileId)}
+                onScheduleEncounter={handleScheduleEncounter}
               />
             ))
           )}
@@ -415,34 +466,35 @@ export const PulsesView: React.FC<PulsesViewProps> = ({ onOpenChat }) => {
         <div
           id="panel-pulses-sent"
           role="tabpanel"
-          aria-labelledby="tab-pulses-sent"
+          aria-labelledby="pulses-tab-sent"
           className="space-y-3"
         >
           {enrichedSentPulses.length === 0 ? (
-            <div className="flex flex-col items-center justify-center p-8 text-center rounded-3xl satin-surface-card border-0 space-y-4 my-6 shadow-card-elevation">
-              <div className="w-14 h-14 rounded-2xl bg-electricViolet/10 border border-electricViolet/30 flex items-center justify-center text-electricViolet shadow-violet-soft">
-                <ArrowUpRight className="w-7 h-7 stroke-[1.8]" />
-              </div>
-              <div className="max-w-xs space-y-1">
-                <h2 className="text-sm font-bold text-glass-primary uppercase tracking-wider font-mono">
-                  {t.pulses?.emptySentTitle}
-                </h2>
-                <p className="text-xs text-glass-muted leading-relaxed">
-                  {t.pulses?.emptySentDesc}
-                </p>
-              </div>
-
-              <BrutalistButton
-                variant="primary"
-                size="default"
-                soundEffect="pulse"
-                onClick={handleGoToGrid}
-                className="text-xs font-black uppercase font-mono"
-              >
-                <LayoutGrid className="w-4 h-4 mr-1.5 stroke-[2.5]" />
-                <span>{t.pulses?.goToGrid || "Ver perfiles cerca"}</span>
-              </BrutalistButton>
-            </div>
+            <EmptyState
+              icon={<ArrowUpRight className="w-7 h-7" aria-hidden="true" />}
+              iconTone="violet"
+              title={
+                t.pulses?.emptySentTitle ||
+                pickLang(
+                  language,
+                  "No tiraste toques todavía",
+                  "No taps sent yet",
+                  "Você ainda não mandou toques"
+                )
+              }
+              description={t.pulses?.emptySentDesc}
+              actions={
+                <BrutalistButton
+                  variant="primary"
+                  size="default"
+                  soundEffect="pulse"
+                  onClick={handleGoToGrid}
+                >
+                  <LayoutGrid className="w-4 h-4 stroke-[2.2]" aria-hidden="true" />
+                  <span>{t.pulses?.goToGrid || "Ver perfiles cerca"}</span>
+                </BrutalistButton>
+              }
+            />
           ) : (
             enrichedSentPulses.map((item) => (
               <PulseCard
@@ -459,54 +511,32 @@ export const PulsesView: React.FC<PulsesViewProps> = ({ onOpenChat }) => {
                 formatDist={formatDist}
                 onSelectProfile={setSelectedProfile}
                 onOpenChat={onOpenChat}
-                onScheduleEncounter={(profileId) => openCreateDiaryModal(profileId)}
+                onScheduleEncounter={handleScheduleEncounter}
               />
             ))
           )}
         </div>
       )}
 
-      {/* MODAL DE CONFIRMACIÓN PARA LIMPIAR VISTOS (Guarda de Seguridad UX) */}
-      <BrutalistModal
+      {/* Accessible Confirm Dialog to clear viewed taps */}
+      <ConfirmDialog
         isOpen={showConfirmClearModal}
         onClose={() => setShowConfirmClearModal(false)}
-        title={t.pulses?.confirmClearTitle || "¿Limpiar toques vistos?"}
-        subtitle={t.pulses?.confirmClearDesc || "Vas a ocultar los toques que ya viste y no respondiste."}
-        maxWidth="sm"
-      >
-        <div className="space-y-4 pt-2">
-          <p className="text-xs text-neutral-300 font-mono leading-relaxed">
-            {language === "es"
-              ? `Se descartarán ${cleanableReadCount} toques vistos sin responder. Los toques mutuos o activos no se verán afectados.`
-              : `${cleanableReadCount} seen unreturned nudges will be cleared. Mutual or active connections will remain untouched.`}
-          </p>
-
-          <div className="grid grid-cols-2 gap-2 pt-2 border-t border-glass-rim">
-            <BrutalistButton
-              variant="secondary"
-              size="default"
-              soundEffect="pulse"
-              onClick={() => setShowConfirmClearModal(false)}
-              className="w-full text-xs font-mono font-bold"
-            >
-              {t.pulses?.cancelClearAction || "Cancelar"}
-            </BrutalistButton>
-
-            <BrutalistButton
-              variant="danger"
-              size="default"
-              soundEffect="pulse"
-              onClick={() => {
-                clearAllReadPulses();
-                setShowConfirmClearModal(false);
-              }}
-              className="w-full text-xs font-mono font-black"
-            >
-              {t.pulses?.confirmClearAction || "Limpiar ahora"}
-            </BrutalistButton>
-          </div>
-        </div>
-      </BrutalistModal>
+        onConfirm={() => {
+          clearAllReadPulses();
+          setShowConfirmClearModal(false);
+        }}
+        title={t.pulses?.confirmClearTitle || pickLang(language, "¿Limpiar toques vistos?", "Clear seen taps?", "Limpar toques vistos?")}
+        description={pickLang(
+          language,
+          `Se descartarán ${cleanableReadCount} toques vistos sin responder. Los toques mutuos o activos no se verán afectados.`,
+          `${cleanableReadCount} seen unreturned nudges will be cleared. Mutual or active connections will remain untouched.`,
+          `Serão descartados ${cleanableReadCount} toques vistos sem resposta. Conexões mútuas ou ativas permanecem intactas.`
+        )}
+        confirmLabel={t.pulses?.confirmClearAction || "Limpiar ahora"}
+        cancelLabel={t.pulses?.cancelClearAction || "Cancelar"}
+        tone="danger"
+      />
     </section>
   );
 };

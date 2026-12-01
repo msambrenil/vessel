@@ -1,19 +1,16 @@
 "use client";
 
 import React, { useCallback } from "react";
-import dynamic from "next/dynamic";
-import { useRouter } from "next/navigation";
+import { lazyComponent } from "@/lib/ui/lazyComponent";
+import { useRouter } from "@/lib/navigation/router";
 import { useRadarMatrix, useChat } from "@/context/VesselContext";
 import { ProfileGridSkeleton } from "@/components/matrix/ProfileGridSkeleton";
 import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
 import { VesselProfile } from "@/types/vessel";
 
-const ProfileGrid = dynamic(
-  () => import("@/components/matrix/ProfileGrid").then((m) => m.ProfileGrid),
-  {
-    ssr: false,
-    loading: () => <ProfileGridSkeleton />,
-  }
+const ProfileGrid = lazyComponent(
+  () => import("@/components/matrix/ProfileGrid").then((m) => ({ default: m.ProfileGrid })),
+  ProfileGridSkeleton
 );
 
 export default function RadarPage() {

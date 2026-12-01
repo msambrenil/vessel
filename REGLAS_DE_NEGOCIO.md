@@ -10,20 +10,20 @@ Este documento establece las reglas de negocio, políticas de producto y restric
   * Máximo **1 Álbum Público** en el perfil (fotos y clips de muestra).
   * Máximo **1 Bóveda Privada** con acceso bajo autorización y temporizador de 10s.
   * Carga directa de fotos y videos desde celular o notebook.
-  * Acceso completo a la Matriz, Radar de proximidad y Darkroom Chat en radio local de **hasta 1.0 km (1000m)**.
+  * Acceso completo a la Matriz, Radar de proximidad y Darkroom Chat en radio local de **hasta 10 km (10.000m)**.
   * **Exploración de la Matriz (Cuota de 99 Perfiles & Paridad Grindr)**:
     * Las **primeras 99 personas** en la Matriz (posiciones 1 a 99) son 100% accesibles: cualquier usuario puede abrir su ficha completa (`ProfileDetailModal` y `TacticalProfileModal`).
     * **Card Promocional Táctica tras el Perfil 99**: Inmediatamente a continuación del perfil 99 (posición visual 100), se presenta una tarjeta promocional de `VESSEL UNLIMITED` explicando el límite de radar gratuito y ofreciendo desbloquear la comunidad completa en 1 tap.
     * **Perfiles Más Allá de 99 (100+)**: Para usuarios del plan gratuito, los perfiles a partir del número 100 se muestran en modo restringido (`🔒 UNLIMITED`); hacer click en su tarjeta o píldoras no abre el perfil sino que dispara el paywall modal de membresía (`UnlimitedPaywallModal`).
-  * **Alcance Táctico a Distancia (> 1.0 km)**:
+  * **Alcance Táctico a Distancia (> 10 km)**:
     * Los perfiles lejanos se visualizan con **Intriga Táctica** (desenfoque de silueta `blur-[8px]` y biografía clasificada).
     * El envío de **Pulsos Rápidos (1-Tap)** se mantiene gratuito e ilimitado para expresar atracción.
-    * El **Darkroom Chat** con perfiles a más de 1.0 km es **gratuito si existe Sintonía Mutua** (ambos perfiles se enviaron o devolvieron un pulso recíproco).
-    * Sin sintonía mutua, el chat directo inmediato a más de 1.0 km requiere `VESSEL UNLIMITED`.
+    * El **Darkroom Chat** con perfiles a más de 10 km es **gratuito si existe Sintonía Mutua** (ambos perfiles se enviaron o devolvieron un pulso recíproco).
+    * Sin sintonía mutua, el chat directo inmediato a más de 10 km requiere `VESSEL UNLIMITED`.
 * **Membresía Oficial: `VESSEL UNLIMITED` (`unlimited`)**:
   * **Lema Oficial**: *"Álbumes, bóvedas y señales ilimitadas."*
   * **Desbloqueo Total de la Matriz (Sin Topes)**: Acceso irrestricto a todos los perfiles de la matriz (100+ personas sin límite) y desaparición automática de cards promocionales de cuota.
-  * **Transmisión Satelital de Largo Alcance (>1.0 km)**: Visualización 100% nítida de fotos, biografías completas y apertura de Darkroom Chat inmediato con perfiles a cualquier distancia sin esperar respuesta al pulso (*Skip the line*).
+  * **Transmisión Satelital de Largo Alcance (>10 km)**: Visualización 100% nítida de fotos, biografías completas y apertura de Darkroom Chat inmediato con perfiles a cualquier distancia sin esperar respuesta al pulso (*Skip the line*).
   * **Álbumes Públicos & Bóvedas Privadas Ilimitadas**: Creación de multi-bóvedas temáticas (*Sensual, Kink, Gym, Cruising*).
   * **Clips de Video en Alta Definición**: Carga y reproducción de video-loops HD en galerías y bóvedas.
   * **Llaves de Acceso Granulares**: Autorización individual de álbumes específicos para cada match o contacto.
@@ -56,15 +56,12 @@ Este documento establece las reglas de negocio, políticas de producto y restric
 
 ---
 
-## 4. Desconexión Gradual y Límites (Soft-Block Architecture)
+## 4. Desconexión Gradual y Límites (3 Acciones Claras)
 
-* **Prohibición de Bloqueo Destructivo**: La plataforma evita la desaparición abrupta que genera incertidumbre o fricción social.
-* **Protocolos de Cierre Configurables**:
-  1. *Pausa Temporal (Cooldown)*: Silencia el chat y notificaciones temporalmente.
-  2. *Cierre Amable & Archivo*: Deja el chat en modo Solo Lectura, premia con +5 puntos de respeto y preserva el historial.
-  3. *Desvanecimiento Silencioso (Shadow Stealth)*: Atenúa la presencia sin emitir notificaciones hostiles.
-  4. *Límite Estricto (Cortafuegos)*: Desconexión total de chat y ocultamiento en radar.
-* **Matriz de Permisos a Medida**: El usuario puede controlar individualmente el estado del chat, visibilidad de fotos públicas, revocación de bóveda privada y presencia en radar.
+* **Prohibición de Ambigüedad Social**: La plataforma evita desaparecer sin explicación pero mantiene el control simple en 3 acciones de 1 toque desde `/chat/[id]/boundaries`:
+  1. **Silenciar**: Apaga notificaciones y vibración del hilo sin cerrar la charla ni ocultar el perfil.
+  2. **Despedirse con buena onda (+5 Respeto)**: Envía un mensaje breve respetuoso prearmado y archiva el chat en modo Solo Lectura.
+  3. **Bloquear**: Desconecta el chat de inmediato, revoca llaves de álbumes privados y oculta el perfil del radar.
 
 ---
 
@@ -89,10 +86,10 @@ Este documento establece las reglas de negocio, políticas de producto y restric
 
 ---
 
-## 7. Prevención y Salud Sexual (Smart Health Routine)
+## 7. Prevención, Salud Sexual y Agenda Simple
 
-* **Privacidad Absoluta del Diario**: Las entradas del *Date Diary* se almacenan localmente y nunca se transmiten a terceros.
-* **Calendario PrEP a 90 Días**: Tras registrar encuentros de alta intensidad, el sistema programa automáticamente un recordatorio discreto para el próximo control de salud sexual preventivo.
+* **Privacidad Absoluta de la Agenda (`/diary`)**: Estructura simple en **2 pestañas (`Próximos` + `Historial`)** almacenada localmente sin sincronizaciones de CRM complejas, con puntaje individual (`1–5★`), estado de repetición (`Sí / Tal vez / No`) y notas privadas colapsables.
+* **Salud Sexual y Emergencias (`/safety` y tarjeta en `Perfil → Seguridad`)**: Enfoque exclusivo en cuidado sexual preventivo (`Doxy-PEP 72h`, calendario `PrEP 90 días`, aviso anónimo de exposición a ITS) y líneas oficiales (`107` Emergencias Médicas / `0800-222-3444` Salud Sexual), sin trackers ni menciones de sustancias.
 
 ---
 
@@ -110,32 +107,27 @@ Este documento establece las reglas de negocio, políticas de producto y restric
 
 ---
 
-## 14. Arquitectura de Navegación Canónica y Ergonomía Thumb-First (4 Nodos)
+## 14. Arquitectura de Navegación Canónica y Ergonomía Thumb-First
 
-* **Barra de Navegación Inferior Ergonómica de 4 Nodos (`BrutalistNav`)**:
-  * Siguiendo el Sistema Modern Stealth Luxury y la ergonomía Thumb-First (alcance natural del pulgar sin forzar la mano hacia el borde superior en pantallas móviles grandes), la barra de navegación inferior se estructura en 4 nodos táctiles (mínimo 44×44px):
-    1. **`CIUDAD`** (`/radar`): Exploración de perfiles (La Marea y Grilla Densa) y Puntos de Encuentro Comunitarios (Noche Viva y Lugares).
-    2. **`EL ORBE`** (`SignalOrb`): Centro neurálgico emisor de Señal viva, Intención inmediata y Disponibilidad inmediata ("Listo Ya" de 60m).
-    3. **`HILOS`** (`/chat`): Centro de interacción social, que consolida:
-       - **Chats activos y efímeros**.
-       - **Pulsos** (Bandeja de toques entrantes, mutuos y enviados).
-       - **Agenda Privada & Salud** (Pactos coordinados, control PrEP a 90 días y botiquín clínico Doxy-PEP).
-    4. **`MI PERFIL`** (`/account`): Acceso directo a la gestión integral de identidad, estado corporal, fotos públicas y bóvedas privadas, logística de hospedaje, salud preventiva y verificación de identidad.
+* **Barra de Navegación Inferior (`BrutalistNav`)**:
+  * Dock suspendido ergonómico con 4 nodos por defecto (**`Radar`**, **`Hilos`**, **`Agenda`**, **`Perfil`**) que escala automáticamente a 5 nodos (**`+ Noche`**) cuando el flag administrativo `nocheVivaEnabled` está encendido:
+    1. **`Radar`** (`/radar`): Grilla geoespacial, presencia unificada (*Ahora / Hoy / Modo Tranqui*), Filtros limpios y Modo Viajero (`/radar/travel`).
+    2. **`Hilos`** (`/chat`): Bandeja integrada de **Chats** y **Pulsos/Toques** entrantes, mutuos y enviados.
+    3. **`Noche`** (`/nightlife`, *Feature Flag Admin `nocheVivaEnabled`, `false` por defecto*): Eventos nocturnos, mapa de calor y hotspots cuando existe densidad real por barrio.
+    4. **`Agenda`** (`/diary`): Tus próximos pactos/encuentros e historial privado simple con calificación de 1 a 5 estrellas.
+    5. **`Perfil`** (`/account`): Identidad, estado corporal, álbumes, morbos ciegos (`Kinks`), logística, **Seguridad & Salud Sexual** (`/account/security` + `/safety`) y ajustes.
 * **Depuración Ergonómica de la Cabecera (`BrutalistHeader`)**:
-  * La cabecera superior se mantiene minimalista y liviana, reservada exclusivamente para la identidad de marca, el selector táctico de discreción (Modo Niebla / Sigilo) y el indicador de disponibilidad inmediata ("Listo Ya").
-  * Para erradicar la sobrecarga cognitiva y la duplicidad de menús superpuestos, la gestión completa del perfil se centraliza de manera canónica en `/account` (cuarto nodo inferior), evitando que el usuario deba estirar la mano hacia la esquina superior para configurar su cuenta.
+  * La cabecera superior conserva únicamente el logo `VESSEL`, el estado de red/sincronización y la píldora activa de Rendezvous PIN cuando existe un encuentro en curso.
 
 ---
 
 ## 9. Logística de Encuentro & Doble Consentimiento Sexual (Pre-Flight)
 
 * **Ficha de Hospedaje Táctica**:
-  * Transparencia logística estricta: especifica si se tiene lugar para recibir (`hasPlace`), tipo de vivienda (`solo`, `roommates`, `partner_aware`, `hotel`), comodidades inmediatas (*ducha lista, toallas limpias, ascensor, AC/calefacción*) e insumos (*condones, lubricante, poppers, toallitas*).
+  * Transparencia logística estricta: especifica si se tiene lugar para recibir (`hasPlace`), tipo de vivienda (`solo`, `roommates`, `partner_aware`, `hotel`), comodidades inmediatas (*ducha lista, toallas limpias, ascensor, AC/calefacción*) e insumos (*preservativos, lubricante, toallitas*).
   * Los perfiles con `hasPlace: true` pueden ser filtrados de inmediato en la matriz bajo la condición *"Tiene lugar YA"*.
-* **Pre-Flight Checklist Sexual**:
-  * Acuerdos explícitos de compatibilidad erótica previos al encuentro para eliminar malentendidos o presiones en persona.
-  * Comprende 4 dimensiones consensuadas: Ritmo (*Fast, Sensual, Rough, Chill*), Prácticas en sintonía (*Oral, Penetración, Masaje, Fetiches, Besos*), Salud/Barreras (*Bareback+PrEP, Doxy-PEP, Preservativo, Conversar*) y Sustancias (*Sobrio, Tragos, 420*).
-  * El acuerdo se plasma en el chat con la etiqueta criptográfica *"Sintonía Fuego 🔥"*.
+* **Pacto Táctico de Encuentro (3 Pasos)**:
+  * Consolida la coordinación antes de verse en `/chat/[id]/pact`: dónde y cuándo (waypoint público Fase 1 → dirección privada Fase 2 al confirmar + aviso en camino), cuidados/despedida (`PrEP + I=I`, `Doxy-PEP`, `Preservativo` y protocolo de salida) y firma por deslizamiento con PIN bilateral.
 * **Voice Vibe**:
   * Clips de audio limitados estrictamente a **5 segundos** como prueba de presencia, autenticidad y tono de voz, sin saturar el almacenamiento ni permitir notas extensas en el perfil público.
 
@@ -157,26 +149,39 @@ Este documento establece las reglas de negocio, políticas de producto y restric
 * **Protocolo de Salida (Exit Protocol)**:
   * Establece la expectativa post-coital para evitar incomodidades sociales: *Fast Encounter* ⏱️ (despedida inmediata), *Chill & Cuddle* 🫂 (ducha y 20-30 min de charla/relax), o *Sleepover* 🌙 (abierto a pasar la noche).
 * **Botiquín Clínico Doxy-PEP (Ventana 72 Horas)**:
-  * Integrado en el *Date Diary* para el seguimiento clínico de profilaxis bacteriana post-exposición (sífilis, clamidia, gonorrea).
+  * Accesible desde `/safety` y la tarjeta discreta de Salud Sexual en `Perfil → Seguridad` (`/account/security`) para el seguimiento clínico de profilaxis bacteriana post-exposición (sífilis, clamidia, gonorrea).
   * Cuenta regresiva en vivo de la ventana crítica de 72 horas con seguimiento de toma de dosis (Dosis 1 a 24h y Dosis 2 de refuerzo a 72h) de manera 100% confidencial y local.
 
 ---
 
-## 12. Encuentros Grupales & Modo Dúo (Cruising Privado)
+## 12. Modo Dúo (Feature Flag Admin · Fase 2)
 
-* **Salas de Sesión (Session Rooms)**:
-  * Espacios de convocatoria para tríos, sesiones grupales o laboratorios fetiche con límite de aforo estricto (ej. 3/3 personas).
-  * El anfitrión aprueba o deniega solicitudes de acceso con control de privacidad de la ubicación exacta.
-* **Modo Dúo (Parejas)**:
-  * Dos cuentas verificadas pueden vincularse para buscar juntas un tercero, compartiendo presencia unificada en la matriz con la insignia `👥 DÚO` y coordinando el chat efímero en conjunto.
+* **Modo Dúo (Parejas, `duoModeEnabled` default `false`)**:
+  * Controlado en vivo desde `/admin` (`Versión & Despliegues`). Cuando está encendido, dos cuentas verificadas pueden vincularse para mostrarse con doble avatar e insignia `DÚO` en grilla y perfil.
 
 ---
 
-## 13. Cruising Urbano Táctico & Hotspots Comunitarios
+## 13. Noche Viva & Hotspots Comunitarios (Feature Flag Admin · Fase 2)
 
-* **Mapeo de Hotspots Urbanos**:
-  * Visualización en el Radar de recintos y puntos de encuentro de la comunidad (darkrooms, saunas, clubes y espacios al aire libre) con geohash aproximado.
-* **Check-In Anónimo**:
-  * Los usuarios pueden declarar su presencia en un recinto con 1 toque (*"Entrar"* / *"Salir"*).
-  * La plataforma solo exhibe el conteo agregado de Vessels activos en el lugar (ej. *"🔥 18 Vessels en el lugar"*), preservando el anonimato individual y el escudo anti-triangulación.
+* **Despliegue Progresivo por Densidad Barrial (`nocheVivaEnabled` default `false`)**:
+  * Controlado en vivo desde `/admin` (`Versión & Despliegues`). Cuando se enciende, habilita la pestaña **`Noche`** en el dock inferior y desbloquea `/nightlife`, `/nightlife/[id]` y `/radar/places/new` con eventos, mapa de calor anónimo y check-ins agregados.
+
+---
+
+## 15. Grupos Comunitarios (`groupsEnabled` default `true`)
+
+* **Ubicación & Navegación Zero-Modal**:
+  * Integrado dentro de **`HILOS`** (`/chat`) mediante la pestaña **`Grupos`** (`[ Hilos | Grupos | Toques ]`), evitando sumar un nodo extra al dock inferior.
+  * Opera en 3 subrutas nativas: `/groups/new` (creación), `/groups/[id]` (sala de chat o vista previa de unión si aún no es miembro) y `/groups/[id]/info` (detalle, miembros cercanos, compartir, silenciar y salida).
+* **Cuotas & Creación Abierta**:
+  * 100% abierto para cuentas Free y Unlimited: unión ilimitada a grupos y tope anti-spam de **hasta 5 grupos creados por usuario**.
+  * Visibilidad configurable entre **Público** (listado y buscable por nombre/categoría) y **Solo con enlace** (oculto de búsquedas públicas, acceso mediante enlace o código).
+* **Mensajería Grupal Segura (v1)**:
+  * Solo se permiten **mensajes de texto plano y enlaces clickeables** con validación estricta de protocolo `http://` / `https://` (`rel="noopener noreferrer nofollow"`). No se admiten adjuntos multimedia ni notas de voz dentro de grupos en v1.
+* **Destaque de Gente Cercana & Privacidad**:
+  * Los miembros dentro de un radio de **`≤ 2 km`** (con énfasis especial `< 500 m`) se destacan en la cabecera, mensajes y bloque **"Cerca tuyo ahora"** en `/groups/[id]/info`.
+  * Respeta estrictamente la discretización Google S2 / Geohash 7 y oculta toda distancia para usuarios en **Modo Sigilo**.
+* **Silencio & Notificaciones**:
+  * Cada miembro puede silenciar o reactivar notificaciones por grupo; los grupos silenciados apagan el feedback sonoro y se excluyen del contador de novedades en `Hilos`.
+
 

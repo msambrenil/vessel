@@ -1,15 +1,41 @@
 "use client";
 
 import React from "react";
+import { Ghost, HeartHandshake, Zap } from "lucide-react";
 import { useAuth, useSettings } from "@/context/VesselContext";
 import { IdentityVerificationCard } from "../IdentityVerificationCard";
-import { PendingTestimonialsManager } from "../PendingTestimonialsManager";
-import { Ghost, Zap, HeartHandshake } from "lucide-react";
-import { TacticalBadge, SectionHeroHeader, BrutalistSwitch } from "@/components/ui";
+import { pickLang } from "@/lib/i18n/translations";
+import {
+  BrutalistSwitch,
+  InfoMetricTile,
+  SectionHeroHeader,
+  StealthCard,
+  TacticalBadge,
+} from "@/components/ui";
 
 export const ReputationTab: React.FC = () => {
   const { myProfile, toggleNoGhostMode } = useAuth();
   const { t, language } = useSettings();
+
+  const noGhostLabel =
+    t?.account?.noGhostMode ||
+    pickLang(
+      language,
+      "Modo Cero Plantones",
+      "No-Ghost Mode",
+      "Modo Zero Bolo"
+    );
+  const noGhostDefault =
+    t?.account?.noGhostDefault ||
+    pickLang(language, "Activo", "Active", "Ativo");
+  const noGhostDesc =
+    t?.account?.noGhostDesc ||
+    pickLang(
+      language,
+      "Cerrá conversaciones con respeto y sin ghosting para sostener tu reputación.",
+      "Close chats respectfully without ghosting to protect your reputation.",
+      "Encerre conversas numa boa e sem dar sumiço para manter sua boa reputação."
+    );
 
   return (
     <div className="space-y-4 animate-fade-in">
@@ -19,68 +45,104 @@ export const ReputationTab: React.FC = () => {
       </div>
 
       {/* Tarjeta de Cultura del Respeto & Protocolo Anti-Ghost */}
-      <div className="satin-surface-card rounded-[20px] p-4 sm:p-5 border-0 space-y-3.5 shadow-card-elevation relative overflow-hidden text-glass-primary">
-        <div className="absolute top-0 right-0 w-36 h-36 bg-emerald-500/10 rounded-full blur-2xl pointer-events-none" />
-
+      <StealthCard
+        tone="card"
+        padding="md"
+        radius="lg"
+        elevated={false}
+        testId="reputation-karma-card"
+        className="space-y-4 text-glass-primary"
+      >
         <SectionHeroHeader
-          title={language === "es" ? "KARMA & CERO PLANTONES" : "RESPECT CULTURE & ANTI-GHOST"}
-          tag={`${myProfile.respectScore || 98}% ${language === "es" ? "RESPETO" : "KARMA"}`}
-          subtitle={language === "es" ? "Sumás visibilidad y confianza cerrando chats con buena onda" : "Earn visibility and trust points by closing chats politely"}
+          compact
           variant="mint"
-          icon={<Ghost className="w-4 h-4 stroke-[2.3] text-mintNeon" />}
+          title={pickLang(
+            language,
+            "Karma y Cero plantones",
+            "Respect Culture & Anti-Ghost",
+            "Karma e Zero Bolo"
+          )}
+          tag={`${myProfile.respectScore || 98}% ${pickLang(
+            language,
+            "respeto",
+            "karma",
+            "respeito"
+          )}`}
+          subtitle={pickLang(
+            language,
+            "Sumás visibilidad y confianza cerrando chats con buena onda",
+            "Earn visibility and trust points by closing chats politely",
+            "Ganhe destaque e confiança respondendo e combinando com clareza"
+          )}
+          icon={<Ghost className="w-5 h-5" />}
         />
 
-        {/* Switch Modo Cero Plantones activado por default con BrutalistSwitch */}
-        <div className="satin-well-input border-0 rounded-[20px] p-3.5 shadow-card-elevation">
+        <StealthCard tone="deep" padding="sm" radius="md" elevated={false}>
           <BrutalistSwitch
             checked={Boolean(myProfile.noGhostMode)}
             onChange={() => toggleNoGhostMode()}
             variant="emerald"
             label={
-              <span className="flex items-center gap-1.5">
-                <span>{t.account.noGhostMode}</span>
-                <TacticalBadge variant="emerald" size="sm">
-                  {t.account.noGhostDefault}
+              <span className="flex items-center gap-2 flex-wrap">
+                <span>{noGhostLabel}</span>
+                <TacticalBadge variant="emerald" size="xs">
+                  {noGhostDefault}
                 </TacticalBadge>
               </span>
             }
-            description={t.account.noGhostDesc}
-            aria-label={t.account.noGhostMode}
+            description={noGhostDesc}
+            aria-label={noGhostLabel}
+          />
+        </StealthCard>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <InfoMetricTile
+            icon={<Zap className="w-4 h-4" />}
+            label={
+              t?.account?.radarBoost ||
+              pickLang(
+                language,
+                "Visibilidad en radar",
+                "Radar visibility",
+                "Visibilidade no radar"
+              )
+            }
+            value={
+              t?.account?.boostActive ||
+              pickLang(
+                language,
+                "Prioridad activa",
+                "Priority active",
+                "Prioridade ativa"
+              )
+            }
+            tone="violet"
+          />
+
+          <InfoMetricTile
+            icon={<HeartHandshake className="w-4 h-4" />}
+            label={
+              t?.account?.badgeVisible ||
+              pickLang(
+                language,
+                "Sello de confianza",
+                "Trust badge",
+                "Selo de confiança"
+              )
+            }
+            value={
+              t?.account?.badgeVisibleSub ||
+              pickLang(
+                language,
+                "Visible en tu perfil",
+                "Shown on profile",
+                "Visível no seu perfil"
+              )
+            }
+            tone="emerald"
           />
         </div>
-
-        {/* Beneficios de Visibilidad */}
-        <div className="grid grid-cols-2 gap-2 text-xs">
-          <div className="satin-well-input p-3 rounded-[14px] border-0 flex items-center gap-2.5 shadow-sm">
-            <Zap className="w-4 h-4 text-electricViolet-glow flex-shrink-0" />
-            <div>
-              <span className="text-[9px] text-glass-secondary block uppercase font-mono font-bold">
-                {t.account.radarBoost}
-              </span>
-              <span className="text-xs font-mono font-bold text-electricViolet-glow">
-                {t.account.boostActive}
-              </span>
-            </div>
-          </div>
-
-          <div className="satin-well-input p-3 rounded-[14px] border-0 flex items-center gap-2.5 shadow-sm">
-            <HeartHandshake className="w-4 h-4 text-emerald-400 flex-shrink-0" />
-            <div>
-              <span className="text-[9px] text-glass-secondary block uppercase font-mono font-bold">
-                {t.account.badgeVisible}
-              </span>
-              <span className="text-xs font-mono font-bold text-glass-primary">
-                {t.account.badgeVisibleSub}
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-
-
-      {/* Bandeja de Testimonios Recibidos y Moderación */}
-      <PendingTestimonialsManager />
+      </StealthCard>
     </div>
   );
 };

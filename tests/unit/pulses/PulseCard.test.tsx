@@ -90,7 +90,7 @@ describe("PulseCard — Doble Consentimiento y Tarjeta de Sintonía (Fase 4 & Re
     expect(screen.getByTestId("pulse-sintonia-review")).toBeInTheDocument();
     expect(screen.getByText("LEO_TACTICAL")).toBeInTheDocument();
     expect(screen.getByText(/(Doble Consentimiento|Onda mutua previa)/i)).toBeInTheDocument();
-    expect(screen.getByText(/(Tiene|Pone) Lugar 🏠/i)).toBeInTheDocument();
+    expect(screen.getByText(/(Tiene|Pone) Lugar/i)).toBeInTheDocument();
     expect(screen.getByText(/PrEP Activa/i)).toBeInTheDocument();
   });
 

@@ -11,7 +11,7 @@ const mockOpenVoiceRecorder = vi.fn();
 const mockSetSelectedProfile = vi.fn();
 const mockPush = vi.fn();
 
-vi.mock("next/navigation", () => ({
+vi.mock("@/lib/navigation/router", () => ({
   useRouter: () => ({
     push: mockPush,
   }),
@@ -94,14 +94,38 @@ describe("ProtocolView — Alternativa B: WYSIWYG Bento Hub con Drawers Modulare
     expect(screen.getAllByText(/Pongo Casa/i).length).toBeGreaterThanOrEqual(1);
   });
 
-  it("debe renderizar los 5 módulos tácticos en el Bento Hub", () => {
+  it("debe renderizar los 6 módulos tácticos en el Bento Hub", () => {
     render(<ProtocolView />);
 
     expect(screen.getByRole("tab", { name: /Álbumes|Bóvedas/i })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: /Ficha|Onda/i })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: /Logística|Casa/i })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /Mi Ficha & Lugar|Ficha|Onda/i })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: /Morbos/i })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /Testimonios recibidos/i })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: /Blindaje|Seguridad/i })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /Ajustes/i })).toBeInTheDocument();
+  });
+
+  it("debe mostrar badge pendiente y navegar a /account/testimonials al hacer clic en Testimonios recibidos", () => {
+    mockProtocolState.myReceivedTestimonials = [
+      {
+        id: "test-pending-1",
+        authorId: "u-2",
+        authorCodename: "MARCO_SUR",
+        content: "Muy buena onda.",
+        createdAt: "2026-11-29",
+        validationMethod: "pin",
+        status: "pending",
+      } as never,
+    ];
+
+    render(<ProtocolView />);
+
+    expect(screen.getByText(/1 nuevo/i)).toBeInTheDocument();
+    const testimonialsCard = screen.getByRole("tab", { name: /Testimonios recibidos/i });
+    fireEvent.click(testimonialsCard);
+
+    expect(mockPush).toHaveBeenCalledWith("/account/testimonials");
+    mockProtocolState.myReceivedTestimonials = [];
   });
 
   it("debe navegar a /account/photos al hacer clic en el módulo de Fotos & Álbumes", () => {
@@ -113,22 +137,22 @@ describe("ProtocolView — Alternativa B: WYSIWYG Bento Hub con Drawers Modulare
     expect(mockPush).toHaveBeenCalledWith("/account/photos");
   });
 
-  it("debe navegar a /account/vibe al hacer clic en el módulo de Ficha", () => {
+  it("debe navegar a /account/vibe al hacer clic en el módulo unificado Mi Ficha & Lugar", () => {
     render(<ProtocolView />);
 
-    const bioCard = screen.getByRole("tab", { name: /Ficha|Onda/i });
+    const bioCard = screen.getByRole("tab", { name: /Mi Ficha & Lugar/i });
     fireEvent.click(bioCard);
 
     expect(mockPush).toHaveBeenCalledWith("/account/vibe");
   });
 
-  it("debe navegar a /account/logistics al hacer clic en Tu Casa & Logística", () => {
+  it("debe navegar a /account/settings al hacer clic en Ajustes & Apariencia", () => {
     render(<ProtocolView />);
 
-    const logisticsCard = screen.getByRole("tab", { name: /Logística|Casa/i });
-    fireEvent.click(logisticsCard);
+    const settingsCard = screen.getByRole("tab", { name: /Ajustes & Apariencia/i });
+    fireEvent.click(settingsCard);
 
-    expect(mockPush).toHaveBeenCalledWith("/account/logistics");
+    expect(mockPush).toHaveBeenCalledWith("/account/settings");
   });
 
   it("debe navegar a /account/kinks al hacer clic en Morbos & Kinks", () => {

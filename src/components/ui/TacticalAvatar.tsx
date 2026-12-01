@@ -69,17 +69,17 @@ export const TacticalAvatar: React.FC<TacticalAvatarProps> = ({
   };
 
   const borderClasses: Record<TacticalAvatarBorder, string> = {
-    violet: "ring-2 ring-electricViolet/60 shadow-[0_0_14px_rgba(139,92,246,0.25)] border-0",
-    emerald: "ring-2 ring-mintNeon/60 shadow-[0_0_14px_rgba(16,185,129,0.25)] border-0",
-    amber: "ring-2 ring-champagneGold/60 shadow-[0_0_14px_rgba(245,158,11,0.25)] border-0",
-    blood: "ring-2 ring-bloodNeon/60 shadow-[0_0_14px_rgba(244,63,94,0.25)] border-0",
+    violet: "ring-2 ring-electricViolet/50 shadow-[0_4px_12px_rgba(224,90,71,0.18)] border-0",
+    emerald: "ring-2 ring-mintNeon/50 shadow-[0_4px_12px_rgba(46,125,91,0.18)] border-0",
+    amber: "ring-2 ring-champagneGold/50 shadow-[0_4px_12px_rgba(196,116,36,0.18)] border-0",
+    blood: "ring-2 ring-bloodNeon/50 shadow-[0_4px_12px_rgba(214,61,66,0.18)] border-0",
     neutral: "ring-1 ring-glass-rim shadow-card-elevation border-0",
   };
 
   const pingColorClasses: Record<TacticalAvatarPing, string> = {
     blood: "bg-bloodNeon",
     violet: "bg-electricViolet",
-    emerald: "bg-emerald-400",
+    emerald: "bg-mintNeon",
   };
 
   const initials = (codename || alt || "??").slice(0, 2).toUpperCase();

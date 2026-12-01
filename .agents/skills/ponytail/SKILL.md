@@ -1,6 +1,6 @@
 ---
 name: "ponytail"
-description: "Forces the laziest and most efficient senior-dev solution: YAGNI, standard library over custom code, native platform over dependencies, internal codebase reuse before rewriting, and root-cause bug fixing with grep. Balanced with Impeccable UI for VESSEL's brutalist sensory identity."
+description: "Forces the laziest and most efficient senior-dev solution: YAGNI, standard library over custom code, native platform over dependencies, internal codebase reuse before rewriting, and root-cause bug fixing with grep. Balanced with Apple Liquid Glass & Liquid Morph v5.0 for VESSEL's sensory identity."
 risk: "low"
 source: "community"
 source_repo: "DietrichGebert/ponytail"
@@ -35,7 +35,7 @@ Before writing any code, stop at the first rung that holds:
 1. **¿Esto realmente necesita existir? (YAGNI):**
    Si responde a una necesidad especulativa o "por si acaso", no lo escribas. Elimínalo o dilo en una sola línea.
 2. **¿Ya existe en este codebase? (Reutilización ante todo):**
-   En VESSEL ya existen utilidades como `SubBassAudioEngine`, `BatteryStateEngine`, helpers en `src/lib/`, traducciones tipadas en `src/lib/i18n/` y acciones centralizadas en `src/context/VesselContext.tsx`. Busca con `grep_search` o `find_by_name` antes de escribir código nuevo.
+   En VESSEL ya existen utilidades como `SubBassAudioEngine`, `BatteryStateEngine`, helpers en `src/lib/`, primitivas Liquid Glass en `src/components/ui/`, traducciones tipadas en `src/lib/i18n/` y hooks atómicos por dominio en `src/context/domains/` (`useAuth`, `useSettings`, `useRadarMatrix`, `useChat`, `useLogistics`, `useDiary`, `useSafety`, etc. — prohibido `useVessel`). Busca con `run_command` (`grep -rn` o `find`) antes de escribir código nuevo.
 3. **¿La biblioteca estándar de JavaScript/TypeScript lo resuelve?**
    Usa métodos nativos (`Array.prototype`, `Object`, `Intl`, `crypto.randomUUID()`, etc.).
 4. **¿La plataforma Web lo resuelve nativamente?**
@@ -57,7 +57,7 @@ Before writing any code, stop at the first rung that holds:
 
 Un reporte o ticket solo nombra un **síntoma**.
 
-- **Regla obligatoria:** Antes de editar la función afectada, ejecuta `grep_search` sobre todos los llamadores de esa función en el proyecto.
+- **Regla obligatoria:** Antes de editar la función afectada, ejecuta `grep -rn` (vía `run_command`) sobre todos los llamadores de esa función en el proyecto.
 - **El fix perezoso es el fix de raíz:** Poner un guard o comprobación en la función compartida produce un diff mucho más pequeño que modificar cada uno de los llamadores, y evita dejar llamadas hermanas rotas en silencio.
 
 ---
@@ -77,8 +77,8 @@ Un reporte o ticket solo nombra un **síntoma**.
 
 En VESSEL rige una estricta división de responsabilidades:
 
-- **Ponytail gobierna:** Lógica de negocio, controladores de estado (`VesselContext`), hooks, utilidades, algoritmos de geolocalización (Google S2), telemetría, dependencias de npm y minimización del bundle size.
-- **Sistema de Diseño VESSEL (DESIGN.md, Prioridad 1) gobierna:** Toda la superficie visual, tokens semánticos brutalistas (`obsidian`, `electricViolet`), atmósfera *Dark Luxury*, síntesis acústica sub-bass (45–80Hz) y ergonomía táctil (Thumb Zone, 44×44px).
+- **Ponytail gobierna:** Lógica de negocio, hooks atómicos de dominio (`src/context/domains/*`), utilidades, Web Workers (`proximityWorkerClient.ts`), IndexedDB (`offlineMutationQueue.ts`), geolocalización (Google S2), telemetría, dependencias de npm y minimización del bundle size.
+- **Sistema de Diseño VESSEL (DESIGN.md + `apple-liquid-glass`, Prioridad 1) gobierna:** Toda la superficie visual **Apple Liquid Glass & Liquid Morph v5.0** (Apariencia Dual Oscuro/Claro + aislamiento `data-cinema-surface="true"`), tokens semánticos adaptativos (`--vessel-*`, `text-glass-*`), síntesis acústica sub-bass (45–80Hz) y ergonomía táctil (Thumb Zone, 44×44px).
 
 > [!CAUTION]
 > **Prohibición:** Ponytail NUNCA debe degradar componentes intencionales de diseño sensorial o microinteracciones brutalistas a widgets estándar o no estilizados del sistema operativo si eso rompe la experiencia de usuario y la identidad de marca de VESSEL.

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/navigation/router";
 import { UnlimitedPaywallModal } from "@/components/subscription/UnlimitedPaywallModal";
 import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
 

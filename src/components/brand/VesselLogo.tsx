@@ -9,46 +9,32 @@ interface VesselLogoProps {
   glow?: boolean;
 }
 
+/**
+ * VESSEL Brand Identity (v6.1)
+ * Renders the canonical `logonuevo.svg` horizontal wordmark or compact `V` emblem.
+ */
 export const VesselLogo: React.FC<VesselLogoProps> = ({
   size = 28,
   className = "",
   showWordmark = true,
-  glow = true,
 }) => {
-  if (showWordmark) {
-    return (
-      <div
-        className={`inline-flex items-center select-none ${className}`}
-        style={{ height: `${size}px` }}
-      >
-        <img
-          src="/brand/vessel-logo.png"
-          alt="VESSEL"
-          style={{ height: `${size}px`, width: "auto" }}
-          className={`object-contain transition-all duration-300 ${
-            glow
-              ? "filter drop-shadow-[0_0_8px_rgba(255,30,56,0.65)] hover:drop-shadow-[0_0_14px_rgba(255,30,56,0.95)]"
-              : ""
-          }`}
-          loading="eager"
-        />
-      </div>
-    );
-  }
+  const aspectRatio = showWordmark ? 718 / 282 : 298 / 278;
+  const width = Math.max(18, Math.round(size * aspectRatio));
 
   return (
     <div
-      className={`inline-flex items-center justify-center select-none ${className}`}
-      style={{ width: `${size}px`, height: `${size}px` }}
+      className={`inline-flex items-center justify-center select-none shrink-0 ${className}`.trim()}
+      style={{ height: `${size}px`, width: `${width}px` }}
+      aria-label="VESSEL"
     >
       <img
-        src="/brand/vessel-glyph.png"
-        alt="VESSEL Icon"
-        style={{ height: `${size}px`, width: "auto" }}
-        className={`object-contain transition-all duration-300 ${
-          glow ? "filter drop-shadow-[0_0_8px_rgba(255,30,56,0.7)]" : ""
-        }`}
-        loading="eager"
+        src={showWordmark ? "/brand/logonuevo.svg" : "/brand/logonuevo-mark.svg"}
+        alt="VESSEL"
+        width={width}
+        height={size}
+        decoding="async"
+        draggable={false}
+        className="h-full w-full object-contain select-none pointer-events-none"
       />
     </div>
   );

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback } from "react";
-import { useRouter, useParams } from "next/navigation";
+import { useRouter, useParams } from "@/lib/navigation/router";
 import { BoundaryManagerModal } from "@/components/chat/BoundaryManagerModal";
 import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
 

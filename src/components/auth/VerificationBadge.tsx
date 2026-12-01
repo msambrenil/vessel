@@ -19,6 +19,7 @@ interface VerificationBadgeProps {
   size?: "xs" | "sm" | "md" | "lg";
   showLabel?: boolean;
   interactive?: boolean;
+  cinema?: boolean;
   className?: string;
 }
 
@@ -27,6 +28,7 @@ export const VerificationBadge: React.FC<VerificationBadgeProps> = ({
   size = "sm",
   showLabel = false,
   interactive = true,
+  cinema = false,
   className = "",
 }) => {
   const [showModal, setShowModal] = useState(false);
@@ -79,6 +81,7 @@ export const VerificationBadge: React.FC<VerificationBadgeProps> = ({
       <StealthBadge
         variant="emerald"
         size={size === "xs" ? "xs" : "sm"}
+        cinema={cinema}
         role={interactive ? "button" : undefined}
         tabIndex={interactive ? 0 : undefined}
         onClick={handleClick}

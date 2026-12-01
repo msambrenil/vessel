@@ -25,7 +25,8 @@ import {
   checkCodenameAvailability,
   claimCodename,
 } from "./identityDeduplicationService";
-import { RoleType, YoSoyType, MobilityType, HivStatusType } from "@/types/vessel";
+import { RoleType, YoSoyType, MobilityType, HivStatusType, SupportedLanguage } from "@/types/vessel";
+import { pickLang } from "@/lib/i18n/localize";
 
 const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: "select_account" });
@@ -49,9 +50,17 @@ export interface AuthActionResult {
 /**
  * Traduce códigos de error técnicos de Firebase Auth a mensajes amigables y comprensibles
  */
-export function getAuthErrorMessage(errorCode?: string, lang: "es" | "en" = "es"): string {
+export function getAuthErrorMessage(
+  errorCode?: string,
+  lang: SupportedLanguage = "es"
+): string {
   if (!errorCode) {
-    return lang === "es" ? "Ocurrió un error inesperado. Reintentá." : "An unexpected error occurred. Please retry.";
+    return pickLang(
+      lang,
+      "Ocurrió un error inesperado. Reintentá.",
+      "An unexpected error occurred. Please retry.",
+      "Ocorreu um erro inesperado. Tente novamente."
+    );
   }
 
   const errorsEs: Record<string, string> = {
@@ -88,8 +97,34 @@ export function getAuthErrorMessage(errorCode?: string, lang: "es" | "en" = "es"
     "auth/operation-not-allowed": "Google sign-in is not enabled in Firebase Console. Please enable it in Authentication > Sign-in method.",
   };
 
-  const dict = lang === "es" ? errorsEs : errorsEn;
-  return dict[errorCode] || (lang === "es" ? `Error de autenticación (${errorCode})` : `Authentication error (${errorCode})`);
+  const errorsPt: Record<string, string> = {
+    "auth/invalid-email": "O e-mail digitado não é válido.",
+    "auth/user-disabled": "Esta conta foi desativada por segurança.",
+    "auth/user-not-found": "Não existe nenhuma conta vinculada a este e-mail.",
+    "auth/wrong-password": "A senha digitada está incorreta.",
+    "auth/invalid-credential": "E-mail ou senha incorretos. Confira seus dados.",
+    "auth/email-already-in-use": "Este e-mail já está cadastrado. Faça login.",
+    "auth/weak-password": "A senha precisa ter pelo menos 6 caracteres.",
+    "auth/popup-closed-by-user": "A janela do Google foi fechada antes de concluir o login.",
+    "auth/popup-blocked": "O navegador bloqueou a janela do Google. Libere os pop-ups.",
+    "auth/too-many-requests": "Muitas tentativas. Aguarde alguns minutos por segurança.",
+    "auth/network-request-failed": "Erro de conexão. Verifique sua internet.",
+    "auth/credential-already-in-use": "Esta conta já está vinculada a outro perfil.",
+    "auth/account-exists-with-different-credential": "Já existe uma conta com esse e-mail usando outro método.",
+    "auth/operation-not-allowed": "Login com Google não habilitado no Firebase Console.",
+  };
+
+  const dict =
+    lang === "pt" ? errorsPt : lang === "es" ? errorsEs : errorsEn;
+  return (
+    dict[errorCode] ||
+    pickLang(
+      lang,
+      `Error de autenticación (${errorCode})`,
+      `Authentication error (${errorCode})`,
+      `Erro de autenticação (${errorCode})`
+    )
+  );
 }
 
 /**
@@ -217,7 +252,7 @@ export { checkCodenameAvailability, claimCodename };
 /**
  * Inicia sesión o registra al usuario mediante Google 1-Click
  */
-export async function loginWithGoogle(lang: "es" | "en" = "es"): Promise<AuthActionResult> {
+export async function loginWithGoogle(lang: SupportedLanguage = "es"): Promise<AuthActionResult> {
   try {
     const result = await signInWithPopup(auth, googleProvider);
     const user = result.user;
@@ -244,7 +279,7 @@ export async function loginWithGoogle(lang: "es" | "en" = "es"): Promise<AuthAct
 export async function loginWithEmail(
   email: string,
   password: string,
-  lang: "es" | "en" = "es"
+  lang: SupportedLanguage = "es"
 ): Promise<AuthActionResult> {
   try {
     const trimmedEmail = email.trim().toLowerCase();
@@ -276,7 +311,7 @@ export async function registerWithEmail(
   codename: string,
   role: string = "Versatile",
   phone?: string,
-  lang: "es" | "en" = "es"
+  lang: SupportedLanguage = "es"
 ): Promise<AuthActionResult> {
   try {
     const trimmedEmail = email.trim().toLowerCase();
@@ -288,7 +323,14 @@ export async function registerWithEmail(
     if (!uniqueness.isAllowed) {
       return {
         success: false,
-        error: uniqueness.message || (lang === "es" ? "Identidad duplicada detectada." : "Duplicate identity detected."),
+        error:
+          uniqueness.message ||
+          pickLang(
+            lang,
+            "Identidad duplicada detectada.",
+            "Duplicate identity detected.",
+            "Identidade duplicada detectada."
+          ),
       };
     }
 
@@ -329,7 +371,7 @@ export async function registerWithEmail(
 /**
  * Envía un correo electrónico para restablecer la contraseña
  */
-export async function resetPassword(email: string, lang: "es" | "en" = "es"): Promise<{ success: boolean; error?: string }> {
+export async function resetPassword(email: string, lang: SupportedLanguage = "es"): Promise<{ success: boolean; error?: string }> {
   try {
     const trimmedEmail = email.trim().toLowerCase();
     await sendPasswordResetEmail(auth, trimmedEmail);
@@ -366,7 +408,7 @@ export async function signInAsGuest(): Promise<AuthActionResult> {
 /**
  * Vincula una cuenta anónima activa a Google sin perder datos ni cambiar el UID
  */
-export async function linkGuestWithGoogle(lang: "es" | "en" = "es"): Promise<AuthActionResult> {
+export async function linkGuestWithGoogle(lang: SupportedLanguage = "es"): Promise<AuthActionResult> {
   try {
     if (!auth.currentUser) {
       return { success: false, error: "No hay sesión activa para vincular." };
@@ -400,7 +442,7 @@ export async function linkGuestWithGoogle(lang: "es" | "en" = "es"): Promise<Aut
 export async function linkGuestWithEmail(
   email: string,
   password: string,
-  lang: "es" | "en" = "es"
+  lang: SupportedLanguage = "es"
 ): Promise<AuthActionResult> {
   try {
     if (!auth.currentUser) {
