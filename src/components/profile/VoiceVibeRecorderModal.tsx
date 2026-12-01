@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react";
 import { useLogistics, useSettings } from "@/context/VesselContext";
 import { VoiceSnippet } from "@/types/vessel";
 import { useAudioRecorder } from "@/hooks/useAudioRecorder";
-import { pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
 import { BrutalistButton, BrutalistModal } from "@/components/ui";
 
 export const VoiceVibeRecorderModal: React.FC = () => {

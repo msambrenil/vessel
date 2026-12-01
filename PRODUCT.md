@@ -1,14 +1,14 @@
 # PRODUCT.md — VESSEL
 
-Documento maestro de producto y contexto para el sistema de diseño e ingeniería de **VESSEL**, estructurado bajo el estándar de **Brutalist Dark Luxury (DESIGN.md)**.
+Documento maestro de producto y contexto para el sistema de diseño e ingeniería de **VESSEL**, estructurado bajo el estándar **Editorial Warmth v6.0 & Apple Liquid Glass ([DESIGN.md](./DESIGN.md))**.
 
 ---
 
 ## 1. Plataforma & Restricciones Técnicas
 
-* **Plataforma Principal:** Web Mobile-First & Progressive Web App (PWA) instalable.
-* **Stack:** React 19, Vite 8, React Router v7, TypeScript 7.0+ estricto, Tailwind CSS v4.3 y Vercel Functions (`/api/*`).
-* **Arquitectura:** Zero-Modal nativo con rutas reales de React Router v7 (`src/router.tsx`) y View Transitions. Dock inferior de 5 nodos Thumb-First (`[Radar, Hilos, Noche, Agenda, Perfil]`). Cero historias de Instagram en Radar (botón táctico "Enviar ECO" y filtros rápidos 1-tap).
+* **Plataforma Principal:** Web Mobile-First, Desktop Responsive Full-Width & Progressive Web App (PWA) instalable.
+* **Stack:** React 19, Vite 8, React Router v7, TypeScript 7.0+ estricto, Tailwind CSS v4.3, Framer Motion 14, Firebase SDK v13 y Vercel Functions (`/api/*`).
+* **Arquitectura:** Zero-Modal nativo con rutas reales de React Router v7 (`src/router.tsx`) y View Transitions. Navegación inferior Thumb-First en mobile / Left Rail en desktop con 4 nodos base (`[Radar, Mensajes, Agenda, Perfil]`, más `Noche` cuando el flag está activo). Cero historias en Radar (botón táctico "Publicar estado" y filtros rápidos 1-tap).
 * **Entorno de Uso Real:**
   * Uso nocturno y en baja luminosidad (cama, clubes, transporte público, aeropuertos).
   * Conexiones móviles fluctuantes e intermitentes (metro, áreas concurridas).
@@ -51,7 +51,7 @@ VESSEL está diseñado para la comunidad gay y queer que busca conexiones direct
 
 * **Registro:** Español Rioplatense auténtico para la comunidad gay joven (20-35 años) con voseo (*vos tenés, elegí, mandá, fijate, caele*).
 * **Personalidad:** Directo, elegante, sensual, cálido y sin vueltas (*"Cero careteada"*, *"Sin vueltas"*, *"En una"*).
-* **Soporte Bilingüe:** Español Rioplatense (`es`) e Inglés (`en`) tipado mediante catálogo reactivo.
+* **Soporte Multilingüe:** Español Rioplatense (`es`), Inglés (`en`) y Portugués BR (`pt`) tipado mediante catálogo reactivo (`src/lib/i18n/translations.ts` y `pt.ts`).
 
 ---
 

@@ -19,9 +19,10 @@ import {
   OperatingIntentMode,
   IntentClusterGroup,
   ChatMessage,
+  TravelPlanInfo,
 } from "@/types/vessel";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
-import { pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
 import {
   encodeGeohash,
   discretizeDistance,
@@ -265,9 +266,49 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
     activeCheckin,
     isGpsHibernating,
     lastGpsPingAt,
+    travelMode,
   } = useLogistics();
-  const { language, userAlbums } = useSettings();
+  const { language, userAlbums, isUnlimited } = useSettings();
   const { stealthMode } = useSafety();
+
+  const travelVirtualLat = travelMode?.virtualCoords?.lat;
+  const travelVirtualLng = travelMode?.virtualCoords?.lng;
+
+  const effectiveRadarCoords = useMemo(() => {
+    if (
+      travelMode?.isActive &&
+      typeof travelVirtualLat === "number" &&
+      typeof travelVirtualLng === "number" &&
+      Number.isFinite(travelVirtualLat) &&
+      Number.isFinite(travelVirtualLng) &&
+      (travelVirtualLat !== 0 || travelVirtualLng !== 0)
+    ) {
+      return { lat: travelVirtualLat, lng: travelVirtualLng };
+    }
+    return myCoordinates;
+  }, [travelMode?.isActive, travelVirtualLat, travelVirtualLng, myCoordinates]);
+
+  const activeTravelPlan: TravelPlanInfo | null = useMemo(() => {
+    if (!travelMode?.isActive || !travelMode?.announceTrip || !isUnlimited || !travelMode.cityName) {
+      return null;
+    }
+    return {
+      cityName: travelMode.cityName,
+      country: travelMode.country || "Argentina",
+      arrivalDate: travelMode.arrivalDate ?? null,
+      departureDate: travelMode.departureDate ?? null,
+      virtualCoords: travelMode.virtualCoords,
+    };
+  }, [
+    travelMode?.isActive,
+    travelMode?.announceTrip,
+    travelMode?.cityName,
+    travelMode?.country,
+    travelMode?.arrivalDate,
+    travelMode?.departureDate,
+    travelMode?.virtualCoords,
+    isUnlimited,
+  ]);
 
   const [profiles, setProfiles] = useState<VesselProfile[]>([]);
 
@@ -681,7 +722,7 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
       return;
     }
 
-    calculateBatchProximityOffMainThread(myCoordinates, currentBase)
+    calculateBatchProximityOffMainThread(effectiveRadarCoords, currentBase)
       .then((results) => {
         if (isCancelled) return;
         const distMap = new Map(results.map((r) => [r.id, r.distanceMeters]));
@@ -718,7 +759,7 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
       .catch(() => {
         if (isCancelled) return;
         setProfiles((prev) => {
-          const fallback = sortAndEnrichProfilesByProximity(currentBase, myCoordinates);
+          const fallback = sortAndEnrichProfilesByProximity(currentBase, effectiveRadarCoords);
           if (
             prev.length === fallback.length &&
             prev.every(
@@ -737,7 +778,7 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
     return () => {
       isCancelled = true;
     };
-  }, [rawBaseProfiles, myCoordinates]);
+  }, [rawBaseProfiles, effectiveRadarCoords]);
 
   // Suscripción en tiempo real a pulsos entrantes en Firestore
   useEffect(() => {
@@ -806,6 +847,7 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
         presenceExpiresAt: computePresenceExpiry(isPartyAnchored, nowMs),
         isPartyAnchored,
         partyVenueName: activeCheckin?.venueName,
+        travelPlan: activeTravelPlan,
       });
     }, 1200);
 
@@ -826,6 +868,7 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
     activeCheckin?.venueName,
     isGpsHibernating,
     lastGpsPingAt,
+    activeTravelPlan,
   ]);
 
 
@@ -1160,15 +1203,16 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
 
   const processedProfiles = useMemo(() => {
     return profiles.map((p) => {
-      const lat = p.coordinates?.lat ?? myCoordinates.lat;
-      const lng = p.coordinates?.lng ?? myCoordinates.lng;
+      const lat = p.coordinates?.lat ?? effectiveRadarCoords.lat;
+      const lng = p.coordinates?.lng ?? effectiveRadarCoords.lng;
       const geohash = p.geohash || encodeGeohash(lat, lng, 7);
       const s2CellId = p.s2CellId || `s2-${geohash.substring(0, 4)}-${geohash.substring(4)}`;
-      const rawDist = p.distanceMeters ?? (
-        p.coordinates
-          ? calculateHaversineDistance(myCoordinates.lat, myCoordinates.lng, lat, lng)
-          : 300
-      );
+      const rawDist = p.coordinates
+        ? calculateHaversineDistance(effectiveRadarCoords.lat, effectiveRadarCoords.lng, lat, lng)
+        : (p.distanceMeters ?? 300);
+      const realDist = p.coordinates
+        ? calculateHaversineDistance(myCoordinates.lat, myCoordinates.lng, lat, lng)
+        : rawDist;
 
       const discretized = discretizeDistance(rawDist, geoPrivacyLevel);
 
@@ -1177,10 +1221,11 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
         geohash,
         s2CellId,
         distanceMeters: rawDist,
+        realDistanceMeters: realDist,
         discretizedDistance: discretized,
       };
     });
-  }, [profiles, myCoordinates, geoPrivacyLevel]);
+  }, [profiles, effectiveRadarCoords, myCoordinates, geoPrivacyLevel]);
 
   const myFullProfile: VesselProfile = useMemo(() => {
     const rawPhotos = userAlbums[0]?.photos?.map((p) => p.url) || [];
@@ -1254,6 +1299,7 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
       ambientVibe: myAmbientVibe,
       substanceAtmosphere: mySubstanceAtmosphere,
       isStealth: stealthMode,
+      travelPlan: activeTravelPlan,
     };
   }, [
     myProfile,
@@ -1271,6 +1317,7 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
     myKinkMatrix,
     myAmbientVibe,
     stealthMode,
+    activeTravelPlan,
   ]);
 
   const filteredProfiles = useMemo(() => {

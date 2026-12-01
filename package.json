@@ -1,6 +1,6 @@
 {
   "name": "vessel-app",
-  "version": "2.19.0",
+  "version": "2.20.0",
   "private": true,
   "scripts": {
     "dev": "vite --port 3001 --host",
@@ -44,7 +44,6 @@
     "eslint-plugin-react-refresh": "^0.5.8",
     "globals": "^17.14.0",
     "happy-dom": "^21.0.4",
-    "postcss": "^8.5.34",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
     "vite": "^8.4.0",

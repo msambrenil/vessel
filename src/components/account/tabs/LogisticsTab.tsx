@@ -13,7 +13,7 @@ import {
 } from "@/components/ui";
 import { HostLivingArrangement } from "@/types/vessel";
 import { hasHostingCapability } from "@/lib/geo/mobility";
-import { pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
 
 export const LogisticsTab: React.FC = () => {
   const { myHostCard, updateMyHostCard } = useLogistics();

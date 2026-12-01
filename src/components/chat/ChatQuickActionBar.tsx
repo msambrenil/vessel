@@ -2,7 +2,7 @@
 
 import React from "react";
 import { Ghost, HeartHandshake, Zap } from "lucide-react";
-import { pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
 import {
   GlassEffectContainer,
   HorizontalScrollRail,

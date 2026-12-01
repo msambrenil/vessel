@@ -58,7 +58,7 @@ export const EnRouteTrackerModal: React.FC<EnRouteTrackerModalProps> = ({
       subtitle="Telemetría de viaje anónima sin compartir WhatsApp ni número"
       maxWidth="md"
       ariaLabel={t.tacticalSuite.enRoute.title}
-      contentClassName="p-5 space-y-5 text-xs"
+      contentClassName={embedded ? "space-y-5 text-xs" : "p-5 space-y-5 text-xs"}
     >
       {enRouteState.isActive ? (
         /* Estado Activo: Viaje en curso */
@@ -124,7 +124,7 @@ export const EnRouteTrackerModal: React.FC<EnRouteTrackerModalProps> = ({
             <span className="font-sans text-xs font-semibold text-glass-secondary block">
               {t.tacticalSuite.enRoute.etaLabel || "Tiempo estimado de llegada"}:
             </span>
-            <div className="grid grid-cols-4 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               {etaPresets.map(({ mins, icon }) => (
                 <BrutalistButton
                   key={mins}

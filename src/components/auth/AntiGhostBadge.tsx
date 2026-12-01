@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { useSettings } from "@/context/VesselContext";
-import { pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
 import {
   Ghost,
   HeartHandshake,

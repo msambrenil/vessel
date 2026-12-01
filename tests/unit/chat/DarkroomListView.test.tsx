@@ -155,4 +155,28 @@ describe("DarkroomListView — Bandeja de Conversaciones (Refactor & Estandariza
     fireEvent.click(clearBtn);
     expect(screen.getByText("MATEO_PALERMO")).toBeInTheDocument();
   });
+
+  it("sincroniza la vista activa a Toques cuando initialSection cambia de chats a pulses", () => {
+    const { rerender } = render(
+      <DarkroomListView onOpenChat={onOpenChat} initialSection="chats" />
+    );
+
+    expect(screen.getByText("MATEO_PALERMO")).toBeInTheDocument();
+
+    rerender(<DarkroomListView onOpenChat={onOpenChat} initialSection="pulses" />);
+
+    const toquesTab = screen.getByRole("tab", { name: /Toques/i });
+    expect(toquesTab).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("muestra solo foto, nombre y último mensaje por fila sin badges de Onda, Depto ni 24h", () => {
+    render(<DarkroomListView onOpenChat={onOpenChat} />);
+
+    expect(screen.getByText("MATEO_PALERMO")).toBeInTheDocument();
+    expect(screen.getByText("¿Qué hacés hoy?")).toBeInTheDocument();
+    expect(screen.queryByText("Onda")).toBeNull();
+    expect(screen.queryByText("Depto")).toBeNull();
+    expect(screen.queryByText("24h")).toBeNull();
+    expect(screen.queryByText("Ya")).toBeNull();
+  });
 });

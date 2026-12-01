@@ -27,7 +27,7 @@ import {
 } from "@/lib/firebase/testimonialService";
 import { saveFullUserDataToCloud } from "@/lib/firebase/userDataService";
 import { getLocalTodayIso } from "@/lib/calendar/dateLocale";
-import { pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
 import { useAuth } from "./AuthContext";
 import { useSettings } from "./SettingsContext";
 

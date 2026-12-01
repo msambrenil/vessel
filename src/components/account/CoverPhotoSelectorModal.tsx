@@ -4,7 +4,7 @@ import React, { useRef, useState } from "react";
 import { useAuth, useSettings } from "@/context/VesselContext";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import { uploadMediaFile, compressImage } from "@/lib/firebase/storageService";
-import { pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
 import {
   X,
   Camera,

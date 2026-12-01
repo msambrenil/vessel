@@ -208,4 +208,23 @@ describe("ProtocolView — Alternativa B: WYSIWYG Bento Hub con Drawers Modulare
     render(<ProtocolView />);
     expect(screen.queryByText(/¿QUÉ PINTA HOY\?/i)).not.toBeInTheDocument();
   });
+
+  it("muestra la tarjeta destacada de membresía y navega a /upgrade al pulsarla", () => {
+    render(<ProtocolView />);
+    const card = screen.getByTestId("account-membership-card");
+    expect(card).toHaveTextContent(/Pasate a Vessel Unlimited/i);
+    fireEvent.click(card);
+    expect(mockPush).toHaveBeenCalledWith("/upgrade");
+  });
+
+  it("apila Modo Niebla y Audio de Perfil según el ancho del contenedor para evitar desborde en desktop", () => {
+    render(<ProtocolView />);
+    const bar = screen.getByTestId("account-quick-controls-bar");
+    expect(bar.className).toContain("flex-col");
+    expect(bar.className).toContain("@[540px]:flex-row");
+    expect(bar.className).toContain("overflow-hidden");
+    expect(bar.className).not.toContain("sm:flex-row");
+    expect(bar).toHaveTextContent(/Modo Niebla/i);
+    expect(bar).toHaveTextContent(/Audio de Perfil \(5s\)/i);
+  });
 });

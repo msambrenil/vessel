@@ -23,6 +23,7 @@ export const DEFAULT_FEATURE_FLAGS: SystemFeatureFlags = {
   weekendPassEnabled: true,
   anonymousStiAlertEnabled: false,
   groupsEnabled: true,
+  travelModeEnabled: true,
 };
 
 export interface SystemControlState {

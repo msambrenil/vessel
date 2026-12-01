@@ -18,6 +18,7 @@ import {
 } from "@/types/vessel";
 import { ProfileCard } from "./ProfileCard";
 import { MatrixUnlimitedPromoCard } from "./MatrixUnlimitedPromoCard";
+import { CommunityAnnouncementBanner } from "@/components/announcements/CommunityAnnouncementBanner";
 import { FREE_TIER_LIMITS } from "@/lib/business/freeTierLimits";
 import { isProfileAvailableNow } from "@/lib/presence/availability";
 import {
@@ -27,7 +28,8 @@ import {
 import { getRoleDisplayLabel } from "@/data/roleActionCatalog";
 import { KINK_CATALOG } from "@/data/kinkCatalog";
 import { getKinkLocalizedLabel } from "@/lib/kinks/kinkAdminService";
-import { pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
+import { formatTripDateRange } from "@/lib/geo/argentinaDestinations";
 
 import {
   Search,
@@ -39,6 +41,7 @@ import {
   Radio,
   UserPlus,
   Plane,
+  MapPin,
   Star,
   Sparkles,
   X,
@@ -89,8 +92,14 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
   const favoriteProfileIds = favIdsProp || [];
   const { language, t, isUnlimited, openUnlimitedModal, featureFlags } = useSettings();
   const duoModeEnabled = Boolean(featureFlags?.duoModeEnabled);
+  const travelModeEnabled = featureFlags?.travelModeEnabled !== false;
   const { openAuthModal, currentUserUid } = useAuth();
-  const { geoError } = useLogistics();
+  const { geoError, travelMode, resetTravelMode } = useLogistics();
+  const travelDatesLabel = formatTripDateRange(
+    travelMode?.arrivalDate,
+    travelMode?.departureDate,
+    language
+  );
 
   const handleOpenRendezvous = React.useCallback(
     (target: VesselProfile) => {
@@ -451,6 +460,66 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
           />
         )}
 
+        {/* Nivel 0b: Banner activo de Modo Viajero / Exploración */}
+        {travelModeEnabled && travelMode?.isActive && travelMode.cityName && (
+          <AlertBanner
+            tone="warning"
+            testId="radar-travel-active-banner"
+            icon={<Plane className="w-4 h-4" aria-hidden="true" />}
+            title={
+              travelDatesLabel
+                ? pickLang(
+                    language,
+                    `Explorando ${travelMode.cityName} · ${travelDatesLabel}`,
+                    `Exploring ${travelMode.cityName} · ${travelDatesLabel}`,
+                    `Explorando ${travelMode.cityName} · ${travelDatesLabel}`
+                  )
+                : pickLang(
+                    language,
+                    `Explorando ${travelMode.cityName}`,
+                    `Exploring ${travelMode.cityName}`,
+                    `Explorando ${travelMode.cityName}`
+                  )
+            }
+            description={pickLang(
+              language,
+              "El radar ordena perfiles desde este destino sin exponer tu GPS real.",
+              "Radar prioritizes profiles around this destination without sharing your real GPS.",
+              "O radar ordena perfis a partir deste destino sem expor seu GPS real."
+            )}
+            className="!p-3"
+            actions={
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <BrutalistButton
+                  type="button"
+                  variant="glass"
+                  size="compact"
+                  soundEffect="pulse"
+                  onClick={() => {
+                    audioEngine.playPulse();
+                    safeStartViewTransition(() => {
+                      router.push("/radar/travel");
+                    });
+                  }}
+                  className="text-xs font-sans font-semibold"
+                >
+                  {pickLang(language, "Cambiar", "Change", "Alterar")}
+                </BrutalistButton>
+                <BrutalistButton
+                  type="button"
+                  variant="outline"
+                  size="compact"
+                  soundEffect="none"
+                  onClick={() => resetTravelMode?.()}
+                  className="text-xs font-sans font-semibold"
+                >
+                  {pickLang(language, "GPS real", "Real GPS", "GPS real")}
+                </BrutalistButton>
+              </div>
+            }
+          />
+        )}
+
         {/* Nivel 2: Riel de Refinamiento (Ancla fija de Filtros + Carrusel 1-Tap con Fade) */}
         <GlassEffectContainer
           namespace="radar-filters-rail"
@@ -524,6 +593,37 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
             ariaLabel={pickLang(language, "Filtros rápidos del radar", "Quick radar filters", "Filtros rápidos do radar")}
             className="flex-1 min-w-0 gap-1.5 py-0.5 pr-2"
           >
+            {travelModeEnabled && (
+              <span className="md:hidden inline-flex shrink-0">
+                <FilterPill
+                  size="sm"
+                  testId="radar-mobile-travel-chip"
+                  icon={
+                    travelMode?.isActive ? (
+                      <Plane className="w-3.5 h-3.5" />
+                    ) : (
+                      <MapPin className="w-3.5 h-3.5" />
+                    )
+                  }
+                  label={
+                    travelMode?.isActive && travelMode.cityName
+                      ? travelDatesLabel
+                        ? `${travelMode.cityName} · ${travelDatesLabel}`
+                        : travelMode.cityName
+                      : pickLang(language, "Viajar / Zona", "Travel / Zone", "Viajar / Região")
+                  }
+                  active={Boolean(travelMode?.isActive)}
+                  variant="amber"
+                  onClick={() => {
+                    audioEngine.playPulse();
+                    safeStartViewTransition(() => {
+                      router.push("/radar/travel");
+                    });
+                  }}
+                />
+              </span>
+            )}
+
             {showDeepFiltersStrip && (
               <div
                 data-testid="radar-deep-filters-strip"
@@ -580,6 +680,13 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
           </HorizontalScrollRail>
         </GlassEffectContainer>
       </div>
+
+      {/* Nivel 2.5: Anuncio comunitario editorial / evento relevante (descartable por revisión) */}
+      <CommunityAnnouncementBanner
+        placement="radar"
+        language={language}
+        className="px-2.5 sm:px-3.5 pb-1.5"
+      />
 
       {/* =========================================================
           NIVEL 3: GRILLA GEOESPACIAL DE PERFILES

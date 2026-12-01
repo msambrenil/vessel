@@ -7,7 +7,7 @@ import { Calendar, MessageCircle, CheckCircle2, X } from "lucide-react";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import { getLocalTodayIso } from "@/lib/calendar/dateLocale";
 import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
-import { pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
 import { BrutalistButton, StealthCard, TacticalBadge } from "@/components/ui";
 
 export const UpcomingEncounterBanner: React.FC = () => {

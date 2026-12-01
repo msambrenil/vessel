@@ -12,7 +12,6 @@
 
 import fs from "fs";
 import path from "path";
-import { execSync } from "child_process";
 import { fileURLToPath } from "url";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -26,20 +25,28 @@ const packageJsonPath = path.join(rootDir, "package.json");
 // Obtener fecha actual en zona horaria de Argentina (ART, UTC-3)
 function getArgentineDateInfo() {
   const now = new Date();
-  const iso = now.toISOString().replace(/\.\d+Z$/, "-03:00");
-  const formatted = now.toLocaleString("es-AR", {
+  const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "America/Argentina/Buenos_Aires",
-    day: "2-digit",
-    month: "2-digit",
     year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
     hour: "2-digit",
     minute: "2-digit",
     second: "2-digit",
-  }) + " ART";
+    hour12: false,
+  }).formatToParts(now);
 
-  const dateCompact = now.toISOString().slice(0, 10).replace(/-/g, "");
-  const timeCompact = now.toISOString().slice(11, 16).replace(/:/g, "");
-  const stamp = `${dateCompact}-${timeCompact}`;
+  const byType = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  const year = byType.year;
+  const month = byType.month;
+  const day = byType.day;
+  const hour = byType.hour === "24" ? "00" : byType.hour;
+  const minute = byType.minute;
+  const second = byType.second;
+
+  const iso = `${year}-${month}-${day}T${hour}:${minute}:${second}-03:00`;
+  const formatted = `${day}/${month}/${year}, ${hour}:${minute}:${second} ART`;
+  const stamp = `${year}${month}${day}-${hour}${minute}`;
 
   return { iso, formatted, stamp };
 }

@@ -41,9 +41,12 @@ describe("ItsExposureModal — Ruta embebida /diary/exposure, ETS y Português B
     await waitFor(() => {
       expect(screen.getByText(/Aviso anónimo ETS/i)).toBeInTheDocument();
     });
+    expect(screen.getByTestId("subroute-glass-header")).toBeInTheDocument();
     expect(
       screen.getByText(/1. Diagnóstico o Sospecha Clínica:/i)
     ).toBeInTheDocument();
+    const sectionHeading = screen.getByText(/1. Diagnóstico o Sospecha Clínica:/i);
+    expect(sectionHeading.closest(".max-w-\\[2200px\\]")).not.toBeNull();
   });
 
   it("muestra textos en português brasileiro cuando language es 'pt'", async () => {

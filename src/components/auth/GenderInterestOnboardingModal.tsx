@@ -7,7 +7,7 @@ import { BrutalistButton } from "@/components/ui/BrutalistButton";
 import { GENDER_INTEREST_OPTIONS } from "@/data/genderCatalog";
 import { GenderInterest } from "@/types/vessel";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
-import { pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
 import { Users, Check, Sparkles, ShieldCheck } from "lucide-react";
 
 interface GenderInterestOnboardingModalProps {
@@ -128,7 +128,7 @@ export const GenderInterestOnboardingModal: React.FC<GenderInterestOnboardingMod
         </div>
 
         {/* Grilla de Chips de Interés */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
           {GENDER_INTEREST_OPTIONS.map((opt) => {
             const isSelected =
               opt.id === "all"

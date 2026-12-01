@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { useRouter } from "@/lib/navigation/router";
 import { VesselProfile } from "@/types/vessel";
 import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
-import { pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
 import {
   useRadarMatrix,
   useChat,
@@ -35,6 +35,7 @@ import {
   StickyNote,
   Eye,
   EyeOff,
+  Plane,
 } from "lucide-react";
 import { BoundaryManagerModal } from "@/components/chat/BoundaryManagerModal";
 import { getRoleDisplayLabel, getRoleActionMeta } from "@/data/roleActionCatalog";
@@ -46,6 +47,7 @@ import { VoiceVibePlayer } from "@/components/profile/VoiceVibePlayer";
 import { ExitProtocolBadge } from "@/components/profile/ExitProtocolBadge";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import { FREE_TIER_LIMITS } from "@/lib/business/freeTierLimits";
+import { formatTripDateRange } from "@/lib/geo/argentinaDestinations";
 import {
   AlertBanner,
   BrutalistButton,
@@ -107,9 +109,13 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({
   const [isPrivateNoteSheetOpen, setIsPrivateNoteSheetOpen] = useState(false);
   const [isPrivateNoteRevealed, setIsPrivateNoteRevealed] = useState(false);
 
+  const effectiveDistanceForGate = Math.max(
+    currentProfile.distanceMeters,
+    currentProfile.realDistanceMeters ?? 0
+  );
   const isDistant =
     !currentProfile.isCurrentUser &&
-    currentProfile.distanceMeters > FREE_TIER_LIMITS.maxFreeRadarDistanceMeters;
+    effectiveDistanceForGate > FREE_TIER_LIMITS.maxFreeRadarDistanceMeters;
   const isLockedByDistance = isDistant && !isUnlimited;
   const isMutualPulseActive =
     !currentProfile.isCurrentUser &&
@@ -337,6 +343,41 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({
 
           {/* COLUMNA DERECHA: FLUJO ÚNICO DE 5 BLOQUES SIN PESTAÑAS */}
           <div className="w-full md:w-[54%] lg:w-[56%] xl:w-[60%] md:h-full md:overflow-y-auto p-4 md:p-6 lg:p-8 space-y-4 pb-52 md:pb-8 custom-scrollbar">
+            {/* 1.0 Banner Viajo Pronto (si el perfil anunció viaje) */}
+            {currentProfile.travelPlan?.cityName && (
+              <AlertBanner
+                tone="warning"
+                testId="profile-detail-travel-plan-banner"
+                icon={<Plane className="w-4 h-4" aria-hidden="true" />}
+                title={
+                  <span className="inline-flex items-center gap-2 flex-wrap">
+                    <span>
+                      {pickLang(
+                        language,
+                        `Viaja a ${currentProfile.travelPlan.cityName}`,
+                        `Traveling to ${currentProfile.travelPlan.cityName}`,
+                        `Viaja para ${currentProfile.travelPlan.cityName}`
+                      )}
+                    </span>
+                    <TacticalBadge variant="amber" size="xs">
+                      {formatTripDateRange(
+                        currentProfile.travelPlan.arrivalDate,
+                        currentProfile.travelPlan.departureDate,
+                        language
+                      ) ||
+                        pickLang(language, "Modo Viajero", "Travel Mode", "Modo Viajante")}
+                    </TacticalBadge>
+                  </span>
+                }
+                description={pickLang(
+                  language,
+                  "Explora esta plaza desde Modo Viajero para coordinar antes de llegar.",
+                  "Exploring this city via Travel Mode to coordinate ahead of arrival.",
+                  "Explorando esta cidade no Modo Viajante para combinar antes da chegada."
+                )}
+              />
+            )}
+
             {/* 1a. Banner Disponible Ahora (Unificado: Señal + OnTheClock) */}
             {isAvailableNow && (
               <AlertBanner

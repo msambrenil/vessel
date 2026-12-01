@@ -18,7 +18,7 @@ import {
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
 import {
-  SectionHeroHeader,
+  SubrouteGlassHeader,
   SegmentedTabGroup,
   FilterPill,
   BrutalistButton,
@@ -31,7 +31,7 @@ import {
 } from "@/components/ui";
 import { VaultEncryptedImage } from "@/lib/security/encryptedPhotoService";
 import { formatDiaryDateDisplay } from "@/lib/calendar/dateLocale";
-import { pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
 import {
   Calendar,
   Clock,
@@ -323,11 +323,15 @@ export const DateDiaryView: React.FC = () => {
   };
 
   return (
-    <div className="w-full mx-auto flex flex-col flex-1 p-3 sm:p-5 lg:p-8 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] lg:pb-10 space-y-4 select-none bg-transparent text-glass-primary min-h-[100dvh] animate-fade-in">
-      {/* Cabecera */}
-      <SectionHeroHeader
-        variant="violet"
-        icon={<UserCheck className="w-5 h-5 stroke-[2.5]" />}
+    <div className="w-full flex flex-col flex-1 min-h-[100dvh] bg-transparent text-glass-primary select-none animate-fade-in">
+      {/* Cabecera Unificada + 2 Pestañas Limpias */}
+      <SubrouteGlassHeader
+        icon={
+          <UserCheck
+            className="w-4 h-4 text-[var(--vessel-accent-ink)] stroke-[2.25]"
+            aria-hidden="true"
+          />
+        }
         title={t.diary.title || pickLang(language, "Agenda de Encuentros", "Encounter Diary", "Agenda de Encontros")}
         tag={pickLang(language, "Privado", "Private", "Privado")}
         subtitle={pickLang(
@@ -336,16 +340,16 @@ export const DateDiaryView: React.FC = () => {
           "Your upcoming meets and simple history with ratings.",
           "Seus próximos encontros e histórico simples com sua avaliação."
         )}
-        actions={
+        rightAction={
           <BrutalistButton
             data-testid="diary-schedule-btn"
             variant="primary"
-            size="default"
+            size="compact"
             onClick={() => {
               navigateToCreateDiary();
               audioEngine.playPulse();
             }}
-            className="w-full sm:w-auto"
+            className="!rounded-full px-3.5"
           >
             <Plus className="w-4 h-4" />
             <span className="font-sans font-semibold text-xs sm:text-sm tracking-[-0.01em] whitespace-nowrap">
@@ -353,48 +357,48 @@ export const DateDiaryView: React.FC = () => {
             </span>
           </BrutalistButton>
         }
+        bottomSlot={
+          <SegmentedTabGroup
+            testId="diary-top-navigation-tabs"
+            activeTab={mainTab}
+            onChange={(tabId) => setMainTab(tabId as "my_day" | "my_agenda")}
+            tabs={[
+              {
+                id: "my_day",
+                label:
+                  t.diary?.tabMyDay ||
+                  pickLang(language, "Próximos", "Upcoming", "Próximos"),
+                icon: (
+                  <Zap className="hidden min-[430px]:inline-block w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-500 shrink-0" />
+                ),
+                testId: "diary-tab-schedule",
+                badge: (
+                  <span className="text-[11px] px-1.5 py-0.5 rounded-full font-sans tabular-nums bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 font-semibold ml-0.5">
+                    {totalUpcomingCount}
+                  </span>
+                ),
+              },
+              {
+                id: "my_agenda",
+                label:
+                  t.diary?.tabMyAgenda ||
+                  pickLang(language, "Historial", "History", "Histórico"),
+                icon: (
+                  <BookOpen className="hidden min-[430px]:inline-block w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-500 shrink-0" />
+                ),
+                testId: "diary-tab-my-agenda",
+                badge: (
+                  <span className="text-[11px] px-1.5 py-0.5 rounded-full font-sans tabular-nums bg-obsidian-hover/80 text-glass-secondary font-semibold ml-0.5">
+                    {completedEntries.length}
+                  </span>
+                ),
+              },
+            ]}
+          />
+        }
       />
 
-      {/* 2 Pestañas Limpias: Próximos + Historial */}
-      <div className="liquid-glass-hud p-1.5 rounded-[20px] shadow-card-elevation">
-        <SegmentedTabGroup
-          testId="diary-top-navigation-tabs"
-          activeTab={mainTab}
-          onChange={(tabId) => setMainTab(tabId as "my_day" | "my_agenda")}
-          tabs={[
-            {
-              id: "my_day",
-              label:
-                t.diary?.tabMyDay ||
-                pickLang(language, "Próximos", "Upcoming", "Próximos"),
-              icon: (
-                <Zap className="hidden min-[430px]:inline-block w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-500 shrink-0" />
-              ),
-              testId: "diary-tab-schedule",
-              badge: (
-                <span className="text-[11px] px-1.5 py-0.5 rounded-full font-sans tabular-nums bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 font-semibold ml-0.5">
-                  {totalUpcomingCount}
-                </span>
-              ),
-            },
-            {
-              id: "my_agenda",
-              label:
-                t.diary?.tabMyAgenda ||
-                pickLang(language, "Historial", "History", "Histórico"),
-              icon: (
-                <BookOpen className="hidden min-[430px]:inline-block w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-500 shrink-0" />
-              ),
-              testId: "diary-tab-my-agenda",
-              badge: (
-                <span className="text-[11px] px-1.5 py-0.5 rounded-full font-sans tabular-nums bg-obsidian-hover/80 text-glass-secondary font-semibold ml-0.5">
-                  {completedEntries.length}
-                </span>
-              ),
-            },
-          ]}
-        />
-      </div>
+      <div className="flex-1 w-full max-w-[2200px] mx-auto px-3.5 sm:px-6 lg:px-8 py-4 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] lg:pb-10 space-y-4">
 
       {/* TAB 1: PRÓXIMOS ENCUENTROS */}
       {mainTab === "my_day" && (
@@ -1160,6 +1164,7 @@ export const DateDiaryView: React.FC = () => {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 };

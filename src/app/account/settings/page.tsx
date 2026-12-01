@@ -7,7 +7,7 @@ import { SubrouteGlassHeader } from "@/components/ui";
 import { AppSettingsSection } from "@/components/account/AppSettingsSection";
 import { useSettings } from "@/context/VesselContext";
 import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
-import { pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
 
 export default function AccountSettingsPage() {
   const router = useRouter();
@@ -45,7 +45,7 @@ export default function AccountSettingsPage() {
         )}
       />
 
-      <main className="flex-1 overflow-y-auto px-3.5 sm:px-6 lg:px-8 py-4 space-y-4 custom-scrollbar pb-24 max-w-[1600px] w-full mx-auto">
+      <main className="flex-1 px-3.5 sm:px-6 lg:px-8 py-4 space-y-4 vessel-pb-dock lg:pb-10 max-w-[2200px] w-full mx-auto">
         <AppSettingsSection />
       </main>
     </div>

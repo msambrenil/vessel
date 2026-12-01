@@ -23,7 +23,7 @@ import {
   getYoSoyLocalizedLabel,
 } from "@/lib/kinks/kinkAdminService";
 import { ALL_ROLE_TYPES, getRoleDisplayLabel } from "@/data/roleActionCatalog";
-import { pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
 import {
   GENDER_IDENTITY_OPTIONS,
   PRONOUN_OPTIONS,

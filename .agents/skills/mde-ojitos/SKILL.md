@@ -1,13 +1,13 @@
 ---
 name: mde-ojitos
-description: Master specification for Google Material Design 3 Expressive (M3E) and CSS-first web platform engineering adapted to VESSEL (Next.js 16 App Router, React 19, Tailwind CSS v4, Framer Motion 14, Apple Liquid Glass v5.0 Dual Appearance). Use when designing UI, choosing CSS-first vs Framer Motion springs, applying M3E shape/motion/typography tokens, building micro-interactions, or auditing Client & Admin component compliance alongside DESIGN.md and modern-web-guidance.
+description: Master specification for Google Material Design 3 Expressive (M3E) and CSS-first web platform engineering adapted to VESSEL (React 19, Vite 8, React Router v7, Tailwind CSS v4, Framer Motion 14, Editorial Warmth v6.0 Dual Appearance). Use when designing UI, choosing CSS-first vs Framer Motion springs, applying M3E shape/motion/typography tokens, building micro-interactions, or auditing Client & Admin component compliance alongside DESIGN.md and modern-web-guidance.
 ---
 
 # Material Design 3 Expressive — VESSEL (`mde-ojitos`)
 
 Canonical M3 Expressive UX & CSS-First engineering specification aligned with [m3.material.io](https://m3.material.io/) and [design.google](https://design.google/), harmonized with [`DESIGN.md`](../../../DESIGN.md), [`globals.css`](../../../src/app/globals.css), and the component library (`src/components/ui/`).
 
-> **Binding Precedence:** [`DESIGN.md`](../../../DESIGN.md) instantiates VESSEL's **Apple Liquid Glass v5.0 Dual Appearance** palette (Obsidian Dark `#060608` default, Pearl Alabaster Light `#F2F4F8`, Cinema Surface `[data-cinema-surface="true"]`, Ultraviolet accent `#8B5CF6`), 3-layer optical hierarchy, specular Fresnel highlights, and zero-wireframe-border hygiene. Never violate `DESIGN.md` when applying expressive M3E tactics.
+> **Binding Precedence:** [`DESIGN.md`](../../../DESIGN.md) instantiates VESSEL's **Editorial Warmth v6.0 Dual Appearance** palette (System default resolving Light Linen `#FAF7F2` by day and Dark Espresso Velvet `#161311` by night, Cinema Surface `[data-cinema-surface="true"]` `#120F0E`, Terracotta accent `#E05A47`), 3-layer optical hierarchy, specular Fresnel highlights, and zero-wireframe-border hygiene. Never violate `DESIGN.md` when applying expressive M3E tactics.
 
 > **Mandatory Pre-Flight (`modern-web-guidance`):** Before writing or refactoring any web UI component, CSS layout, animation, overlay, form, table, or scroll interaction, consult `modern-web-guidance` (`search` + `retrieve`) to verify Baseline status, gotchas, and fallback rules.
 

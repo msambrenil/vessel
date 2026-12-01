@@ -7,7 +7,7 @@ import { ProposePlaceForm } from "@/components/radar/ProposePlaceForm";
 import { useSettings } from "@/context/VesselContext";
 import { BrutalistButton, EmptyState } from "@/components/ui";
 import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
-import { pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
 
 export default function NewTacticalPlacePage() {
   const router = useRouter();

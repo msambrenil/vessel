@@ -52,3 +52,6 @@ Sin título*
 # Agent Skill Registry (auto-generated)
 .atl/
 
+# Engram local project anchor
+.engram/
+

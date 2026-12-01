@@ -24,7 +24,7 @@ import {
   MAX_GROUP_MESSAGE_LENGTH,
   SupportedLanguage,
 } from "@/types/vessel";
-import { pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
 import {
   useAuth,
   useChat,

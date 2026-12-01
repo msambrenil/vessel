@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { useSettings, useLogistics, useSignalOptional } from "@/context/VesselContext";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
-import { pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
 import {
   X,
   ShieldCheck,
@@ -65,7 +65,21 @@ export const UnlimitedPaywallModal: React.FC<UnlimitedPaywallModalProps> = ({
   const { partyPass, activatePartyPass } = useLogistics();
   const signalCtx = useSignalOptional();
 
-  const [selectedTier, setSelectedTier] = useState<SubscriptionTier>("party");
+  const [selectedTier, setSelectedTier] = useState<SubscriptionTier>(() => {
+    if (typeof window !== "undefined") {
+      const param = new URLSearchParams(window.location.search).get("tier");
+      if (
+        param === "annual" ||
+        param === "monthly" ||
+        param === "weekend" ||
+        param === "party" ||
+        param === "flash"
+      ) {
+        return param;
+      }
+    }
+    return "party";
+  });
   const [step, setStep] = useState<CheckoutStep>("select");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethodType>("card");
 
@@ -81,17 +95,31 @@ export const UnlimitedPaywallModal: React.FC<UnlimitedPaywallModalProps> = ({
 
   // Reset form state whenever modal opens
   useEffect(() => {
-    if (isUnlimitedModalOpen) {
+    if (isUnlimitedModalOpen || embedded) {
       setStep("select");
       setCardError(null);
       setCardNumber("");
       setCardHolder("");
       setCardExpiry("");
       setCardCvv("");
+      if (typeof window !== "undefined") {
+        const param = new URLSearchParams(window.location.search).get("tier");
+        if (
+          param === "annual" ||
+          param === "monthly" ||
+          param === "weekend" ||
+          param === "party" ||
+          param === "flash"
+        ) {
+          setSelectedTier(param);
+        }
+      }
     }
-  }, [isUnlimitedModalOpen]);
+  }, [isUnlimitedModalOpen, embedded]);
 
-  if (!isUnlimitedModalOpen) return null;
+  if (!embedded && !isUnlimitedModalOpen) return null;
+
+  const handleDone = propOnClose || closeUnlimitedModal;
 
   const isAlreadyUnlimited =
     userPlan === "unlimited" || weekendPass?.isActive || partyPass?.isActive;
@@ -302,15 +330,48 @@ export const UnlimitedPaywallModal: React.FC<UnlimitedPaywallModalProps> = ({
   return (
     <StealthModal
       isOpen={embedded ? true : isUnlimitedModalOpen}
-      onClose={propOnClose || closeUnlimitedModal}
+      onClose={
+        embedded && step === "checkout"
+          ? () => setStep("select")
+          : propOnClose || closeUnlimitedModal
+      }
       embedded={embedded}
       maxWidth="lg"
       ariaLabel="VESSEL UNLIMITED"
-      hideCloseButton={true}
-      noBodyPadding
-      contentClassName="flex flex-col"
-      scrollable={false}
+      hideCloseButton={!embedded}
+      closeButtonAriaLabel="Cerrar modal"
+      icon={
+        embedded ? (
+          <Sparkles
+            className="w-4 h-4 text-[var(--vessel-accent-ink)]"
+            aria-hidden="true"
+          />
+        ) : undefined
+      }
+      title={
+        embedded
+          ? step === "checkout"
+            ? t.payment?.checkoutTitle || "Pago cifrado"
+            : step === "success"
+            ? t.payment?.receiptTitle || "Comprobante digital"
+            : "Vessel Unlimited"
+          : undefined
+      }
+      subtitle={
+        embedded
+          ? step === "checkout"
+            ? t.payment?.sslBadge ||
+              "Cifrado bancario SSL 256-bit • Facturación discreta"
+            : step === "success"
+            ? "Tu membresía está activa de forma inmediata"
+            : "Álbumes, bóvedas y señales ilimitadas"
+          : undefined
+      }
+      noBodyPadding={!embedded}
+      contentClassName={embedded ? "flex flex-col gap-4" : "flex flex-col"}
+      scrollable={!embedded}
       customHeader={
+        embedded ? undefined : (
         <div className="p-5 border-0 bg-gradient-to-b from-electricViolet/15 via-obsidian-surface to-obsidian-surface text-center relative shrink-0">
           {step === "checkout" ? (
             <StealthButton
@@ -364,33 +425,94 @@ export const UnlimitedPaywallModal: React.FC<UnlimitedPaywallModalProps> = ({
               : '"Álbumes, bóvedas y señales ilimitadas."'}
           </p>
         </div>
+        )
       }
     >
       {/* STEP 1: PLAN SELECTOR */}
       {step === "select" && (
         <>
-          <div className="p-5 overflow-y-auto space-y-3.5 text-xs font-sans flex-1 min-h-0 overscroll-contain">
+          <div
+            className={
+              embedded
+                ? "space-y-4 text-xs font-sans flex-1 min-h-0"
+                : "p-5 overflow-y-auto space-y-3.5 text-xs font-sans flex-1 min-h-0 overscroll-contain"
+            }
+          >
             {/* Active Mode Banner */}
             <StealthCard
               tone="emerald"
               padding="sm"
               radius="lg"
               elevated={false}
-              className="flex items-center gap-2.5 text-xs text-emerald-200"
+              className="flex items-center gap-2.5 text-xs text-glass-secondary"
             >
-              <ShieldCheck className="w-5 h-5 text-emerald-400 flex-shrink-0" />
+              <ShieldCheck className="w-5 h-5 text-[var(--vessel-sage-ink)] flex-shrink-0" />
               <div>
-                <span className="font-semibold block text-emerald-300 text-xs">
-                  Entorno real · Pasarela cifrada
+                <span className="font-semibold block text-[var(--vessel-sage-ink)] text-xs">
+                  {pickLang(
+                    language,
+                    "Pago directo · Pasarela cifrada",
+                    "Direct checkout · Encrypted gateway",
+                    "Pagamento direto · Gateway criptografado"
+                  )}
                 </span>
-                <span className="text-[11px] text-emerald-200/80">
-                  Pago seguro con tarjeta bancaria, Mercado Pago o billeteras digitales con recibo digital.
+                <span className="text-[11px] text-glass-secondary">
+                  {pickLang(
+                    language,
+                    "Tarjeta bancaria, Mercado Pago o billeteras digitales con recibo y cancelación simple.",
+                    "Credit/debit card, Mercado Pago, or digital wallets with instant receipt and easy cancellation.",
+                    "Cartão, Mercado Pago ou carteiras digitais com recibo e cancelamento simples."
+                  )}
                 </span>
               </div>
             </StealthCard>
 
+            {/* Quick Free vs Unlimited Comparison */}
+            <div
+              data-testid="paywall-plan-comparison"
+              className="grid grid-cols-1 sm:grid-cols-2 gap-2.5"
+            >
+              <StealthCard tone="card" padding="sm" radius="lg" elevated={false} className="space-y-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-sans font-bold text-glass-primary">
+                    {pickLang(language, "Plan Gratuito", "Free Plan", "Plano Gratuito")}
+                  </span>
+                  <StealthBadge variant="neutral" size="xs">
+                    {pickLang(language, "Actual", "Baseline", "Base")}
+                  </StealthBadge>
+                </div>
+                <p className="text-[11px] font-sans text-glass-muted leading-relaxed">
+                  {pickLang(
+                    language,
+                    "1 álbum público · 1 bóveda privada · chat local hasta 10 km · radar de 99 personas.",
+                    "1 public album · 1 private vault · local chat up to 10 km · 99-profile radar.",
+                    "1 álbum público · 1 cofre privado · chat até 10 km · radar de 99 pessoas."
+                  )}
+                </p>
+              </StealthCard>
+
+              <StealthCard tone="amber" padding="sm" radius="lg" elevated={false} className="space-y-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-sans font-bold text-[var(--vessel-amber-ink)]">
+                    Vessel Unlimited
+                  </span>
+                  <StealthBadge variant="amber" size="xs">
+                    {pickLang(language, "Sin límites", "Unlimited", "Ilimitado")}
+                  </StealthBadge>
+                </div>
+                <p className="text-[11px] font-sans text-glass-secondary leading-relaxed">
+                  {pickLang(
+                    language,
+                    "Álbumes y bóvedas ilimitadas · chat directo >10 km · Modo Viajero · radar completo y boost.",
+                    "Unlimited albums & vaults · direct chat >10 km · Travel Mode · full radar & boost.",
+                    "Álbuns e cofres ilimitados · chat direto >10 km · Modo Viajante · radar completo."
+                  )}
+                </p>
+              </StealthCard>
+            </div>
+
             {/* Perks list */}
-            <div className="space-y-2">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
               {perks.map((p, i) => {
                 const PerkIcon = p.icon;
                 return (
@@ -402,14 +524,14 @@ export const UnlimitedPaywallModal: React.FC<UnlimitedPaywallModalProps> = ({
                     elevated={false}
                     className="flex items-start gap-3"
                   >
-                    <div className="w-9 h-9 rounded-[12px] bg-electricViolet/15 text-electricViolet-glow flex items-center justify-center flex-shrink-0">
+                    <div className="w-9 h-9 rounded-[12px] bg-electricViolet/15 text-[var(--vessel-accent-ink)] flex items-center justify-center flex-shrink-0">
                       <PerkIcon className="w-4 h-4" />
                     </div>
                     <div>
-                      <h3 className="font-sans font-bold text-neutral-100 text-xs tracking-[-0.01em]">
+                      <h3 className="font-sans font-bold text-glass-primary text-xs tracking-[-0.01em]">
                         {p.title}
                       </h3>
-                      <p className="text-[11px] font-sans text-neutral-400 mt-0.5 leading-relaxed">
+                      <p className="text-[11px] font-sans text-glass-muted mt-0.5 leading-relaxed">
                         {p.desc}
                       </p>
                     </div>
@@ -433,11 +555,11 @@ export const UnlimitedPaywallModal: React.FC<UnlimitedPaywallModalProps> = ({
                 <StealthBadge variant="violet" size="xs" className="mb-1">
                   24 HORAS
                 </StealthBadge>
-                <span className="text-xs text-electricViolet-glow font-sans font-bold block">
+                <span className="text-xs text-[var(--vessel-accent-ink)] font-sans font-bold block">
                   Pase Noche
                 </span>
                 <div className="text-base font-extrabold font-mono text-glass-primary mt-0.5">$1.99</div>
-                <span className="text-[10px] font-sans text-neutral-400 block">
+                <span className="text-[10px] font-sans text-glass-muted block">
                   24 hs ilimitadas
                 </span>
               </StealthCard>
@@ -455,11 +577,11 @@ export const UnlimitedPaywallModal: React.FC<UnlimitedPaywallModalProps> = ({
                 <StealthBadge variant="violet" size="xs" className="mb-1">
                   {pickLang(language, "POPULAR • 72 HS", "POPULAR • 72H", "POPULAR • 72H")}
                 </StealthBadge>
-                <span className="text-xs text-electricViolet-glow font-sans font-bold block">
+                <span className="text-xs text-[var(--vessel-accent-ink)] font-sans font-bold block">
                   Pase Finde
                 </span>
                 <div className="text-base font-extrabold font-mono text-glass-primary mt-0.5">$2.99</div>
-                <span className="text-[10px] font-sans text-neutral-400 block">Vie a Dom</span>
+                <span className="text-[10px] font-sans text-glass-muted block">Vie a Dom</span>
               </StealthCard>
 
               {/* Destello de Señal (Boost 30m) */}
@@ -476,11 +598,11 @@ export const UnlimitedPaywallModal: React.FC<UnlimitedPaywallModalProps> = ({
                   <Zap className="w-2.5 h-2.5" />
                   <span>30 MIN</span>
                 </StealthBadge>
-                <span className="text-xs text-amber-300 font-sans font-bold block">
+                <span className="text-xs text-[var(--vessel-amber-ink)] font-sans font-bold block">
                   Destello
                 </span>
                 <div className="text-base font-extrabold font-mono text-glass-primary mt-0.5">$0.99</div>
-                <span className="text-[10px] font-sans text-neutral-400 block">
+                <span className="text-[10px] font-sans text-glass-muted block">
                   Máxima visibilidad
                 </span>
               </StealthCard>
@@ -495,13 +617,13 @@ export const UnlimitedPaywallModal: React.FC<UnlimitedPaywallModalProps> = ({
                 onClick={() => setSelectedTier("monthly")}
                 className="text-center flex flex-col items-center justify-center"
               >
-                <span className="text-xs text-neutral-300 font-sans font-bold block">
+                <span className="text-xs text-glass-secondary font-sans font-bold block">
                   Mensual
                 </span>
-                <div className="text-base font-extrabold font-mono text-neutral-100 mt-0.5">
-                  $9.99 <span className="text-[10px] font-normal text-neutral-400">/m</span>
+                <div className="text-base font-extrabold font-mono text-glass-primary mt-0.5">
+                  $9.99 <span className="text-[10px] font-normal text-glass-muted">/m</span>
                 </div>
-                <span className="text-[10px] font-sans text-neutral-400 block">
+                <span className="text-[10px] font-sans text-glass-muted block">
                   Cancelá cuando quieras
                 </span>
               </StealthCard>
@@ -516,24 +638,30 @@ export const UnlimitedPaywallModal: React.FC<UnlimitedPaywallModalProps> = ({
                 onClick={() => setSelectedTier("annual")}
                 className="text-center flex flex-col items-center justify-center"
               >
-                <span className="text-xs text-electricViolet-glow font-sans font-bold block">
+                <span className="text-xs text-[var(--vessel-accent-ink)] font-sans font-bold block">
                   Anual
                 </span>
-                <div className="text-base font-extrabold font-mono text-neutral-100 mt-0.5">
-                  $4.99 <span className="text-[10px] font-normal text-neutral-400">/m</span>
+                <div className="text-base font-extrabold font-mono text-glass-primary mt-0.5">
+                  $4.99 <span className="text-[10px] font-normal text-glass-muted">/m</span>
                 </div>
-                <span className="text-[10px] font-mono text-neutral-400 block">$59.99 anual</span>
+                <span className="text-[10px] font-mono text-glass-muted block">$59.99 anual</span>
               </StealthCard>
             </div>
           </div>
 
           {/* Sticky Footer / Pinned CTA */}
-          <div className="p-4 border-0 liquid-glass-sticky-bar flex flex-col gap-2 shrink-0 sticky bottom-0 z-10 pb-[max(1rem,calc(0.75rem+env(safe-area-inset-bottom,0px)))]">
+          <div
+            className={
+              embedded
+                ? "mt-4 p-4 rounded-2xl border-0 liquid-glass-sticky-bar flex flex-col gap-2 shrink-0 sticky bottom-[calc(var(--vessel-dock-offset,0px)+0.75rem)] lg:bottom-4 z-30 shadow-card-elevation"
+                : "p-4 border-0 liquid-glass-sticky-bar flex flex-col gap-2 shrink-0 sticky bottom-0 z-10 pb-[max(1rem,calc(0.75rem+env(safe-area-inset-bottom,0px)))]"
+            }
+          >
             {isAlreadyUnlimited && selectedTier !== "flash" ? (
               <StealthButton
                 variant="mint"
                 size="lg"
-                onClick={closeUnlimitedModal}
+                onClick={handleDone}
                 className="w-full"
               >
                 Ya tenés Vessel Unlimited activo
@@ -549,7 +677,7 @@ export const UnlimitedPaywallModal: React.FC<UnlimitedPaywallModalProps> = ({
                 <span>Proceder al pago seguro ({tierDetails[selectedTier].priceLabel})</span>
               </StealthButton>
             )}
-            <p className="text-[11px] text-center text-neutral-400 font-sans">
+            <p className="text-[11px] text-center text-glass-muted font-sans">
               Sin contratos forzosos. Discreción bancaria en el extracto garantizada (VESSEL NETWORKS).
             </p>
           </div>
@@ -558,7 +686,13 @@ export const UnlimitedPaywallModal: React.FC<UnlimitedPaywallModalProps> = ({
 
       {/* STEP 2: REAL PAYMENT CHECKOUT */}
       {step === "checkout" && (
-        <div className="p-5 overflow-y-auto space-y-4 text-xs font-sans flex-1 min-h-0 overscroll-contain">
+        <div
+          className={
+            embedded
+              ? "space-y-4 text-xs font-sans flex-1 min-h-0"
+              : "p-5 overflow-y-auto space-y-4 text-xs font-sans flex-1 min-h-0 overscroll-contain"
+          }
+        >
           {/* Selected Plan Summary */}
           <StealthCard
             tone="card"
@@ -568,11 +702,11 @@ export const UnlimitedPaywallModal: React.FC<UnlimitedPaywallModalProps> = ({
             className="flex items-center justify-between"
           >
             <div>
-              <span className="text-[11px] text-neutral-400 font-medium block">
+              <span className="text-[11px] text-glass-muted font-medium block">
                 Plan seleccionado
               </span>
               <span className="text-sm font-bold text-glass-primary">{tierDetails[selectedTier].name}</span>
-              <span className="text-xs text-electricViolet-glow block">
+              <span className="text-xs text-[var(--vessel-accent-ink)] block">
                 {tierDetails[selectedTier].period}
               </span>
             </div>
@@ -580,13 +714,13 @@ export const UnlimitedPaywallModal: React.FC<UnlimitedPaywallModalProps> = ({
               <span className="text-lg font-extrabold font-mono text-glass-primary">
                 {tierDetails[selectedTier].priceLabel}
               </span>
-              <span className="text-[10px] text-neutral-400 block">USD total</span>
+              <span className="text-[10px] text-glass-muted block">USD total</span>
             </div>
           </StealthCard>
 
           {/* Payment Method Selector */}
           <div className="space-y-1.5">
-            <span className="text-xs font-medium text-neutral-300 block">Método de pago</span>
+            <span className="text-xs font-medium text-glass-secondary block">Método de pago</span>
             <div className="grid grid-cols-3 gap-2">
               <StealthCard
                 tone={paymentMethod === "card" ? "violet" : "card"}
@@ -743,7 +877,7 @@ export const UnlimitedPaywallModal: React.FC<UnlimitedPaywallModalProps> = ({
             elevated={false}
             className="flex items-center gap-2 text-[11px] text-neutral-400"
           >
-            <ShieldCheck className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+            <ShieldCheck className="w-4 h-4 text-[var(--vessel-sage-ink)] flex-shrink-0" />
             <span>Transacción cifrada SHA-256 / TLS 1.3. Certificación PCI-DSS de nivel bancario.</span>
           </StealthCard>
 
@@ -787,7 +921,13 @@ export const UnlimitedPaywallModal: React.FC<UnlimitedPaywallModalProps> = ({
 
       {/* STEP 4: DIGITAL RECEIPT & SUCCESS */}
       {step === "success" && latestReceipt && (
-        <div className="p-5 overflow-y-auto space-y-4 text-xs flex-1 font-sans">
+        <div
+          className={
+            embedded
+              ? "space-y-4 text-xs flex-1 font-sans"
+              : "p-5 overflow-y-auto space-y-4 text-xs flex-1 font-sans"
+          }
+        >
           <StealthCard
             tone="emerald"
             padding="md"
@@ -857,7 +997,7 @@ export const UnlimitedPaywallModal: React.FC<UnlimitedPaywallModalProps> = ({
               </div>
             </div>
 
-            <div className="text-[11px] text-neutral-400">
+            <div className="text-[11px] text-glass-muted">
               Extracto bancario registrado bajo el nombre: <b>VESSEL NETWORKS INT.</b>
             </div>
           </StealthCard>
@@ -865,7 +1005,7 @@ export const UnlimitedPaywallModal: React.FC<UnlimitedPaywallModalProps> = ({
           <StealthButton
             variant="mint"
             size="lg"
-            onClick={closeUnlimitedModal}
+            onClick={handleDone}
             className="w-full"
           >
             <Flame className="w-4 h-4" />

@@ -1,11 +1,11 @@
 "use client";
 
-import React, { useState } from "react";
-import { RotateCcw, ShieldCheck, SlidersHorizontal } from "lucide-react";
+import React, { useMemo, useState } from "react";
+import { Ban, RotateCcw, ShieldCheck, SlidersHorizontal, UserCheck } from "lucide-react";
 import { useChat, useRadarMatrix, useSettings } from "@/context/VesselContext";
 import { BoundaryManagerModal } from "@/components/chat/BoundaryManagerModal";
 import { BOUNDARY_PROTOCOLS_CATALOG } from "@/data/energyCatalog";
-import { pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
 import {
   BrutalistButton,
   EmptyState,
@@ -25,7 +25,7 @@ const PROTOCOL_BADGE_VARIANT: Record<string, TacticalBadgeVariant> = {
 };
 
 /**
- * BoundariesListCard — Sección reusable de Límites y Despedida Sin Drama.
+ * BoundariesListCard — Sección reusable de Usuarios Bloqueados y Límites.
  */
 export const BoundariesListCard: React.FC = () => {
   const {
@@ -38,8 +38,35 @@ export const BoundariesListCard: React.FC = () => {
   const [editingBoundaryProfileId, setEditingBoundaryProfileId] = useState<
     string | null
   >(null);
+  const [unblockedNotice, setUnblockedNotice] = useState<string | null>(null);
 
-  const activeBoundariesCount = Object.keys(connectionBoundaries).length;
+  const allEntries = useMemo(
+    () => Object.entries(connectionBoundaries || {}),
+    [connectionBoundaries]
+  );
+  const blockedEntries = useMemo(
+    () => allEntries.filter(([, bound]) => bound.protocol === "hard_boundary"),
+    [allEntries]
+  );
+  const softEntries = useMemo(
+    () => allEntries.filter(([, bound]) => bound.protocol !== "hard_boundary"),
+    [allEntries]
+  );
+
+  const activeBoundariesCount = allEntries.length;
+
+  const handleUnblock = (profileId: string, displayName: string) => {
+    removeBoundaryProtocol(profileId);
+    setUnblockedNotice(
+      pickLang(
+        language,
+        `${displayName} desbloqueado correctamente`,
+        `${displayName} unblocked`,
+        `${displayName} desbloqueado com sucesso`
+      )
+    );
+    setTimeout(() => setUnblockedNotice(null), 3000);
+  };
 
   const chatStatusLabel: Record<string, string> = {
     active: pickLang(language, "Activo", "Active", "Ativo"),
@@ -74,9 +101,9 @@ export const BoundariesListCard: React.FC = () => {
     ),
     hard_boundary: pickLang(
       language,
-      "Límite estricto",
-      "Strict boundary",
-      "Limite estrito"
+      "Bloqueado",
+      "Blocked",
+      "Bloqueado"
     ),
     custom: pickLang(
       language,
@@ -114,123 +141,260 @@ export const BoundariesListCard: React.FC = () => {
           )}`}
           subtitle={pickLang(
             language,
-            "Protocolos activos sin bloqueos hostiles ni escenas digitales",
-            "Active protocols with zero harsh blocks or digital hostility",
-            "Protocolos ativos para encerrar conversas com respeito"
+            "Usuarios bloqueados y protocolos de desconexión sin escenas",
+            "Blocked users and gradual disconnect protocols",
+            "Usuários bloqueados e protocolos para encerrar conversas"
           )}
         />
 
+        {unblockedNotice && (
+          <div
+            role="status"
+            className="rounded-xl px-3 py-2 text-xs font-sans font-medium bg-emerald-500/15 text-[var(--vessel-sage-ink)]"
+          >
+            {unblockedNotice}
+          </div>
+        )}
+
         {activeBoundariesCount > 0 ? (
-          <div className="space-y-2.5">
-            {Object.entries(connectionBoundaries).map(([pId, bound]) => {
-              const targetP = profiles.find((p) => p.id === pId);
-              const protoDef = BOUNDARY_PROTOCOLS_CATALOG.find(
-                (b) => b.id === bound.protocol
-              );
-              const badgeVariant =
-                PROTOCOL_BADGE_VARIANT[bound.protocol] || "neutral";
+          <div className="space-y-4">
+            {/* Sección dedicada de Usuarios Bloqueados */}
+            {blockedEntries.length > 0 && (
+              <div
+                data-testid="blocked-users-section"
+                className="space-y-2.5"
+              >
+                <div className="flex items-center justify-between gap-2 px-1">
+                  <div className="flex items-center gap-1.5 text-xs font-sans font-bold text-bloodNeon">
+                    <Ban className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>
+                      {pickLang(
+                        language,
+                        "Usuarios bloqueados",
+                        "Blocked users",
+                        "Usuários bloqueados"
+                      )}
+                    </span>
+                  </div>
+                  <TacticalBadge variant="blood" size="xs">
+                    {blockedEntries.length}
+                  </TacticalBadge>
+                </div>
 
-              return (
-                <StealthCard
-                  key={pId}
-                  tone="deep"
-                  padding="sm"
-                  radius="md"
-                  elevated={false}
-                  className="flex items-center justify-between gap-3"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <TacticalAvatar
-                      src={targetP?.avatarUrl}
-                      alt={targetP?.codename || pId}
-                      codename={targetP?.codename || pId}
-                      size="sm"
-                      borderVariant="neutral"
-                    />
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="text-xs sm:text-sm font-sans font-bold text-glass-primary truncate">
-                          {targetP?.codename || pId}
-                        </span>
-                        <TacticalBadge variant={badgeVariant} size="xs">
-                          {protoDef?.badge ||
-                            protocolLabelFallback[bound.protocol] ||
-                            bound.protocol}
-                        </TacticalBadge>
+                <div className="space-y-2">
+                  {blockedEntries.map(([pId, bound]) => {
+                    const targetP = profiles.find((p) => p.id === pId);
+                    const displayName = targetP?.codename || pId;
+
+                    return (
+                      <StealthCard
+                        key={pId}
+                        tone="deep"
+                        padding="sm"
+                        radius="md"
+                        elevated={false}
+                        data-testid={`blocked-user-row-${pId}`}
+                        className="flex items-center justify-between gap-3"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <TacticalAvatar
+                            src={targetP?.avatarUrl}
+                            alt={displayName}
+                            codename={displayName}
+                            size="sm"
+                            borderVariant="neutral"
+                          />
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="text-xs sm:text-sm font-sans font-bold text-glass-primary truncate">
+                                {displayName}
+                              </span>
+                              <TacticalBadge variant="blood" size="xs">
+                                {pickLang(
+                                  language,
+                                  "Bloqueado",
+                                  "Blocked",
+                                  "Bloqueado"
+                                )}
+                              </TacticalBadge>
+                            </div>
+                            <span className="text-xs font-sans text-glass-secondary block truncate mt-0.5">
+                              {bound.appliedAt
+                                ? `${pickLang(
+                                    language,
+                                    "Desde",
+                                    "Since",
+                                    "Desde"
+                                  )} ${bound.appliedAt}`
+                                : pickLang(
+                                    language,
+                                    "Oculto en radar, chat y álbumes",
+                                    "Hidden from radar, chat & albums",
+                                    "Oculto no radar, conversa e álbuns"
+                                  )}
+                            </span>
+                          </div>
+                        </div>
+
+                        <BrutalistButton
+                          type="button"
+                          variant="secondary"
+                          size="compact"
+                          onClick={() => handleUnblock(pId, displayName)}
+                          data-testid={`unblock-user-btn-${pId}`}
+                          aria-label={pickLang(
+                            language,
+                            `Desbloquear a ${displayName}`,
+                            `Unblock ${displayName}`,
+                            `Desbloquear ${displayName}`
+                          )}
+                          className="min-h-[44px] px-3 shrink-0"
+                        >
+                          <UserCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>
+                            {pickLang(
+                              language,
+                              "Desbloquear",
+                              "Unblock",
+                              "Desbloquear"
+                            )}
+                          </span>
+                        </BrutalistButton>
+                      </StealthCard>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Conexiones con límites graduales */}
+            {softEntries.length > 0 && (
+              <div className="space-y-2.5">
+                {blockedEntries.length > 0 && (
+                  <div className="flex items-center gap-1.5 px-1 text-xs font-sans font-semibold text-glass-secondary">
+                    <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>
+                      {pickLang(
+                        language,
+                        "Límites graduales",
+                        "Gradual boundaries",
+                        "Limites graduais"
+                      )}
+                    </span>
+                  </div>
+                )}
+
+                {softEntries.map(([pId, bound]) => {
+                  const targetP = profiles.find((p) => p.id === pId);
+                  const protoDef = BOUNDARY_PROTOCOLS_CATALOG.find(
+                    (b) => b.id === bound.protocol
+                  );
+                  const badgeVariant =
+                    PROTOCOL_BADGE_VARIANT[bound.protocol] || "neutral";
+
+                  return (
+                    <StealthCard
+                      key={pId}
+                      tone="deep"
+                      padding="sm"
+                      radius="md"
+                      elevated={false}
+                      className="flex items-center justify-between gap-3"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <TacticalAvatar
+                          src={targetP?.avatarUrl}
+                          alt={targetP?.codename || pId}
+                          codename={targetP?.codename || pId}
+                          size="sm"
+                          borderVariant="neutral"
+                        />
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="text-xs sm:text-sm font-sans font-bold text-glass-primary truncate">
+                              {targetP?.codename || pId}
+                            </span>
+                            <TacticalBadge variant={badgeVariant} size="xs">
+                              {protoDef?.badge ||
+                                protocolLabelFallback[bound.protocol] ||
+                                bound.protocol}
+                            </TacticalBadge>
+                          </div>
+                          <span className="text-xs font-sans text-glass-secondary block truncate mt-0.5">
+                            {pickLang(language, "Chat:", "Chat:", "Conversa:")}{" "}
+                            <strong className="text-glass-primary font-semibold">
+                              {chatStatusLabel[bound.chatStatus] || bound.chatStatus}
+                            </strong>{" "}
+                            ·{" "}
+                            {pickLang(language, "Álbumes:", "Albums:", "Álbuns:")}{" "}
+                            <strong className="text-glass-primary font-semibold">
+                              {bound.publicAlbumsVisible
+                                ? pickLang(
+                                    language,
+                                    "Públicos",
+                                    "Public",
+                                    "Públicos"
+                                  )
+                                : pickLang(
+                                    language,
+                                    "Ocultos",
+                                    "Hidden",
+                                    "Ocultos"
+                                  )}
+                            </strong>
+                          </span>
+                        </div>
                       </div>
-                      <span className="text-xs font-sans text-glass-secondary block truncate mt-0.5">
-                        {pickLang(language, "Chat:", "Chat:", "Conversa:")}{" "}
-                        <strong className="text-glass-primary font-semibold">
-                          {chatStatusLabel[bound.chatStatus] || bound.chatStatus}
-                        </strong>{" "}
-                        ·{" "}
-                        {pickLang(language, "Álbumes:", "Albums:", "Álbuns:")}{" "}
-                        <strong className="text-glass-primary font-semibold">
-                          {bound.publicAlbumsVisible
-                            ? pickLang(
-                                language,
-                                "Públicos",
-                                "Public",
-                                "Públicos"
-                              )
-                            : pickLang(
-                                language,
-                                "Ocultos",
-                                "Hidden",
-                                "Ocultos"
-                              )}
-                        </strong>
-                      </span>
-                    </div>
-                  </div>
 
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <BrutalistButton
-                      variant="secondary"
-                      size="icon"
-                      onClick={() => setEditingBoundaryProfileId(pId)}
-                      title={pickLang(
-                        language,
-                        "Editar límites de esta conexión",
-                        "Edit connection boundaries",
-                        "Editar limites desta conexão"
-                      )}
-                      aria-label={pickLang(
-                        language,
-                        "Editar límites de esta conexión",
-                        "Edit connection boundaries",
-                        "Editar limites desta conexão"
-                      )}
-                    >
-                      <SlidersHorizontal
-                        className="w-4 h-4"
-                        aria-hidden="true"
-                      />
-                    </BrutalistButton>
-                    <BrutalistButton
-                      variant="secondary"
-                      size="icon"
-                      onClick={() => removeBoundaryProtocol(pId)}
-                      title={pickLang(
-                        language,
-                        "Restaurar conexión completa",
-                        "Restore full connection",
-                        "Restaurar conexão completa"
-                      )}
-                      aria-label={pickLang(
-                        language,
-                        "Restaurar conexión completa",
-                        "Restore full connection",
-                        "Restaurar conexão completa"
-                      )}
-                      className="hover:!bg-mintNeon hover:!text-white"
-                    >
-                      <RotateCcw className="w-4 h-4" aria-hidden="true" />
-                    </BrutalistButton>
-                  </div>
-                </StealthCard>
-              );
-            })}
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <BrutalistButton
+                          variant="secondary"
+                          size="icon"
+                          onClick={() => setEditingBoundaryProfileId(pId)}
+                          title={pickLang(
+                            language,
+                            "Editar límites de esta conexión",
+                            "Edit connection boundaries",
+                            "Editar limites desta conexão"
+                          )}
+                          aria-label={pickLang(
+                            language,
+                            "Editar límites de esta conexión",
+                            "Edit connection boundaries",
+                            "Editar limites desta conexão"
+                          )}
+                        >
+                          <SlidersHorizontal
+                            className="w-4 h-4"
+                            aria-hidden="true"
+                          />
+                        </BrutalistButton>
+                        <BrutalistButton
+                          variant="secondary"
+                          size="icon"
+                          onClick={() => removeBoundaryProtocol(pId)}
+                          title={pickLang(
+                            language,
+                            "Restaurar conexión completa",
+                            "Restore full connection",
+                            "Restaurar conexão completa"
+                          )}
+                          aria-label={pickLang(
+                            language,
+                            "Restaurar conexión completa",
+                            "Restore full connection",
+                            "Restaurar conexão completa"
+                          )}
+                          className="hover:!bg-mintNeon hover:!text-white"
+                        >
+                          <RotateCcw className="w-4 h-4" aria-hidden="true" />
+                        </BrutalistButton>
+                      </div>
+                    </StealthCard>
+                  );
+                })}
+              </div>
+            )}
           </div>
         ) : (
           <EmptyState
@@ -244,9 +408,9 @@ export const BoundariesListCard: React.FC = () => {
             )}
             description={pickLang(
               language,
-              "Podés activar la despedida sin drama o soft-block de cualquier usuario directamente desde su chat o tarjeta en el radar.",
-              "You can configure gradual disconnect for any profile directly from chat or radar.",
-              "Você pode configurar a despedida sem climão direto na conversa ou no perfil pelo radar."
+              "Podés bloquear o activar la despedida sin drama de cualquier usuario directamente desde su chat o tarjeta en el radar.",
+              "You can block or configure gradual disconnect for any profile directly from chat or radar.",
+              "Você pode bloquear ou configurar a despedida sem climão direto na conversa ou no perfil pelo radar."
             )}
           />
         )}

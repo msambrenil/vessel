@@ -28,10 +28,11 @@ import {
 
 import { uploadMediaFile } from "@/lib/firebase/storageService";
 import { formatDiaryDateDisplay } from "@/lib/calendar/dateLocale";
-import { pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
 import { DrmBlackoutProtector } from "@/components/security/DrmBlackoutProtector";
 import { SteganographicWatermark } from "@/components/security/SteganographicWatermark";
 import { TacticalBadge, BrutalistButton, BrutalistModal } from "@/components/ui";
+import { lockBodyScroll, unlockBodyScroll } from "@/components/ui/BrutalistModal";
 
 interface AlbumDetailModalProps {
   album: UserAlbum;
@@ -83,10 +84,17 @@ export const AlbumDetailModal: React.FC<AlbumDetailModalProps> = ({
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Manejo de tecla Escape y bloqueo de scroll para cerrar visor o modal
+  // Bloqueo ref-counted de scroll solo cuando se monta como modal (nunca embedded)
   useEffect(() => {
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    if (embedded) return;
+    lockBodyScroll();
+    return () => {
+      unlockBodyScroll();
+    };
+  }, [embedded]);
+
+  // Manejo de tecla Escape para cerrar visor o modal
+  useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         if (activePhoto) {
@@ -98,7 +106,6 @@ export const AlbumDetailModal: React.FC<AlbumDetailModalProps> = ({
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => {
-      document.body.style.overflow = prevOverflow;
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [activePhoto, onClose]);

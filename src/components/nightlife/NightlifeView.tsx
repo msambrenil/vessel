@@ -4,7 +4,7 @@ import React, { useMemo, useState } from "react";
 import { Flame, MapPin, Sparkles, Users } from "lucide-react";
 import { useNocheViva, useLogistics } from "@/context/VesselContext";
 import {
-  SectionHeroHeader,
+  SubrouteGlassHeader,
   SegmentedTabGroup,
   SegmentedTabItem,
 } from "@/components/ui";
@@ -66,29 +66,32 @@ export const NightlifeView: React.FC = () => {
   );
 
   return (
-    <div className="flex w-full flex-col gap-3 px-2 pb-28 pt-2 sm:px-4">
-      <SectionHeroHeader
-        compact
-        variant="blood"
-        icon={<Flame className="h-4 w-4 text-[var(--vessel-crimson-ink)]" />}
+    <div className="flex w-full flex-1 flex-col min-h-[100dvh] bg-transparent text-glass-primary">
+      <SubrouteGlassHeader
+        icon={
+          <Flame
+            className="h-4 w-4 text-[var(--vessel-crimson-ink)]"
+            aria-hidden="true"
+          />
+        }
         tag="Escena nocturna"
         title="Noche Viva"
         subtitle="Salidas verificadas, pulso barrial en vivo y planes espontáneos cerca tuyo."
+        bottomSlot={
+          <SegmentedTabGroup
+            idPrefix="nightlife"
+            tabs={tabs}
+            activeTab={activeTab}
+            onChange={(tabId) => setActiveTab(tabId as NightlifeTab)}
+            size="sm"
+            variant="glass"
+            ariaLabel="Secciones de Noche Viva"
+            testId="nightlife-tabs"
+          />
+        }
       />
 
-      <div className="sticky top-[calc(env(safe-area-inset-top,0px)+0.5rem)] z-30">
-        <SegmentedTabGroup
-          idPrefix="nightlife"
-          tabs={tabs}
-          activeTab={activeTab}
-          onChange={(tabId) => setActiveTab(tabId as NightlifeTab)}
-          size="sm"
-          variant="glass"
-          ariaLabel="Secciones de Noche Viva"
-          testId="nightlife-tabs"
-        />
-      </div>
-
+      <div className="flex-1 w-full max-w-[2200px] mx-auto px-3.5 sm:px-6 lg:px-8 py-4 pb-28 flex flex-col gap-4">
       {activeTab === "events" && (
         <section
           role="tabpanel"
@@ -123,6 +126,7 @@ export const NightlifeView: React.FC = () => {
       )}
 
       {isPlanCreatorOpen && <PlanCreatorSheet />}
+      </div>
     </div>
   );
 };

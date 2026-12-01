@@ -86,7 +86,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
   };
 
   return (
-    <header className="w-full liquid-glass-sticky-bar sticky top-0 z-30 select-none font-sans">
+    <header className="sticky top-0 lg:top-4 z-30 w-full liquid-glass-sticky-bar lg:rounded-[24px] lg:mx-4 lg:mt-4 lg:w-auto lg:ring-1 lg:ring-inset lg:ring-glass-rim/55 lg:shadow-[var(--vessel-glass-chrome-shadow)] select-none font-sans">
       <div className="w-full max-w-[2200px] mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex items-center justify-between gap-4">
         {/* Izquierda: Menú móvil / Breadcrumb Desktop */}
         <div className="flex items-center gap-3 min-w-0">

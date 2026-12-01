@@ -10,11 +10,35 @@ export interface SystemVersionEntry {
   isCurrent?: boolean;
 }
 
-export const CURRENT_SYSTEM_VERSION = "v2.19.0";
-export const SYSTEM_BUILD_TIMESTAMP = "2026-12-01T12:35:00-03:00";
-export const SYSTEM_BUILD_FORMATTED = "01/12/2026, 12:35:00 p. m. ART";
+export const CURRENT_SYSTEM_VERSION = "v2.20.0";
+export const SYSTEM_BUILD_TIMESTAMP = "2026-12-01T15:40:00-03:00";
+export const SYSTEM_BUILD_FORMATTED = "01/12/2026, 03:40:00 p. m. ART";
 
 export const SYSTEM_CHANGELOG: SystemVersionEntry[] = [
+  {
+    version: "v2.20.0",
+    releaseDate: "2026-12-01T15:40:00-03:00",
+    formattedDate: "01/12/2026, 15:40 ART",
+    title: "Modo Viajero Argentina, Embudo Vessel Unlimited, Anuncios Comunitarios & Pulido UX Integral",
+    type: "feature",
+    modules: [
+      "Modo Viajero y Exploración Argentina (18 Ciudades + 8 Zonas)",
+      "Embudo de Suscripciones Vessel Unlimited & /upgrade",
+      "Anuncios Comunitarios Editoriales + Consola Admin",
+      "Software Propietario Legal (/terminos, /privacidad)",
+      "Cabeceras Unificadas Liquid Glass, Scroll Full-Height & Perfil Mobile",
+    ],
+    description:
+      "Evolución integral de producto, monetización y pulido UX/UI: Modo Viajero conectado realmente al cálculo de proximidad con 18 ciudades de Argentina (Río Cuarto garantizada primera), barrios clave, fechas 'Viajo pronto' y flag Admin; activación completa del embudo de monetización Vessel Unlimited en 4 puntos permanentes; sistema de anuncios comunitarios administrables; migración legal a software propietario con suscripciones pagas; unificación global de cabeceras, ancho completo desktop y correcciones de scroll/desborde.",
+    changes: [
+      "Modo Viajero y Exploración Argentina: Catálogo de 18 ciudades principales (Río Cuarto primera) y 8 barrios/zonas, buscador insensible a tildes, contador real de perfiles activos, proximidad real en Radar sin exponer GPS, fechas opcionales 'Viajo pronto' con insignia Unlimited, reubicación del chip al carrusel mobile para liberar el header y toggle en vivo desde Admin (travelModeEnabled).",
+      "Monetización Vessel Unlimited (/upgrade): Reparación de la ruta dedicada /upgrade, comparación Free vs Unlimited, puente Zero-Modal desde modales legados, y 4 accesos permanentes en /account, cabecera de /radar, menú de navegación y Ajustes.",
+      "Anuncios Comunitarios Editoriales: Nuevo sistema de comunicados relevantes con ilustración, enlace externo confiable y gestión completa desde Admin (AnnouncementsManagementTab).",
+      "Marco Legal Propietario (es/en/pt): Migración completa de AGPL-3.0 a software propietario con suscripciones pagas en /terminos, /privacidad y pie de página cálido.",
+      "Pulido UX y Depuración: Unificación global de cabeceras Liquid Glass (SubrouteGlassHeader), ancho completo desktop (max-w-[2200px]), eliminación de trampas de scroll vertical, corrección de desborde horizontal en la tarjeta principal de /account y remoción de bloques de salud obsoletos.",
+    ],
+    isCurrent: true,
+  },
   {
     version: "v2.19.0",
     releaseDate: "2026-12-01T12:35:00-03:00",
@@ -36,7 +60,7 @@ export const SYSTEM_CHANGELOG: SystemVersionEntry[] = [
       "Grupos Comunitarios (/groups/*), unificación de Salud y Seguridad (/account/security + /diary/exposure) y arquitectura acústica Silencio Editorial (5 señales orgánicas Web Audio).",
       "Optimización PWA (public/sw.js con precaché sin 404 y chunks /assets/*), ESLint 9 compatible con TypeScript 7.0 y 109 suites / 717 tests en verde.",
     ],
-    isCurrent: true,
+    isCurrent: false,
   },
   {
     version: "v2.18.0",

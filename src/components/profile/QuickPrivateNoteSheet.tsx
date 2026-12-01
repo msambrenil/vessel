@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import { StickyNote, Trash2 } from "lucide-react";
 import { useDiary } from "@/context/VesselContext";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
-import { pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
 import { SupportedLanguage } from "@/types/vessel";
 import {
   BrutalistButton,

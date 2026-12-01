@@ -135,5 +135,23 @@ describe("Fase 7: Monetización Redefinida (Pases 24h/72h, Destello de Señal & 
 
       expect(screen.getByText(/Confirmar pago de \$1\.99 USD/i)).toBeInTheDocument();
     });
+
+    it("en modo embedded (/upgrade) renderiza los planes y comparativa incluso si isUnlimitedModalOpen es false", () => {
+      mockIsUnlimitedModalOpen = false;
+      render(<UnlimitedPaywallModal embedded={true} onClose={vi.fn()} />);
+
+      expect(screen.getByTestId("paywall-plan-comparison")).toBeInTheDocument();
+      expect(screen.getByTestId("paywall-tier-party")).toBeInTheDocument();
+      expect(screen.getByTestId("paywall-tier-annual")).toBeInTheDocument();
+    });
+
+    it("preselecciona el plan cuando recibe ?tier=flash en la URL", () => {
+      mockIsUnlimitedModalOpen = false;
+      window.history.replaceState({}, "", "/upgrade?tier=flash");
+      render(<UnlimitedPaywallModal embedded={true} onClose={vi.fn()} />);
+
+      expect(screen.getByText(/Proceder al pago seguro \(\$0\.99\)/i)).toBeInTheDocument();
+      window.history.replaceState({}, "", "/");
+    });
   });
 });

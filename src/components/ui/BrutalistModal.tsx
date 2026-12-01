@@ -3,8 +3,9 @@
 import React, { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { motion } from "framer-motion";
-import { X, ChevronLeft } from "lucide-react";
+import { X } from "lucide-react";
 import { BrutalistButton } from "./BrutalistButton";
+import { SubrouteGlassHeader } from "./SubrouteGlassHeader";
 import { VESSEL_TOKENS } from "./design-system/tokens";
 
 // Reference-counted body scroll lock (prevents leaks when nesting modals/sheets/drawers)
@@ -22,6 +23,15 @@ export const unlockBodyScroll = () => {
   activeModalLockCount = Math.max(0, activeModalLockCount - 1);
   if (typeof document !== "undefined" && activeModalLockCount === 0) {
     document.body.style.overflow = "";
+    document.documentElement.style.overscrollBehavior = "";
+  }
+};
+
+export const resetBodyScrollLocks = () => {
+  activeModalLockCount = 0;
+  if (typeof document !== "undefined") {
+    document.body.style.overflow = "";
+    document.documentElement.style.overflow = "";
     document.documentElement.style.overscrollBehavior = "";
   }
 };
@@ -195,72 +205,47 @@ export const BrutalistModal: React.FC<BrutalistModalProps> = ({
         aria-describedby={subtitle ? subtitleId : undefined}
         data-testid={testId}
         data-cinema-surface={cinemaSurface ? "true" : undefined}
-        className={`w-full flex-1 flex flex-col min-h-[100dvh] bg-glass-canvas text-glass-primary select-none outline-none border-0 ${className}`.trim()}
+        className={`w-full flex-1 flex flex-col bg-transparent text-glass-primary select-none outline-none border-0 ${className}`.trim()}
       >
-        <div className={`w-full ${maxWidthClasses} mx-auto flex-1 flex flex-col relative`}>
-          {customHeader ? (
-            <div className="pt-[max(env(safe-area-inset-top,0px),0.75rem)] shrink-0 sticky top-0 z-20">
-              {customHeader}
-            </div>
-          ) : title ? (
-            <header
-              className={`p-3.5 sm:p-4 pt-[max(env(safe-area-inset-top,0px),0.75rem)] border-0 ${VESSEL_TOKENS.materials.stickyBar} flex items-center justify-between gap-3 shrink-0 sticky top-0 z-20 ${headerClassName}`.trim()}
-            >
-              <div className="flex items-center gap-2.5 min-w-0">
-                {!hideCloseButton && (
-                  <BrutalistButton
-                    variant="ghost"
-                    size="compact"
-                    onClick={onClose}
-                    aria-label={closeButtonAriaLabel}
-                    className="p-2 min-w-[44px] min-h-[44px] flex items-center gap-1.5 rounded-full border-0 text-glass-muted hover:text-glass-primary shrink-0"
-                  >
-                    <ChevronLeft className="w-5 h-5 stroke-[2.5]" />
-                  </BrutalistButton>
-                )}
-                {icon && (
-                  <div
-                    className={`w-9 h-9 ${VESSEL_TOKENS.radii.control} ${VESSEL_TOKENS.materials.pill} border-0 flex items-center justify-center shrink-0 text-lg text-glass-primary`}
-                  >
-                    {icon}
-                  </div>
-                )}
-                <div className="min-w-0">
-                  <h2
-                    id={titleId}
-                    className="text-sm sm:text-base font-sans font-bold tracking-[-0.015em] text-glass-primary truncate"
-                  >
-                    {title}
-                  </h2>
-                  {subtitle && (
-                    <p
-                      id={subtitleId}
-                      className="text-xs font-sans text-glass-muted truncate"
-                    >
-                      {subtitle}
-                    </p>
-                  )}
-                </div>
-              </div>
-            </header>
-          ) : null}
-
-          <div
-            className={`flex-1 ${
-              noBodyPadding ? "p-0" : "p-4 sm:p-6"
-            } ${
-              scrollable ? "overflow-y-auto overscroll-contain custom-scrollbar" : ""
-            } ${contentClassName}`.trim()}
-          >
-            {children}
+        {customHeader ? (
+          <div className="w-full shrink-0 sticky top-0 z-20">
+            {customHeader}
           </div>
+        ) : title ? (
+          <SubrouteGlassHeader
+            title={title}
+            subtitle={subtitle}
+            icon={icon}
+            titleId={titleId}
+            subtitleId={subtitleId}
+            onBack={onClose}
+            showBackButton={!hideCloseButton}
+            backAriaLabel="Volver"
+            closeAriaLabel={closeButtonAriaLabel}
+            hideDesktopBack={true}
+            enableEscapeClose={false}
+            floatingDesktop={true}
+            className={headerClassName}
+          />
+        ) : null}
 
-          {footer && (
-            <div className={`p-3.5 sm:p-4 pb-[max(1rem,env(safe-area-inset-bottom,0px))] border-0 ${VESSEL_TOKENS.materials.stickyBar} shrink-0 sticky bottom-0 z-20`}>
+        <div
+          className={`flex-1 w-full max-w-[2200px] mx-auto ${
+            noBodyPadding ? "p-0" : "px-3.5 sm:px-6 lg:px-8 py-4"
+          } ${footer ? "pb-8" : "vessel-pb-dock lg:pb-10"} ${contentClassName}`.trim()}
+        >
+          {children}
+        </div>
+
+        {footer && (
+          <div
+            className={`w-full border-0 ${VESSEL_TOKENS.materials.stickyBar} shrink-0 sticky bottom-[var(--vessel-dock-offset,0px)] lg:bottom-0 z-30 shadow-card-elevation`}
+          >
+            <div className="w-full max-w-[2200px] mx-auto px-3.5 sm:px-6 lg:px-8 py-3">
               {footer}
             </div>
-          )}
-        </div>
+          </div>
+        )}
       </div>
     );
   }

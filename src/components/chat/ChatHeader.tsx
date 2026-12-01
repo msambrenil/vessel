@@ -19,7 +19,7 @@ import {
   GlassEffectUnion,
 } from "@/components/ui";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
-import { pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
 
 interface ChatHeaderProps {
   profile: VesselProfile;

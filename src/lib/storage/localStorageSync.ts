@@ -342,6 +342,8 @@ export const STORAGE_KEYS = {
   PARTY_PASS: "vessel_party_pass_v1",
   ADMIN_AUDIT: "vessel_admin_audit_v1",
   ADMIN_REPORTS: "vessel_admin_reports_v1",
+  COMMUNITY_ANNOUNCEMENTS: "vessel_community_announcements_v1",
+  DISMISSED_ANNOUNCEMENTS: "vessel_dismissed_announcements_v1",
   COORDINATES: "vessel_coordinates_v1",
   STAFF_MEMBERS: "vessel_staff_members_v1",
   QUOTA_SETTINGS: "vessel_quota_settings_v1",

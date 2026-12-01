@@ -12,7 +12,8 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { UserBoundarySetting, SupportedLanguage } from "@/types/vessel";
-import { pickLang, TranslationType } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
+import type { TranslationType } from "@/lib/i18n/types";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import {
   AlertBanner,

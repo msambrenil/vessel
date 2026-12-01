@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { useDiary, useAuth, useSettings } from "@/context/VesselContext";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import { formatDiaryDateDisplay } from "@/lib/calendar/dateLocale";
-import { pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
 import {
   MessageSquareHeart,
   Check,

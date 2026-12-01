@@ -1,6 +1,6 @@
 # Material Design 3 Expressive — Web & React Reference (`mde-ojitos` / VESSEL)
 
-Implementation presets and exact token mappings for **Next.js 16 + React 19 + Tailwind CSS v4 (`src/app/globals.css`) + Apple Liquid Glass v5.0** in VESSEL.
+Implementation presets and exact token mappings for **React 19 + Vite 8 + React Router v7 + Tailwind CSS v4 (`src/app/globals.css`) + Editorial Warmth v6.0** in VESSEL.
 
 ---
 

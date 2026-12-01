@@ -5,16 +5,11 @@ import {
   Building2,
   CalendarCheck,
   CheckCircle2,
-  Clock,
-  Droplets,
-  HeartHandshake,
   Lock,
-  PhoneCall,
   Pill,
   Plus,
   ShieldAlert,
   ShieldCheck,
-  Sparkles,
 } from "lucide-react";
 import {
   DoxyPepTracker,
@@ -27,7 +22,6 @@ import { DoxyPepTrackerCard } from "./DoxyPepTrackerCard";
 import {
   AlertBanner,
   BrutalistButton,
-  DisclosurePanel,
   EmptyState,
   InfoMetricTile,
   SectionHeroHeader,
@@ -40,7 +34,8 @@ import {
   getDaysUntilDate,
   formatDiaryDateDisplay,
 } from "@/lib/calendar/dateLocale";
-import { pickLang, TranslationType } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
+import type { TranslationType } from "@/lib/i18n/types";
 import {
   getSystemControlState,
   subscribeToSystemControl,
@@ -57,15 +52,14 @@ interface DiaryHealthSectionProps {
   myProfile: MyProfileState | VesselProfile;
   diaryEntries?: DiaryEntry[];
   toggleHealthReminderResolved?: (id: string) => void;
-  defaultGuidelinesOpen?: boolean;
   language: SupportedLanguage;
   t: TranslationType;
 }
 
 /**
- * DiaryHealthSection — Módulo Desacoplado de Salud Sexual, Prevención y Cuidados.
- * Ordenado por urgencia clínica: Botiquín Doxy-PEP (72h), Control PrEP (90 días),
- * Alerta Anónima de ETS y Pautas de Cuidado en DisclosurePanel.
+ * DiaryHealthSection — Módulo Desacoplado de Salud Sexual y Prevención.
+ * Ordenado por urgencia clínica: Botiquín Doxy-PEP (72h), Control PrEP (90 días)
+ * y Alerta Anónima de ETS.
  */
 export const DiaryHealthSection: React.FC<DiaryHealthSectionProps> = ({
   doxyPepTrackers,
@@ -74,7 +68,6 @@ export const DiaryHealthSection: React.FC<DiaryHealthSectionProps> = ({
   myProfile,
   diaryEntries = [],
   toggleHealthReminderResolved,
-  defaultGuidelinesOpen = false,
   language,
   t,
 }) => {
@@ -160,77 +153,6 @@ export const DiaryHealthSection: React.FC<DiaryHealthSectionProps> = ({
   };
 
   const isPrepActive = Boolean(myProfile.hivStatus?.includes("PrEP"));
-
-  const guidelines = [
-    {
-      id: "hydration",
-      icon: <Droplets className="w-4 h-4 text-[var(--vessel-accent-ink)]" />,
-      title: pickLang(
-        language,
-        "Hidratación y sales",
-        "Hydration & electrolytes",
-        "Hidratação e eletrólitos"
-      ),
-      body: pickLang(
-        language,
-        "Tomá agua en sorbos regulares. Si el encuentro se extiende, sumá bebidas isotónicas para cuidarte mejor.",
-        "Sip water regularly. For longer sessions, add electrolyte drinks to stay well hydrated.",
-        "Tome água em goles regulares. Se o encontro se estender, adicione isotônicos para se cuidar melhor."
-      ),
-    },
-    {
-      id: "consent",
-      icon: (
-        <HeartHandshake className="w-4 h-4 text-[var(--vessel-sage-ink)]" />
-      ),
-      title: pickLang(
-        language,
-        "Consentimiento continuo",
-        "Ongoing consent",
-        "Consentimento contínuo"
-      ),
-      body: pickLang(
-        language,
-        "Un 'sí' inicial no es definitivo. Chequeá cómo se siente la otra persona y comunicá tus límites con claridad.",
-        "An initial yes is not permanent. Check in regularly and communicate your boundaries clearly.",
-        "Um 'sim' inicial não é definitivo. Cheque como a outra pessoa está se sentindo e comunique seus limites."
-      ),
-    },
-    {
-      id: "spacing",
-      icon: <Clock className="w-4 h-4 text-[var(--vessel-amber-ink)]" />,
-      title: pickLang(
-        language,
-        "Tiempos y descanso",
-        "Timing & rest",
-        "Tempos e descanso"
-      ),
-      body: pickLang(
-        language,
-        "Escuchá a tu cuerpo, evitá apuros y tomate pausas para descansar entre encuentros.",
-        "Listen to your body, avoid rushing, and take regular breaks to rest.",
-        "Escute seu corpo, evite pressa e faça pausas para descansar entre os encontros."
-      ),
-    },
-    {
-      id: "helpline",
-      icon: (
-        <PhoneCall className="w-4 h-4 text-[var(--vessel-crimson-ink)]" />
-      ),
-      title: pickLang(
-        language,
-        "Línea de auxilio 24h",
-        "24/7 Helpline",
-        "Ajuda 24h"
-      ),
-      body: pickLang(
-        language,
-        "Ante cualquier urgencia médica o consulta en Argentina, llamá al 107 (SAME) o al 0800-222-3444.",
-        "For medical emergencies in Argentina, call 107 (SAME) or 0800-222-3444.",
-        "Em caso de urgência médica ou dúvida, ligue para 192 / 107 ou 136 / 0800-222-3444."
-      ),
-    },
-  ];
 
   return (
     <div className="space-y-4 animate-fade-in text-glass-primary">
@@ -548,53 +470,6 @@ export const DiaryHealthSection: React.FC<DiaryHealthSectionProps> = ({
           }
         />
       </StealthCard>
-
-      {/* 4. PAUTAS DE CUIDADO Y REDUCCIÓN DE DAÑOS */}
-      <DisclosurePanel
-        tone="neutral"
-        defaultOpen={defaultGuidelinesOpen}
-        testId="health-care-guidelines-disclosure"
-        icon={
-          <Sparkles
-            className="w-4 h-4 text-[var(--vessel-amber-ink)]"
-            aria-hidden="true"
-          />
-        }
-        summary={pickLang(
-          language,
-          "Pautas de cuidado y reducción de daños",
-          "Care & Harm Reduction Guidelines",
-          "Dicas de cuidado e redução de danos"
-        )}
-        badge={
-          <TacticalBadge variant="neutral" size="xs">
-            {pickLang(language, "4 pautas", "4 tips", "4 dicas")}
-          </TacticalBadge>
-        }
-      >
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          {guidelines.map((item) => (
-            <StealthCard
-              key={item.id}
-              tone="deep"
-              padding="sm"
-              radius="md"
-              elevated={false}
-              className="space-y-1.5"
-            >
-              <div className="flex items-center gap-2 font-sans font-semibold text-xs text-glass-primary">
-                <span aria-hidden="true" className="shrink-0">
-                  {item.icon}
-                </span>
-                <span>{item.title}</span>
-              </div>
-              <p className="text-xs font-sans text-glass-secondary leading-relaxed">
-                {item.body}
-              </p>
-            </StealthCard>
-          ))}
-        </div>
-      </DisclosurePanel>
     </div>
   );
 };

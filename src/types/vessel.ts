@@ -203,6 +203,7 @@ export interface VesselProfile {
   isAntiGhost?: boolean; // True si posee la insignia Anti-Fantasma
   responseRateMinutes?: number; // Tiempo promedio de respuesta en minutos
   distanceMeters: number;
+  realDistanceMeters?: number;
   bodyState: BodyState;
   role: RoleType;
   heightCm: number;
@@ -262,6 +263,7 @@ export interface VesselProfile {
   isPartyAnchored?: boolean; // Indica si el usuario confirmó "Llegué" en una fiesta (GPS en hibernación y posición anclada)
   partyVenueName?: string; // Nombre del club o fiesta donde está anclado
   isBetaTester?: boolean; // Flag de usuario tester con acceso a herramientas de diagnóstico y reporte
+  travelPlan?: TravelPlanInfo | null; // Aviso opcional "Viajo pronto" para usuarios Unlimited
 }
 
 export interface FilterState {
@@ -860,14 +862,29 @@ export interface TacticalHotspot {
 // 12. RADAR DE TELEPORTACIÓN (TRAVEL MODE)
 // ==========================================
 
+export interface TravelPlanInfo {
+  cityName: string;
+  country: string;
+  arrivalDate?: string | null;
+  departureDate?: string | null;
+  virtualCoords?: {
+    lat: number;
+    lng: number;
+  };
+}
+
 export interface TravelModeConfig {
   isActive: boolean;
   cityName: string;
   country: string;
+  province?: string;
   virtualCoords: {
     lat: number;
     lng: number;
   };
+  arrivalDate?: string | null;
+  departureDate?: string | null;
+  announceTrip?: boolean;
 }
 
 // ==========================================

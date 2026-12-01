@@ -161,19 +161,18 @@ describe("Zero-Modal — Fase 4 (Noche Viva, Bitácora Táctica & Reducción de 
     mockNocheVivaEnabled = true;
   });
 
-  it("SafetyPage debe renderizar Salud Sexual y Emergencias (sin tracker de drogas ni agua) y volver a /account/security", () => {
+  it("SafetyPage debe renderizar Salud Sexual y Prevención (sin pautas ni bloque de emergencias) y volver a /account/security", () => {
     render(<SafetyPage />);
 
-    expect(screen.getByText(/Salud Sexual y Emergencias/i)).toBeInTheDocument();
+    expect(screen.getByText(/Salud Sexual y Prevención/i)).toBeInTheDocument();
     expect(screen.queryByText(/Alerta de agua cada 45 min/i)).toBeNull();
     expect(screen.queryByText(/Tomé agua/i)).toBeNull();
     expect(screen.getByText(/Control & Calendario PrEP/i)).toBeInTheDocument();
     expect(screen.getByText(/Aviso anónimo ETS · 100% Anónima/i)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /107/i })).toHaveAttribute("href", "tel:107");
-    expect(screen.getByRole("link", { name: /0800-222-3444/i })).toHaveAttribute(
-      "href",
-      "tel:08002223444"
-    );
+    expect(screen.queryByTestId("emergency-lines-card")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("health-care-guidelines-disclosure")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /107/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /0800-222-3444/i })).not.toBeInTheDocument();
 
     const alertBtn = screen.getByRole("button", { name: /Emitir Alerta Anónima/i });
     fireEvent.click(alertBtn);

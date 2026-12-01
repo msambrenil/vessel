@@ -25,6 +25,7 @@ import { VesselProfile, ClubZoneType, ActiveNavView } from "@/types/vessel";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import { audioPlayerService } from "@/lib/audio/audioPlayerService";
 import { getGeohashCell, calculateHaversineDistance } from "@/lib/geo/GeospatialEngine";
+import { findArgentinaDestinationByName } from "@/lib/geo/argentinaDestinations";
 import { batteryStateEngine, INITIAL_BATTERY_STATE } from "@/lib/geo/BatteryStateEngine";
 import { registerPeriodicGeoSync } from "@/lib/pwa/periodicSyncService";
 import { initOfflineQueueListeners, flushOfflineMutations } from "@/lib/sync/offlineMutationQueue";
@@ -86,7 +87,11 @@ const INITIAL_TRAVEL_MODE: TravelModeConfig = {
   isActive: false,
   cityName: "Río Cuarto",
   country: "Argentina",
+  province: "Córdoba",
   virtualCoords: SAAVEDRA_620_COORDS,
+  arrivalDate: null,
+  departureDate: null,
+  announceTrip: false,
 };
 
 const INITIAL_DUO_LINK: DuoLink = {
@@ -140,6 +145,11 @@ export interface LogisticsContextType {
   toggleTravelMode: () => void;
   updateTravelCity: (cityName: string, country: string, coords: { lat: number; lng: number }) => void;
   setTravelModeCity: (cityName: string, country: string, coords: { lat: number; lng: number }) => void;
+  updateTravelTripSchedule?: (updates: {
+    arrivalDate?: string | null;
+    departureDate?: string | null;
+    announceTrip?: boolean;
+  }) => void;
   resetTravelMode: () => void;
   isTravelModalOpen: boolean;
   openTravelModal: () => void;
@@ -740,14 +750,38 @@ export const LogisticsProvider: React.FC<LogisticsProviderProps> = ({
 
   const updateTravelCity = useCallback(
     (cityName: string, country: string, coords: { lat: number; lng: number }) => {
-      const next: TravelModeConfig = {
-        isActive: true,
-        cityName,
-        country,
-        virtualCoords: coords,
-      };
-      setTravelMode(next);
-      saveToStorage(STORAGE_KEYS.TRAVEL_MODE, next);
+      const matched = findArgentinaDestinationByName(cityName);
+      setTravelMode((prev) => {
+        const next: TravelModeConfig = {
+          ...prev,
+          isActive: true,
+          cityName,
+          country,
+          province: matched?.province || prev.province || "",
+          virtualCoords: coords,
+        };
+        saveToStorage(STORAGE_KEYS.TRAVEL_MODE, next);
+        return next;
+      });
+      audioEngine.playPulse();
+    },
+    []
+  );
+
+  const updateTravelTripSchedule = useCallback(
+    (updates: {
+      arrivalDate?: string | null;
+      departureDate?: string | null;
+      announceTrip?: boolean;
+    }) => {
+      setTravelMode((prev) => {
+        const next: TravelModeConfig = {
+          ...prev,
+          ...updates,
+        };
+        saveToStorage(STORAGE_KEYS.TRAVEL_MODE, next);
+        return next;
+      });
       audioEngine.playPulse();
     },
     []
@@ -763,7 +797,11 @@ export const LogisticsProvider: React.FC<LogisticsProviderProps> = ({
       isActive: false,
       cityName: "",
       country: "",
+      province: "",
       virtualCoords: { lat: 0, lng: 0 },
+      arrivalDate: null,
+      departureDate: null,
+      announceTrip: false,
     };
     setTravelMode(next);
     saveToStorage(STORAGE_KEYS.TRAVEL_MODE, next);
@@ -1272,6 +1310,7 @@ export const LogisticsProvider: React.FC<LogisticsProviderProps> = ({
       toggleTravelMode,
       updateTravelCity,
       setTravelModeCity,
+      updateTravelTripSchedule,
       resetTravelMode,
       isTravelModalOpen,
       openTravelModal,
@@ -1357,6 +1396,7 @@ export const LogisticsProvider: React.FC<LogisticsProviderProps> = ({
       travelMode,
       toggleTravelMode,
       updateTravelCity,
+      updateTravelTripSchedule,
       resetTravelMode,
       isTravelModalOpen,
       openTravelModal,

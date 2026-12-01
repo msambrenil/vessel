@@ -28,7 +28,8 @@ import {
   isProfileAvailableNow,
 } from "@/lib/presence/availability";
 import { BrutalistButton, TacticalBadge, StealthCard } from "@/components/ui";
-import { pickLang, TranslationType } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
+import type { TranslationType } from "@/lib/i18n/types";
 
 export interface PulseCardProps {
   profile: VesselProfile;

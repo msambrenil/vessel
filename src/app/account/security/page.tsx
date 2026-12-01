@@ -20,10 +20,10 @@ import {
   TacticalBadge,
 } from "@/components/ui";
 import { DiaryHealthSection } from "@/components/diary/DiaryHealthSection";
-import { EmergencyLinesCard } from "@/components/safety/EmergencyLinesCard";
 import { LocationPrivacySection } from "@/components/account/LocationPrivacySection";
 import { ReputationTab } from "@/components/account/tabs/ReputationTab";
 import { BoundariesListCard } from "@/components/account/BoundariesListCard";
+import { CommunityAnnouncementBanner } from "@/components/announcements/CommunityAnnouncementBanner";
 import {
   useAuth,
   useChat,
@@ -32,7 +32,7 @@ import {
   useSettings,
 } from "@/context/VesselContext";
 import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
-import { pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
 
 type SecuritySectionFilter =
   | "all"
@@ -54,8 +54,20 @@ export default function AccountSecurityPage() {
   const { geoPrivacyLevel } = useLogistics();
   const { boundaries } = useChat();
 
+  const initialSectionParam =
+    typeof window !== "undefined"
+      ? new URLSearchParams(window.location.search).get("section")
+      : null;
+  const resolvedInitialSection: SecuritySectionFilter =
+    initialSectionParam === "health" ||
+    initialSectionParam === "privacy" ||
+    initialSectionParam === "identity" ||
+    initialSectionParam === "boundaries"
+      ? initialSectionParam
+      : "all";
+
   const [activeSection, setActiveSection] =
-    useState<SecuritySectionFilter>("all");
+    useState<SecuritySectionFilter>(resolvedInitialSection);
 
   const activeDoxyPepCount = useMemo(
     () =>
@@ -251,7 +263,7 @@ export default function AccountSecurityPage() {
       />
 
       {/* Contenido Principal — Jerarquía por importancia clínica y operativa */}
-      <main className="flex-1 overflow-y-auto px-3.5 sm:px-6 lg:px-8 py-4 space-y-6 custom-scrollbar vessel-pb-dock max-w-[1280px] w-full mx-auto">
+      <main className="flex-1 px-3.5 sm:px-6 lg:px-8 py-4 space-y-6 vessel-pb-dock lg:pb-10 max-w-[2200px] w-full mx-auto">
         {/* 0. RESUMEN RÁPIDO DE PROTECCIÓN */}
         {showAll && (
           <section
@@ -341,6 +353,10 @@ export default function AccountSecurityPage() {
           </section>
         )}
 
+        {(showAll || activeSection === "health") && (
+          <CommunityAnnouncementBanner placement="safety" language={language} />
+        )}
+
         {/* 1. PRIORIDAD 1 — SALUD SEXUAL Y EMERGENCIAS (Visible al instante) */}
         {(showAll || activeSection === "health") && (
           <section
@@ -360,9 +376,9 @@ export default function AccountSecurityPage() {
                 <span>
                   {pickLang(
                     language,
-                    "Salud sexual y emergencias",
-                    "Sexual health & emergency",
-                    "Saúde sexual e emergências"
+                    "Salud sexual y prevención",
+                    "Sexual health & prevention",
+                    "Saúde sexual e prevenção"
                   )}
                 </span>
               </h2>
@@ -385,12 +401,9 @@ export default function AccountSecurityPage() {
               toggleHealthReminderResolved={toggleHealthReminderResolved}
               openItsExposureModal={handleOpenExposure}
               myProfile={myProfile}
-              defaultGuidelinesOpen={false}
               language={language}
               t={t}
             />
-
-            <EmergencyLinesCard language={language} />
           </section>
         )}
 

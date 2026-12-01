@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { useSettings } from "@/context/VesselContext";
 import { PreFlightChecklist } from "@/types/vessel";
-import { pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
 import { StealthCard, TacticalBadge } from "@/components/ui";
 
 interface PreFlightCardProps {

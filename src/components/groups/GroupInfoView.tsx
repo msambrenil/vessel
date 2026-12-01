@@ -38,7 +38,7 @@ import {
   useToast,
 } from "@/components/ui";
 import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
-import { pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
 import { resolveGroupMembersWithProximity } from "@/lib/groups/groupProximity";
 import { shareGroupLink } from "@/lib/groups/groupShare";
 import {
@@ -233,7 +233,7 @@ export const GroupInfoView: React.FC<GroupInfoViewProps> = ({ groupId }) => {
 
   if (isLoading && !group) {
     return (
-      <div className="p-4 space-y-4 max-w-2xl mx-auto w-full">
+      <div className="px-3.5 sm:px-6 lg:px-8 py-4 space-y-4 max-w-[2200px] mx-auto w-full">
         <Skeleton className="h-14 w-full rounded-2xl" />
         <Skeleton className="h-44 w-full rounded-3xl" />
         <Skeleton className="h-32 w-full rounded-2xl" />
@@ -322,7 +322,7 @@ export const GroupInfoView: React.FC<GroupInfoViewProps> = ({ groupId }) => {
         }
       />
 
-      <div className="w-full max-w-2xl mx-auto p-3.5 sm:p-5 pb-24 space-y-4">
+      <div className="w-full max-w-[2200px] mx-auto px-3.5 sm:px-6 lg:px-8 py-4 pb-24 space-y-4">
         {/* Hero Info Card */}
         <StealthCard tone="card" padding="lg" radius="xl" className="space-y-4">
           <div className="flex items-center gap-4">

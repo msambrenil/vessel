@@ -11,7 +11,7 @@ import {
   saveLocalVipVerification,
 } from "@/lib/firebase/inviteService";
 import { RoleType } from "@/types/vessel";
-import { pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
 import {
   KeyRound,
   ShieldCheck,
@@ -30,6 +30,7 @@ import {
 } from "lucide-react";
 import { BrutalistButton } from "@/components/ui/BrutalistButton";
 import { BrutalistInput } from "@/components/ui/BrutalistInput";
+import { LegalCommunityFooter } from "@/components/legal/LegalCommunityFooter";
 
 interface BetaVipGateScreenProps {
   onVipUnlocked: () => void;
@@ -178,7 +179,7 @@ export const BetaVipGateScreen: React.FC<BetaVipGateScreenProps> = ({ onVipUnloc
   };
 
   return (
-    <div className="min-h-[100dvh] w-full bg-glass-canvas text-glass-primary flex flex-col justify-between px-5 py-8 relative overflow-hidden">
+    <div className="min-h-[100dvh] w-full bg-glass-canvas text-glass-primary flex flex-col justify-between px-5 py-8 relative overflow-x-clip">
       {/* Resplandor Ambiental Cálido Editorial */}
       <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_50%_0%,var(--vessel-aurora-1),transparent_65%)]" />
 
@@ -519,11 +520,11 @@ export const BetaVipGateScreen: React.FC<BetaVipGateScreenProps> = ({ onVipUnloc
         )}
       </main>
 
-      {/* Pie de Seguridad Criptográfica */}
-      <footer className="w-full max-w-md mx-auto pt-4 border-t border-glass-rim flex items-center justify-between text-[10px] font-mono text-glass-muted uppercase tracking-wider relative z-10">
-        <span>S2 GEOHASH PRIVACY</span>
-        <span>ANTI-GHOST PROTOCOL v1.0</span>
-      </footer>
+      {/* Pie Legal (Beta · Derechos Reservados) */}
+      <LegalCommunityFooter
+        language={language}
+        className="w-full max-w-md mx-auto pt-4 border-t border-glass-rim relative z-10"
+      />
     </div>
   );
 };

@@ -1,6 +1,6 @@
 # Google CSS-First Web Platform Patterns (`mde-ojitos` / VESSEL)
 
-Reference matrix harmonized with `modern-web-guidance` for Next.js 16 + React 19 + Tailwind CSS v4 + PWA/iOS Safari/Android WebView:
+Reference matrix harmonized with `modern-web-guidance` for React 19 + Vite 8 + React Router v7 + Tailwind CSS v4 + PWA/iOS Safari/Android WebView:
 
 | Primitive | Baseline Tier | Mandatory VESSEL Rule & Fallback |
 |---|---|---|

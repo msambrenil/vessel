@@ -19,6 +19,7 @@ import {
   Users,
   ShieldCheck,
   Radio,
+  Plane,
 } from "lucide-react";
 import { ResponsiveImage } from "@/components/ui";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
@@ -50,6 +51,7 @@ export interface ProfileCardProps {
   customAlias?: string | null;
   mutualMatches?: readonly KinkMutualMatch[];
   language?: SupportedLanguage;
+  t?: TranslationType;
   isUnlimited?: boolean;
   openUnlimitedModal?: () => void;
   activeSignal?: UserSignal | null;
@@ -67,6 +69,7 @@ interface PureProfileCardProps extends ProfileCardProps {
   customAlias: string | null;
   mutualMatches: readonly KinkMutualMatch[];
   language: SupportedLanguage;
+  t?: TranslationType;
   isUnlimited: boolean;
   openUnlimitedModal?: () => void;
   activeSignal?: UserSignal | null;
@@ -78,8 +81,11 @@ const BLUR_PLACEHOLDER_DATA_URL =
   "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23201C19'/%3E%3C/svg%3E";
 
 import { isOptimizableImageUrl } from "@/lib/images/imageUtils";
-import { pickLang, TRANSLATIONS } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
+import { getCachedTranslations } from "@/lib/i18n/loader";
+import type { TranslationType } from "@/lib/i18n/types";
 import { hasHostingCapability, canTravel } from "@/lib/geo/mobility";
+import { formatTripDateRange } from "@/lib/geo/argentinaDestinations";
 
 const PureProfileCardComponent: React.FC<PureProfileCardProps> = ({
   profile,
@@ -97,13 +103,14 @@ const PureProfileCardComponent: React.FC<PureProfileCardProps> = ({
   customAlias,
   mutualMatches = [],
   language = "es",
+  t: propsT,
   isUnlimited = false,
   openUnlimitedModal,
   activeSignal,
   hasMutualPulse = false,
   duoModeEnabled = false,
 }) => {
-  const t = TRANSLATIONS[language] || TRANSLATIONS.es;
+  const t = propsT ?? getCachedTranslations(language);
 
   const resolvedAvatarUrl = React.useMemo(() => {
     if (!profile.avatarUrl) return "";
@@ -138,12 +145,13 @@ const PureProfileCardComponent: React.FC<PureProfileCardProps> = ({
     Boolean(profile.isUnlimited) ||
     Boolean(profile.isCurrentUser && isUnlimited);
 
-  const isDistant = !profile.isCurrentUser && profile.distanceMeters > FREE_TIER_LIMITS.maxFreeRadarDistanceMeters;
+  const effectiveDistanceForGate = Math.max(profile.distanceMeters, profile.realDistanceMeters ?? 0);
+  const isDistant = !profile.isCurrentUser && effectiveDistanceForGate > FREE_TIER_LIMITS.maxFreeRadarDistanceMeters;
   const isLockedByDistance = isDistant && !isUnlimited;
   const isQuotaLocked = Boolean(isLockedByGridLimit && !isUnlimited && !profile.isCurrentUser);
 
-  const roleDisplay = getRoleDisplayLabel(profile.role, language);
-  const roleAction = getRoleActionMeta(profile.role, language, profile.codename);
+  const roleDisplay = getRoleDisplayLabel(profile.role, language, t);
+  const roleAction = getRoleActionMeta(profile.role, language, profile.codename, t);
 
   // Tríada de Compatibilidad: Ficha Táctica de Hospedaje
   const hostBadge = React.useMemo(() => {
@@ -326,7 +334,7 @@ const PureProfileCardComponent: React.FC<PureProfileCardProps> = ({
           ========================================================= */}
       <div className="absolute top-2 inset-x-2 z-20 flex items-start justify-between gap-1 pointer-events-none">
         {/* Esquina Superior Izquierda: Favorito o Badge VOS */}
-        <div className="flex items-center gap-1.5 pointer-events-auto">
+        <div className="flex items-center gap-1.5 min-w-0 flex-wrap pointer-events-auto">
           {profile.isCurrentUser ? (
             <TacticalBadge
               cinema
@@ -441,6 +449,32 @@ const PureProfileCardComponent: React.FC<PureProfileCardProps> = ({
               {mutualMatches.length}
             </TacticalBadge>
           ) : null}
+
+          {!isQuotaLocked && profile.travelPlan?.cityName && (
+            <TacticalBadge
+              cinema
+              variant="amber"
+              size="xs"
+              data-testid={`profile-travel-plan-badge-${profile.id}`}
+              icon={<Plane className="w-2.5 h-2.5 shrink-0" />}
+              title={`${pickLang(language, "Viaja a", "Traveling to", "Viaja para")} ${profile.travelPlan.cityName}`}
+              className="px-2 py-0.5 max-w-[116px]"
+            >
+              <span className="truncate">
+                {formatTripDateRange(
+                  profile.travelPlan.arrivalDate,
+                  profile.travelPlan.departureDate,
+                  language
+                )
+                  ? `${pickLang(language, "Viaja", "Trip", "Viaja")} · ${formatTripDateRange(
+                      profile.travelPlan.arrivalDate,
+                      profile.travelPlan.departureDate,
+                      language
+                    )}`
+                  : `${pickLang(language, "Viaja", "Trip", "Viaja")} · ${profile.travelPlan.cityName}`}
+              </span>
+            </TacticalBadge>
+          )}
         </div>
 
         {/* Esquina Superior Derecha: Distancia & Estado */}
@@ -661,6 +695,7 @@ const PureProfileCard = React.memo(PureProfileCardComponent, (prevProps, nextPro
     prevProps.customAlias === nextProps.customAlias &&
     prevProps.isPriority === nextProps.isPriority &&
     prevProps.language === nextProps.language &&
+    prevProps.t === nextProps.t &&
     prevProps.isUnlimited === nextProps.isUnlimited &&
     prevProps.onSelect === nextProps.onSelect &&
     prevProps.onOpenChat === nextProps.onOpenChat &&
@@ -694,6 +729,7 @@ const ConnectedProfileCardComponent: React.FC<ProfileCardProps> = (props) => {
   const mutualMatches = props.mutualMatches ?? (radar.getMutualKinkMatches ? radar.getMutualKinkMatches(props.profile.kinkMatrix) : []);
   const hasMutualPulse = props.hasMutualPulse ?? (radar.hasMutualPulse ? radar.hasMutualPulse(props.profile.id) : false);
   const language = props.language ?? settings.language;
+  const resolvedT = props.t ?? settings.t;
   const isUnlimited = props.isUnlimited ?? settings.isUnlimited;
   const openUnlimitedModal = props.openUnlimitedModal ?? settings.openUnlimitedModal;
   const duoModeEnabled = props.duoModeEnabled ?? Boolean(settings.featureFlags?.duoModeEnabled);
@@ -711,6 +747,7 @@ const ConnectedProfileCardComponent: React.FC<ProfileCardProps> = (props) => {
       mutualMatches={mutualMatches}
       hasMutualPulse={hasMutualPulse}
       language={language}
+      t={resolvedT}
       isUnlimited={isUnlimited}
       openUnlimitedModal={openUnlimitedModal}
       duoModeEnabled={duoModeEnabled}

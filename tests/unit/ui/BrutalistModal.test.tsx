@@ -140,5 +140,64 @@ describe("BrutalistModal — Contenedor Modal Táctico Impeccable", () => {
     fireEvent.keyDown(window, { key: "Tab", shiftKey: true });
     expect(document.activeElement).toBe(secondBtn);
   });
+
+  it("en modo embedded debe usar SubrouteGlassHeader y ancho completo desktop sin encajonar en max-w-md", () => {
+    const handleClose = vi.fn();
+    render(
+      <BrutalistModal
+        isOpen={true}
+        embedded={true}
+        maxWidth="md"
+        onClose={handleClose}
+        title="Aviso anónimo ETS"
+        subtitle="Salud preventiva"
+        closeButtonAriaLabel="Cerrar aviso"
+        testId="embedded-test-region"
+      >
+        <p data-testid="embedded-body-child">Contenido amplio</p>
+      </BrutalistModal>
+    );
+
+    const region = screen.getByTestId("embedded-test-region");
+    expect(region).toHaveAttribute("role", "region");
+    expect(region.innerHTML).not.toContain("max-w-md");
+
+    const header = screen.getByTestId("subroute-glass-header");
+    expect(header).toBeInTheDocument();
+
+    const titleEl = screen.getByRole("heading", { name: "Aviso anónimo ETS" });
+    const subtitleEl = screen.getByText("Salud preventiva");
+    expect(region.getAttribute("aria-labelledby")).toBe(titleEl.getAttribute("id"));
+    expect(region.getAttribute("aria-describedby")).toBe(subtitleEl.getAttribute("id"));
+
+    const bodyWrapper = screen.getByTestId("embedded-body-child").parentElement;
+    expect(bodyWrapper?.className).toContain("max-w-[2200px]");
+    expect(bodyWrapper?.className).not.toContain("overflow-y-auto");
+    expect(bodyWrapper?.className).not.toContain("overscroll-contain");
+    expect(region.className).not.toContain("min-h-[100dvh]");
+
+    fireEvent.click(screen.getByTestId("desktop-window-close-btn"));
+    expect(handleClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("en modo embedded con footer eleva el footer sobre --vessel-dock-offset para que no quede tapado por el dock móvil", () => {
+    render(
+      <BrutalistModal
+        isOpen={true}
+        embedded={true}
+        onClose={vi.fn()}
+        title="Con Footer"
+        footer={<button type="button">Guardar cambios</button>}
+        testId="embedded-footer-region"
+      >
+        <p>Cuerpo</p>
+      </BrutalistModal>
+    );
+
+    const footerBtn = screen.getByRole("button", { name: "Guardar cambios" });
+    const stickyFooter = footerBtn.closest(".sticky");
+    expect(stickyFooter).not.toBeNull();
+    expect(stickyFooter?.className).toContain("bottom-[var(--vessel-dock-offset,0px)]");
+  });
 });
 

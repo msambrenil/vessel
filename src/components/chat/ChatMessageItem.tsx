@@ -33,7 +33,8 @@ import {
   RendezvousPin,
   SupportedLanguage,
 } from "@/types/vessel";
-import { TranslationType, pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
+import type { TranslationType } from "@/lib/i18n/types";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import { formatDiaryDateDisplay } from "@/lib/calendar/dateLocale";
 import { PreFlightCard } from "./PreFlightCard";

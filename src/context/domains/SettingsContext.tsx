@@ -14,7 +14,16 @@ import {
   AlbumPrivacy,
   WeekendPassState,
 } from "@/types/vessel";
-import { getTranslations, formatDistance, TranslationType } from "@/lib/i18n/translations";
+import {
+  formatDistance,
+  formatTodayWithTime,
+  getBcp47Locale,
+  getCachedTranslations,
+  isLocaleLoaded,
+  loadLocale,
+  type TranslationType,
+} from "@/lib/i18n";
+import { useOptionalI18n } from "./I18nContext";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
 import {
@@ -174,7 +183,23 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
   // because the inline <script> in layout.tsx already set the pre-hydration theme attribute.
   const [systemPrefersDark, setSystemPrefersDark] = useState<boolean>(false);
   const [isThemeHydrated, setIsThemeHydrated] = useState<boolean>(false);
-  const [language, setLanguageState] = useState<SupportedLanguage>("es");
+  const i18n = useOptionalI18n();
+  const [fallbackLanguage, setFallbackLanguage] = useState<SupportedLanguage>("es");
+  const [fallbackDict, setFallbackDict] = useState<TranslationType>(() =>
+    getCachedTranslations("es")
+  );
+  const language = i18n ? i18n.language : fallbackLanguage;
+  const i18nSetLanguageRef = useRef(i18n?.setLanguage);
+  i18nSetLanguageRef.current = i18n?.setLanguage;
+
+  const applyResolvedLanguage = useCallback((nextLang: SupportedLanguage) => {
+    if (i18nSetLanguageRef.current) {
+      i18nSetLanguageRef.current(nextLang);
+    } else {
+      setFallbackLanguage(nextLang);
+    }
+  }, []);
+
   const [unitSystem, setUnitSystemState] = useState<UnitSystem>("metric");
   const [isAppSettingsModalOpen, setIsAppSettingsModalOpen] = useState(false);
   const [isSyncingCloud, setIsSyncingCloud] = useState(false);
@@ -262,7 +287,7 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
           glassAppearance: resolvedAppearance,
         };
         setAppSettings(mergedSettings);
-        if (mergedSettings.language) setLanguageState(mergedSettings.language);
+        if (mergedSettings.language) applyResolvedLanguage(mergedSettings.language);
         if (mergedSettings.unitSystem) setUnitSystemState(mergedSettings.unitSystem);
         saveToStorage(STORAGE_KEYS.SETTINGS, mergedSettings);
       }
@@ -298,7 +323,7 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
       window.removeEventListener("vessel:user-switched", handleUserSwitched);
       window.removeEventListener("vessel:user-plan-updated", handlePlanUpdated);
     };
-  }, [currentUserUid]);
+  }, [currentUserUid, applyResolvedLanguage]);
 
   // Hidratación segura local-first
   useEffect(() => {
@@ -326,7 +351,7 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
         ...localSettings,
         glassAppearance: resolvedAppearance,
       });
-      if (localSettings.language) setLanguageState(localSettings.language);
+      if (localSettings.language) applyResolvedLanguage(localSettings.language);
       if (localSettings.unitSystem) setUnitSystemState(localSettings.unitSystem);
     } else if (storedMode) {
       setAppSettings((prev) => ({ ...prev, glassAppearance: storedMode }));
@@ -353,7 +378,7 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
       setWeekendPass(localWeekendPass);
       setUserPlanState("unlimited");
     }
-  }, []);
+  }, [applyResolvedLanguage]);
 
   const setAppMode = useCallback((_newMode: AppMode) => {
     // No-op: La aplicación opera siempre en modo unificado.
@@ -375,13 +400,24 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
     removeFromStorage(STORAGE_KEYS.PLAN);
   }, []);
 
-  // Sincronizar reactivamente el atributo lang del documento con el idioma activo
+  // Fallback i18n when SettingsProvider is rendered standalone without I18nProvider
   useEffect(() => {
+    if (i18n) return;
     if (typeof document !== "undefined") {
-      document.documentElement.lang =
-        language === "pt" ? "pt-BR" : language === "es" ? "es-AR" : "en";
+      document.documentElement.lang = getBcp47Locale(fallbackLanguage);
     }
-  }, [language]);
+    if (isLocaleLoaded(fallbackLanguage)) {
+      setFallbackDict(getCachedTranslations(fallbackLanguage));
+      return;
+    }
+    let cancelled = false;
+    void loadLocale(fallbackLanguage).then((loaded) => {
+      if (!cancelled) setFallbackDict(loaded);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [i18n, fallbackLanguage]);
 
   // Sincronizar reactivamente el motor acústico y háptico con las preferencias del usuario
   useEffect(() => {
@@ -389,20 +425,23 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
     audioEngine.setHapticsEnabled(appSettings.hapticFeedbackEnabled ?? true);
   }, [appSettings.soundEnabled, appSettings.hapticFeedbackEnabled]);
 
-  const t = useMemo(() => getTranslations(language), [language]);
+  const t = i18n ? i18n.t : fallbackDict;
 
-  const setLanguage = useCallback((newLang: SupportedLanguage) => {
-    setLanguageState(newLang);
-    setAppSettings((prev) => {
-      const next = { ...prev, language: newLang };
-      saveToStorage(STORAGE_KEYS.SETTINGS, next);
-      if (uidRef.current && uidRef.current !== "unauthenticated" && uidRef.current !== "local-user") {
-        saveFullUserDataToCloud(uidRef.current, { appSettings: next });
-      }
-      return next;
-    });
-    audioEngine.playPulse();
-  }, []);
+  const setLanguage = useCallback(
+    (newLang: SupportedLanguage) => {
+      applyResolvedLanguage(newLang);
+      setAppSettings((prev) => {
+        const next = { ...prev, language: newLang };
+        saveToStorage(STORAGE_KEYS.SETTINGS, next);
+        if (uidRef.current && uidRef.current !== "unauthenticated" && uidRef.current !== "local-user") {
+          saveFullUserDataToCloud(uidRef.current, { appSettings: next });
+        }
+        return next;
+      });
+      audioEngine.playPulse();
+    },
+    [applyResolvedLanguage]
+  );
 
   const setUnitSystem = useCallback((newUnit: UnitSystem) => {
     setUnitSystemState(newUnit);
@@ -444,7 +483,7 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
                 ? parsed.glassAppearance
                 : prev.glassAppearance,
             }));
-            if (parsed.language) setLanguageState(parsed.language);
+            if (parsed.language) applyResolvedLanguage(parsed.language);
             if (parsed.unitSystem) setUnitSystemState(parsed.unitSystem);
           }
         } catch {
@@ -460,7 +499,7 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
     return () => {
       window.removeEventListener("storage", handleStorageSync);
     };
-  }, []);
+  }, [applyResolvedLanguage]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -642,7 +681,7 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
       } else {
         await new Promise((resolve) => setTimeout(resolve, 300));
       }
-      const now = `Hoy ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+      const now = formatTodayWithTime(new Date(), language);
       updateAppSettings({ lastCloudSyncAt: now });
       audioEngine.playSignalSent();
     } catch (err) {
@@ -650,7 +689,7 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
     } finally {
       setIsSyncingCloud(false);
     }
-  }, [userAlbums, appSettings, getBackupPayload, updateAppSettings]);
+  }, [userAlbums, appSettings, getBackupPayload, updateAppSettings, language]);
 
   const exportBackupData = useCallback(() => {
     const customPayload = getBackupPayload ? getBackupPayload() : {};
@@ -1104,4 +1143,8 @@ export const useSettings = (): SettingsContextType => {
     throw new Error("useSettings must be used within a SettingsProvider");
   }
   return context;
+};
+
+export const useSettingsOptional = (): SettingsContextType | undefined => {
+  return useContext(SettingsContext);
 };

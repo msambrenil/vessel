@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react";
 import { Play, Pause, Flame } from "lucide-react";
 import { audioPlayerService } from "@/lib/audio/audioPlayerService";
 import { useSettings } from "@/context/VesselContext";
-import { pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
 import { StealthButton } from "@/components/ui";
 
 interface ChatVoiceMessageBubbleProps {

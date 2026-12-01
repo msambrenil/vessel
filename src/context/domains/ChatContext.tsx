@@ -19,6 +19,7 @@ import {
   burnCloudMessage,
   revokeCloudSharedAlbum,
   syncBoundarySetting,
+  deleteBoundarySetting,
   markCloudMessagesAsRead,
 } from "@/lib/firebase/chatService";
 import {
@@ -30,7 +31,9 @@ import {
 } from "@/lib/storage/localStorageSync";
 import { BOUNDARY_PROTOCOLS_CATALOG } from "@/data/energyCatalog";
 import { fetchPublicProfileById } from "@/lib/firebase/profileService";
+import { formatLocalizedDate, formatLocalizedTime } from "@/lib/i18n";
 import { useAuth } from "./AuthContext";
+import { useOptionalI18n } from "./I18nContext";
 
 const INITIAL_MESSAGES: Record<string, ChatMessage[]> = {
   "vessel-01": [
@@ -177,6 +180,9 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
   onRespectBoost,
 }) => {
   const { authUser, currentUserUid, myProfile } = useAuth();
+  const i18n = useOptionalI18n();
+  const activeLanguageRef = useRef(i18n?.language ?? "es");
+  activeLanguageRef.current = i18n?.language ?? "es";
 
   const [chatMessages, setChatMessages] = useState<Record<string, ChatMessage[]>>(INITIAL_MESSAGES);
   const chatMessagesRef = useRef(chatMessages);
@@ -407,7 +413,7 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
         isBurnOnView,
         isBurned: false,
         isRead: true,
-        timestamp: new Date().toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", hour12: false }),
+        timestamp: formatLocalizedTime(new Date(), activeLanguageRef.current),
         createdAt: new Date().toISOString(),
       };
 
@@ -463,7 +469,7 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
                 ...m,
                 isFailed: false,
                 deliveryStatus: "sending" as const,
-                timestamp: new Date().toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", hour12: false }),
+                timestamp: formatLocalizedTime(new Date(), activeLanguageRef.current),
               }
             : m
         );
@@ -522,7 +528,7 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
         isBurnOnView,
         isBurned: false,
         isRead: true,
-        timestamp: new Date().toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", hour12: false }),
+        timestamp: formatLocalizedTime(new Date(), activeLanguageRef.current),
       };
 
       setChatMessages((prev) => {
@@ -566,7 +572,7 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
         isBurnOnView: false,
         isBurned: false,
         isRead: true,
-        timestamp: new Date().toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", hour12: false }),
+        timestamp: formatLocalizedTime(new Date(), activeLanguageRef.current),
       };
 
       const sysMsg: ChatMessage = {
@@ -633,7 +639,7 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
         isRendezvousPin: true,
         rendezvousData: pin,
         isRead: true,
-        timestamp: new Date().toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", hour12: false }),
+        timestamp: formatLocalizedTime(new Date(), activeLanguageRef.current),
       };
 
       setChatMessages((prev) => {
@@ -701,7 +707,7 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
         isBurnOnView: media.mode === "view_once",
         isBurned: false,
         isRead: true,
-        timestamp: new Date().toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", hour12: false }),
+        timestamp: formatLocalizedTime(new Date(), activeLanguageRef.current),
       };
 
       setChatMessages((prev) => {
@@ -1014,7 +1020,7 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
         senderId: "system",
         text: "🚫 Punto de encuentro anulado por el usuario.",
         isRead: true,
-        timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        timestamp: formatLocalizedTime(new Date(), activeLanguageRef.current),
       };
 
       setChatMessages((prev) => {
@@ -1082,7 +1088,7 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
         radarVisibility: setting.radarVisibility || protoDef?.radarVisibility || "attenuated",
         cooldownUntil: setting.cooldownUntil,
         reason: setting.reason,
-        appliedAt: new Date().toLocaleDateString("es-ES", { day: "2-digit", month: "short", year: "numeric" }),
+        appliedAt: formatLocalizedDate(new Date(), activeLanguageRef.current, { day: "2-digit", month: "short", year: "numeric" }),
         kindClosureMessageSent: setting.kindClosureMessageSent,
       };
 
@@ -1117,18 +1123,24 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
     [currentUserUid, onRevokeVault, sendKindClosureMessage]
   );
 
-  const removeBoundaryProtocol = useCallback((targetProfileId: string) => {
-    setBoundaries((prev) => {
-      const next = { ...prev };
-      delete next[targetProfileId];
-      saveToStorage(STORAGE_KEYS.BOUNDARIES, next);
-      if (typeof window !== "undefined") {
-        window.dispatchEvent(new CustomEvent("vessel_boundaries_changed", { detail: next }));
+  const removeBoundaryProtocol = useCallback(
+    (targetProfileId: string) => {
+      setBoundaries((prev) => {
+        const next = { ...prev };
+        delete next[targetProfileId];
+        saveToStorage(STORAGE_KEYS.BOUNDARIES, next);
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(new CustomEvent("vessel_boundaries_changed", { detail: next }));
+        }
+        return next;
+      });
+      if (currentUserUid && currentUserUid !== "local-user" && currentUserUid !== "unauthenticated") {
+        void deleteBoundarySetting(currentUserUid, targetProfileId);
       }
-      return next;
-    });
-    audioEngine.playPulse();
-  }, []);
+      audioEngine.playPulse();
+    },
+    [currentUserUid]
+  );
 
   const getBoundaryForProfile = useCallback(
     (targetProfileId: string): UserBoundarySetting | null => {
@@ -1166,7 +1178,7 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
         text: "📋 Acuerdo previo de encuentro enviado.",
         isPreFlightChecklist: true,
         preFlightData: fullChecklist,
-        timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        timestamp: formatLocalizedTime(new Date(), activeLanguageRef.current),
         isRead: true,
       };
 
@@ -1193,7 +1205,7 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
         text: `🎫 Ticket de Encuentro: ${ticket.scheduledDate} a las ${ticket.scheduledTime} hs en ${ticket.locationName}`,
         isEncounterTicket: true,
         encounterTicketData: ticket,
-        timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        timestamp: formatLocalizedTime(new Date(), activeLanguageRef.current),
         isRead: true,
       };
 
@@ -1250,7 +1262,7 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
         text: `📍 [Waypoint Seguro] Punto de aproximación: ${phase1Corner}`,
         isSecureWaypoint: true,
         waypointData: waypoint,
-        timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        timestamp: formatLocalizedTime(new Date(), activeLanguageRef.current),
         isRead: true,
       };
 
@@ -1445,4 +1457,8 @@ export const useChat = (): ChatContextType => {
     throw new Error("useChat must be used within a ChatProvider");
   }
   return context;
+};
+
+export const useChatOptional = (): ChatContextType | null => {
+  return useContext(ChatContext) ?? null;
 };

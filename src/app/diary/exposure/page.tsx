@@ -19,7 +19,7 @@ export default function DiaryExposurePage() {
   }, [router]);
 
   return (
-    <div className="w-full flex-1 flex flex-col min-h-[100dvh] bg-transparent text-glass-primary p-3.5 sm:p-6 max-w-3xl mx-auto">
+    <div className="w-full flex-1 flex flex-col min-h-[100dvh] bg-transparent text-glass-primary">
       <ItsExposureModal embedded={true} onClose={handleClose} />
     </div>
   );

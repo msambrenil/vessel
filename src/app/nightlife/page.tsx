@@ -8,7 +8,7 @@ import { useSettings } from "@/context/VesselContext";
 import { NightlifeSkeleton } from "@/components/nightlife/NightlifeSkeleton";
 import { BrutalistButton, EmptyState } from "@/components/ui";
 import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
-import { pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
 
 const NightlifeView = lazyComponent(
   () => import("@/components/nightlife/NightlifeView").then((m) => ({ default: m.NightlifeView })),

@@ -11,6 +11,7 @@ import {
   Plane,
   Zap,
   Sparkles,
+  Crown,
 } from "lucide-react";
 import { subscribeOfflineQueue } from "@/lib/sync/offlineMutationQueue";
 import { VesselLogo } from "./VesselLogo";
@@ -34,7 +35,7 @@ import { isProfileAvailableNow } from "@/lib/presence/availability";
 import { UserSignal } from "@/types/vessel";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
-import { pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
 
 export interface BrutalistHeaderProps {
   isCompact?: boolean;
@@ -45,7 +46,10 @@ export const BrutalistHeader: React.FC<BrutalistHeaderProps> = ({
 }) => {
   const router = useRouter();
   const pathname = usePathname();
-  const { language, t } = useSettings();
+  const settings = useSettings();
+  const { language, t } = settings;
+  const isUnlimited = Boolean(settings?.isUnlimited);
+  const travelModeEnabled = settings?.featureFlags?.travelModeEnabled !== false;
   const { activeRendezvous, setActiveChatProfileId } = useChat();
   const radarCtx = useRadarMatrix();
   const logisticsCtx = useLogistics();
@@ -122,31 +126,31 @@ export const BrutalistHeader: React.FC<BrutalistHeaderProps> = ({
   return (
     <header
       data-compact={isCompact ? "true" : "false"}
-      className={`sticky top-0 z-[45] w-full px-2 sm:px-3 ${
+      className={`sticky top-0 lg:top-4 z-[45] w-full px-2 sm:px-3 lg:px-4 ${
         isCompact
-          ? "pt-[max(env(safe-area-inset-top,0px),4px)] pb-1"
-          : "pt-[max(env(safe-area-inset-top,0px),6px)] pb-1.5"
-      } select-none pointer-events-none transition-[transform,opacity] duration-200 ${
+          ? "pt-[max(env(safe-area-inset-top,0px),4px)] lg:pt-0 pb-1 lg:pb-0"
+          : "pt-[max(env(safe-area-inset-top,0px),6px)] lg:pt-0 pb-1.5 lg:pb-0"
+      } lg:mt-4 select-none pointer-events-none transition-[transform,opacity] duration-200 ${
         hideEntireHeaderOnDesktop ? "lg:hidden" : ""
       }`.trim()}
     >
-      {/* Adaptive Liquid Glass top scroll edge diffraction mask */}
+      {/* Adaptive Liquid Glass top scroll edge diffraction mask (solo mobile; en desktop el fondo degrada sin corte recto) */}
       <ScrollEdgeGlassMask
         edge="top"
         intensity="soft"
         heightClassName="h-20"
-        className="absolute -z-10"
+        className="absolute -z-10 lg:hidden"
       />
 
       <GlassEffectContainer
         namespace="global-header"
         spacing={8}
-        className={`pointer-events-auto w-full max-w-[2200px] mx-auto px-3 sm:px-5 lg:px-8 ${
+        className={`pointer-events-auto w-full max-w-[2200px] mx-auto px-3 sm:px-5 lg:px-6 ${
           isCompact ? "h-[44px]" : "h-[48px]"
-        } rounded-full ${VESSEL_TOKENS.materials.chrome} flex items-center justify-between gap-2 transform-gpu transition-[transform,opacity,box-shadow] duration-200`}
+        } rounded-full lg:rounded-[24px] ${VESSEL_TOKENS.materials.chrome} lg:ring-1 lg:ring-inset lg:ring-glass-rim/55 lg:shadow-[var(--vessel-glass-chrome-shadow)] flex items-center justify-between gap-2 transform-gpu transition-[transform,opacity,box-shadow] duration-200`}
       >
         {/* Marca VESSEL + Zona Viajero / Telemetría Radar */}
-        <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 flex-1">
           <BrutalistButton
             type="button"
             variant="ghost"
@@ -160,63 +164,67 @@ export const BrutalistHeader: React.FC<BrutalistHeaderProps> = ({
 
           {isRadarRoute && (
             <>
-              <span
-                className="hidden sm:block lg:hidden h-4 w-px bg-glass-rim shrink-0"
-                aria-hidden="true"
-              />
+              {travelModeEnabled && (
+                <>
+                  <span
+                    className="hidden md:block lg:hidden h-4 w-px bg-glass-rim shrink-0"
+                    aria-hidden="true"
+                  />
 
-              <BrutalistButton
-                type="button"
-                variant="glass"
-                size="compact"
-                soundEffect="pulse"
-                data-testid="people-travel-mode-button"
-                onClick={() => {
-                  audioEngine.playPulse();
-                  safeStartViewTransition(() => {
-                    router.push("/radar/travel");
-                  });
-                }}
-                aria-label={
-                  travelMode?.isActive && travelMode.cityName
-                    ? pickLang(
-                        language,
-                        `Modo Viajero activo en ${travelMode.cityName}`,
-                        `Travel Mode active in ${travelMode.cityName}`,
-                        `Modo Viajante ativo em ${travelMode.cityName}`
-                      )
-                    : pickLang(
-                        language,
-                        "Cambiar zona o activar Modo Viajero",
-                        "Change zone or open Travel Mode",
-                        "Trocar região ou ativar Modo Viajante"
-                      )
-                }
-                className={`!min-h-[34px] sm:!min-h-[36px] !px-2.5 sm:!px-3 rounded-full text-xs font-sans font-semibold shrink-0 max-w-[124px] sm:max-w-[160px] ${
-                  VESSEL_TOKENS.touch.hitSlopY
-                } ${
-                  travelMode?.isActive
-                    ? "ring-1 ring-inset ring-electricViolet/45 bg-electricViolet/14 text-glass-primary"
-                    : ""
-                }`}
-              >
-                {travelMode?.isActive ? (
-                  <Plane
-                    className="w-3.5 h-3.5 shrink-0 text-[var(--vessel-accent-ink)]"
-                    aria-hidden="true"
-                  />
-                ) : (
-                  <MapPin
-                    className="w-3.5 h-3.5 shrink-0 text-[var(--vessel-accent-ink)]"
-                    aria-hidden="true"
-                  />
-                )}
-                <span className="hidden min-[390px]:inline truncate">
-                  {travelMode?.isActive && travelMode.cityName
-                    ? travelMode.cityName
-                    : pickLang(language, "Cerca", "Nearby", "Perto")}
-                </span>
-              </BrutalistButton>
+                  <BrutalistButton
+                    type="button"
+                    variant="glass"
+                    size="compact"
+                    soundEffect="pulse"
+                    data-testid="people-travel-mode-button"
+                    onClick={() => {
+                      audioEngine.playPulse();
+                      safeStartViewTransition(() => {
+                        router.push("/radar/travel");
+                      });
+                    }}
+                    aria-label={
+                      travelMode?.isActive && travelMode.cityName
+                        ? pickLang(
+                            language,
+                            `Modo Viajero activo en ${travelMode.cityName}`,
+                            `Travel Mode active in ${travelMode.cityName}`,
+                            `Modo Viajante ativo em ${travelMode.cityName}`
+                          )
+                        : pickLang(
+                            language,
+                            "Cambiar zona o activar Modo Viajero",
+                            "Change zone or open Travel Mode",
+                            "Trocar região ou ativar Modo Viajante"
+                          )
+                    }
+                    className={`hidden md:inline-flex !min-h-[34px] sm:!min-h-[36px] !px-2.5 sm:!px-3 rounded-full text-xs font-sans font-semibold shrink-0 max-w-[160px] ${
+                      VESSEL_TOKENS.touch.hitSlopY
+                    } ${
+                      travelMode?.isActive
+                        ? "ring-1 ring-inset ring-electricViolet/45 bg-electricViolet/14 text-glass-primary"
+                        : ""
+                    }`}
+                  >
+                    {travelMode?.isActive ? (
+                      <Plane
+                        className="w-3.5 h-3.5 shrink-0 text-[var(--vessel-accent-ink)]"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <MapPin
+                        className="w-3.5 h-3.5 shrink-0 text-[var(--vessel-accent-ink)]"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span className="truncate">
+                      {travelMode?.isActive && travelMode.cityName
+                        ? travelMode.cityName
+                        : pickLang(language, "Cerca", "Nearby", "Perto")}
+                    </span>
+                  </BrutalistButton>
+                </>
+              )}
 
               <div
                 data-testid="radar-live-count"
@@ -326,6 +334,39 @@ export const BrutalistHeader: React.FC<BrutalistHeaderProps> = ({
 
             {isRadarRoute && (
               <>
+                {!isUnlimited && (
+                  <BrutalistButton
+                    type="button"
+                    variant="amber"
+                    size="compact"
+                    soundEffect="pulse"
+                    data-testid="header-upgrade-btn"
+                    onPointerMove={updateInteractiveSpecularPointer}
+                    onClick={() => {
+                      audioEngine.playPulse();
+                      safeStartViewTransition(() => {
+                        router.push("/upgrade");
+                      });
+                    }}
+                    aria-label={pickLang(
+                      language,
+                      "Ver planes Vessel Unlimited",
+                      "View Vessel Unlimited plans",
+                      "Ver planos Vessel Unlimited"
+                    )}
+                    title={pickLang(
+                      language,
+                      "Mejorar a Vessel Unlimited",
+                      "Upgrade to Vessel Unlimited",
+                      "Assinar Vessel Unlimited"
+                    )}
+                    className={`!min-h-[34px] sm:!min-h-[36px] !px-2.5 sm:!px-3 rounded-full text-xs font-sans font-bold shrink-0 ${VESSEL_TOKENS.touch.hitSlopY}`}
+                  >
+                    <Crown className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span className="hidden sm:inline">Unlimited</span>
+                  </BrutalistButton>
+                )}
+
                 <LiquidGlassPopoverMenu
                   align="end"
                   width={236}
@@ -358,7 +399,7 @@ export const BrutalistHeader: React.FC<BrutalistHeaderProps> = ({
                         className="w-3.5 h-3.5 text-[var(--vessel-accent-ink)] shrink-0"
                         aria-hidden="true"
                       />
-                      <span className="hidden min-[380px]:inline truncate">
+                      <span className="hidden sm:inline truncate">
                         {sortLabel}
                       </span>
                     </BrutalistButton>

@@ -6,6 +6,7 @@ import {
   setDoc,
   addDoc,
   updateDoc,
+  deleteDoc,
   getDocs,
   where,
   onSnapshot,
@@ -264,6 +265,26 @@ export const syncBoundarySetting = async (
     return true;
   } catch (error) {
     console.error("Error guardando protocolo de límites en Firestore:", error);
+    return false;
+  }
+};
+
+/**
+ * Elimina un límite o bloqueo de Firestore al desbloquear o restaurar una conexión
+ */
+export const deleteBoundarySetting = async (
+  uid: string,
+  targetProfileId: string
+): Promise<boolean> => {
+  if (!uid || uid === "local-user" || uid === "unauthenticated" || !db || (!("app" in db) && !("type" in db))) {
+    return false;
+  }
+  try {
+    const boundaryRef = doc(db, "vessel_users", uid, "boundaries", targetProfileId);
+    await deleteDoc(boundaryRef);
+    return true;
+  } catch (error) {
+    console.warn("Aviso eliminando protocolo de límites en Firestore:", error);
     return false;
   }
 };

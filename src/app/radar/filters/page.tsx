@@ -24,7 +24,7 @@ import {
 } from "@/components/ui";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
-import { pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
 import { countActiveRadarFilters } from "@/lib/radar/radarFilters";
 import { ROLE_OPTIONS, KINK_CATALOG } from "@/data/kinkCatalog";
 import { getRoleDisplayLabel } from "@/data/roleActionCatalog";
@@ -144,7 +144,7 @@ export default function RadarFiltersPage() {
         }
       />
 
-      <main className="flex-1 overflow-y-auto px-3.5 sm:px-6 lg:px-8 py-4 space-y-4 custom-scrollbar pb-32 max-w-[1600px] mx-auto w-full">
+      <main className="flex-1 px-3.5 sm:px-6 lg:px-8 py-4 space-y-4 pb-44 lg:pb-28 max-w-[2200px] mx-auto w-full">
         {/* Bloque 1: Búsqueda rápida */}
         <section
           aria-label={pickLang(
@@ -347,11 +347,11 @@ export default function RadarFiltersPage() {
         edge="bottom"
         intensity="soft"
         heightClassName="h-14"
-        className="fixed bottom-16 inset-x-0 z-30"
+        className="fixed bottom-[calc(var(--vessel-dock-offset,0px)+4.5rem)] lg:bottom-16 inset-x-0 z-20"
       />
 
-      <footer className="fixed bottom-0 left-0 right-0 z-40 liquid-glass-sticky-bar border-0 p-3.5 pb-[max(env(safe-area-inset-bottom,0px),1rem)] shadow-card-elevation">
-        <div className="w-full max-w-[1600px] lg:px-4 mx-auto flex items-center gap-3">
+      <footer className="fixed bottom-[var(--vessel-dock-offset,0px)] left-0 right-0 lg:left-[108px] xl:left-[216px] lg:bottom-0 z-30 liquid-glass-sticky-bar border-0 p-3.5 lg:pb-[max(env(safe-area-inset-bottom,0px),1rem)] shadow-card-elevation">
+        <div className="w-full max-w-[2200px] lg:px-4 mx-auto flex items-center gap-3">
           <BrutalistButton
             variant="primary"
             size="lg"

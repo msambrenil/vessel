@@ -9,7 +9,8 @@ import {
   RendezvousPin,
   SupportedLanguage,
 } from "@/types/vessel";
-import { pickLang, TranslationType } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
+import type { TranslationType } from "@/lib/i18n/types";
 import { ChatMessageItem } from "./ChatMessageItem";
 import { BrutalistButton, EmptyState, StealthButton } from "@/components/ui";
 

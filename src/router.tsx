@@ -48,11 +48,13 @@ const AuthPage = lazy(() => import("@/app/auth/page"));
 const OnboardingIntentPage = lazy(() => import("@/app/onboarding/intent/page"));
 const AdminPage = lazy(() => import("@/app/admin/page"));
 const PreviewPage = lazy(() => import("@/app/preview/page"));
+const TermsPage = lazy(() => import("@/app/terminos/page"));
+const PrivacyPage = lazy(() => import("@/app/privacidad/page"));
 const NotFoundPage = lazy(() => import("@/app/not-found"));
 
 function GenericRouteFallback() {
   return (
-    <div className="p-4 max-w-2xl mx-auto w-full space-y-4">
+    <div className="px-3.5 sm:px-6 lg:px-8 py-4 max-w-[2200px] mx-auto w-full space-y-4">
       <Skeleton className="h-14 w-full rounded-2xl" />
       <Skeleton className="h-44 w-full rounded-3xl" />
     </div>
@@ -108,6 +110,10 @@ export function AppRoutes() {
       <Route path="/onboarding/intent" element={withSuspense(<OnboardingIntentPage />)} />
       <Route path="/admin" element={withSuspense(<AdminPage />)} />
       <Route path="/preview" element={withSuspense(<PreviewPage />)} />
+      <Route path="/terminos" element={withSuspense(<TermsPage />)} />
+      <Route path="/terms" element={withSuspense(<TermsPage />)} />
+      <Route path="/privacidad" element={withSuspense(<PrivacyPage />)} />
+      <Route path="/privacy" element={withSuspense(<PrivacyPage />)} />
 
       <Route path="*" element={withSuspense(<NotFoundPage />)} />
     </Routes>

@@ -1,16 +1,17 @@
 "use client";
 
 import React, { useState } from "react";
-import { Plus, X, ChevronLeft, MapPin, ShieldAlert, Sparkles } from "lucide-react";
+import { Plus, X, MapPin, ShieldAlert, Sparkles } from "lucide-react";
 import { useLogistics, useSettings } from "@/context/VesselContext";
 import {
   BrutalistButton,
   BrutalistInput,
   BrutalistSelect,
   BrutalistTextarea,
+  SubrouteGlassHeader,
 } from "@/components/ui";
 import { HotspotCategory } from "@/types/vessel";
-import { pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
 
 interface ProposePlaceFormProps {
   embedded?: boolean;
@@ -195,32 +196,29 @@ export const ProposePlaceForm: React.FC<ProposePlaceFormProps> = ({
   // Render para modo embebido (página completa /radar/places/new)
   if (embedded) {
     return (
-      <div className="w-full flex-1 flex flex-col min-h-[100dvh] bg-glass-canvas text-glass-primary select-none">
-        {/* Cabecera superior sticky */}
-        <header className="h-12 border-b border-glass-rim liquid-glass-sticky-bar flex items-center justify-between px-3 sm:px-6 shrink-0 sticky top-0 z-20">
-          <div className="flex items-center gap-2">
-            <BrutalistButton
-              type="button"
-              variant="ghost"
-              size="compact-icon"
-              onClick={onClose}
-              className="!p-2 !min-w-[44px] !min-h-[44px] flex items-center justify-center !rounded-full text-glass-muted hover:text-glass-primary"
-              aria-label={pickLang(language, "Volver", "Back", "Voltar")}
-            >
-              <ChevronLeft className="w-5 h-5 stroke-[2.5]" />
-            </BrutalistButton>
-            <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-electricViolet animate-pulse" />
-              <h1 className="text-xs sm:text-sm font-mono font-bold uppercase tracking-wider text-glass-primary">
-                {title}
-              </h1>
-            </div>
-          </div>
-        </header>
+      <div className="w-full flex-1 flex flex-col min-h-[100dvh] bg-transparent text-glass-primary select-none">
+        <SubrouteGlassHeader
+          title={title}
+          subtitle={pickLang(
+            language,
+            "Sumar espacio a la comunidad",
+            "Add venue to community",
+            "Adicionar local à comunidade"
+          )}
+          icon={
+            <Plus
+              className="w-4 h-4 text-[var(--vessel-accent-ink)]"
+              aria-hidden="true"
+            />
+          }
+          onBack={onClose}
+          backLabel="Radar"
+          backAriaLabel={pickLang(language, "Volver", "Back", "Voltar")}
+        />
 
-        {/* Contenido centrado con tarjeta Satin estructurada para Desktop y Mobile */}
-        <div className="flex-1 p-3 sm:p-6 lg:p-8 overflow-y-auto overscroll-contain flex flex-col items-center justify-start sm:justify-center">
-          <div className="w-full max-w-2xl satin-surface-card border-0 rounded-2xl sm:rounded-3xl p-4 sm:p-7 space-y-5 my-auto">
+        {/* Contenido a ancho completo desktop alineado con SubrouteGlassHeader */}
+        <main className="flex-1 w-full max-w-[2200px] mx-auto px-3.5 sm:px-6 lg:px-8 py-4 vessel-pb-dock lg:pb-10">
+          <div className="w-full satin-surface-card border-0 rounded-2xl sm:rounded-3xl p-4 sm:p-7 space-y-5">
             {/* Cabecera contextual dentro de la tarjeta */}
             <div className="border-b border-glass-rim pb-3.5 flex items-start justify-between gap-3">
               <div className="flex items-start gap-3">
@@ -245,7 +243,7 @@ export const ProposePlaceForm: React.FC<ProposePlaceFormProps> = ({
 
             {formFields}
           </div>
-        </div>
+        </main>
       </div>
     );
   }

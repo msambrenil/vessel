@@ -1,4 +1,5 @@
 import { ProfileRankingTier } from "@/types/vessel";
+import type { TranslationType } from "@/lib/i18n/types";
 
 export interface FlagPreset {
   id: string;
@@ -439,4 +440,23 @@ export const RANKING_TIER_CONFIG: Record<ProfileRankingTier, TierMeta> = {
     glowColor: "shadow-[0_0_12px_rgba(255,0,51,0.5)]",
   },
 };
+
+const DOSSIER_RATING_KEY_MAP: Record<
+  number,
+  keyof TranslationType["catalogs"]["dossierVerdicts"]
+> = {
+  5: "chongazo",
+  4: "muyBueno",
+  3: "zafa",
+  2: "paso",
+  1: "redFlag",
+};
+
+export function getDossierVerdictTitle(
+  rating: number,
+  t: TranslationType
+): string {
+  const key = DOSSIER_RATING_KEY_MAP[rating];
+  return key ? t.catalogs.dossierVerdicts[key] : "";
+}
 

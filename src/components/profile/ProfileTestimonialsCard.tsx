@@ -15,7 +15,7 @@ import { SupportedLanguage, VesselProfile } from "@/types/vessel";
 import { useDiary } from "@/context/VesselContext";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
-import { pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
 import {
   BrutalistButton,
   BrutalistTextarea,

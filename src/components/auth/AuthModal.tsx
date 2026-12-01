@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react";
 import { useAuth, useSettings, useRadarMatrix } from "@/context/VesselContext";
 import { VesselLogo } from "@/components/brand/VesselLogo";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
-import { pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
 import { RoleType } from "@/types/vessel";
 import {
   checkCodenameAvailability,
@@ -397,9 +397,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       onClose={onClose}
       embedded={embedded}
       maxWidth="md"
-      className="bg-obsidian-deep border-electricViolet/30"
-      contentClassName="p-0 flex flex-col"
-      scrollable={false}
+      className={embedded ? "" : "bg-obsidian-deep border-electricViolet/30"}
+      noBodyPadding={!embedded}
+      contentClassName={embedded ? "flex flex-col gap-4" : "p-0 flex flex-col"}
+      scrollable={!embedded}
       closeButtonAriaLabel={pickLang(language, "Cerrar ventana de autenticación", "Close authentication modal", "Fechar janela de autenticação")}
       icon={<VesselLogo size={20} showWordmark={false} />}
       title={
@@ -478,7 +479,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         )}
 
         {/* Cuerpo del Formulario */}
-        <div className="p-5 space-y-4 overflow-y-auto flex-1 min-h-0 text-xs">
+        <div
+          className={
+            embedded
+              ? "space-y-4 text-xs"
+              : "p-5 space-y-4 overflow-y-auto flex-1 min-h-0 text-xs"
+          }
+        >
           {/* Alertas de Error / Éxito */}
           {errorMessage && (
             <div className="p-3.5 bg-bloodNeon/12 ring-1 ring-bloodNeon/35 rounded-2xl flex items-start gap-2.5 text-red-300 animate-in shake">

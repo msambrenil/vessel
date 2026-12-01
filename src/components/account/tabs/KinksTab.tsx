@@ -5,7 +5,7 @@ import { useRadarMatrix, useSettings } from "@/context/VesselContext";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import { getActiveKinks, KINKS_UPDATED_EVENT, getKinkLocalizedLabel } from "@/lib/kinks/kinkAdminService";
 import { KinkItemDefinition } from "@/data/energyCatalog";
-import { pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
 import { Flame, Search, X } from "lucide-react";
 import { SectionHeroHeader, BrutalistButton, BrutalistInput } from "@/components/ui";
 

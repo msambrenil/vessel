@@ -4,7 +4,7 @@ import React from "react";
 import { Sparkles, Zap, Lock, ArrowRight, ShieldCheck, Eye, Satellite } from "lucide-react";
 import { useSettings } from "@/context/VesselContext";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
-import { pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
 import {
   BrutalistButton,
   StealthCard,

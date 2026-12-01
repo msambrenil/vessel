@@ -2,6 +2,12 @@
 
 import React, { createContext, useContext, useMemo, useCallback, useRef, useEffect } from "react";
 import {
+  I18nProvider,
+  useI18n,
+  useOptionalI18n,
+  I18nContextType,
+} from "./domains/I18nContext";
+import {
   SettingsProvider,
   useSettings,
   SettingsContextType,
@@ -37,6 +43,7 @@ import {
 import {
   ChatProvider,
   useChat,
+  useChatOptional,
   ChatContextType,
 } from "./domains/ChatContext";
 import {
@@ -69,6 +76,7 @@ import {
 
 // Re-export types and domain utilities
 export type {
+  I18nContextType,
   MyProfileState,
   AppMode,
   SignalContextType,
@@ -80,6 +88,8 @@ export { FREE_TIER_LIMITS, CLEAN_UNAUTHENTICATED_PROFILE, INITIAL_MY_PROFILE, cr
 
 // Re-export domain hooks for granular consumption in new/refactored components
 export {
+  useI18n,
+  useOptionalI18n,
   useSettings,
   useAuth,
   useSafety,
@@ -88,6 +98,7 @@ export {
   useRadarMatrix,
   useRadarMatrixOptional,
   useChat,
+  useChatOptional,
   useDiary,
   useSignal,
   useSignalOptional,
@@ -176,34 +187,36 @@ export const VesselProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   }, []);
 
   return (
-    <SettingsProvider>
-      <AuthProvider>
-        <SafetyProvider>
-          <LogisticsProvider onSendChatMessage={handleSendChatMessage}>
-            <DiaryProvider onSendItsAlertMessages={handleSendItsAlertMessages}>
-              <ChatProvider onRevokeVault={handleRevokeVault} onRespectBoost={handleRespectBoost}>
-                <RadarMatrixProvider>
-                  <SignalProvider initialViewMode="grid">
-                    <PactProvider>
-                      <NocheVivaProvider>
-                        <GroupsProvider>
-                          <VesselContextBridge
-                            sendChatMessageRef={sendChatMessageRef}
-                            revokeVaultRef={revokeVaultRef}
-                            respectBoostRef={respectBoostRef}
-                          />
-                          {children}
-                        </GroupsProvider>
-                      </NocheVivaProvider>
-                    </PactProvider>
-                  </SignalProvider>
-                </RadarMatrixProvider>
-              </ChatProvider>
-            </DiaryProvider>
-          </LogisticsProvider>
-        </SafetyProvider>
-      </AuthProvider>
-    </SettingsProvider>
+    <I18nProvider>
+      <SettingsProvider>
+        <AuthProvider>
+          <SafetyProvider>
+            <LogisticsProvider onSendChatMessage={handleSendChatMessage}>
+              <DiaryProvider onSendItsAlertMessages={handleSendItsAlertMessages}>
+                <ChatProvider onRevokeVault={handleRevokeVault} onRespectBoost={handleRespectBoost}>
+                  <RadarMatrixProvider>
+                    <SignalProvider initialViewMode="grid">
+                      <PactProvider>
+                        <NocheVivaProvider>
+                          <GroupsProvider>
+                            <VesselContextBridge
+                              sendChatMessageRef={sendChatMessageRef}
+                              revokeVaultRef={revokeVaultRef}
+                              respectBoostRef={respectBoostRef}
+                            />
+                            {children}
+                          </GroupsProvider>
+                        </NocheVivaProvider>
+                      </PactProvider>
+                    </SignalProvider>
+                  </RadarMatrixProvider>
+                </ChatProvider>
+              </DiaryProvider>
+            </LogisticsProvider>
+          </SafetyProvider>
+        </AuthProvider>
+      </SettingsProvider>
+    </I18nProvider>
   );
 };
 

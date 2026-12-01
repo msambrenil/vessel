@@ -47,7 +47,7 @@ export const ConversationListItem: React.FC<ConversationListItemProps> = ({
   return (
     <div
       data-conversation-id={id}
-      className={`group flex items-center gap-3 p-3 sm:p-3.5 rounded-[20px] min-h-[72px] transition-all duration-200 border-0 ${surfaceClasses} ${className}`.trim()}
+      className={`group flex items-center gap-2.5 px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-[16px] min-h-[54px] transition-all duration-200 border-0 ${surfaceClasses} ${className}`.trim()}
     >
       <div className="shrink-0 relative">{avatar}</div>
 
@@ -57,7 +57,7 @@ export const ConversationListItem: React.FC<ConversationListItemProps> = ({
         aria-label={openAriaLabel}
         className="flex-1 min-w-0 flex items-center justify-between gap-2.5 text-left cursor-pointer border-0 bg-transparent p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-obsidian rounded-xl touch-manipulation"
       >
-        <div className="flex-1 min-w-0 space-y-1">
+        <div className="flex-1 min-w-0 space-y-0.5">
           <div className="flex items-center gap-1.5 flex-wrap">
             <span
               className={`font-sans tracking-[-0.015em] text-sm truncate ${
@@ -87,7 +87,7 @@ export const ConversationListItem: React.FC<ConversationListItemProps> = ({
         </div>
 
         <div className="shrink-0 flex items-center gap-2 self-center">
-          <div className="flex flex-col items-end gap-1.5">
+          <div className="flex flex-col items-end gap-1">
             {timestamp && (
               <span
                 className={`text-[11px] font-sans tabular-nums ${

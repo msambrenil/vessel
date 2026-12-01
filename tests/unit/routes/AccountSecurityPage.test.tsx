@@ -119,7 +119,7 @@ describe("AccountSecurityPage — Jerarquía y visibilidad directa de Salud Sexu
     vi.clearAllMocks();
   });
 
-  it("muestra Salud Sexual completa (Doxy-PEP, PrEP, Alerta ITS y Emergencias 107/0800) apenas se entra", async () => {
+  it("muestra Salud Sexual de prevención (Doxy-PEP, PrEP, Alerta ITS) sin pautas ni líneas de emergencia", async () => {
     render(<AccountSecurityPage />);
 
     await waitFor(() => {
@@ -128,14 +128,10 @@ describe("AccountSecurityPage — Jerarquía y visibilidad directa de Salud Sexu
 
     expect(screen.getByTestId("health-prep-card")).toBeInTheDocument();
     expect(screen.getByTestId("health-sti-alert-card")).toBeInTheDocument();
-    expect(screen.getByTestId("emergency-lines-card")).toBeInTheDocument();
-
-    expect(
-      screen.getByTestId("safety-emergency-107-link")
-    ).toHaveAttribute("href", "tel:107");
-    expect(
-      screen.getByTestId("safety-sexual-health-line-link")
-    ).toHaveAttribute("href", "tel:08002223444");
+    expect(screen.queryByTestId("emergency-lines-card")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("safety-emergency-107-link")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("safety-sexual-health-line-link")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("health-care-guidelines-disclosure")).not.toBeInTheDocument();
   });
 
   it("respeta el orden jerárquico: Resumen -> Salud Sexual -> Privacidad -> Identidad -> Límites", async () => {

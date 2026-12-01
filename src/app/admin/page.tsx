@@ -58,11 +58,16 @@ import {
   CreditCard,
   FileText,
   Flame,
+  Megaphone,
   ShieldAlert,
   Ticket,
   UserCog,
   Users,
 } from "lucide-react";
+import {
+  isAnnouncementVisibleNow,
+  subscribeToCommunityAnnouncements,
+} from "@/lib/announcements/communityAnnouncementService";
 
 const TabFallback = () => (
   <div className="space-y-4 py-2">
@@ -116,6 +121,13 @@ const SystemVersionTab = lazyComponent(
   () => import("@/components/admin/tabs/SystemVersionTab").then((m) => ({ default: m.SystemVersionTab })),
   TabFallback
 );
+const AnnouncementsManagementTab = lazyComponent(
+  () =>
+    import("@/components/admin/tabs/AnnouncementsManagementTab").then((m) => ({
+      default: m.AnnouncementsManagementTab,
+    })),
+  TabFallback
+);
 
 export default function AdminConsolePage() {
   const { profiles, filteredProfiles } = useRadarMatrix();
@@ -124,7 +136,10 @@ export default function AdminConsolePage() {
   const { featureFlags } = useSettings();
 
   const [activeTab, setActiveTab] = useState<AdminTabId>("dashboard");
-  const [communityView, setCommunityView] = useState<"users" | "moderation">("users");
+  const [communityView, setCommunityView] = useState<
+    "users" | "moderation" | "announcements"
+  >("users");
+  const [activeAnnouncementsCount, setActiveAnnouncementsCount] = useState(0);
   const [catalogView, setCatalogView] = useState<"kinks" | "hotspots">("kinks");
   const [growthView, setGrowthView] = useState<"beta" | "memberships">("beta");
   const [governanceView, setGovernanceView] = useState<"staff" | "audit">("staff");
@@ -185,6 +200,15 @@ export default function AdminConsolePage() {
       }
     });
     return () => unsubUsers();
+  }, []);
+
+  useEffect(() => {
+    const unsubAnnouncements = subscribeToCommunityAnnouncements((items) => {
+      setActiveAnnouncementsCount(
+        items.filter((a) => isAnnouncementVisibleNow(a)).length
+      );
+    });
+    return () => unsubAnnouncements();
   }, []);
 
   const handleNavigateLegacyOrModule = useCallback(
@@ -403,7 +427,7 @@ export default function AdminConsolePage() {
                     ariaLabel="Vistas de comunidad"
                     value={communityView}
                     onChange={setCommunityView}
-                    className="max-w-md"
+                    className="max-w-2xl"
                     options={[
                       {
                         value: "users",
@@ -419,6 +443,11 @@ export default function AdminConsolePage() {
                             },
                           ]
                         : []),
+                      {
+                        value: "announcements" as const,
+                        label: `Anuncios (${activeAnnouncementsCount})`,
+                        icon: <Megaphone className="w-4 h-4" />,
+                      },
                     ]}
                   />
 
@@ -435,7 +464,7 @@ export default function AdminConsolePage() {
                       onChangePlan={handleChangePlan}
                       onDeleteUser={handleDeleteUser}
                     />
-                  ) : (
+                  ) : communityView === "moderation" ? (
                     <ModerationTab
                       reports={reports}
                       currentStaff={currentStaff}
@@ -446,6 +475,8 @@ export default function AdminConsolePage() {
                         setCommunityView("users");
                       }}
                     />
+                  ) : (
+                    <AnnouncementsManagementTab currentStaff={currentStaff} />
                   )}
                 </div>
               )}

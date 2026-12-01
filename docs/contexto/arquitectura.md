@@ -1,6 +1,6 @@
 # Arquitectura del Sistema VESSEL
 
-**VESSEL** es una aplicación web y Progressive Web App (PWA) de encuentros carnales y conexiones queer de alta gama. Combina una estética berlinesa brutalista de lujo (*Dark Luxury*), síntesis analógica sub-bass y privacidad de grado criptográfico. Su metáfora central concibe al cuerpo como una pieza arquitectónica: el contenedor o receptáculo diseñado para ser llenado, conectado y habitado.
+**VESSEL** es una aplicación web y Progressive Web App (PWA) de encuentros y conexiones queer de alta calidad. Combina la estética **Editorial Warmth v6.0** (*Lino & Terciopelo Espresso*), diseño óptico *Apple Liquid Glass*, señales acústicas discretas y privacidad de grado criptográfico. Su metáfora central concibe al cuerpo como una pieza arquitectónica: el contenedor o receptáculo diseñado para ser habitado y conectado.
 
 ---
 
@@ -16,8 +16,8 @@
 
 | Persona | Perfil & Entorno de Uso | Limitaciones & Necesidades UX | Decisiones Técnicas Asociadas |
 | :--- | :--- | :--- | :--- |
-| **Alex (28 años)**<br>*(Pasivo, rol definido)* | Usa la app de noche con brillo bajo en la cama o en transporte público con conexión de datos móviles variable. | Navegación con una sola mano, sin distracciones ni anuncios, claridad inmediata en intenciones y roles de otros usuarios. | • Barra de navegación táctil fija al alcance del pulgar (`BrutalistNav`).<br>• Filtros específicos por rol (`Top`, `Bottom`, `Versatile`) y fetiches.<br>• Modo oscuro estricto (`obsidian-deep`). |
-| **Marcus (35 años)**<br>*(Activo viajero)* | Viajero frecuente por trabajo o turismo nocturno; usa la app en aeropuertos, hoteles y clubes con iluminación tenue. | Alto contraste visual, botones de acción rápida de gran tamaño (CTAs) para toques precisos, geolocalización de alta precisión. | • Contraste WCAG AA (texto blanco y acento `electricViolet` sobre fondo negro profundo = 9.8:1).<br>• Touch targets mínimos de 44×44px.<br>• Discretización Google S2 en tiempo real. |
+| **Alex (28 años)**<br>*(Pasivo, rol definido)* | Usa la app de noche con brillo bajo en la cama o en transporte público con conexión de datos móviles variable. | Navegación con una sola mano, sin distracciones ni anuncios, claridad inmediata en intenciones y roles de otros usuarios. | • Barra de navegación táctil fija al alcance del pulgar (`BrutalistNav`).<br>• Filtros específicos por rol (`Top`, `Bottom`, `Versatile`) y fetiches.<br>• Apariencia Dual adaptativa con modo oscuro cálido (`#161311`). |
+| **Marcus (35 años)**<br>*(Activo viajero)* | Viajero frecuente por trabajo o turismo nocturno; usa la app en aeropuertos, hoteles y clubes con iluminación tenue. | Alto contraste visual, botones de acción rápida de gran tamaño (CTAs) para toques precisos, geolocalización de alta precisión. | • Contraste WCAG AA/AAA con tinta Espresso/Marfil y acento Terracota `#E05A47`.<br>• Touch targets mínimos de 44×44px.<br>• Discretización Google S2 en tiempo real. |
 | **Liam (23 años)**<br>*(Kink & Privacidad)* | Comparte departamento o interactúa en espacios públicos; necesita entrar, verificar dinámicas y salir sin dejar rastros. | Iconografía discreta, bloqueo rápido de emergencia, etiquetas directas de kinks y disponibilidad corporal. | • **Modo Sigilo (`StealthLockScreen`)** con activación en 1 toque.<br>• **Modo Niebla (`Fog Mode`)** para privacidad facial suave.<br>• Bóvedas privadas con llaves de acceso revocables.<br>• Mensajes efímeros *Burn-on-View*. |
 
 ---
@@ -28,13 +28,13 @@
 | :--- | :--- | :--- |
 | **Frontend / Runtime** | [React 19](https://react.dev/), [Vite 8](https://vite.dev/), [React Router v7](https://reactrouter.com/) | SPA cliente pura con code-splitting por ruta (`React.lazy`), soporte PWA y Vercel Functions (`/api/*`). |
 | **Lenguaje** | [TypeScript 7.0+](https://www.typescriptlang.org/) | Tipado estricto sin `any`, discriminated unions e interfaces de dominio. |
-| **Estilos & UI** | [Tailwind CSS v4.3](https://tailwindcss.com/), `@tailwindcss/vite` | Sistema de diseño **Apple Liquid Glass & Liquid Morph v5.0 (Dual Appearance)**: modo **Liquid Glass Oscuro (`dark`) por defecto** y **Liquid Glass Claro (`light`) + `Automático` (`system`)**, aislamiento `data-cinema-surface="true"` en visores multimedia y HUDs fotográficos, micro-reflejos especulares `.interactive()` y 28+ primitivas canónicas en `src/components/ui/`. |
-| **Navegación / Iconos** | [Lucide React](https://lucide.dev/), [Framer Motion 13](https://www.framer.com/motion/) | Iconografía 100% vectorial y física animada Liquid Morph (`GlassEffectContainer`, `GlassEffectUnion`, `LiquidMorphTransition`). |
-| **Audio Sub-Bass** | Web Audio API (`AudioContext`, `OscillatorNode`, `GainNode`) | Síntesis acústica sub-grave (45 Hz a 80 Hz) para retroalimentación física y háptica. |
+| **Estilos & UI** | [Tailwind CSS v4.3](https://tailwindcss.com/), `@tailwindcss/vite` | Sistema de diseño **Editorial Warmth v6.0 & Apple Liquid Glass (Dual Appearance)**: modo **Automático (`system`) por defecto** (`#FAF7F2` Lino claro de día y `#161311` Terciopelo Espresso oscuro de noche con acento Terracota `#E05A47`), aislamiento `data-cinema-surface="true"` (`#120F0E`) en visores multimedia y HUDs fotográficos, micro-reflejos especulares `.interactive()` y primitivas canónicas en `src/components/ui/`. |
+| **Navegación / Iconos** | [Lucide React](https://lucide.dev/), [Framer Motion 14](https://www.framer.com/motion/) | Iconografía 100% vectorial y física animada Liquid Morph (`GlassEffectContainer`, `GlassEffectUnion`, `LiquidMorphTransition`). |
+| **Audio Sub-Bass** | Web Audio API (`SubBassAudioEngine`) | Arquitectura "Silencio Editorial + 5 Señales Orgánicas" cálidas en Web Audio API para eventos clave del usuario. |
 | **Geoespacial & Batería** | Google S2 (Nivel 16) / Geohash 7 (~152m) + `BatteryStateEngine` | Discretización geoespacial, escudo anti-triangulación y ahorro energético inteligente. |
-| **Persistencia & Cloud** | [Firebase SDK v12](https://firebase.google.com/) (Firestore + Storage + Auth) | Sincronización en tiempo real (`onSnapshot`), persistencia offline multi-pestaña en IndexedDB y álbumes multimedia. |
-| **Persistencia Local-First** | LocalStorage + Cifrado en Cliente | Almacenamiento 100% privado y confidencial para el `Date Diary` y registros de salud. |
-| **Internacionalización** | Diccionario reactivo tipado (`translations.ts`) | Soporte nativo para Español Rioplatense (`es`) con voseo e Inglés (`en`). |
+| **Persistencia & Cloud** | [Firebase SDK v13](https://firebase.google.com/) (Firestore + Storage + Auth) | Sincronización en tiempo real (`onSnapshot`), persistencia offline multi-pestaña en IndexedDB y álbumes multimedia. |
+| **Persistencia Local-First** | IndexedDB + LocalStorage + Cifrado en Cliente | Almacenamiento 100% privado y confidencial para el `Date Diary`, cola offline y registros de salud. |
+| **Internacionalización** | Diccionario reactivo tipado (`translations.ts`, `pt.ts`) | Soporte nativo para Español Rioplatense (`es`), Inglés (`en`) y Portugués BR (`pt`). |
 
 ---
 
@@ -46,30 +46,28 @@ VESSEL opera sobre **React Router v7 (`src/router.tsx`)** con un layout comparti
 ┌────────────────────────────────────────────────────────────────────────┐
 │  BrutalistHeader (Logo VESSEL, SubBass Audio, S2 Activo, Salud, QR, ID)│
 ├────────────────────────────────────────────────────────────────────────┤
-│  RUTAS CANÓNICAS DEL APP ROUTER & NAVEGACIÓN PRINCIPAL:                │
-│  • /radar        -> RADAR: Feed táctico geoespacial en 2 columnas,     │
-│                     botón compacto "Enviar ECO" (/radar/echo), filtros │
-│                     rápidos 1-tap y acceso a /radar/filters            │
-│  • /chat         -> HILOS: Darkroom conversacional, hilos efímeros y   │
-│                     toques/pulsos entrantes con badges en tiempo real  │
-│  • /nightlife    -> NOCHE: Noche Viva, pulso de fiesta k-anonimato,    │
-│                     eventos comerciales de organizadores y planes      │
-│  • /diary        -> AGENDA: Bitácora confidencial, citas agendadas,    │
-│                     historial de encuentros, PrEP y Doxy-PEP           │
-│  • /account      -> MI PERFIL: Hub de identidad, fotos, vibras, kinks, │
-│                     logística, seguridad, ajustes y pase QR            │
+│  RUTAS CANÓNICAS DE REACT ROUTER V7 & NAVEGACIÓN PRINCIPAL:            │
+│  • /radar        -> RADAR: Feed táctico geoespacial responsive,        │
+│                     botón compacto "Publicar estado" (/radar/echo),    │
+│                     filtros rápidos 1-tap y acceso a /radar/filters    │
+│  • /chat         -> MENSAJES: Conversaciones efímeras, grupos y        │
+│                     toques/pulsos entrantes con split-view en desktop  │
+│  • /nightlife    -> NOCHE (Opcional vía flag): Noche Viva y eventos    │
+│  • /diary        -> AGENDA: Bitácora confidencial y citas agendadas    │
+│  • /account      -> PERFIL: Hub de identidad, fotos, ficha/lugar,      │
+│                     morbos, testimonios, salud y seguridad, ajustes    │
 ├────────────────────────────────────────────────────────────────────────┤
-│  BrutalistNav: Dock flotante suspendido (glass-dock) de 5 nodos        │
-│  [ RADAR (/radar) · HILOS (/chat) · NOCHE (/nightlife) · AGENDA (/diary) · PERFIL (/account) ] │
+│  BrutalistNav: Dock mobile / Left Rail desktop de 4 nodos base         │
+│  [ RADAR (/radar) · MENSAJES (/chat) · AGENDA (/diary) · PERFIL (/account) (+ NOCHE) ] │
 └────────────────────────────────────────────────────────────────────────┘
 ```
 
 ### Arquitectura Zero-Modal (Rutas Reales en React Router v7)
 A partir de la versión v2.11.0, consolidado en v2.13.0 y migrado a React + Vite en `feat/migrate-react-vite`, **VESSEL erradicó el 100% de las 30+ ventanas modales secundarias y hojas invasivas** que atrapaban al usuario en navegadores móviles. Todas las interacciones complejas, fichas y formularios operan como **subrutas reales** con soporte de historial del navegador (Back/Forward gestual intacto), URLs directas (deep-linking) y View Transitions fluidas:
 
-#### Catálogo de Subrutas Nativas del App Router:
+#### Catálogo de Subrutas Nativas de React Router v7:
 1. **Radar & Geoespacial**:
-   - `/radar`: Grilla principal de perfiles con botón táctico "Enviar ECO".
+   - `/radar`: Grilla principal de perfiles con botón táctico "Publicar estado".
    - `/radar/[id]`: Ficha completa y dossier táctico del perfil (fotos HD, bio, kinks, Voice Vibe y suite de encuentro).
    - `/radar/echo`: Emisión de presencia efímera ECO al radar con mensaje y cuenta regresiva activa.
    - `/radar/filters`: Pantalla completa de filtros avanzados por rol, fetiches, distancia y logística.
@@ -122,13 +120,13 @@ Los únicos overlays permitidos en el sistema son hojas de acción de 1-tap estr
 
 ## 5. Qué NO Existe en la Arquitectura (Límites Estrictos)
 
-1. **No hay librerías de componentes genéricas**: Cero uso de Bootstrap, Material UI, Chakra UI o TailwindUI; todos los componentes son brutalistas nativos a medida basados en el sistema de diseño Modern Stealth Luxury ([DESIGN.md](../../DESIGN.md)) y primitivas atómicas de `src/components/ui/`.
+1. **No hay librerías de componentes genéricas**: Cero uso de Bootstrap, Material UI, Chakra UI o TailwindUI; todos los componentes son a medida basados en el sistema de diseño Editorial Warmth v6.0 ([DESIGN.md](../../DESIGN.md)) y primitivas atómicas de `src/components/ui/`.
 2. **No hay exposición de datos íntimos del diario en servidores externos**: El `Date Diary` y el Botiquín Doxy-PEP se mantienen bajo el modelo Local-First (Regla de Negocio #7).
 3. **No hay telemetría ni tracking de terceros**: Cero trackers invasivos (Google Analytics, Facebook Pixel, etc.).
 4. **No hay coordenadas GPS brutas en cliente**: Las coordenadas exactas nunca se transmiten ni renderizan; se utiliza discretización espacial en celdas Geohash 7 / Google S2.
 5. **No se permiten perfiles sin fotografía ni avatares falsos**: La imagen de perfil es obligatoria; quienes requieran privacidad visual utilizan el **Modo Niebla** calibrado.
 6. **No hay contextos monolíticos (`useVessel` prohibido)**: El estado global se organiza exclusivamente en hooks atómicos por dominio (`useAuth`, `useRadarMatrix`, `useChat`, `useLogistics`, `useDiary`, `useSafety`) o micro-stores granulares.
-7. **No hay elementos fuera de la zona ergonómica del pulgar**: Se implementa la navegación `Thumb-First` de 4 nodos (`StealthNav`: RADAR · SEÑAL · HILOS · MI PERFIL) con áreas táctiles mínimas de 44×44px, resolviendo la ergonomía en dispositivos móviles de gran tamaño.
+7. **No hay elementos fuera de la zona ergonómica del pulgar**: Se implementa la navegación `Thumb-First` (Dock inferior mobile / Left Rail desktop `BrutalistNav`: `Radar · Mensajes · Agenda · Perfil`, más `Noche` opcional) con áreas táctiles mínimas de 44×44px, resolviendo la ergonomía en dispositivos móviles y monitores amplios.
 
 ---
 

@@ -8,65 +8,92 @@ import {
   getKinkLocalizedLabel,
   getYoSoyLocalizedLabel,
 } from "@/lib/kinks/kinkAdminService";
-import { getRoleDisplayLabel, ALL_ROLE_TYPES } from "@/data/roleActionCatalog";
+import {
+  getRoleDisplayLabel,
+  getRoleActionMeta,
+  ALL_ROLE_TYPES,
+} from "@/data/roleActionCatalog";
 import { SupportedLanguage } from "@/types/vessel";
 
-describe("i18n — Internacionalización, Paridad de Diccionarios y Formato", () => {
-  describe("Paridad de Claves entre Diccionarios (es vs en)", () => {
-    /**
-     * Función auxiliar para extraer todas las rutas de claves recursivamente
-     * ej: ["nav.grid", "nav.radar", "bodyState.open"]
-     */
-    function getObjectKeysDeep(obj: Record<string, any>, prefix = ""): string[] {
-      let keys: string[] = [];
-      for (const key of Object.keys(obj)) {
-        const path = prefix ? `${prefix}.${key}` : key;
-        const val = obj[key];
-        if (val && typeof val === "object" && !Array.isArray(val)) {
-          keys = keys.concat(getObjectKeysDeep(val, path));
-        } else {
-          keys.push(path);
-        }
-      }
-      return keys;
+function flattenStrings(
+  obj: Record<string, any>,
+  prefix = ""
+): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const key of Object.keys(obj)) {
+    const path = prefix ? `${prefix}.${key}` : key;
+    const val = obj[key];
+    if (val && typeof val === "object" && !Array.isArray(val)) {
+      Object.assign(out, flattenStrings(val, path));
+    } else if (typeof val === "string") {
+      out[path] = val;
     }
+  }
+  return out;
+}
 
-    const esKeys = getObjectKeysDeep(TRANSLATIONS.es);
-    const enKeys = getObjectKeysDeep(TRANSLATIONS.en);
+function extractPlaceholders(value: string): string[] {
+  const matches = value.match(/\{\{?\s*([a-zA-Z0-9_]+)\s*\}?\}/g) ?? [];
+  return Array.from(
+    new Set(matches.map((m) => m.replace(/[{}\s]/g, "")))
+  ).sort();
+}
 
-    it("el diccionario en inglés debe contener todas las claves del diccionario en español", () => {
-      const missingInEn = esKeys.filter((key) => !enKeys.includes(key));
-      expect(
-        missingInEn,
-        `Claves faltantes en TRANSLATIONS.en: ${missingInEn.join(", ")}`
-      ).toEqual([]);
+describe("i18n — Internacionalización, Paridad de Diccionarios y Formato", () => {
+  describe("Paridad de Claves y Placeholders entre Diccionarios (es vs en vs pt)", () => {
+    const esFlat = flattenStrings(TRANSLATIONS.es);
+    const enFlat = flattenStrings(TRANSLATIONS.en);
+    const ptFlat = flattenStrings(TRANSLATIONS.pt);
+
+    const esKeys = Object.keys(esFlat);
+    const enKeys = Object.keys(enFlat);
+    const ptKeys = Object.keys(ptFlat);
+
+    it("el diccionario en inglés debe contener exactamente las mismas claves que español", () => {
+      const missingInEn = esKeys.filter((key) => !(key in enFlat));
+      const extraInEn = enKeys.filter((key) => !(key in esFlat));
+      expect(missingInEn, `Faltantes en en: ${missingInEn.join(", ")}`).toEqual([]);
+      expect(extraInEn, `Sobrantes en en: ${extraInEn.join(", ")}`).toEqual([]);
     });
 
-    it("el diccionario en español debe contener todas las claves del diccionario en inglés", () => {
-      const missingInEs = enKeys.filter((key) => !esKeys.includes(key));
-      expect(
-        missingInEs,
-        `Claves faltantes en TRANSLATIONS.es: ${missingInEs.join(", ")}`
-      ).toEqual([]);
+    it("el diccionario en portugués debe contener exactamente las mismas claves que español", () => {
+      const missingInPt = esKeys.filter((key) => !(key in ptFlat));
+      const extraInPt = ptKeys.filter((key) => !(key in esFlat));
+      expect(missingInPt, `Faltantes en pt: ${missingInPt.join(", ")}`).toEqual([]);
+      expect(extraInPt, `Sobrantes en pt: ${extraInPt.join(", ")}`).toEqual([]);
     });
 
-    it("ninguna clave de traducción debe tener un string vacío", () => {
-      function checkNonEmptyStrings(obj: Record<string, any>, path = "") {
-        for (const [key, val] of Object.entries(obj)) {
-          const currentPath = path ? `${path}.${key}` : key;
-          if (typeof val === "string") {
-            expect(
-              val.trim().length,
-              `La clave ${currentPath} tiene un valor de texto vacío`
-            ).toBeGreaterThan(0);
-          } else if (val && typeof val === "object") {
-            checkNonEmptyStrings(val, currentPath);
-          }
+    it("ninguna clave de traducción en es, en o pt debe tener un string vacío", () => {
+      for (const [locale, map] of Object.entries({
+        es: esFlat,
+        en: enFlat,
+        pt: ptFlat,
+      })) {
+        for (const [key, val] of Object.entries(map)) {
+          expect(
+            val.trim().length,
+            `La clave ${locale}.${key} tiene un valor de texto vacío`
+          ).toBeGreaterThan(0);
         }
       }
+    });
 
-      checkNonEmptyStrings(TRANSLATIONS.es, "es");
-      checkNonEmptyStrings(TRANSLATIONS.en, "en");
+    it("todas las claves deben conservar exactamente los mismos placeholders ({param}) en es, en y pt", () => {
+      const mismatches: string[] = [];
+      for (const key of esKeys) {
+        const esTokens = extractPlaceholders(esFlat[key] ?? "");
+        const enTokens = extractPlaceholders(enFlat[key] ?? "");
+        const ptTokens = extractPlaceholders(ptFlat[key] ?? "");
+        if (
+          JSON.stringify(esTokens) !== JSON.stringify(enTokens) ||
+          JSON.stringify(esTokens) !== JSON.stringify(ptTokens)
+        ) {
+          mismatches.push(
+            `${key} (es=${esTokens.join(",")}; en=${enTokens.join(",")}; pt=${ptTokens.join(",")})`
+          );
+        }
+      }
+      expect(mismatches).toEqual([]);
     });
   });
 
@@ -81,6 +108,12 @@ describe("i18n — Internacionalización, Paridad de Diccionarios y Formato", ()
       const t = getTranslations("en");
       expect(t.nav.grid).toBe("Nearby");
       expect(t.bodyState.open).toBe("Visible on radar");
+    });
+
+    it("debe retornar el diccionario en portugués cuando lang es 'pt'", () => {
+      const t = getTranslations("pt");
+      expect(t.nav.grid).toBe("Radar");
+      expect(t.bodyState.open).toBe("Visível no radar");
     });
 
     it("debe hacer fallback al español si se pasa un idioma desconocido", () => {
@@ -111,24 +144,21 @@ describe("i18n — Internacionalización, Paridad de Diccionarios y Formato", ()
 
     describe("Sistema Imperial (imperial)", () => {
       it("debe formatear en pies (ft) cuando los pies son menores a 1000 ft", () => {
-        // 50m * 3.28084 = 164.042 -> 164 ft
         expect(formatDistance(50, "imperial")).toBe("164 ft");
-        // 200m * 3.28084 = 656.168 -> 656 ft
         expect(formatDistance(200, "imperial")).toBe("656 ft");
       });
 
       it("debe formatear en millas (mi) con 1 decimal cuando los pies son >= 1000 ft", () => {
-        // 1609.34m = 1.0 mi
         expect(formatDistance(1609.34, "imperial")).toBe("1.0 mi");
-        // 5000m * 0.000621371 = 3.106 -> 3.1 mi
         expect(formatDistance(5000, "imperial")).toBe("3.1 mi");
       });
     });
   });
 
-  describe("Localización de Morbos (Kinks) y Arquetipos (Yo Soy)", () => {
+  describe("Localización de Morbos (Kinks), Arquetipos (Yo Soy) y Roles", () => {
     const tEs = getTranslations("es");
     const tEn = getTranslations("en");
+    const tPt = getTranslations("pt");
 
     it("debe localizar morbos en español rioplatense gay 2026 sin hardcodeos", () => {
       expect(getKinkLocalizedLabel("raw-carnal", tEs)).toBe("Sin Filtros");
@@ -172,26 +202,41 @@ describe("i18n — Internacionalización, Paridad de Diccionarios y Formato", ()
       expect(getRoleDisplayLabel("Oral Focus", "es", tEs)).toBe("Enfoque oral");
     });
 
-    it("debe localizar roles corporales en inglés cuando lang es en", () => {
+    it("debe localizar roles corporales en inglés y portugués", () => {
       expect(getRoleDisplayLabel("Top", "en", tEn)).toBe("Top");
       expect(getRoleDisplayLabel("Bottom", "en", tEn)).toBe("Bottom");
       expect(getRoleDisplayLabel("Vers Top", "en", tEn)).toBe("Vers Top");
       expect(getRoleDisplayLabel("Oral Focus", "en", tEn)).toBe("Oral Focus");
+
+      expect(getRoleDisplayLabel("Top", "pt", tPt)).toBe("Ativo");
+      expect(getRoleDisplayLabel("Bottom", "pt", tPt)).toBe("Passivo");
+      expect(getRoleDisplayLabel("Oral Focus", "pt", tPt)).toBe("Foco em oral");
     });
 
-    it("todos los ALL_ROLE_TYPES deben tener traducción válida y no vacía en es y en", () => {
+    it("getRoleActionMeta resuelve tooltip interpolado y etiquetas desde el diccionario en es, en y pt", () => {
+      const esMeta = getRoleActionMeta("Top", "es", "Nox", tEs);
+      const enMeta = getRoleActionMeta("Top", "en", "Nox", tEn);
+      const ptMeta = getRoleActionMeta("Top", "pt", "Nox", tPt);
+
+      expect(esMeta.tooltipTemplate).toContain("Nox");
+      expect(enMeta.tooltipTemplate).toBe("Send nudge to Nox");
+      expect(enMeta.sentLabel).toBe("Nudge sent 🍆");
+      expect(ptMeta.tooltipTemplate).toBe("Mande um toque para Nox");
+      expect(ptMeta.actionLabel).toBe("Curti 🔥");
+    });
+
+    it("todos los ALL_ROLE_TYPES deben tener traducción válida y no vacía en es, en y pt", () => {
       for (const role of ALL_ROLE_TYPES) {
-        const esLabel = getRoleDisplayLabel(role, "es", tEs);
-        const enLabel = getRoleDisplayLabel(role, "en", tEn);
-        expect(esLabel.length).toBeGreaterThan(0);
-        expect(enLabel.length).toBeGreaterThan(0);
+        expect(getRoleDisplayLabel(role, "es", tEs).length).toBeGreaterThan(0);
+        expect(getRoleDisplayLabel(role, "en", tEn).length).toBeGreaterThan(0);
+        expect(getRoleDisplayLabel(role, "pt", tPt).length).toBeGreaterThan(0);
       }
     });
 
     it("debe contener menuLabel y menuSubtitle para preFlight / Puntos Claros", () => {
       expect(tEs.tacticalSuite.preFlight.menuLabel).toBe("Puntos Claros");
       expect(tEn.tacticalSuite.preFlight.menuLabel).toBe("Pre-Flight");
+      expect(tPt.tacticalSuite.preFlight.menuLabel).toBe("Pontos Claros");
     });
   });
 });
-

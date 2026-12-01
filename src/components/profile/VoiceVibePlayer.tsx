@@ -5,7 +5,7 @@ import { Play, Pause } from "lucide-react";
 import { VoiceSnippet } from "@/types/vessel";
 import { useLogistics, useSettings } from "@/context/VesselContext";
 import { audioPlayerService } from "@/lib/audio/audioPlayerService";
-import { pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
 import { BrutalistButton, StealthCard, TacticalBadge } from "@/components/ui";
 
 interface VoiceVibePlayerProps {

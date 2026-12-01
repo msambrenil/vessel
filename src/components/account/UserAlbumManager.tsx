@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { useSettings, useChat, FREE_TIER_LIMITS } from "@/context/VesselContext";
 import { AlbumPrivacy } from "@/types/vessel";
 import { formatDiaryDateDisplay } from "@/lib/calendar/dateLocale";
-import { pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
 import { CreateAlbumModal } from "./CreateAlbumModal";
 import { AlbumDetailModal } from "./AlbumDetailModal";
 import {

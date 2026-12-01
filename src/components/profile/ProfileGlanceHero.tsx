@@ -4,14 +4,17 @@ import React from "react";
 import { VesselProfile, ProfileDossier, SupportedLanguage } from "@/types/vessel";
 import { VerificationBadge } from "@/components/auth/VerificationBadge";
 import { AntiGhostBadge } from "@/components/auth/AntiGhostBadge";
-import { DOSSIER_VERDICT_CONFIG } from "@/data/dossierCatalog";
+import {
+  DOSSIER_VERDICT_CONFIG,
+  getDossierVerdictTitle,
+} from "@/data/dossierCatalog";
 import { ChevronLeft, ChevronRight, CheckCircle2, EyeOff } from "lucide-react";
 import { ResponsiveImage } from "@/components/ui";
 import { isOptimizableImageUrl } from "@/lib/images/imageUtils";
-import { pickLang, TranslationType } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
+import type { TranslationType } from "@/lib/i18n/types";
 import {
   BrutalistButton,
-  HorizontalScrollRail,
   TacticalBadge,
 } from "@/components/ui";
 
@@ -61,11 +64,11 @@ export const ProfileGlanceHero: React.FC<ProfileGlanceHeroProps> = ({
         };
 
   return (
-    <div className="w-full md:w-[46%] lg:w-[42%] xl:w-[40%] md:h-full md:max-h-full md:overflow-hidden md:flex md:flex-col md:gap-3 p-3 sm:p-4 md:p-5 border-0 space-y-3 md:space-y-0">
-      {/* Marco Principal Redondeado (Enmarcado Editorial Cinema) */}
+    <div className="w-full md:w-[46%] lg:w-[42%] xl:w-[40%] md:h-full md:max-h-full md:overflow-hidden md:flex md:flex-col p-3 sm:p-4 md:p-5 border-0">
+      {/* Marco Principal Redondeado (Enmarcado Editorial Cinema a altura completa sin miniaturas) */}
       <div
         data-cinema-surface="true"
-        className="relative aspect-[4/5] sm:aspect-[4/4.5] md:aspect-auto md:flex-1 md:min-h-0 w-full bg-black overflow-hidden group rounded-[24px] sm:rounded-[28px] ring-1 ring-inset ring-white/12 shadow-card-elevation"
+        className="relative aspect-[3/4] sm:aspect-[4/5] md:aspect-auto md:flex-1 md:h-full md:min-h-0 w-full bg-black overflow-hidden group rounded-[24px] sm:rounded-[28px] ring-1 ring-inset ring-white/12 shadow-card-elevation"
       >
         <ResponsiveImage
           src={
@@ -200,18 +203,12 @@ export const ProfileGlanceHero: React.FC<ProfileGlanceHeroProps> = ({
                 cinema
                 variant="amber"
                 size="xs"
-                title={
-                  DOSSIER_VERDICT_CONFIG[dossier.rating].title[language] ||
-                  DOSSIER_VERDICT_CONFIG[dossier.rating].title.es
-                }
+                title={getDossierVerdictTitle(dossier.rating, t)}
               >
                 <span aria-hidden="true">
                   {DOSSIER_VERDICT_CONFIG[dossier.rating].icon}
                 </span>
-                <span>
-                  {DOSSIER_VERDICT_CONFIG[dossier.rating].title[language] ||
-                    DOSSIER_VERDICT_CONFIG[dossier.rating].title.es}
-                </span>
+                <span>{getDossierVerdictTitle(dossier.rating, t)}</span>
               </TacticalBadge>
             )}
           </div>
@@ -292,45 +289,6 @@ export const ProfileGlanceHero: React.FC<ProfileGlanceHeroProps> = ({
           </div>
         </div>
       </div>
-
-      {/* Carrusel de Miniaturas Redondeadas (Móvil y Desktop) */}
-      {photos.length > 1 && (
-        <HorizontalScrollRail
-          ariaLabel={pickLang(
-            language,
-            "Miniaturas de galería",
-            "Gallery thumbnails",
-            "Miniaturas da galeria"
-          )}
-          className="flex gap-2.5 py-1 px-0.5 md:shrink-0"
-        >
-          {photos.map((photoUrl, idx) => (
-            <BrutalistButton
-              key={idx}
-              type="button"
-              variant="ghost"
-              onClick={() => setSelectedPhotoIdx(idx)}
-              aria-label={`Ver foto ${idx + 1}`}
-              className={`relative w-14 h-[64px] min-w-[56px] min-h-[64px] p-0 rounded-2xl overflow-hidden flex-shrink-0 border-0 transition-all cursor-pointer ${
-                selectedPhotoIdx === idx
-                  ? "ring-2 ring-electricViolet ring-offset-2 ring-offset-obsidian shadow-violet-soft opacity-100"
-                  : "opacity-60 hover:opacity-100"
-              }`}
-            >
-              <ResponsiveImage
-                src={photoUrl || profile.avatarUrl || "/placeholder-avatar.png"}
-                alt=""
-                fill
-                sizes="56px"
-                unoptimized={
-                  !isOptimizableImageUrl(photoUrl || profile.avatarUrl)
-                }
-                className="w-full h-full object-cover"
-              />
-            </BrutalistButton>
-          ))}
-        </HorizontalScrollRail>
-      )}
     </div>
   );
 };

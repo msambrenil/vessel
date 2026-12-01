@@ -1,9 +1,16 @@
 "use client";
 
-import React, { useState } from "react";
-import { useSettings, useAuth } from "@/context/VesselContext";
+import React, { useMemo, useState } from "react";
+import {
+  useSettings,
+  useAuth,
+  useRadarMatrix,
+} from "@/context/VesselContext";
+import { useChatOptional } from "@/context/domains/ChatContext";
+import { useRouter } from "@/lib/navigation/router";
+import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
-import { pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
 import {
   Globe,
   Volume2,
@@ -17,6 +24,11 @@ import {
   Moon,
   Monitor,
   Palette,
+  Ban,
+  ChevronDown,
+  ChevronUp,
+  AlertTriangle,
+  Crown,
 } from "lucide-react";
 import { isLocalEnvironment } from "@/lib/storage/localStorageSync";
 import { checkIsAdminAuthorized } from "@/lib/admin/adminService";
@@ -24,10 +36,14 @@ import {
   BrutalistButton,
   BrutalistSwitch,
   BrutalistInput,
+  TacticalAvatar,
+  TacticalBadge,
 } from "@/components/ui";
+import { LegalCommunityFooter } from "@/components/legal/LegalCommunityFooter";
 import { createVipInviteCode } from "@/lib/firebase/inviteService";
 
 export const AppSettingsSection: React.FC = () => {
+  const settings = useSettings();
   const {
     appSettings,
     updateAppSettings,
@@ -38,19 +54,47 @@ export const AppSettingsSection: React.FC = () => {
     setLanguage,
     t,
     cleanupUserSessionData,
-  } = useSettings();
+  } = settings;
+  const isUnlimited = Boolean(
+    settings?.isUnlimited || settings?.weekendPass?.isActive
+  );
   const {
     logout,
+    deleteAccount,
     currentUserUid,
     authUser,
     isAuthenticated,
     openAuthModal,
   } = useAuth();
+  const chat = useChatOptional();
+  const radar = useRadarMatrix();
+  const router = useRouter();
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isPurgeConfirmOpen, setIsPurgeConfirmOpen] = useState(false);
+  const [isBlockedExpanded, setIsBlockedExpanded] = useState(false);
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState("");
+  const [deletePassword, setDeletePassword] = useState("");
+  const [needsPasswordReauth, setNeedsPasswordReauth] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
   const [customVipCode, setCustomVipCode] = useState("VESSEL-VIP-01");
   const [isCreatingVip, setIsCreatingVip] = useState(false);
+
+  const blockedEntries = useMemo(() => {
+    const boundariesMap = chat?.boundaries ?? {};
+    return Object.entries(boundariesMap).filter(
+      ([, bound]) => bound.protocol === "hard_boundary"
+    );
+  }, [chat?.boundaries]);
+
+  const hasPasswordProvider = Boolean(
+    authUser?.providerData?.some((p) => p.providerId === "password")
+  );
+  const deleteKeyword = pickLang(language, "BORRAR", "DELETE", "EXCLUIR");
+  const isDeleteKeywordValid =
+    deleteConfirmText.trim().toUpperCase() === deleteKeyword;
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -86,6 +130,60 @@ export const AppSettingsSection: React.FC = () => {
     cleanupUserSessionData();
     setIsPurgeConfirmOpen(false);
     showToast(t.settings.purgedSuccess);
+  };
+
+  const handleUnblockUser = (profileId: string, displayName: string) => {
+    chat?.removeBoundaryProtocol?.(profileId);
+    audioEngine.playPulse();
+    showToast(
+      pickLang(
+        language,
+        `${displayName} desbloqueado`,
+        `${displayName} unblocked`,
+        `${displayName} desbloqueado`
+      )
+    );
+  };
+
+  const handleConfirmDeleteAccount = async () => {
+    if (!isDeleteKeywordValid || !deleteAccount) return;
+    setDeleteError(null);
+    setIsDeletingAccount(true);
+    try {
+      const res = await deleteAccount(deletePassword || undefined);
+      if (!res.success) {
+        if (res.requiresRecentLogin && res.provider === "password") {
+          setNeedsPasswordReauth(true);
+        }
+        setDeleteError(
+          res.error ||
+            pickLang(
+              language,
+              "No pudimos borrar la cuenta. Reintentá.",
+              "Could not delete account. Please try again.",
+              "Não foi possível excluir a conta. Tente novamente."
+            )
+        );
+        return;
+      }
+
+      setIsDeleteOpen(false);
+      setDeleteConfirmText("");
+      setDeletePassword("");
+      showToast(
+        pickLang(
+          language,
+          "Tu cuenta fue eliminada definitivamente",
+          "Your account has been permanently deleted",
+          "Sua conta foi excluída permanentemente"
+        )
+      );
+      safeStartViewTransition(() => {
+        router.push("/");
+      });
+    } finally {
+      setIsDeletingAccount(false);
+    }
   };
 
   return (
@@ -162,6 +260,86 @@ export const AppSettingsSection: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* 0b. MI PLAN Y SUSCRIPCIÓN (VESSEL UNLIMITED) */}
+      <section
+        data-testid="settings-subscription-section"
+        aria-label={pickLang(
+          language,
+          "Mi plan y suscripción",
+          "My plan & subscription",
+          "Meu plano e assinatura"
+        )}
+        className="satin-surface-card rounded-2xl p-3.5 border-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-card-elevation text-glass-primary"
+      >
+        <div className="flex items-start sm:items-center gap-3 min-w-0">
+          <div
+            className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+              isUnlimited
+                ? "bg-mintNeon/18 text-[var(--vessel-sage-ink)]"
+                : "bg-champagneGold/18 text-[var(--vessel-amber-ink)]"
+            }`}
+          >
+            <Crown className="w-5 h-5" aria-hidden="true" />
+          </div>
+          <div className="min-w-0 space-y-0.5">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-xs font-bold text-glass-primary font-sans">
+                {pickLang(
+                  language,
+                  "Mi Plan y Suscripción",
+                  "My Plan & Subscription",
+                  "Meu Plano e Assinatura"
+                )}
+              </span>
+              <TacticalBadge
+                variant={isUnlimited ? "emerald" : "amber"}
+                size="xs"
+              >
+                {isUnlimited
+                  ? "Vessel Unlimited"
+                  : pickLang(language, "Gratuito", "Free", "Gratuito")}
+              </TacticalBadge>
+            </div>
+            <p className="text-[11px] font-sans text-glass-secondary leading-relaxed">
+              {isUnlimited
+                ? pickLang(
+                    language,
+                    "Membresía ilimitada activa. Revisá tus beneficios o pases disponibles.",
+                    "Unlimited membership active. Review your perks or available passes.",
+                    "Assinatura ilimitada ativa. Veja seus benefícios ou passes."
+                  )
+                : pickLang(
+                    language,
+                    "Pasate a Vessel Unlimited o activá pases cortos de 24h/72h y Destello 30 min.",
+                    "Upgrade to Vessel Unlimited or grab flexible 24h/72h passes & 30m Boost.",
+                    "Assine o Vessel Unlimited ou ative passes curtos de 24h/72h e Destaque."
+                  )}
+            </p>
+          </div>
+        </div>
+
+        <BrutalistButton
+          type="button"
+          variant={isUnlimited ? "glass" : "amber"}
+          size="compact"
+          data-testid="settings-upgrade-btn"
+          onClick={() => {
+            audioEngine.playPulse();
+            safeStartViewTransition(() => {
+              router.push("/upgrade");
+            });
+          }}
+          className="shrink-0 min-h-[40px] px-3.5 rounded-full text-xs font-sans font-bold"
+        >
+          <Crown className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>
+            {isUnlimited
+              ? pickLang(language, "Gestionar plan", "Manage plan", "Gerenciar plano")
+              : pickLang(language, "Ver planes y pases", "View plans & passes", "Ver planos")}
+          </span>
+        </BrutalistButton>
+      </section>
 
       {/* 1. PREFERENCIAS GENERALES: APARIENCIA & IDIOMA */}
       <div className="space-y-4">
@@ -411,6 +589,136 @@ export const AppSettingsSection: React.FC = () => {
           <span>{t.settings.sectionPrivacy}</span>
         </div>
 
+        {/* Usuarios bloqueados */}
+        <div
+          data-testid="settings-blocked-users-card"
+          className="satin-well-input rounded-2xl p-3.5 border-none space-y-3 shadow-sm text-glass-primary"
+        >
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <div className="space-y-0.5 min-w-0">
+              <div className="flex items-center gap-2">
+                <Ban className="w-3.5 h-3.5 text-bloodNeon shrink-0" aria-hidden="true" />
+                <span className="text-xs font-bold text-glass-primary">
+                  {pickLang(
+                    language,
+                    "Usuarios bloqueados",
+                    "Blocked users",
+                    "Usuários bloqueados"
+                  )}
+                </span>
+                <TacticalBadge
+                  variant={blockedEntries.length > 0 ? "blood" : "neutral"}
+                  size="xs"
+                >
+                  {blockedEntries.length}
+                </TacticalBadge>
+              </div>
+              <p className="text-[11px] text-glass-secondary">
+                {pickLang(
+                  language,
+                  "Revisá perfiles bloqueados o desbloquealos cuando quieras.",
+                  "Review blocked profiles or unblock them anytime.",
+                  "Veja perfis bloqueados ou desbloqueie quando quiser."
+                )}
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2 flex-shrink-0">
+              <BrutalistButton
+                type="button"
+                variant="secondary"
+                size="sm"
+                data-testid="settings-blocked-toggle-btn"
+                onClick={() => setIsBlockedExpanded((v) => !v)}
+                className="min-h-[40px]"
+              >
+                <span>
+                  {isBlockedExpanded
+                    ? pickLang(language, "Ocultar", "Hide", "Ocultar")
+                    : pickLang(language, "Ver lista", "View list", "Ver lista")}
+                </span>
+                {isBlockedExpanded ? (
+                  <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
+                ) : (
+                  <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+                )}
+              </BrutalistButton>
+              <BrutalistButton
+                type="button"
+                variant="ghost"
+                size="compact"
+                onClick={() => {
+                  safeStartViewTransition(() => {
+                    router.push("/account/security?section=boundaries");
+                  });
+                }}
+                className="min-h-[40px] text-xs"
+              >
+                {pickLang(language, "Límites", "Boundaries", "Limites")}
+              </BrutalistButton>
+            </div>
+          </div>
+
+          {isBlockedExpanded && (
+            <div className="space-y-2 pt-1">
+              {blockedEntries.length > 0 ? (
+                blockedEntries.map(([pId]) => {
+                  const target = (radar.profiles ?? []).find((p) => p.id === pId);
+                  const displayName = target?.codename || pId;
+                  return (
+                    <div
+                      key={pId}
+                      data-testid={`settings-blocked-row-${pId}`}
+                      className="flex items-center justify-between gap-2 rounded-xl bg-obsidian-surface/60 p-2.5"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <TacticalAvatar
+                          src={target?.avatarUrl}
+                          alt={displayName}
+                          codename={displayName}
+                          size="xs"
+                          borderVariant="neutral"
+                        />
+                        <span className="text-xs font-sans font-bold text-glass-primary truncate">
+                          {displayName}
+                        </span>
+                      </div>
+
+                      <BrutalistButton
+                        type="button"
+                        variant="secondary"
+                        size="compact"
+                        data-testid={`settings-unblock-btn-${pId}`}
+                        onClick={() => handleUnblockUser(pId, displayName)}
+                        className="min-h-[40px] px-3 shrink-0"
+                      >
+                        <UserCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>
+                          {pickLang(
+                            language,
+                            "Desbloquear",
+                            "Unblock",
+                            "Desbloquear"
+                          )}
+                        </span>
+                      </BrutalistButton>
+                    </div>
+                  );
+                })
+              ) : (
+                <p className="text-xs text-glass-secondary py-1">
+                  {pickLang(
+                    language,
+                    "No tenés usuarios bloqueados en este momento.",
+                    "You have no blocked users right now.",
+                    "Você não tem usuários bloqueados no momento."
+                  )}
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+
         <div className="satin-well-input rounded-2xl p-3.5 border-none space-y-3 shadow-sm text-glass-primary">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div>
@@ -569,12 +877,164 @@ export const AppSettingsSection: React.FC = () => {
               </BrutalistButton>
             </div>
           )}
+
+          {/* Borrar mi cuenta (irreversible) */}
+          <div
+            data-testid="settings-delete-account-section"
+            className="pt-3 border-t border-glass-rim/30 space-y-3"
+          >
+            <div className="flex items-center justify-between gap-3 flex-wrap">
+              <div className="space-y-0.5">
+                <span className="text-xs font-bold text-bloodNeon block">
+                  {pickLang(
+                    language,
+                    "Borrar mi cuenta",
+                    "Delete my account",
+                    "Excluir minha conta"
+                  )}
+                </span>
+                <p className="text-[11px] text-glass-secondary">
+                  {pickLang(
+                    language,
+                    "Eliminá definitivamente tu perfil, fotos, mensajes y datos guardados.",
+                    "Permanently delete your profile, photos, messages and stored data.",
+                    "Exclua definitivamente seu perfil, fotos, mensagens e dados salvos."
+                  )}
+                </p>
+              </div>
+
+              {!isDeleteOpen && (
+                <BrutalistButton
+                  type="button"
+                  variant="danger"
+                  size="sm"
+                  data-testid="settings-delete-account-btn"
+                  onClick={() => {
+                    setIsDeleteOpen(true);
+                    setDeleteError(null);
+                  }}
+                  className="flex-shrink-0 !bg-bloodNeon/15 !border-0 !text-bloodNeon hover:!bg-bloodNeon hover:!text-white"
+                >
+                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>
+                    {pickLang(
+                      language,
+                      "Borrar mi cuenta",
+                      "Delete my account",
+                      "Excluir minha conta"
+                    )}
+                  </span>
+                </BrutalistButton>
+              )}
+            </div>
+
+            {isDeleteOpen && (
+              <div
+                data-testid="delete-account-confirm-panel"
+                className="rounded-2xl bg-bloodNeon/10 p-3.5 space-y-3"
+              >
+                <div className="flex items-start gap-2 text-xs text-glass-primary leading-relaxed">
+                  <AlertTriangle
+                    className="w-4 h-4 text-bloodNeon shrink-0 mt-0.5"
+                    aria-hidden="true"
+                  />
+                  <p>
+                    {pickLang(
+                      language,
+                      `Esta acción es definitiva: borra tu perfil, álbumes, límites, agenda, grupos y usuario de acceso. Escribí "${deleteKeyword}" para confirmar.`,
+                      `This action is permanent: it removes your profile, albums, boundaries, diary, groups and auth account. Type "${deleteKeyword}" to confirm.`,
+                      `Esta ação é permanente: apaga seu perfil, álbuns, limites, agenda, grupos e acesso. Digite "${deleteKeyword}" para confirmar.`
+                    )}
+                  </p>
+                </div>
+
+                <BrutalistInput
+                  type="text"
+                  value={deleteConfirmText}
+                  onChange={(e) => setDeleteConfirmText(e.target.value)}
+                  placeholder={deleteKeyword}
+                  data-testid="delete-account-keyword-input"
+                  aria-label={pickLang(
+                    language,
+                    `Escribí ${deleteKeyword} para confirmar el borrado`,
+                    `Type ${deleteKeyword} to confirm deletion`,
+                    `Digite ${deleteKeyword} para confirmar a exclusão`
+                  )}
+                />
+
+                {(hasPasswordProvider || needsPasswordReauth) && (
+                  <BrutalistInput
+                    type="password"
+                    value={deletePassword}
+                    onChange={(e) => setDeletePassword(e.target.value)}
+                    autoComplete="current-password"
+                    label={pickLang(
+                      language,
+                      "Contraseña actual (para confirmar tu identidad)",
+                      "Current password (to confirm your identity)",
+                      "Senha atual (para confirmar sua identidade)"
+                    )}
+                    placeholder="••••••••"
+                    data-testid="delete-account-password-input"
+                  />
+                )}
+
+                {deleteError && (
+                  <p
+                    role="alert"
+                    className="text-xs font-sans font-medium text-bloodNeon"
+                  >
+                    {deleteError}
+                  </p>
+                )}
+
+                <div className="flex items-center justify-end gap-2">
+                  <BrutalistButton
+                    type="button"
+                    variant="ghost"
+                    size="compact"
+                    disabled={isDeletingAccount}
+                    onClick={() => {
+                      setIsDeleteOpen(false);
+                      setDeleteConfirmText("");
+                      setDeletePassword("");
+                      setDeleteError(null);
+                    }}
+                  >
+                    {t.common.cancel}
+                  </BrutalistButton>
+                  <BrutalistButton
+                    type="button"
+                    variant="danger"
+                    size="compact"
+                    disabled={!isDeleteKeywordValid || isDeletingAccount}
+                    data-testid="settings-delete-account-confirm-btn"
+                    onClick={() => {
+                      void handleConfirmDeleteAccount();
+                    }}
+                  >
+                    {isDeletingAccount
+                      ? pickLang(
+                          language,
+                          "Borrando...",
+                          "Deleting...",
+                          "Excluindo..."
+                        )
+                      : pickLang(
+                          language,
+                          "Confirmar borrado",
+                          "Confirm deletion",
+                          "Confirmar exclusão"
+                        )}
+                  </BrutalistButton>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
-      <div className="pt-2 text-center text-[11px] font-sans text-glass-muted">
-        <span>{t.settings.systemStatus}</span>
-      </div>
+      <LegalCommunityFooter language={language} className="pt-2" />
     </div>
   );
 };

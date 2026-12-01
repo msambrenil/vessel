@@ -5,7 +5,7 @@ import { useSettings, FREE_TIER_LIMITS } from "@/context/VesselContext";
 import { AlbumPrivacy, MediaType } from "@/types/vessel";
 import { compressImage } from "@/lib/firebase/storageService";
 import { getLocalTodayIso } from "@/lib/calendar/dateLocale";
-import { pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
 import {
   X,
   Globe,

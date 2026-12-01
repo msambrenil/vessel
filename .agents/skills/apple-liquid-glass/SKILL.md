@@ -1,17 +1,17 @@
 ---
 name: apple-liquid-glass
 description: >
-  Apple iOS 26 Liquid Glass & Liquid Morph design system for Web (React 19, Next.js 16, Tailwind CSS v4, Framer Motion 13, SVG optical filters) and native reference (SwiftUI, UIKit, WidgetKit). Covers dynamic refractive glass materials, interactive pointer specular fields, Liquid Morph physics (GlassEffectContainer, GlassEffectUnion, LiquidMorphTransition, ScrollEdgeGlassMask), and Dual-Appearance theming (Dark default, Light adaptive, System, plus Cinema dark isolation for media viewers and photo HUDs).
+  Apple iOS 26 Liquid Glass & Liquid Morph design system for Web (React 19, Vite 8, React Router v7, Tailwind CSS v4, Framer Motion 14, SVG optical filters) aligned with DESIGN.md v6.0 Editorial Warmth and native reference (SwiftUI, UIKit, WidgetKit). Covers dynamic refractive glass materials, interactive pointer specular fields, Liquid Morph physics (GlassEffectContainer, GlassEffectUnion, LiquidMorphTransition, ScrollEdgeGlassMask), and Dual-Appearance theming (System default resolving Light Linen #FAF7F2 by day and Dark Espresso Velvet #161311 by night with Terracotta #E05A47 accent, plus Cinema #120F0E dark isolation for media viewers and photo HUDs).
   Trigger: Use whenever designing, building, auditing, refactoring, or styling any UI component, menu, dropdown, drawer, modal, sheet, toolbar, or route in VESSEL.
 license: Apache-2.0
 metadata:
   author: gentleman-programming
-  version: "5.1"
+  version: "6.0"
 ---
 
-# Apple Liquid Glass & Liquid Morph Design System (iOS 26 → Web v5.1)
+# Apple Liquid Glass & Liquid Morph Design System (iOS 26 → Web v6.0)
 
-Authoritative guide for replicating Apple's **iOS 26 Liquid Glass** optical material and **Liquid Morph** fluid physics at maximum fidelity on the Web (`React 19`, `Next.js 16 App Router`, `Tailwind CSS v4`, `Framer Motion 13`, and `SVG feDisplacementMap / feColorMatrix`), derived directly from and expanding Apple's SwiftUI, UIKit, and WidgetKit Liquid Glass specifications.
+Authoritative guide for replicating Apple's **iOS 26 Liquid Glass** optical material and **Liquid Morph** fluid physics at maximum fidelity on the Web (`React 19`, `Vite 8`, `React Router v7`, `Tailwind CSS v4`, `Framer Motion 14`, and `SVG feDisplacementMap / feColorMatrix`), harmonized with `DESIGN.md` v6.0 Editorial Warmth and derived from Apple's SwiftUI, UIKit, and WidgetKit Liquid Glass specifications.
 
 ---
 
@@ -20,7 +20,7 @@ Authoritative guide for replicating Apple's **iOS 26 Liquid Glass** optical mate
 - Designing, auditing, building, or refactoring any view, subroute, navigation bar, floating dock, toolbar, or card in VESSEL.
 - Implementing glass buttons (`glass`, `glass-prominent`), dropdowns (`LiquidGlassDropdown`), contextual menus (`LiquidGlassPopoverMenu`), drawers (`StealthDrawer`), modals (`BrutalistModal`), or progressive sheets (`TacticalBottomSheet`).
 - Creating fluid **Liquid Morph** transitions (`GlassEffectContainer`, `GlassEffectUnion`, `LiquidMorphTransition`) where sibling glass droplets merge, split, stretch, or expand into menus and sheets.
-- Authoring Dual-Appearance surfaces that work seamlessly in **Dark Liquid Glass (`dark`, default)** and **Light Liquid Glass (`light`)**, while isolating fullscreen media viewers and photo-overlaid HUDs via `data-cinema-surface="true"`.
+- Authoring Dual-Appearance surfaces that work seamlessly in **Light Liquid Glass (`light`, Lino `#FAF7F2`)** and **Dark Liquid Glass (`dark`, Terciopelo Espresso `#161311`)** with `system` default, while isolating fullscreen media viewers and photo-overlaid HUDs via `data-cinema-surface="true"` (`#120F0E`).
 - Migrating legacy blur or opaque wireframe borders to the new Liquid Glass specular architecture.
 
 ---
@@ -126,27 +126,27 @@ struct VesselWidgetView: View {
 
 ---
 
-## 3. Web Implementation Architecture (React 19 + Framer Motion 13)
+## 3. Web Implementation Architecture (React 19 + Framer Motion 14)
 
 ### 3.1 Three-Layer Material Hierarchy (Preventing Glass-on-Glass Mud)
 
 1. **Layer 0 — Spatial Ambient Canvas (`bg-glass-canvas` + `SpatialAmbientCanvas`)**:
-   - Glass cannot refract a flat opaque background. `AppShell` renders a zero-CPU GPU ambient aurora canvas (`#060608` obsidian + subtle ultraviolet/indigo/emerald nebulae in `dark`; `#F2F4F8` pearl alabaster + lavender/glacier/rose-quartz light pools in `light`) behind scrolling views so glass surfaces actively bend color and light as content moves.
+   - Glass cannot refract a flat opaque background. `AppShell` renders a zero-CPU GPU ambient aurora canvas (`#FAF7F2` warm linen with soft terracotta/amber light pools in `light`; `#161311` espresso velvet with subtle warm ember nebulae in `dark`) behind scrolling views so glass surfaces actively bend color and light as content moves.
 2. **Layer 1 — Satin Content Surfaces (`satin-surface-card`, `satin-well-input`)**:
-   - Content cards, list rows, Bento tiles, and recessed form wells use calibrated translucent satin (`rgba(22, 22, 32, 0.72)` in `dark`; `rgba(255, 255, 255, 0.72)` with crisp white top bevel and soft slate elevation shadow in `light`) without stacking heavy nested `backdrop-filter` inside scrolling lists.
+   - Content cards, list rows, Bento tiles, and recessed form wells use calibrated translucent satin (`rgba(255, 253, 250, 0.92)` with crisp top bevel and soft warm elevation shadow in `light`; `#241F1C` / `rgba(36, 31, 28, 0.84)` in `dark`) without stacking heavy nested `backdrop-filter` inside scrolling lists.
 3. **Layer 2 — Floating Refractive Chrome & Overlays (`liquid-glass-chrome`, `liquid-glass-sheet`, `liquid-glass-lens`)**:
-   - Reserved for floating headers (`BrutalistHeader`, `SubrouteGlassHeader`), the 5-node dock (`BrutalistNav`), active sliding segmented lenses, floating pills, dropdowns/popovers, drawers, and modals/sheets (`62%–80%` opacity + `blur(24px–36px) saturate(190%–200%)`).
+   - Reserved for floating headers (`BrutalistHeader`, `SubrouteGlassHeader`), the 4 default nav nodes (`Radar, Mensajes, Agenda, Perfil`, plus optional `Noche` in `BrutalistNav`), active sliding segmented lenses, floating pills, dropdowns/popovers, drawers, and modals/sheets (`62%–80%` opacity + `blur(24px–36px) saturate(190%–200%)`).
    - **Never** combine `bg-obsidian-surface/90` with `liquid-glass-sheet`—90%+ opacity kills refraction and breaks Light Mode.
 
 ### 3.2 Dual-Appearance Tokens & Cinema Surface Isolation
 
-- **Root Theme Attribute**: `html[data-glass-theme="dark"]` (default) or `html[data-glass-theme="light"]`, synchronized with `<meta name="color-scheme">` and CSS `color-scheme` via an inline Zero-FOUC boot script in `src/app/layout.tsx` and persisted through `SettingsContext` (`appSettings.glassAppearance: "dark" | "light" | "system"`).
+- **Root Theme Attribute**: `html[data-glass-theme="dark"]` or `html[data-glass-theme="light"]`, synchronized with `<meta name="color-scheme">` and CSS `color-scheme` via an inline Zero-FOUC boot script in `index.html` and persisted through `SettingsContext` (`appSettings.glassAppearance: "system" | "light" | "dark"`, defaulting to `"system"`).
 - **Adaptive Surfaces (`Operate`, `Read`, `Persuade`)**:
   - Use semantic typography and surface tokens (`text-glass-primary`, `text-glass-secondary`, `text-glass-muted`, `bg-glass-canvas`) instead of hardcoded `text-white`, `text-neutral-200`, or raw dark hexes (`bg-[#121018]`, `from-[#040406]`, `ring-offset-[#060608]`).
-  - Keep `text-white` **only** on solid semantic fills (`bg-electricViolet`, `bg-bloodNeon`, `bg-emerald-600`, `bg-amber-600`) and inside `data-cinema-surface="true"` subtrees.
+  - Keep `text-white` **only** on solid semantic fills (`bg-electricViolet` / terracotta primary `#E05A47`, `bg-bloodNeon`, `bg-emerald-600`, `bg-amber-600`) and inside `data-cinema-surface="true"` subtrees.
 - **Cinema Surface Isolation (`data-cinema-surface="true"`)**:
-  - Fullscreen media/camera viewers (`ChatMediaViewerModal`, `AlbumDetailModal` lightbox, `LivenessVerificationModal`, `VesselWrappedModal`) and HUDs overlaid directly onto photography (`ProfileCard` photo HUD, `ProfileGlanceHero` photo overlay, `EventDetailModal` cover, `ChatProfileDrawer` `4:5` portrait) carry `data-cinema-surface="true"`.
-  - In CSS, `[data-cinema-surface="true"]` sets `color-scheme: only dark;`, resets all `--vessel-*` surface/glass/text custom properties to dark smoked obsidian values, and explicitly re-declares `color: var(--vessel-text-primary);` so photographs and DRM media always maintain cinematic contrast even when the user enables Light Liquid Glass.
+  - Fullscreen media/camera viewers (`ChatMediaViewerModal`, `AlbumDetailModal` lightbox, `LivenessVerificationModal`, `VesselWrappedModal`) and HUDs overlaid directly onto photography (`ProfileCard` photo HUD, `ProfileGlanceHero` photo overlay, `NightlifeEventDetailPage` cover) carry `data-cinema-surface="true"`.
+  - In CSS, `[data-cinema-surface="true"]` sets `color-scheme: only dark;`, resets all `--vessel-*` surface/glass/text custom properties to dark cacao/espresso values (`#120F0E`), and explicitly re-declares `color: var(--vessel-text-primary);` so photographs and DRM media always maintain cinematic contrast even when the user enables Light Liquid Glass.
 
 ### 3.3 Concentric Geometry (`r_inner = r_outer - padding`)
 
@@ -178,8 +178,8 @@ struct VesselWidgetView: View {
 - **Apply `.interactive()`** only on elements that respond to user interaction (buttons, toggleable items, chips, segmented items).
 - **Choose spacing carefully** in containers to control when glass effects merge.
 - **Use `withAnimation` / Motion springs** (`stiffness: 380, damping: 28, mass: 0.65`) when changing state to enable droplet morphing.
-- **Test across appearances** — Liquid Glass Oscuro (default), Liquid Glass Claro, and Cinema surfaces.
-- **Ensure accessibility contrast** — text on glass must remain `>= 4.5:1` in both Dark (`#FFFFFF` on obsidian) and Light (`#0F111A` on frosted pearl).
+- **Test across appearances** — Automático (`system`, default), Liquid Glass Claro (`#FAF7F2`), Liquid Glass Oscuro (`#161311`), and Cinema surfaces (`#120F0E`).
+- **Ensure accessibility contrast** — text on glass must remain `>= 4.5:1` in both Dark (`#F5F0EA` on espresso velvet) and Light (`#181512` on warm linen).
 - **Ensure minimum 44×44px tap targets** with safe-area spacing and `text-base sm:text-sm` (16px) inputs on mobile to avoid iOS Safari auto-zoom.
 
 ---
@@ -199,7 +199,7 @@ struct VesselWidgetView: View {
 ## Commands
 
 ```bash
-# Typecheck strictly without touching running dev server .next cache
+# Typecheck strictly without touching running Vite dev server
 npm run typecheck
 
 # Run linter

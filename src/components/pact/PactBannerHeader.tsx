@@ -15,7 +15,7 @@ import { useLogisticsOptional } from "@/context/domains/LogisticsContext";
 import { useRadarMatrixOptional } from "@/context/domains/RadarMatrixContext";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
-import { pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
 import {
   StealthButton,
   StealthBadge,

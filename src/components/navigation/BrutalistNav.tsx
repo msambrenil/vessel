@@ -15,14 +15,15 @@ import {
   Calendar,
   Sparkles,
   User,
+  Crown,
   type LucideIcon,
 } from "lucide-react";
 import { ActiveNavView } from "@/types/vessel";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
-import { useRouter, usePathname } from "@/lib/navigation/router";
+import { useRouter, usePathname, useSearchParams } from "@/lib/navigation/router";
 import Link from "@/lib/navigation/router";
 import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
-import { pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
 import {
   BrutalistButton,
   GlassEffectContainer,
@@ -70,32 +71,23 @@ export const BrutalistNav: React.FC<BrutalistNavProps> = ({
 }) => {
   const router = useRouter();
   const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const urlQueryTab = searchParams?.get("tab") || "";
   const { activeView, setActiveView, unreadPulsesCount } = useRadarMatrix();
-  const { language, featureFlags } = useSettings();
+  const settings = useSettings();
+  const { language, featureFlags } = settings;
+  const isUnlimited = Boolean(settings?.isUnlimited);
   const nocheVivaEnabled = Boolean(featureFlags?.nocheVivaEnabled);
   const { unreadMessagesCount } = useChat();
   const { diaryEntries } = useDiary();
-  const groupsCtx =
-    typeof useGroupsOptional === "function" ? useGroupsOptional() : undefined;
+  const groupsCtx = useGroupsOptional();
   const unreadGroupsCount = groupsCtx?.unreadGroupsCount ?? 0;
 
   const [isMounted, setIsMounted] = useState(false);
-  const [urlQueryTab, setUrlQueryTab] = useState<string>("");
 
   useEffect(() => {
     setIsMounted(true);
   }, []);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const syncSearch = () => {
-      const params = new URLSearchParams(window.location.search);
-      setUrlQueryTab(params.get("tab") || "");
-    };
-    syncSearch();
-    window.addEventListener("popstate", syncSearch);
-    return () => window.removeEventListener("popstate", syncSearch);
-  }, [pathname]);
 
   const upcomingCount = useMemo(
     () => diaryEntries?.filter((e) => e.isUpcoming).length || 0,
@@ -143,7 +135,7 @@ export const BrutalistNav: React.FC<BrutalistNavProps> = ({
         : `${unreadMsgs} mensagens não lidas`
     );
 
-    const hilosLabel = pickLang(language, "Hilos", "Threads", "Conversas");
+    const hilosLabel = pickLang(language, "Mensajes", "Messages", "Mensagens");
     const nightLabel = pickLang(language, "Noche", "Night", "Noite");
     const diaryLabel = pickLang(language, "Agenda", "Diary", "Agenda");
     const accountLabel = pickLang(language, "Perfil", "Profile", "Perfil");
@@ -155,36 +147,6 @@ export const BrutalistNav: React.FC<BrutalistNavProps> = ({
         label: "Radar",
         ariaLabel: "Radar",
         Icon: Compass,
-        subItems: [
-          {
-            id: "radar-echo",
-            href: "/radar/echo",
-            label: pickLang(
-              language,
-              "Publicar estado",
-              "Post status",
-              "Publicar status"
-            ),
-            isActive: pathname === "/radar/echo",
-          },
-          {
-            id: "radar-filters",
-            href: "/radar/filters",
-            label: pickLang(language, "Filtros", "Filters", "Filtros"),
-            isActive: pathname === "/radar/filters",
-          },
-          {
-            id: "radar-travel",
-            href: "/radar/travel",
-            label: pickLang(
-              language,
-              "Modo Viajero",
-              "Travel Mode",
-              "Modo Viajante"
-            ),
-            isActive: pathname === "/radar/travel",
-          },
-        ],
       },
       {
         id: "chat",
@@ -211,7 +173,7 @@ export const BrutalistNav: React.FC<BrutalistNavProps> = ({
           {
             id: "chat-messages",
             href: "/chat",
-            label: pickLang(language, "Mensajes", "Messages", "Mensagens"),
+            label: pickLang(language, "Conversaciones", "Chats", "Conversas"),
             isActive:
               (pathname === "/chat" &&
                 urlQueryTab !== "groups" &&
@@ -354,6 +316,17 @@ export const BrutalistNav: React.FC<BrutalistNavProps> = ({
             label: pickLang(language, "Ajustes", "Settings", "Ajustes"),
             isActive: pathname === "/account/settings",
           },
+          {
+            id: "account-upgrade",
+            href: "/upgrade",
+            label: pickLang(
+              language,
+              "Vessel Unlimited",
+              "Vessel Unlimited",
+              "Vessel Unlimited"
+            ),
+            isActive: pathname === "/upgrade",
+          },
         ],
       },
     ];
@@ -375,23 +348,12 @@ export const BrutalistNav: React.FC<BrutalistNavProps> = ({
     navId: ActiveNavView
   ) => {
     setActiveView(navId);
-    const [targetPath, targetQuery] = targetHref.split("?");
-    if (targetQuery) {
-      const nextTab = new URLSearchParams(targetQuery).get("tab") || "";
-      setUrlQueryTab(nextTab);
-    } else {
-      setUrlQueryTab("");
-    }
+    const [targetPath] = targetHref.split("?");
     const currentFull =
       typeof window !== "undefined"
         ? `${window.location.pathname}${window.location.search}`
         : pathname;
-    if (currentFull !== targetHref) {
-      e.preventDefault();
-      safeStartViewTransition(() => {
-        router.push(targetHref);
-      });
-    } else if (pathname !== targetPath) {
+    if (currentFull !== targetHref || pathname !== targetPath) {
       e.preventDefault();
       safeStartViewTransition(() => {
         router.push(targetHref);
@@ -410,7 +372,7 @@ export const BrutalistNav: React.FC<BrutalistNavProps> = ({
       )}
       aria-hidden={isHiddenByKeyboard || undefined}
       data-keyboard-hidden={isHiddenByKeyboard ? "true" : undefined}
-      className={`fixed bottom-0 left-0 right-0 z-40 px-2 sm:px-4 lg:top-4 lg:bottom-4 lg:left-4 lg:right-auto lg:w-[84px] xl:w-[236px] lg:px-0 lg:pb-0 pointer-events-none pb-[max(env(safe-area-inset-bottom,0px),10px)] select-none transition-[transform,opacity] duration-200 ease-out ${
+      className={`fixed bottom-0 left-0 right-0 z-40 px-2 sm:px-4 lg:top-4 lg:bottom-4 lg:left-4 lg:right-auto lg:w-[84px] xl:w-[192px] lg:px-0 lg:pb-0 pointer-events-none pb-[max(env(safe-area-inset-bottom,0px),10px)] select-none transition-[transform,opacity] duration-200 ease-out ${
         isHiddenByKeyboard
           ? "translate-y-full opacity-0 lg:translate-y-0 lg:opacity-100"
           : "translate-y-0 opacity-100"
@@ -456,7 +418,7 @@ export const BrutalistNav: React.FC<BrutalistNavProps> = ({
                   });
                 }
               }}
-              className="!min-h-[44px] !w-full !px-2 xl:!px-3.5 !rounded-[20px] flex items-center justify-center xl:justify-start border-0 !bg-transparent hover:!bg-obsidian-hover/55 shrink-0"
+              className="!min-h-[44px] !w-full !px-2 xl:!px-2.5 !rounded-[20px] flex items-center justify-center xl:justify-start border-0 !bg-transparent hover:!bg-obsidian-hover/55 shrink-0"
             >
               <VesselLogo
                 size={26}
@@ -498,7 +460,7 @@ export const BrutalistNav: React.FC<BrutalistNavProps> = ({
                         if (!isActive) audioEngine.playPulse();
                         navigateWithTransition(e, href, id);
                       }}
-                      className={`relative flex flex-col xl:flex-row items-center justify-center xl:justify-start xl:gap-3 xl:px-3.5 w-full py-1 h-[54px] sm:h-[56px] lg:h-[54px] xl:h-[44px] ${VESSEL_TOKENS.concentric.dock.inner} border-0 liquid-glass-interactive transition-colors duration-200 group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary select-none ${
+                      className={`relative flex flex-col xl:flex-row items-center justify-center xl:justify-start xl:gap-2.5 xl:px-2.5 w-full py-1 h-[54px] sm:h-[56px] lg:h-[54px] xl:h-[44px] ${VESSEL_TOKENS.concentric.dock.inner} border-0 liquid-glass-interactive transition-colors duration-200 group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary select-none ${
                         isActive
                           ? "text-glass-primary"
                           : "text-glass-secondary hover:text-glass-primary hover:bg-obsidian-hover/55"
@@ -556,11 +518,11 @@ export const BrutalistNav: React.FC<BrutalistNavProps> = ({
                       </span>
                     </MotionLink>
 
-                    {/* Desktop xl+ Curated Submenu Rail */}
-                    {subItems && subItems.length > 0 && (
+                    {/* Desktop xl+ Curated Submenu Rail (solo opción elegida) */}
+                    {isActive && subItems && subItems.length > 0 && (
                       <div
                         data-testid={`desktop-submenu-${id}`}
-                        className="hidden xl:flex flex-col border-l border-glass-rim/35 ml-5 pl-2.5 mt-1 mb-2 space-y-0.5"
+                        className="hidden xl:flex flex-col border-l border-glass-rim/35 ml-3.5 pl-2 mt-1 mb-2 space-y-0.5"
                       >
                         {subItems.map((sub) => (
                           <Link
@@ -572,7 +534,7 @@ export const BrutalistNav: React.FC<BrutalistNavProps> = ({
                               navigateWithTransition(e, sub.href, id);
                             }}
                             aria-current={sub.isActive ? "page" : undefined}
-                            className={`flex items-center min-h-[32px] px-2.5 py-1 rounded-[12px] text-xs font-sans transition-colors truncate ${
+                            className={`flex items-center min-h-[32px] px-2 py-1 rounded-[12px] text-xs font-sans transition-colors truncate ${
                               sub.isActive
                                 ? "bg-electricViolet/12 text-[var(--vessel-accent-ink)] font-semibold"
                                 : "text-glass-secondary hover:text-glass-primary hover:bg-obsidian-hover/45 font-medium"
@@ -587,6 +549,48 @@ export const BrutalistNav: React.FC<BrutalistNavProps> = ({
                 );
               }
             )}
+          </div>
+
+          {/* Desktop Left Rail Persistent Subscription Entry (button role preserves 4 primary links contract) */}
+          <div className="hidden lg:flex flex-col w-full shrink-0 pt-2 mt-2 border-t border-glass-rim/35">
+            <BrutalistButton
+              type="button"
+              variant={isUnlimited ? "glass" : "amber"}
+              size="compact"
+              soundEffect="pulse"
+              data-testid="desktop-rail-upgrade-btn"
+              onClick={() => {
+                audioEngine.playPulse();
+                safeStartViewTransition(() => {
+                  router.push("/upgrade");
+                });
+              }}
+              aria-label={pickLang(
+                language,
+                "Planes y suscripción Vessel Unlimited",
+                "Vessel Unlimited plans & subscription",
+                "Planos e assinatura Vessel Unlimited"
+              )}
+              title={pickLang(
+                language,
+                "Ver planes Vessel Unlimited",
+                "View Vessel Unlimited plans",
+                "Ver planos Vessel Unlimited"
+              )}
+              className="!w-full !min-h-[40px] !px-2 xl:!px-3 !rounded-[18px] flex items-center justify-center xl:justify-start gap-2 text-xs font-sans font-bold"
+            >
+              <Crown
+                className={`w-4 h-4 shrink-0 ${
+                  isUnlimited ? "text-[var(--vessel-sage-ink)]" : ""
+                }`}
+                aria-hidden="true"
+              />
+              <span className="hidden xl:inline truncate">
+                {isUnlimited
+                  ? pickLang(language, "Unlimited Activo", "Unlimited Active", "Unlimited Ativo")
+                  : pickLang(language, "Pasate a Pro", "Go Unlimited", "Ser Unlimited")}
+              </span>
+            </BrutalistButton>
           </div>
         </GlassEffectContainer>
       </div>

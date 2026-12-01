@@ -16,8 +16,9 @@ import { VerificationBadge } from "@/components/auth/VerificationBadge";
 import { AntiGhostBadge } from "@/components/auth/AntiGhostBadge";
 import { hasHostingCapability } from "@/lib/geo/mobility";
 import { CoverPhotoSelectorModal } from "./CoverPhotoSelectorModal";
+import { LegalCommunityFooter } from "@/components/legal/LegalCommunityFooter";
 import {
-  SectionHeroHeader,
+  SubrouteGlassHeader,
   BrutalistSwitch,
   TacticalBadge,
   BrutalistButton,
@@ -54,10 +55,11 @@ import {
   ChevronRight,
   Eye,
   MessageSquareHeart,
+  Crown,
 } from "lucide-react";
 import { VoiceVibePlayer } from "@/components/profile/VoiceVibePlayer";
 import { getRoleDisplayLabel } from "@/data/roleActionCatalog";
-import { pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
 
 export type ProtocolMacroTab = "public" | "vaults" | "logistics" | "security";
 
@@ -87,13 +89,17 @@ export const ProtocolView: React.FC = () => {
     myKinkMatrix,
   } = useRadarMatrix();
   const { boundaries: connectionBoundaries } = useChat();
+  const settings = useSettings();
   const {
     userAlbums,
     isSyncingCloud,
     language,
     t,
     featureFlags,
-  } = useSettings();
+  } = settings;
+  const isUnlimited = Boolean(
+    settings?.isUnlimited || settings?.weekendPass?.isActive
+  );
   const duoModeEnabled = Boolean(featureFlags?.duoModeEnabled);
 
   const [activeMacroTab, setActiveMacroTab] = useState<ProtocolMacroTab>("public");
@@ -215,11 +221,11 @@ export const ProtocolView: React.FC = () => {
   const amenitiesCount = Object.values(myHostCard?.amenities || {}).filter(Boolean).length;
 
   return (
-    <div className="flex flex-col flex-1 p-3 sm:p-5 lg:p-8 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] lg:pb-10 space-y-5 select-none bg-transparent text-glass-primary min-h-[100dvh] w-full">
+    <div className="flex flex-col flex-1 min-h-[100dvh] w-full select-none bg-transparent text-glass-primary">
       {/* =========================================================================
-          CABECERA HERO SUPERIOR CON ACCIONES RÁPIDAS
+          CABECERA GLASS UNIFICADA CON ACCIONES RÁPIDAS
           ========================================================================= */}
-      <SectionHeroHeader
+      <SubrouteGlassHeader
         title={t.account?.myProfileTitle || pickLang(language, "Mi perfil", "My profile", "Meu perfil")}
         tag={
           isSyncingCloud
@@ -234,9 +240,8 @@ export const ProtocolView: React.FC = () => {
           "Live tactical identity, photos, connection boundaries, and privacy shield.",
           "Seu perfil ao vivo, fotos, combinados de encontro e proteção."
         )}
-        variant="violet"
-        icon={<User className="w-4 h-4 text-electricViolet-glow" />}
-        actions={
+        icon={<User className="w-4 h-4 text-electricViolet-glow" aria-hidden="true" />}
+        rightAction={
           <GlassEffectUnion
             unionId="account-header-actions"
             divided={true}
@@ -289,11 +294,12 @@ export const ProtocolView: React.FC = () => {
         }
       />
 
+      <div className="flex-1 w-full max-w-[2200px] mx-auto px-3.5 sm:px-6 lg:px-8 py-4 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] lg:pb-10 space-y-5">
       {/* =========================================================================
           GRID ADAPTATIVO DESKTOP: COLUMNA IZQUIERDA (TARJETA VIVA) + DERECHA (5 BENTO CARDS)
           ========================================================================= */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
-        <div className="lg:col-span-5 xl:col-span-4 lg:sticky lg:top-20 satin-surface-card rounded-3xl p-3.5 sm:p-4 border-0 space-y-3 shadow-card-elevation relative overflow-hidden">
+        <div className="@container lg:col-span-5 xl:col-span-4 lg:sticky lg:top-20 satin-surface-card rounded-3xl p-3.5 sm:p-4 border-0 space-y-3 shadow-card-elevation relative overflow-hidden">
         <div className="absolute top-0 right-0 w-48 h-48 bg-electricViolet/10 rounded-full blur-3xl pointer-events-none" />
 
         {/* Fila superior: Foto + Identidad + Badges de Confianza */}
@@ -431,8 +437,8 @@ export const ProtocolView: React.FC = () => {
                   </div>
                 </div>
               ) : (
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h1 className="text-xl sm:text-2xl font-mono font-black text-glass-primary tracking-tight flex items-center gap-1.5">
+                <div className="flex items-center gap-2 flex-wrap min-w-0">
+                  <h1 className="text-xl sm:text-2xl font-mono font-black text-glass-primary tracking-tight flex flex-wrap items-baseline gap-x-1.5 min-w-0 break-words">
                     <span>{myProfile.codename || "VESSEL_USER"}</span>
                     {myProfile.showAge && (
                       <span className="text-sm sm:text-base font-mono font-bold text-glass-secondary">
@@ -546,7 +552,10 @@ export const ProtocolView: React.FC = () => {
         </div>
 
         {/* BARRA DE CONTROL RÁPIDO UNIFICADA (MODO NIEBLA + AUDIO 5S) */}
-        <div className="satin-surface-card border-0 rounded-2xl shadow-sm flex flex-col sm:flex-row items-stretch">
+        <div
+          data-testid="account-quick-controls-bar"
+          className="satin-surface-card border-0 rounded-2xl shadow-sm flex flex-col @[540px]:flex-row divide-y @[540px]:divide-y-0 @[540px]:divide-x divide-glass-rim/40 items-stretch overflow-hidden"
+        >
           {/* Píldora 1: Modo Niebla (1-Tap Toggle sin ventanas secundarias) */}
           <div
             role="button"
@@ -560,7 +569,7 @@ export const ProtocolView: React.FC = () => {
                 toggleFogMode(!myProfile.isFogMode);
               }
             }}
-            className="flex-1 px-3 py-2 flex items-center justify-between gap-2.5 min-h-[48px] cursor-pointer hover:bg-glass-hover/50 transition-colors rounded-xl select-none"
+            className="flex-1 min-w-0 px-3 py-2.5 flex items-center justify-between gap-2.5 min-h-[48px] cursor-pointer hover:bg-glass-hover/50 transition-colors select-none"
           >
             <div className="flex items-center gap-2 min-w-0">
               <EyeOff className="w-4 h-4 text-electricViolet-glow flex-shrink-0" aria-hidden="true" />
@@ -576,7 +585,7 @@ export const ProtocolView: React.FC = () => {
               </div>
             </div>
 
-            <div onClick={(e) => e.stopPropagation()}>
+            <div onClick={(e) => e.stopPropagation()} className="shrink-0">
               <BrutalistSwitch
                 checked={Boolean(myProfile.isFogMode)}
                 onChange={(nextVal) => {
@@ -590,7 +599,7 @@ export const ProtocolView: React.FC = () => {
           </div>
 
           {/* Píldora 2: Audio de Perfil 5s */}
-          <div className="flex-1 px-3 py-2 flex items-center justify-between gap-2 min-h-[48px]">
+          <div className="flex-1 min-w-0 px-3 py-2.5 flex items-center justify-between gap-2 min-h-[48px]">
             <div className="flex items-center gap-2 min-w-0 flex-1">
               <div className="w-7 h-7 rounded-xl bg-electricViolet/15 border-0 flex items-center justify-center text-electricViolet-glow flex-shrink-0">
                 <Mic className="w-3.5 h-3.5" />
@@ -662,12 +671,12 @@ export const ProtocolView: React.FC = () => {
             ========================================================================= */}
         <div className="satin-surface-card border-0 rounded-2xl p-3 space-y-2.5 shadow-card-elevation">
           {/* Fila 1: Pongo Casa vs Me Muevo (1-Tap Toggle) */}
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-glass-secondary font-bold flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-[10px] font-mono uppercase tracking-wider text-glass-secondary font-bold flex items-center gap-1.5 shrink-0">
               <Home className="w-3.5 h-3.5 text-amber-500" />
               <span>{pickLang(language, "¿LUGAR HOY?", "HOSTING TODAY?", "LOCAL HOJE?")}</span>
             </span>
-            <div className="flex items-center satin-well-input p-0.5 rounded-xl border-0 shadow-inner">
+            <div className="flex items-center flex-wrap satin-well-input p-0.5 rounded-xl border-0 shadow-inner max-w-full">
               <BrutalistButton
                 type="button"
                 variant="ghost"
@@ -712,7 +721,93 @@ export const ProtocolView: React.FC = () => {
       {/* =========================================================================
           2. BENTO GRID HUB DE 5 MÓDULOS TÁCTICOS
           ========================================================================= */}
-      <div className="lg:col-span-7 xl:col-span-8 space-y-2.5">
+      <div className="lg:col-span-7 xl:col-span-8 space-y-3">
+        {/* Tarjeta destacada de Suscripción y Planes */}
+        <StealthCard
+          as="button"
+          type="button"
+          testId="account-membership-card"
+          tone={isUnlimited ? "emerald" : "amber"}
+          padding="md"
+          radius="xl"
+          onClick={() => {
+            audioEngine.playPulse();
+            safeStartViewTransition(() => {
+              router.push("/upgrade");
+            });
+          }}
+          className="w-full flex items-center justify-between gap-3.5 text-left group"
+        >
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div
+              className={`w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform shadow-sm ${
+                isUnlimited
+                  ? "bg-mintNeon/18 text-[var(--vessel-sage-ink)]"
+                  : "bg-champagneGold/18 text-[var(--vessel-amber-ink)]"
+              }`}
+            >
+              <Crown className="w-6 h-6" aria-hidden="true" />
+            </div>
+            <div className="min-w-0 space-y-1">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="text-xs sm:text-sm font-sans font-bold text-glass-primary tracking-wide truncate">
+                  {isUnlimited
+                    ? pickLang(
+                        language,
+                        "Vessel Unlimited Activo",
+                        "Vessel Unlimited Active",
+                        "Vessel Unlimited Ativo"
+                      )
+                    : pickLang(
+                        language,
+                        "Pasate a Vessel Unlimited",
+                        "Upgrade to Vessel Unlimited",
+                        "Assine o Vessel Unlimited"
+                      )}
+                </h3>
+                <TacticalBadge
+                  variant={isUnlimited ? "emerald" : "amber"}
+                  size="xs"
+                >
+                  {isUnlimited
+                    ? pickLang(language, "ILIMITADO", "UNLIMITED", "ILIMITADO")
+                    : pickLang(language, "PLAN GRATUITO", "FREE PLAN", "PLANO GRATUITO")}
+                </TacticalBadge>
+              </div>
+              <p className="text-[11px] font-sans text-glass-secondary truncate">
+                {isUnlimited
+                  ? pickLang(
+                      language,
+                      "Tenés álbumes, bóvedas, Modo Viajero y alcance total.",
+                      "Full access to albums, vaults, Travel Mode & wide reach.",
+                      "Acesso total a álbuns, cofres, Modo Viajante e alcance amplo."
+                    )
+                  : pickLang(
+                      language,
+                      "Álbumes y bóvedas ilimitadas, chat >10 km y pases flexibles desde $0.99.",
+                      "Unlimited albums & vaults, >10 km chat & flexible passes from $0.99.",
+                      "Álbuns e cofres ilimitados, chat >10 km e passes a partir de $0.99."
+                    )}
+              </p>
+            </div>
+          </div>
+
+          <span
+            className={`shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-sans font-bold transition-colors ${
+              isUnlimited
+                ? "bg-mintNeon/18 text-[var(--vessel-sage-ink)]"
+                : "bg-champagneGold/22 text-[var(--vessel-amber-ink)]"
+            }`}
+          >
+            <span>
+              {isUnlimited
+                ? pickLang(language, "Mi plan", "My plan", "Meu plano")
+                : pickLang(language, "Ver planes", "View plans", "Ver planos")}
+            </span>
+            <ChevronRight className="w-4 h-4" aria-hidden="true" />
+          </span>
+        </StealthCard>
+
         <div className="flex items-center justify-between px-1">
           <span className="text-xs font-sans font-semibold text-glass-secondary tracking-[-0.01em]">
             {pickLang(language, "Módulos de tu perfil", "Profile modules", "Módulos do seu perfil")}
@@ -1034,6 +1129,9 @@ export const ProtocolView: React.FC = () => {
           </StealthCard>
         </div>
       </div>
+      </div>
+
+      <LegalCommunityFooter language={language} className="pt-4 pb-2" />
       </div>
 
       {/* Modal de Selección / Subida de Foto de Portada */}

@@ -5,7 +5,7 @@ import { CheckCircle2, Circle, Clock, Pill, X } from "lucide-react";
 import { useDiary, useSettings } from "@/context/VesselContext";
 import { DoxyPepTracker } from "@/types/vessel";
 import { formatDiaryDateDisplay } from "@/lib/calendar/dateLocale";
-import { pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
 import { BrutalistButton, StealthCard, TacticalBadge } from "@/components/ui";
 
 interface DoxyPepTrackerCardProps {

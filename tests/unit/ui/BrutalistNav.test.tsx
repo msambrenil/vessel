@@ -67,6 +67,7 @@ vi.mock("@/context/VesselContext", () => ({
 }));
 
 let mockPathname = "/";
+let mockSearchParams = new URLSearchParams();
 const mockPush = vi.fn();
 
 vi.mock("@/lib/navigation/router", async () => {
@@ -85,7 +86,7 @@ vi.mock("@/lib/navigation/router", async () => {
       refresh: vi.fn(),
     }),
     usePathname: () => mockPathname,
-    useSearchParams: () => new URLSearchParams(),
+    useSearchParams: () => mockSearchParams,
   };
 });
 
@@ -95,15 +96,16 @@ describe("BrutalistNav — Navegación Principal Shell 3.0", () => {
     mockChatMessages = {};
     mockUnreadPulsesCount = 0;
     mockPathname = "/";
+    mockSearchParams = new URLSearchParams();
     mockNocheVivaEnabled = false;
   });
 
-  it("debe renderizar la navegación canónica de 4 nodos (Radar, Hilos, Agenda, Perfil) cuando Noche Viva está desactivada", async () => {
+  it("debe renderizar la navegación canónica de 4 nodos (Radar, Mensajes, Agenda, Perfil) cuando Noche Viva está desactivada", async () => {
     await act(async () => {
       render(<BrutalistNav />);
     });
     expect(screen.getByRole("link", { name: /Radar/i })).toHaveAttribute("href", "/radar");
-    expect(screen.getByRole("link", { name: /Hilos/i })).toHaveAttribute("href", "/chat");
+    expect(screen.getByRole("link", { name: /Mensajes/i })).toHaveAttribute("href", "/chat");
     expect(screen.getByRole("link", { name: /Agenda/i })).toHaveAttribute("href", "/diary");
     expect(screen.queryByRole("link", { name: /Noche/i })).toBeNull();
     expect(screen.getByRole("link", { name: /Perfil/i })).toHaveAttribute("href", "/account");
@@ -117,20 +119,20 @@ describe("BrutalistNav — Navegación Principal Shell 3.0", () => {
     expect(screen.getByRole("link", { name: /Noche/i })).toHaveAttribute("href", "/nightlife");
   });
 
-  it("debe disparar setActiveView y audioEngine.playPulse al presionar Hilos", async () => {
+  it("debe disparar setActiveView y audioEngine.playPulse al presionar Mensajes", async () => {
     const playPulseSpy = vi.spyOn(audioEngine, "playPulse");
     await act(async () => {
       render(<BrutalistNav />);
     });
 
-    const hilosTab = screen.getByRole("link", { name: /Hilos/i });
+    const hilosTab = screen.getByRole("link", { name: /Mensajes/i });
     fireEvent.click(hilosTab);
 
     expect(mockSetActiveView).toHaveBeenCalledWith("chat");
     expect(playPulseSpy).toHaveBeenCalledTimes(1);
   });
 
-  it("debe mostrar el badge de mensajes sin leer en Hilos cuando hay mensajes nuevos", async () => {
+  it("debe mostrar el badge de mensajes sin leer en Mensajes cuando hay mensajes nuevos", async () => {
     mockUnreadPulsesCount = 0;
     mockChatMessages = {
       user1: [
@@ -144,7 +146,7 @@ describe("BrutalistNav — Navegación Principal Shell 3.0", () => {
     expect(screen.getByText("2")).toBeInTheDocument();
   });
 
-  it("debe agregar en Hilos tanto mensajes sin leer como toques/pulsos entrantes", async () => {
+  it("debe agregar en Mensajes tanto mensajes sin leer como toques/pulsos entrantes", async () => {
     mockUnreadPulsesCount = 3;
     mockChatMessages = {
       user1: [
@@ -161,11 +163,11 @@ describe("BrutalistNav — Navegación Principal Shell 3.0", () => {
     expect(badge).toHaveAttribute("title", "5 novedades (2 mensajes, 3 toques)");
   });
 
-  it("debe activar Hilos y llamar a setActiveView('chat') cuando la ruta es /chat", async () => {
+  it("debe activar Mensajes y llamar a setActiveView('chat') cuando la ruta es /chat", async () => {
     mockPathname = "/chat";
     render(<BrutalistNav />);
 
-    expect(screen.getByRole("link", { name: /Hilos/i })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: /^Mensajes$/i })).toHaveAttribute("aria-current", "page");
     expect(mockSetActiveView).toHaveBeenCalledWith("chat");
   });
 
@@ -221,7 +223,7 @@ describe("BrutalistNav — Navegación Principal Shell 3.0", () => {
     mockPathname = "/radar";
     render(<BrutalistNav />);
 
-    const hilosLink = screen.getByRole("link", { name: /Hilos/i });
+    const hilosLink = screen.getByRole("link", { name: /Mensajes/i });
     expect(hilosLink.innerHTML).toContain("text-glass-secondary");
     expect(hilosLink.innerHTML).not.toContain("text-slate-200");
   });
@@ -248,24 +250,47 @@ describe("BrutalistNav — Navegación Principal Shell 3.0", () => {
     expect(navRetracted.getAttribute("data-keyboard-hidden")).toBe("true");
   });
 
-  it("expande el rail desktop verticalmente (lg:bottom-4, xl:w-[236px]) y renderiza submenús con Morbos, Testimonios y Aviso anónimo ETS", () => {
+  it("ajusta el ancho del rail desktop (xl:w-[192px]), elimina submenú en Radar y despliega solo el submenú de la opción activa", () => {
     mockPathname = "/radar";
-    render(<BrutalistNav />);
+    const { rerender } = render(<BrutalistNav />);
 
     const nav = screen.getByRole("navigation");
     expect(nav.className).toContain("lg:bottom-4");
-    expect(nav.className).toContain("xl:w-[236px]");
+    expect(nav.className).toContain("xl:w-[192px]");
 
-    expect(screen.getByTestId("desktop-submenu-grid")).toBeInTheDocument();
+    // En /radar no debe haber submenú en Radar ni en los demás ítems inactivos
+    expect(screen.queryByTestId("desktop-submenu-grid")).toBeNull();
+    expect(screen.queryByTestId("desktop-submenu-chat")).toBeNull();
+    expect(screen.queryByTestId("desktop-submenu-diary")).toBeNull();
+    expect(screen.queryByTestId("desktop-submenu-account")).toBeNull();
+
+    // En /chat solo despliega el submenú de Mensajes (Conversaciones, Grupos, Toques)
+    mockPathname = "/chat";
+    mockSearchParams = new URLSearchParams("tab=pulses");
+    rerender(<BrutalistNav />);
     expect(screen.getByTestId("desktop-submenu-chat")).toBeInTheDocument();
-    expect(screen.getByTestId("desktop-submenu-diary")).toBeInTheDocument();
-    expect(screen.getByTestId("desktop-submenu-account")).toBeInTheDocument();
-
-    expect(screen.getByRole("link", { name: "Publicar estado" })).toHaveAttribute("href", "/radar/echo");
-    expect(screen.getByRole("link", { name: "Filtros" })).toHaveAttribute("href", "/radar/filters");
-    expect(screen.getByRole("link", { name: "Modo Viajero" })).toHaveAttribute("href", "/radar/travel");
+    expect(screen.queryByTestId("desktop-submenu-diary")).toBeNull();
+    expect(screen.queryByTestId("desktop-submenu-account")).toBeNull();
+    expect(screen.getByRole("link", { name: "Conversaciones" })).toHaveAttribute("href", "/chat");
     expect(screen.getByRole("link", { name: "Grupos" })).toHaveAttribute("href", "/chat?tab=groups");
+    const pulsesLink = screen.getByRole("link", { name: "Toques" });
+    expect(pulsesLink).toHaveAttribute("href", "/chat?tab=pulses");
+    expect(pulsesLink).toHaveAttribute("aria-current", "page");
+
+    // En /diary solo despliega el submenú de Agenda
+    mockPathname = "/diary";
+    mockSearchParams = new URLSearchParams();
+    rerender(<BrutalistNav />);
+    expect(screen.getByTestId("desktop-submenu-diary")).toBeInTheDocument();
+    expect(screen.queryByTestId("desktop-submenu-chat")).toBeNull();
+    expect(screen.getByRole("link", { name: "Nueva cita" })).toHaveAttribute("href", "/diary/new");
     expect(screen.getByRole("link", { name: "Aviso anónimo ETS" })).toHaveAttribute("href", "/diary/exposure");
+
+    // En /account solo despliega el submenú de Perfil
+    mockPathname = "/account";
+    rerender(<BrutalistNav />);
+    expect(screen.getByTestId("desktop-submenu-account")).toBeInTheDocument();
+    expect(screen.queryByTestId("desktop-submenu-diary")).toBeNull();
     expect(screen.getByRole("link", { name: "Salud y Seguridad" })).toHaveAttribute("href", "/account/security");
     expect(screen.getByRole("link", { name: "Morbos" })).toHaveAttribute("href", "/account/kinks");
     expect(screen.getByRole("link", { name: "Testimonios" })).toHaveAttribute("href", "/account/testimonials");

@@ -26,7 +26,7 @@ import { SendMediaModal } from "./SendMediaModal";
 import { ChatMediaViewerModal } from "./ChatMediaViewerModal";
 import { BoundaryManagerModal } from "./BoundaryManagerModal";
 import { KIND_CLOSURE_MESSAGES } from "@/data/energyCatalog";
-import { pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import { isProfileAvailableNow } from "@/lib/presence/availability";
 import { getLocalTodayIso } from "@/lib/calendar/dateLocale";
@@ -204,11 +204,11 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
     }
   }, [messages.length]);
 
-  if (!profile) return null;
+  const resolvedProfileId = profile?.id ?? profileId;
 
   const handleSend = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    if (!inputMessage.trim() || activeBoundary?.chatStatus === "readonly" || activeBoundary?.chatStatus === "disconnected") return;
+    if (!profile || !inputMessage.trim() || activeBoundary?.chatStatus === "readonly" || activeBoundary?.chatStatus === "disconnected") return;
 
     setIsSendingMessage(true);
     sendChatMessage(profileId, inputMessage.trim(), isBurnMode);
@@ -255,17 +255,17 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
   }, []);
 
   const handleArchivePhoto = React.useCallback((url: string, msgId: string) => {
-    archivePhotosToDossier(profile.id, [url]);
+    archivePhotosToDossier(resolvedProfileId, [url]);
     setArchivedMediaIds((prev) => ({ ...prev, [msgId]: true }));
-  }, [archivePhotosToDossier, profile.id]);
+  }, [archivePhotosToDossier, resolvedProfileId]);
 
   const handleRevokeAlbumAccess = React.useCallback((albumId: string, msgId: string) => {
-    revokeAlbumAccessInChat(profile.id, albumId, msgId);
-  }, [revokeAlbumAccessInChat, profile.id]);
+    revokeAlbumAccessInChat(resolvedProfileId, albumId, msgId);
+  }, [revokeAlbumAccessInChat, resolvedProfileId]);
 
   const handleUnrevokeAlbumAccess = React.useCallback((albumId: string, msgId: string) => {
-    unrevokeAlbumAccessInChat(profile.id, albumId, msgId);
-  }, [unrevokeAlbumAccessInChat, profile.id]);
+    unrevokeAlbumAccessInChat(resolvedProfileId, albumId, msgId);
+  }, [unrevokeAlbumAccessInChat, resolvedProfileId]);
 
   const handleUpdateEncounterTicketStatus = React.useCallback((ticketId: string, status: "confirmed" | "declined") => {
     updateEncounterTicketStatus(ticketId, status);
@@ -283,7 +283,7 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
   }, [closePactSheet, profileId, router]);
 
   const handleOpenEnRouteRoute = React.useCallback(() => {
-    openEnRouteModal?.(profile);
+    if (profile) openEnRouteModal?.(profile);
     safeStartViewTransition(() => {
       router.push(`/chat/${profileId}/en-route`);
     });
@@ -295,23 +295,23 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
 
   const handleReactivateUser = React.useCallback(() => {
     audioEngine.playPulse();
-    removeBoundaryProtocol(profile.id);
-  }, [removeBoundaryProtocol, profile.id]);
+    removeBoundaryProtocol(resolvedProfileId);
+  }, [removeBoundaryProtocol, resolvedProfileId]);
 
   const handleCancelRendezvousPin = React.useCallback((pId: string) => {
     cancelRendezvousPin(pId);
   }, [cancelRendezvousPin]);
 
   const handleUnlockPhase2Waypoint = React.useCallback((wpId: string) => {
-    unlockPhase2Waypoint(wpId, profile.id);
-  }, [unlockPhase2Waypoint, profile.id]);
+    unlockPhase2Waypoint(wpId, resolvedProfileId);
+  }, [unlockPhase2Waypoint, resolvedProfileId]);
 
   const handleToggleRetention = React.useCallback(() => {
     setIsTogglingRetention(true);
     audioEngine.playVaultUnlock();
-    toggleChatRetention(profile.id);
+    toggleChatRetention(resolvedProfileId);
     setTimeout(() => setIsTogglingRetention(false), 450);
-  }, [toggleChatRetention, profile.id]);
+  }, [toggleChatRetention, resolvedProfileId]);
 
   const quickReplies = useMemo(
     () => [
@@ -340,10 +340,10 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
 
   const handleClose = React.useCallback(() => {
     if (currentRetention === "ephemeral") {
-      clearChatHistory(profile.id);
+      clearChatHistory(resolvedProfileId);
     }
     onClose();
-  }, [currentRetention, profile.id, clearChatHistory, onClose]);
+  }, [currentRetention, resolvedProfileId, clearChatHistory, onClose]);
 
   useEffect(() => {
     return () => {
@@ -395,6 +395,8 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
     isSendMediaModalOpen,
     activeViewerMedia,
   ]);
+
+  if (!profile) return null;
 
   return (
     <div

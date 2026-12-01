@@ -48,6 +48,7 @@ import {
   Compass,
   HeartHandshake,
   MapPin,
+  Plane,
   Building2,
   CreditCard,
   Sparkles,
@@ -425,6 +426,23 @@ export const SystemVersionTab: React.FC<SystemVersionTabProps> = ({ currentStaff
             disabled={!canExecuteCommands || isLoading}
             switchVariant="violet"
             switchAriaLabel="Toggle Pases Finde"
+          />
+
+          <FeatureFlagCard
+            title="Modo Viajero y Exploración de Zonas"
+            description="Habilita el explorador de ciudades argentinas y barrios en Radar (/radar/travel) junto con el aviso 'Viajo pronto'."
+            categoryLabel="Descubrimiento"
+            icon={<Plane className="w-4 h-4 text-[var(--vessel-amber-ink)]" />}
+            checked={controlState?.featureFlags?.travelModeEnabled ?? true}
+            onChange={() =>
+              void handleToggleFeatureFlag(
+                "travelModeEnabled",
+                controlState?.featureFlags?.travelModeEnabled ?? true
+              )
+            }
+            disabled={!canExecuteCommands || isLoading}
+            switchVariant="amber"
+            switchAriaLabel="Toggle Modo Viajero"
           />
 
           <FeatureFlagCard

@@ -24,6 +24,7 @@ vi.mock("@/lib/navigation/router", async () => {
     default: MockLink,
     Link: MockLink,
     usePathname: () => "/radar",
+    useSearchParams: () => new URLSearchParams(),
     useRouter: () => ({
       push: vi.fn(),
       replace: vi.fn(),
@@ -71,7 +72,7 @@ vi.mock("@/context/VesselContext", () => ({
     t: {
       nav: {
         radar: "Radar",
-        chat: "Hilos",
+        chat: "Mensajes",
         nightlife: "Noche",
         diary: "Agenda",
         account: "Perfil",
@@ -251,7 +252,7 @@ describe("Liquid Glass Phase 5 QA — Ergonomics, 120 FPS Architecture & WCAG St
 
       const labels = primaryLinks.map((l) => l.getAttribute("aria-label"));
       expect(labels).toContain("Radar");
-      expect(labels).toContain("Hilos");
+      expect(labels).toContain("Mensajes");
       expect(labels).toContain("Agenda");
       expect(labels).toContain("Perfil");
       expect(labels).not.toContain("Noche");

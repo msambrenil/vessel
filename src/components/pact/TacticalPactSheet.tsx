@@ -14,7 +14,6 @@ import {
   Zap,
   Moon,
   Users,
-  ChevronLeft,
 } from "lucide-react";
 import { ExitProtocol, PreFlightProtection } from "@/types/vessel";
 import {
@@ -27,7 +26,7 @@ import {
   useDiary,
 } from "@/context/VesselContext";
 import { SwipeToAcceptButton } from "./SwipeToAcceptButton";
-import { pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import {
   StealthButton,
@@ -36,9 +35,9 @@ import {
   StealthChoiceChip,
   StealthInput,
   StealthSelect,
+  SubrouteGlassHeader,
   GlassEffectContainer,
   VESSEL_TOKENS,
-  updateInteractiveSpecularPointer,
   lockBodyScroll,
   unlockBodyScroll,
 } from "@/components/ui";
@@ -343,60 +342,57 @@ export const TacticalPactSheet: React.FC<TacticalPactSheetProps> = ({
       />
 
       {/* Header Canónico */}
-      <div className="flex items-center justify-between p-3.5 sm:p-4 border-0 liquid-glass-sticky-bar shrink-0">
-        <div className="flex items-center gap-3 min-w-0">
-          <StealthButton
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={onClose || closePactSheet}
-            onPointerMove={updateInteractiveSpecularPointer}
-            aria-label={pickLang(
-              language,
-              "Cerrar El Pacto",
-              "Close Tactical Pact",
-              "Fechar Pacto Tático"
-            )}
-            className={`relative inline-flex items-center justify-center gap-1.5 min-h-[40px] min-w-[44px] pl-2.5 pr-3.5 py-0 rounded-full ${VESSEL_TOKENS.materials.pill} ${VESSEL_TOKENS.materials.interactive} ${VESSEL_TOKENS.touch.hitSlopY} text-glass-primary hover:bg-obsidian-hover/65 shrink-0`}
-          >
-            <ChevronLeft className="w-5 h-5 stroke-[2.25] shrink-0" />
-            <span className="text-xs font-sans font-semibold tracking-[-0.01em] text-glass-primary">
-              {pickLang(language, "Volver", "Back", "Voltar")}
-            </span>
-          </StealthButton>
-          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-[14px] bg-electricViolet/15 border-0 flex items-center justify-center text-electricViolet-glow shrink-0">
-            <ShieldCheck className="w-5 h-5 stroke-[2.5]" aria-hidden="true" />
-          </div>
-          <div className="min-w-0">
-            <h2 className="text-sm sm:text-base font-sans font-bold tracking-[-0.015em] text-glass-primary flex items-center gap-2 flex-wrap">
-              <span>
-                {pickLang(
-                  language,
-                  "Pactar Encuentro",
-                  "Seal Meetup",
-                  "Firmar Encontro"
-                )}
-              </span>
-              <StealthBadge
-                variant={isAcceptedLocally ? "emerald" : "neutral"}
-                size="xs"
-              >
-                {isAcceptedLocally
-                  ? pickLang(language, "SELLADO", "SEALED", "SELADO")
-                  : pickLang(language, "3 PASOS", "3 STEPS", "3 PASSOS")}
-              </StealthBadge>
-            </h2>
-            <p className="text-xs text-glass-muted font-sans truncate">
+      <SubrouteGlassHeader
+        floatingDesktop={false}
+        sticky={false}
+        hideDesktopBack={embedded}
+        enableEscapeClose={false}
+        onBack={onClose || closePactSheet}
+        backLabel={pickLang(language, "Volver", "Back", "Voltar")}
+        backAriaLabel={
+          embedded
+            ? pickLang(language, "Volver al chat", "Back to chat", "Voltar ao chat")
+            : pickLang(language, "Cerrar El Pacto", "Close Tactical Pact", "Fechar Pacto Tático")
+        }
+        closeAriaLabel={pickLang(
+          language,
+          "Cerrar El Pacto",
+          "Close Tactical Pact",
+          "Fechar Pacto Tático"
+        )}
+        icon={
+          <ShieldCheck
+            className="w-4 h-4 text-[var(--vessel-accent-ink)] shrink-0"
+            aria-hidden="true"
+          />
+        }
+        title={
+          <span className="inline-flex items-center gap-2 flex-wrap">
+            <span>
               {pickLang(
                 language,
-                `Acuerdo directo con ${partnerName}`,
-                `Direct agreement with ${partnerName}`,
-                `Acordo direto com ${partnerName}`
+                "Pactar Encuentro",
+                "Seal Meetup",
+                "Firmar Encontro"
               )}
-            </p>
-          </div>
-        </div>
-      </div>
+            </span>
+            <StealthBadge
+              variant={isAcceptedLocally ? "emerald" : "neutral"}
+              size="xs"
+            >
+              {isAcceptedLocally
+                ? pickLang(language, "SELLADO", "SEALED", "SELADO")
+                : pickLang(language, "3 PASOS", "3 STEPS", "3 PASSOS")}
+            </StealthBadge>
+          </span>
+        }
+        subtitle={pickLang(
+          language,
+          `Acuerdo directo con ${partnerName}`,
+          `Direct agreement with ${partnerName}`,
+          `Acordo direto com ${partnerName}`
+        )}
+      />
 
       {/* PIN Bilateral Activo */}
       {isAcceptedLocally && existingPact?.rendezvousPin && (

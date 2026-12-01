@@ -34,7 +34,7 @@ import {
   useToast,
 } from "@/components/ui";
 import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
-import { pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
 import { compressImage } from "@/lib/firebase/storageService";
 import { GroupCategoryIcon, getGroupCategoryLabel } from "./groupCategoryUi";
 
@@ -324,7 +324,7 @@ export const GroupFormView: React.FC<GroupFormViewProps> = ({
 
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-2xl mx-auto p-3.5 sm:p-5 pb-24 space-y-4"
+        className="w-full max-w-[2200px] mx-auto px-3.5 sm:px-6 lg:px-8 py-4 pb-24 space-y-4"
       >
         {isCreateBlocked && (
           <AlertBanner

@@ -35,7 +35,7 @@ import {
   TacticalSearchInput,
 } from "@/components/ui";
 import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
-import { pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
 import { formatLocaleTime24h } from "@/lib/calendar/dateLocale";
 import { resolveGroupMembersWithProximity } from "@/lib/groups/groupProximity";
 import {

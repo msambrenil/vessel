@@ -28,6 +28,10 @@ import {
   onAuthChange,
   AuthActionResult,
 } from "@/lib/firebase/authService";
+import {
+  deleteCurrentUserAccount,
+  AccountDeletionResult,
+} from "@/lib/firebase/accountDeletionService";
 import { saveFullUserDataToCloud, subscribeToFullUserData } from "@/lib/firebase/userDataService";
 import { loadFromStorage, saveToStorage, removeFromStorage, STORAGE_KEYS } from "@/lib/storage/localStorageSync";
 import { useSettings } from "./SettingsContext";
@@ -197,6 +201,7 @@ export interface AuthContextType {
   linkAccountWithEmail: (email: string, password: string) => Promise<AuthActionResult>;
   loginAsGuest: () => Promise<AuthActionResult>;
   logout: () => Promise<void>;
+  deleteAccount: (currentPassword?: string) => Promise<AccountDeletionResult>;
   verifyIdentity: (data: {
     method: VerificationMethod;
     avatarUrl: string;
@@ -732,6 +737,41 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children, onLogoutCl
     setAuthModalMode("login");
   }, [onLogoutCleanup, cleanupUserSessionData]);
 
+  const deleteAccount = useCallback(
+    async (currentPassword?: string): Promise<AccountDeletionResult> => {
+      const result = await deleteCurrentUserAccount({
+        codename: myProfile.codename,
+        currentPassword,
+        lang: language,
+      });
+
+      if (!result.success) {
+        return result;
+      }
+
+      audioEngine.playStateSwitch("dormant");
+      setAuthUser(null);
+      setIsCloudConnected(false);
+      setCurrentUserUid("unauthenticated");
+      uidRef.current = "unauthenticated";
+      setMyProfile(CLEAN_UNAUTHENTICATED_PROFILE);
+      setMyBodyStateInternal("open");
+      cleanupUserSessionData();
+      if (onLogoutCleanup) {
+        onLogoutCleanup();
+      }
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(
+          new CustomEvent("vessel:user-switched", { detail: { uid: null } })
+        );
+      }
+      setAuthModalMode("login");
+
+      return result;
+    },
+    [myProfile.codename, language, cleanupUserSessionData, onLogoutCleanup]
+  );
+
   // Escucha activa del Control Maestro para forzado de cierre de sesión
   useEffect(() => {
     const unsub = subscribeToSystemControl((state) => {
@@ -911,6 +951,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children, onLogoutCl
       linkAccountWithEmail,
       loginAsGuest,
       logout,
+      deleteAccount,
       verifyIdentity,
       removeVerification,
       updateUserAvatar,
@@ -947,6 +988,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children, onLogoutCl
       linkAccountWithEmail,
       loginAsGuest,
       logout,
+      deleteAccount,
       verifyIdentity,
       removeVerification,
       updateUserAvatar,

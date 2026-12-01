@@ -40,10 +40,6 @@ vi.mock("@/components/diary/DiaryHealthSection", () => ({
   DiaryHealthSection: () => <div data-testid="diary-health-section">DiaryHealth Content</div>,
 }));
 
-vi.mock("@/components/safety/EmergencyLinesCard", () => ({
-  EmergencyLinesCard: () => <div data-testid="emergency-lines-card">EmergencyLines Content</div>,
-}));
-
 vi.mock("@/components/account/LocationPrivacySection", () => ({
   LocationPrivacySection: () => <div data-testid="location-privacy-section">LocationPrivacy Content</div>,
 }));
@@ -133,7 +129,6 @@ describe("Zero-Modal — Fase 3 (Centro de Identidad y Ajustes)", () => {
     // Todos los bloques visibles inmediatamente al entrar en orden jerárquico
     expect(screen.getByTestId("security-posture-summary")).toBeInTheDocument();
     expect(screen.getByTestId("diary-health-section")).toBeInTheDocument();
-    expect(screen.getByTestId("emergency-lines-card")).toBeInTheDocument();
     expect(screen.getByTestId("location-privacy-section")).toBeInTheDocument();
     expect(screen.getByTestId("reputation-tab")).toBeInTheDocument();
     expect(screen.getByTestId("boundaries-list-card")).toBeInTheDocument();

@@ -27,7 +27,7 @@ const sharedRules = {
   "no-empty": ["warn", { allowEmptyCatch: true }],
   "no-extra-boolean-cast": "warn",
   "no-useless-escape": "warn",
-  "react-hooks/rules-of-hooks": "warn",
+  "react-hooks/rules-of-hooks": "error",
   "react-hooks/exhaustive-deps": "warn",
   "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
 };
@@ -83,5 +83,23 @@ export default [
       "react-refresh": reactRefresh,
     },
     rules: sharedRules,
+  },
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/lib/i18n/translations.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "@/lib/i18n/translations",
+              message:
+                "Do not import the monolithic 3-language barrel in production code. Use useI18n() from @/context/VesselContext, @/lib/i18n, @/lib/i18n/types, or @/lib/i18n/localize.",
+            },
+          ],
+        },
+      ],
+    },
   },
 ];

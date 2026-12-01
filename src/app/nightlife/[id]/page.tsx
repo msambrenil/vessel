@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { useAuth, useLogistics, useRadarMatrix, useSettings } from "@/context/VesselContext";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
-import { pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
 import {
   BrutalistButton,
   EmptyState,
@@ -47,6 +47,16 @@ export default function NightlifeEventDetailPage() {
   const { profiles, setSelectedProfile } = useRadarMatrix();
   const { currentUserUid } = useAuth();
   const { featureFlags, language } = useSettings();
+
+  const event = useMemo(() => {
+    const list = Array.isArray(nightlifeEvents) ? nightlifeEvents : [];
+    return list.find((ev) => ev.id === eventId) || null;
+  }, [nightlifeEvents, eventId]);
+
+  const confirmedProfiles = useMemo(() => {
+    if (!event || !Array.isArray(profiles)) return [];
+    return profiles.filter((p) => event.confirmedAttendees.includes(p.id));
+  }, [event, profiles]);
 
   if (!featureFlags?.nocheVivaEnabled) {
     return (
@@ -87,27 +97,16 @@ export default function NightlifeEventDetailPage() {
     );
   }
 
-  const event = useMemo(() => {
-    const list = Array.isArray(nightlifeEvents) ? nightlifeEvents : [];
-    return list.find((ev) => ev.id === eventId) || null;
-  }, [nightlifeEvents, eventId]);
-
-  const confirmedProfiles = useMemo(() => {
-    if (!event || !Array.isArray(profiles)) return [];
-    return profiles.filter((p) => event.confirmedAttendees.includes(p.id));
-  }, [event, profiles]);
-
   if (!event) {
     return (
-      <div className="flex min-h-[100dvh] w-full flex-col px-2 pb-24 pt-2 sm:px-4">
+      <div className="flex min-h-[100dvh] w-full flex-col">
         <SubrouteGlassHeader
           title={pickLang(language, "Detalle del evento", "Event details", "Detalhes do evento")}
           subtitle={pickLang(language, "Noche Viva", "Nightlife", "Vida Noturna")}
-          maxWidthClassName="max-w-6xl"
           onBack={() => router.push("/nightlife")}
           backLabel={pickLang(language, "Volver", "Back", "Voltar")}
         />
-        <div className="pt-8">
+        <main className="flex-1 w-full max-w-[2200px] mx-auto px-3.5 sm:px-6 lg:px-8 py-8 pb-24">
           <EmptyState
             icon={<Calendar className="h-6 w-6" />}
             iconTone="amber"
@@ -130,7 +129,7 @@ export default function NightlifeEventDetailPage() {
               </BrutalistButton>
             }
           />
-        </div>
+        </main>
       </div>
     );
   }
@@ -142,16 +141,16 @@ export default function NightlifeEventDetailPage() {
       event.confirmedAttendees.includes(currentUserUid));
 
   return (
-    <div className="flex min-h-[100dvh] w-full flex-col gap-4 px-2 pb-28 pt-2 sm:px-4">
+    <div className="flex min-h-[100dvh] w-full flex-col">
       <SubrouteGlassHeader
         title={event.name}
         subtitle={`${event.venueName} • ${event.neighborhood}`}
         icon={<Flame className="h-4 w-4 text-[var(--vessel-crimson-ink)]" />}
-        maxWidthClassName="max-w-6xl"
         onBack={() => router.push("/nightlife")}
         backLabel={pickLang(language, "Noche Viva", "Nightlife", "Vida Noturna")}
       />
 
+      <main className="flex-1 w-full max-w-[2200px] mx-auto px-3.5 sm:px-6 lg:px-8 py-4 space-y-4 pb-28">
       {/* 1. Cinema Hero Card */}
       <StealthCard
         tone="card"
@@ -380,6 +379,7 @@ export default function NightlifeEventDetailPage() {
           </div>
         )}
       </section>
+      </main>
     </div>
   );
 }

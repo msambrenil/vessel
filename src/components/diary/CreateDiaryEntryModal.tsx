@@ -16,7 +16,7 @@ import {
   RoleType,
   VesselProfile,
 } from "@/types/vessel";
-import { pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
 import {
   X,
   Calendar,
@@ -760,7 +760,7 @@ export const CreateDiaryEntryModal: React.FC<CreateDiaryEntryModalProps> = ({
         {/* ========================================================
             CUERPO DEL MODAL (SCROLLABLE, FLUJO ADAPTATIVO 2 PASOS)
             ======================================================== */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-4">
+        <div className={embedded ? "space-y-4" : "flex-1 overflow-y-auto p-4 space-y-4"}>
           {/* =======================================================
               RUTA 1: CITA FUTURA (isUpcoming = true)
               ======================================================= */}

@@ -22,7 +22,7 @@ import {
 import { VesselProfile } from "@/types/vessel";
 import { PulseCard } from "./PulseCard";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
-import { pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
 import {
   isGhostOrMockProfile,
   isGhostOrMockProfileId,

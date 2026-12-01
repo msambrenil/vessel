@@ -1,5 +1,6 @@
 import { SupportedLanguage } from "@/types/vessel";
 import { pickLang } from "@/lib/i18n/localize";
+import { getBcp47Locale, getCachedTranslations } from "@/lib/i18n";
 
 /**
  * VESSEL — Utilidades de Localización Temporal y Zona Horaria Local (UTC-3 / ART)
@@ -45,9 +46,7 @@ export function formatDiaryDateDisplay(
   if (!dateObj) return isoDateStr;
 
   try {
-    const locale =
-      language === "pt" ? "pt-BR" : language === "es" ? "es-AR" : "en-US";
-    const formatted = new Intl.DateTimeFormat(locale, {
+    const formatted = new Intl.DateTimeFormat(getBcp47Locale(language), {
       weekday: "short",
       day: "numeric",
       month: "short",
@@ -123,9 +122,7 @@ export function formatLocaleTime24h(
   if (isNaN(d.getTime())) return null;
 
   try {
-    const locale =
-      language === "pt" ? "pt-BR" : language === "es" ? "es-AR" : "en-US";
-    return d.toLocaleTimeString(locale, {
+    return d.toLocaleTimeString(getBcp47Locale(language), {
       hour: "2-digit",
       minute: "2-digit",
       hour12: !is24hLocale,
@@ -144,106 +141,26 @@ export function formatLocalizedPreFlightSummary(
   },
   language: SupportedLanguage = "es"
 ): string {
-  const lang: "es" | "en" | "pt" =
-    language === "pt" ? "pt" : language === "en" ? "en" : "es";
-
-  const tempoMap: Record<string, { es: string; en: string; pt: string }> = {
-    fast_carnal: {
-      es: "⚡ Rápido y Carnal",
-      en: "⚡ Fast & Carnal",
-      pt: "⚡ Direto ao Ponto",
-    },
-    chill: {
-      es: "🫂 Sensual y Tranqui",
-      en: "🫂 Sensual & Chill",
-      pt: "🫂 Sensual e De Boa",
-    },
-    rough_dom: {
-      es: "⛓️ Kink y Dominación",
-      en: "⛓️ Kink & Domination",
-      pt: "⛓️ Fetiche e Dominação",
-    },
-    sensual_slow: {
-      es: "🌙 Pasar la Noche",
-      en: "🌙 Stay the Night",
-      pt: "🌙 Passar a Noite",
-    },
-  };
-
-  const protectionMap: Record<string, { es: string; en: string; pt: string }> = {
-    bareback_prep: {
-      es: "🛡️ PrEP e I=I",
-      en: "🛡️ PrEP + U=U",
-      pt: "🛡️ PrEP e I=I",
-    },
-    condom_only: {
-      es: "🎈 Preservativo Obligatorio",
-      en: "🎈 Condoms Required",
-      pt: "🎈 Camisinha Obrigatória",
-    },
-    condoms: {
-      es: "🎈 Preservativo Estricto",
-      en: "🎈 Strict Condoms",
-      pt: "🎈 Camisinha Estrita",
-    },
-    doxy_pep_friendly: {
-      es: "💊 Doxy-PEP Amigable",
-      en: "💊 Doxy-PEP Friendly",
-      pt: "💊 Adepto ao Doxy-PEP",
-    },
-    prep_doxypep: {
-      es: "💊 PrEP + Doxy-PEP",
-      en: "💊 PrEP + Doxy-PEP",
-      pt: "💊 PrEP + Doxy-PEP",
-    },
-    discuss_first: {
-      es: "💬 Charlar en persona",
-      en: "💬 Discuss in person",
-      pt: "💬 Combinar pessoalmente",
-    },
-    discuss: {
-      es: "💬 Charlar en persona",
-      en: "💬 Discuss in person",
-      pt: "💬 Combinar pessoalmente",
-    },
-  };
-
-  const dynamicsMap: Record<string, { es: string; en: string; pt: string }> = {
-    oral_focus: { es: "👅 Oral", en: "👅 Oral", pt: "👅 Oral" },
-    penetration: {
-      es: "🍆 Penetración",
-      en: "🍆 Penetration",
-      pt: "🍆 Penetração",
-    },
-    massage: { es: "💆 Masaje", en: "💆 Massage", pt: "💆 Massagem" },
-    kink_gear: { es: "⛓️ Fetiche", en: "⛓️ Kink", pt: "⛓️ Fetiche" },
-    sensual_kiss: { es: "💋 Besos", en: "💋 Kissing", pt: "💋 Beijos" },
-    voyeur_jerk: {
-      es: "👁️ Morbo / Voyeur",
-      en: "👁️ Voyeur",
-      pt: "👁️ Voyeur",
-    },
-  };
+  const { catalogs } = getCachedTranslations(language);
+  const tempoMap = catalogs.encounterTempo as Record<string, string>;
+  const protectionMap = catalogs.encounterProtection as Record<string, string>;
+  const dynamicsMap = catalogs.encounterDynamics as Record<string, string>;
 
   const parts: string[] = [];
   if (params.accessNotes?.trim()) {
-    parts.push(
-      `${pickLang(lang, "Acceso", "Access", "Acesso")}: ${params.accessNotes.trim()}`
-    );
+    parts.push(`${catalogs.encounterLabels.access}: ${params.accessNotes.trim()}`);
   }
   if (params.tempo) {
-    const label = tempoMap[params.tempo]?.[lang] || params.tempo;
-    parts.push(`${pickLang(lang, "Ritmo", "Tempo", "Ritmo")}: ${label}`);
+    const label = tempoMap[params.tempo] || params.tempo;
+    parts.push(`${catalogs.encounterLabels.tempo}: ${label}`);
   }
   if (params.protection) {
-    const label = protectionMap[params.protection]?.[lang] || params.protection;
-    parts.push(`${pickLang(lang, "Cuidado", "Care", "Cuidado")}: ${label}`);
+    const label = protectionMap[params.protection] || params.protection;
+    parts.push(`${catalogs.encounterLabels.care}: ${label}`);
   }
   if (params.dynamics && params.dynamics.length > 0) {
-    const labels = params.dynamics.map((d) => dynamicsMap[d]?.[lang] || d);
-    parts.push(
-      `${pickLang(lang, "Prácticas", "Practices", "Práticas")}: ${labels.join(", ")}`
-    );
+    const labels = params.dynamics.map((d) => dynamicsMap[d] || d);
+    parts.push(`${catalogs.encounterLabels.practices}: ${labels.join(", ")}`);
   }
 
   return parts.join(" • ");
@@ -254,36 +171,9 @@ export function formatBoundaryProtocolLabel(
   language: SupportedLanguage = "es"
 ): string {
   if (!protocol) return "";
-  const lang: "es" | "en" | "pt" =
-    language === "pt" ? "pt" : language === "en" ? "en" : "es";
-  const map: Record<string, { es: string; en: string; pt: string }> = {
-    polite_archive: {
-      es: "Cierre Respetuoso",
-      en: "Polite Archive",
-      pt: "Despedida numa Boa",
-    },
-    pause: {
-      es: "Pausa Temporal",
-      en: "Temporary Pause",
-      pt: "Pausa Temporária",
-    },
-    stealth_fade: {
-      es: "Modo Sigilo",
-      en: "Stealth Fade",
-      pt: "Saída Silenciosa",
-    },
-    hard_boundary: {
-      es: "Límite Estricto",
-      en: "Hard Boundary",
-      pt: "Limite Estrito",
-    },
-    custom: {
-      es: "Límite a Medida",
-      en: "Custom Boundary",
-      pt: "Limite Personalizado",
-    },
-  };
-  return map[protocol]?.[lang] || protocol;
+  const { catalogs } = getCachedTranslations(language);
+  const protocolMap = catalogs.boundaryProtocols as Record<string, string>;
+  return protocolMap[protocol] || protocol;
 }
 
 export function formatRelativePulseTime(

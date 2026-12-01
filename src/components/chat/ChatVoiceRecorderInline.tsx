@@ -14,7 +14,7 @@ import { useAudioRecorder } from "@/hooks/useAudioRecorder";
 import { useSettings } from "@/context/VesselContext";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import { audioPlayerService } from "@/lib/audio/audioPlayerService";
-import { pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
 import { StealthButton } from "@/components/ui";
 
 interface ChatVoiceRecorderInlineProps {

@@ -17,7 +17,7 @@ import {
 import { useAuth, useSettings } from "@/context/VesselContext";
 import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
-import { pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
 import {
   AlertBanner,
   BrutalistButton,

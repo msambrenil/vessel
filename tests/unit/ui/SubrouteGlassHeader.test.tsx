@@ -72,4 +72,23 @@ describe("SubrouteGlassHeader — Liquid Glass Subroute Bar (Phase 1)", () => {
     expect(header.className).toContain("relative");
     expect(header.className).not.toContain("sticky top-0");
   });
+
+  it("supports root view mode without onBack/back button while rendering tag, titleId and subtitleId", () => {
+    render(
+      <SubrouteGlassHeader
+        title="Agenda de Encuentros"
+        subtitle="Tus próximas citas"
+        tag="Privado"
+        titleId="root-title"
+        subtitleId="root-subtitle"
+      />
+    );
+
+    const heading = screen.getByRole("heading", { name: "Agenda de Encuentros" });
+    expect(heading).toHaveAttribute("id", "root-title");
+    expect(screen.getByText("Tus próximas citas")).toHaveAttribute("id", "root-subtitle");
+    expect(screen.getByText("Privado")).toBeInTheDocument();
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByTestId("desktop-window-close-btn")).toBeNull();
+  });
 });

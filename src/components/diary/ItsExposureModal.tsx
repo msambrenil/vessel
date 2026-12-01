@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { ItsExposureType } from "@/types/vessel";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
-import { pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
 import {
   AlertBanner,
   BrutalistButton,
@@ -159,15 +159,26 @@ export const ItsExposureModal: React.FC<ItsExposureModalProps> = ({
       onClose={handleClose}
       embedded={embedded}
       icon={
-        <div
-          className={`p-2 rounded-xl border-0 ${
-            isAlertFeatureEnabled
-              ? "bg-bloodNeon/15 text-[var(--vessel-crimson-ink)]"
-              : "bg-amber-500/15 text-[var(--vessel-amber-ink)]"
-          }`}
-        >
-          <ShieldAlert className="w-5 h-5" aria-hidden="true" />
-        </div>
+        embedded ? (
+          <ShieldAlert
+            className={`w-4 h-4 ${
+              isAlertFeatureEnabled
+                ? "text-[var(--vessel-crimson-ink)]"
+                : "text-[var(--vessel-amber-ink)]"
+            }`}
+            aria-hidden="true"
+          />
+        ) : (
+          <div
+            className={`p-2 rounded-xl border-0 ${
+              isAlertFeatureEnabled
+                ? "bg-bloodNeon/15 text-[var(--vessel-crimson-ink)]"
+                : "bg-amber-500/15 text-[var(--vessel-amber-ink)]"
+            }`}
+          >
+            <ShieldAlert className="w-5 h-5" aria-hidden="true" />
+          </div>
+        )
       }
       title={
         <div className="flex items-center gap-2 flex-wrap">
@@ -212,7 +223,7 @@ export const ItsExposureModal: React.FC<ItsExposureModalProps> = ({
         "Anonymous STI alert",
         "Aviso anônimo de IST"
       )}
-      contentClassName="p-4 sm:p-5 space-y-4 text-xs"
+      contentClassName={embedded ? "space-y-4 text-xs" : "p-4 sm:p-5 space-y-4 text-xs"}
       footer={
         !sentSuccess ? (
           <div className="flex items-center justify-end gap-2">
@@ -410,145 +421,149 @@ export const ItsExposureModal: React.FC<ItsExposureModalProps> = ({
             )}
           />
 
-          {/* 1. Diagnóstico */}
-          <div className="space-y-2">
-            <label className="text-xs font-sans font-bold text-glass-primary block">
-              {pickLang(
-                language,
-                "1. Diagnóstico o Sospecha Clínica:",
-                "1. Clinical diagnosis or suspicion:",
-                "1. Diagnóstico ou suspeita clínica:"
-              )}
-            </label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {itsList.map((item) => (
-                <SelectableOptionCard
-                  key={item.id}
-                  selected={itsType === item.id}
-                  onSelect={() => setItsType(item.id)}
-                  icon={<AlertTriangle className="w-4 h-4" />}
-                  title={item.name}
-                  role="radio"
-                />
-              ))}
-            </div>
-          </div>
-
-          {/* 2. Ventana temporal */}
-          <div className="space-y-2">
-            <label className="text-xs font-sans font-bold text-glass-primary block">
-              {pickLang(
-                language,
-                "2. Período aproximado del encuentro",
-                "2. Approximate encounter period",
-                "2. Período aproximado do encontro"
-              )}
-            </label>
-            <div className="flex flex-wrap gap-2">
-              {[
-                {
-                  label: pickLang(
-                    language,
-                    "Últimos 7 días",
-                    "Last 7 days",
-                    "Últimos 7 dias"
-                  ),
-                  days: 7,
-                },
-                {
-                  label: pickLang(
-                    language,
-                    "Últimos 14 días",
-                    "Last 14 days",
-                    "Últimos 14 dias"
-                  ),
-                  days: 14,
-                },
-                {
-                  label: pickLang(
-                    language,
-                    "Últimos 30 días",
-                    "Last 30 days",
-                    "Últimos 30 dias"
-                  ),
-                  days: 30,
-                },
-              ].map((period) => (
-                <StealthChoiceChip
-                  key={period.days}
-                  label={period.label}
-                  selected={daysWindow === period.days}
-                  variant="crimson"
-                  activeStyle="tinted"
-                  size="md"
-                  onClick={() => setDaysWindow(period.days)}
-                />
-              ))}
-            </div>
-          </div>
-
-          {/* 3. Destinatarios */}
-          <div className="space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <label className="text-xs font-sans font-bold text-glass-primary">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+            {/* 1. Diagnóstico */}
+            <div className="lg:col-span-7 space-y-2">
+              <label className="text-xs font-sans font-bold text-glass-primary block">
                 {pickLang(
                   language,
-                  "3. Contactos a notificar",
-                  "3. Contacts to notify",
-                  "3. Contatos para avisar"
+                  "1. Diagnóstico o Sospecha Clínica:",
+                  "1. Clinical diagnosis or suspicion:",
+                  "1. Diagnóstico ou suspeita clínica:"
                 )}
               </label>
-              {recentPartners.length > 0 && (
-                <BrutalistButton
-                  type="button"
-                  variant="ghost"
-                  size="xs"
-                  onClick={selectAll}
-                >
-                  {pickLang(
-                    language,
-                    `Seleccionar todos (${recentPartners.length})`,
-                    `Select all (${recentPartners.length})`,
-                    `Selecionar todos (${recentPartners.length})`
-                  )}
-                </BrutalistButton>
-              )}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {itsList.map((item) => (
+                  <SelectableOptionCard
+                    key={item.id}
+                    selected={itsType === item.id}
+                    onSelect={() => setItsType(item.id)}
+                    icon={<AlertTriangle className="w-4 h-4" />}
+                    title={item.name}
+                    role="radio"
+                  />
+                ))}
+              </div>
             </div>
 
-            {recentPartners.length > 0 ? (
-              <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto p-1">
-                {recentPartners.map((partner) => {
-                  const isSelected = selectedPartners.includes(partner);
-                  return (
-                    <StealthChoiceChip
-                      key={partner}
-                      label={partner}
-                      selected={isSelected}
-                      variant="crimson"
-                      activeStyle="tinted"
-                      size="sm"
-                      onClick={() => togglePartner(partner)}
-                    />
-                  );
-                })}
-              </div>
-            ) : (
-              <StealthCard
-                tone="deep"
-                padding="sm"
-                radius="md"
-                elevated={false}
-              >
-                <p className="text-xs font-sans text-glass-secondary leading-relaxed">
+            <div className="lg:col-span-5 space-y-4">
+              {/* 2. Ventana temporal */}
+              <div className="space-y-2">
+                <label className="text-xs font-sans font-bold text-glass-primary block">
                   {pickLang(
                     language,
-                    "No tenés contactos registrados en la Agenda. El aviso se transmitirá como difusión preventiva anónima a tus chats recientes.",
-                    "No contacts logged in your Date Diary yet. The alert will be sent as a preventive anonymous broadcast to your recent chats.",
-                    "Você ainda não tem contatos registrados na Agenda. O aviso será enviado de forma anônima para suas conversas recentes."
+                    "2. Período aproximado del encuentro",
+                    "2. Approximate encounter period",
+                    "2. Período aproximado do encontro"
                   )}
-                </p>
-              </StealthCard>
-            )}
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  {[
+                    {
+                      label: pickLang(
+                        language,
+                        "Últimos 7 días",
+                        "Last 7 days",
+                        "Últimos 7 dias"
+                      ),
+                      days: 7,
+                    },
+                    {
+                      label: pickLang(
+                        language,
+                        "Últimos 14 días",
+                        "Last 14 days",
+                        "Últimos 14 dias"
+                      ),
+                      days: 14,
+                    },
+                    {
+                      label: pickLang(
+                        language,
+                        "Últimos 30 días",
+                        "Last 30 days",
+                        "Últimos 30 dias"
+                      ),
+                      days: 30,
+                    },
+                  ].map((period) => (
+                    <StealthChoiceChip
+                      key={period.days}
+                      label={period.label}
+                      selected={daysWindow === period.days}
+                      variant="crimson"
+                      activeStyle="tinted"
+                      size="md"
+                      onClick={() => setDaysWindow(period.days)}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              {/* 3. Destinatarios */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-xs font-sans font-bold text-glass-primary">
+                    {pickLang(
+                      language,
+                      "3. Contactos a notificar",
+                      "3. Contacts to notify",
+                      "3. Contatos para avisar"
+                    )}
+                  </label>
+                  {recentPartners.length > 0 && (
+                    <BrutalistButton
+                      type="button"
+                      variant="ghost"
+                      size="xs"
+                      onClick={selectAll}
+                    >
+                      {pickLang(
+                        language,
+                        `Seleccionar todos (${recentPartners.length})`,
+                        `Select all (${recentPartners.length})`,
+                        `Selecionar todos (${recentPartners.length})`
+                      )}
+                    </BrutalistButton>
+                  )}
+                </div>
+
+                {recentPartners.length > 0 ? (
+                  <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto p-1">
+                    {recentPartners.map((partner) => {
+                      const isSelected = selectedPartners.includes(partner);
+                      return (
+                        <StealthChoiceChip
+                          key={partner}
+                          label={partner}
+                          selected={isSelected}
+                          variant="crimson"
+                          activeStyle="tinted"
+                          size="sm"
+                          onClick={() => togglePartner(partner)}
+                        />
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <StealthCard
+                    tone="deep"
+                    padding="sm"
+                    radius="md"
+                    elevated={false}
+                  >
+                    <p className="text-xs font-sans text-glass-secondary leading-relaxed">
+                      {pickLang(
+                        language,
+                        "No tenés contactos registrados en la Agenda. El aviso se transmitirá como difusión preventiva anónima a tus chats recientes.",
+                        "No contacts logged in your Date Diary yet. The alert will be sent as a preventive anonymous broadcast to your recent chats.",
+                        "Você ainda não tem contatos registrados na Agenda. O aviso será enviado de forma anônima para suas conversas recentes."
+                      )}
+                    </p>
+                  </StealthCard>
+                )}
+              </div>
+            </div>
           </div>
 
           {/* Descargo legal */}

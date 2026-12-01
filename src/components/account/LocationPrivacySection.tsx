@@ -17,7 +17,8 @@ import { useLogistics, useSettings } from "@/context/VesselContext";
 import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
 import { GeoPrivacyLevel } from "@/types/vessel";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
-import { pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
+import { formatTripDateRange } from "@/lib/geo/argentinaDestinations";
 import {
   ActionLinkTile,
   AlertBanner,
@@ -32,7 +33,8 @@ import {
 
 export const LocationPrivacySection: React.FC = () => {
   const router = useRouter();
-  const { language } = useSettings();
+  const { language, featureFlags } = useSettings();
+  const travelModeEnabled = featureFlags?.travelModeEnabled !== false;
   const {
     geoPrivacyLevel,
     setGeoPrivacyLevel,
@@ -304,42 +306,46 @@ export const LocationPrivacySection: React.FC = () => {
         testId="privacy-tools-card"
         className="space-y-3"
       >
-        <ActionLinkTile
-          tone="violet"
-          testId="privacy-travel-mode-tile"
-          icon={<Plane className="w-4 h-4" />}
-          title={pickLang(
-            language,
-            "Modo Viajero (Teletransporte)",
-            "Travel Mode (Teleport)",
-            "Modo Viajante (Teleporte)"
-          )}
-          subtitle={
-            travelMode.isActive
-              ? `${pickLang(language, "Activo", "Active", "Ativo")}: ${
-                  travelMode.cityName
-                }`
-              : pickLang(
-                  language,
-                  "Simular presencia en otra ciudad antes de viajar",
-                  "Explore another city before arriving",
-                  "Simular presença em outra cidade antes de viajar"
-                )
-          }
-          badge={
-            travelMode.isActive ? (
-              <TacticalBadge variant="emerald" size="xs">
-                {pickLang(language, "Activo", "Active", "Ativo")}
-              </TacticalBadge>
-            ) : undefined
-          }
-          onClick={() => {
-            audioEngine.playPulse();
-            safeStartViewTransition(() => {
-              router.push("/radar/travel");
-            });
-          }}
-        />
+        {travelModeEnabled && (
+          <ActionLinkTile
+            tone="violet"
+            testId="privacy-travel-mode-tile"
+            icon={<Plane className="w-4 h-4" />}
+            title={pickLang(
+              language,
+              "Modo Viajero (Exploración Argentina)",
+              "Travel Mode (Zone Explorer)",
+              "Modo Viajante (Exploração)"
+            )}
+            subtitle={
+              travelMode.isActive
+                ? `${pickLang(language, "Activo", "Active", "Ativo")}: ${travelMode.cityName}${
+                    formatTripDateRange(travelMode.arrivalDate, travelMode.departureDate, language)
+                      ? ` · ${formatTripDateRange(travelMode.arrivalDate, travelMode.departureDate, language)}`
+                      : ""
+                  }`
+                : pickLang(
+                    language,
+                    "Explorar ciudades y barrios antes de moverte",
+                    "Explore cities and zones before arriving",
+                    "Explorar cidades e bairros antes de ir"
+                  )
+            }
+            badge={
+              travelMode.isActive ? (
+                <TacticalBadge variant="emerald" size="xs">
+                  {pickLang(language, "Activo", "Active", "Ativo")}
+                </TacticalBadge>
+              ) : undefined
+            }
+            onClick={() => {
+              audioEngine.playPulse();
+              safeStartViewTransition(() => {
+                router.push("/radar/travel");
+              });
+            }}
+          />
+        )}
 
         <DisclosurePanel
           tone="neutral"

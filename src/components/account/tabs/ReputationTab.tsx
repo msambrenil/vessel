@@ -4,7 +4,7 @@ import React from "react";
 import { Ghost, HeartHandshake, Zap } from "lucide-react";
 import { useAuth, useSettings } from "@/context/VesselContext";
 import { IdentityVerificationCard } from "../IdentityVerificationCard";
-import { pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
 import {
   BrutalistSwitch,
   InfoMetricTile,

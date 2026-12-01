@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { VesselProfile, UserBoundarySetting } from "@/types/vessel";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
-import { pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
 import {
   GlassEffectContainer,
   StealthBadge,

@@ -1,14 +1,13 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
-import { useRouter } from "@/lib/navigation/router";
+import React, { useState, useMemo, useEffect } from "react";
+import { useRouter, usePathname } from "@/lib/navigation/router";
 import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
 import {
   useRadarMatrix,
   useChat,
   useDiary,
   useSettings,
-  usePact,
   createFallbackProfile,
 } from "@/context/VesselContext";
 import { useGroupsOptional } from "@/context/domains/GroupsContext";
@@ -16,7 +15,6 @@ import {
   MessageSquare,
   Zap,
   LayoutGrid,
-  Clock,
   ChevronRight,
   Mic,
   Calendar,
@@ -29,8 +27,7 @@ import {
 } from "lucide-react";
 import { VerificationBadge } from "@/components/auth/VerificationBadge";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
-import { pickLang } from "@/lib/i18n/translations";
-import { isProfileAvailableNow } from "@/lib/presence/availability";
+import { pickLang } from "@/lib/i18n/localize";
 import {
   formatLocaleTime24h,
   hasHostingCapability,
@@ -53,10 +50,10 @@ import {
   StealthCard,
   ConversationListItem,
   EmptyState,
+  SubrouteGlassHeader,
 } from "@/components/ui";
 import { PulsesView } from "@/components/pulses/PulsesView";
 import { GroupsTabView } from "@/components/groups/GroupsTabView";
-import { calculateThreadStatus } from "@/lib/circle/threadLifecycleService";
 
 interface DarkroomListViewProps {
   onOpenChat: (profileId: string) => void;
@@ -72,6 +69,7 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
   compactPane = false,
 }) => {
   const router = useRouter();
+  const pathname = usePathname();
   const {
     profiles,
     knownProfiles,
@@ -87,9 +85,7 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
   const { chatMessages, activeRendezvous } = useChat();
   const { diaryEntries, getProfileDossier } = useDiary();
   const { t, language, featureFlags } = useSettings();
-  const { pacts } = usePact();
-  const groupsCtx =
-    typeof useGroupsOptional === "function" ? useGroupsOptional() : undefined;
+  const groupsCtx = useGroupsOptional();
   const groupsEnabled = featureFlags?.groupsEnabled ?? true;
 
   const [chatFilter, setChatFilter] = useState<"chats" | "groups" | "pulses">(
@@ -99,6 +95,16 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
       return "chats";
     }
   );
+
+  useEffect(() => {
+    if (initialSection === "groups" && groupsEnabled) {
+      setChatFilter("groups");
+    } else if (initialSection === "pulses") {
+      setChatFilter("pulses");
+    } else if (initialSection === "chats") {
+      setChatFilter("chats");
+    }
+  }, [initialSection, groupsEnabled]);
   const [chatSubFilter, setChatSubFilter] = useState<"all" | "unread" | "hosting">("all");
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -340,91 +346,127 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
     });
   };
 
+  const commandControls = (
+    <div className="space-y-2.5">
+      <SegmentedTabGroup
+        idPrefix="chat-inbox"
+        tabs={tabItems}
+        activeTab={chatFilter}
+        onChange={(id) => {
+          const nextTab = id as typeof chatFilter;
+          setChatFilter(nextTab);
+          if (pathname === "/chat") {
+            router.replace(nextTab === "chats" ? "/chat" : `/chat?tab=${nextTab}`);
+          }
+        }}
+        variant="obsidian"
+        size="default"
+        className="w-full"
+        ariaLabel={pickLang(
+          language,
+          "Bandeja de comunicación",
+          "Communication inbox",
+          "Caixa de mensagens"
+        )}
+      />
+
+      {chatFilter === "chats" &&
+        (profilesWithInteractions.length > 0 || Boolean(normalizedQuery)) && (
+          <TacticalSearchInput
+            shape="capsule"
+            testId="chat-search-input"
+            value={searchQuery}
+            onChange={setSearchQuery}
+            onClear={() => setSearchQuery("")}
+            placeholder={pickLang(
+              language,
+              "Buscar por nombre o mensaje...",
+              "Search by name or message...",
+              "Buscar por nome ou mensagem..."
+            )}
+            ariaLabel={pickLang(
+              language,
+              "Buscar conversaciones",
+              "Search conversations",
+              "Buscar conversas"
+            )}
+          />
+        )}
+
+      {chatFilter === "chats" &&
+        (unreadChatProfiles.length > 0 ||
+          hostingChatProfiles.length > 0 ||
+          chatSubFilter !== "all") && (
+          <HorizontalScrollRail className="py-0.5">
+            <FilterPill
+              label={pickLang(language, "Todos", "All", "Todos")}
+              active={chatSubFilter === "all"}
+              onClick={() => setChatSubFilter("all")}
+              count={profilesWithInteractions.length}
+              size="sm"
+            />
+            {unreadChatProfiles.length > 0 && (
+              <FilterPill
+                label={pickLang(language, "No leídos", "Unread", "Não lidas")}
+                active={chatSubFilter === "unread"}
+                variant="blood"
+                onClick={() => setChatSubFilter("unread")}
+                count={unreadChatProfiles.length}
+                size="sm"
+              />
+            )}
+            {hostingChatProfiles.length > 0 && (
+              <FilterPill
+                label={pickLang(language, "Tienen lugar", "Hosting", "Tem local")}
+                icon={<Home className="w-3.5 h-3.5" aria-hidden="true" />}
+                active={chatSubFilter === "hosting"}
+                variant="emerald"
+                onClick={() => setChatSubFilter("hosting")}
+                count={hostingChatProfiles.length}
+                size="sm"
+              />
+            )}
+          </HorizontalScrollRail>
+        )}
+    </div>
+  );
+
   return (
     <div
       className={`flex flex-col flex-1 select-none bg-transparent text-glass-primary ${
-        compactPane
-          ? "p-2.5 pb-6 space-y-2.5 min-h-0"
-          : "p-3 sm:p-4 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] sm:pb-28 space-y-3.5 min-h-[calc(100dvh-140px)]"
+        compactPane ? "p-2.5 pb-6 space-y-2.5 min-h-0" : "min-h-[100dvh] w-full"
       }`}
     >
-      {/* NIVEL 1: BARRA DE COMANDO (Tabs + Buscador + Filtros 1-Tap en flujo normal para nunca tapar los primeros chats) */}
-      <header className="relative z-10 satin-surface-card rounded-[20px] p-2.5 sm:p-3 space-y-2.5 shadow-card-elevation">
-        <SegmentedTabGroup
-          idPrefix="chat-inbox"
-          tabs={tabItems}
-          activeTab={chatFilter}
-          onChange={(id) => setChatFilter(id as typeof chatFilter)}
-          variant="obsidian"
-          size="default"
-          className="w-full"
-          ariaLabel={pickLang(
-            language,
-            "Bandeja de comunicación",
-            "Communication inbox",
-            "Caixa de mensagens"
-          )}
-        />
-
-        {chatFilter === "chats" &&
-          (profilesWithInteractions.length > 0 || Boolean(normalizedQuery)) && (
-            <TacticalSearchInput
-              shape="capsule"
-              testId="chat-search-input"
-              value={searchQuery}
-              onChange={setSearchQuery}
-              onClear={() => setSearchQuery("")}
-              placeholder={pickLang(
-                language,
-                "Buscar por nombre o mensaje...",
-                "Search by name or message...",
-                "Buscar por nome ou mensagem..."
-              )}
-              ariaLabel={pickLang(
-                language,
-                "Buscar conversaciones",
-                "Search conversations",
-                "Buscar conversas"
-              )}
+      {compactPane ? (
+        <header className="relative z-10 satin-surface-card rounded-[20px] p-2.5 sm:p-3 shadow-card-elevation">
+          {commandControls}
+        </header>
+      ) : (
+        <SubrouteGlassHeader
+          icon={
+            <MessageSquare
+              className="w-4 h-4 text-[var(--vessel-accent-ink)]"
+              aria-hidden="true"
             />
+          }
+          title={pickLang(language, "Mensajes", "Messages", "Mensagens")}
+          subtitle={pickLang(
+            language,
+            "Chats privados, grupos y toques en vivo",
+            "Private chats, groups & live taps",
+            "Conversas privadas, grupos e toques ao vivo"
           )}
+          bottomSlot={commandControls}
+        />
+      )}
 
-        {chatFilter === "chats" &&
-          (unreadChatProfiles.length > 0 ||
-            hostingChatProfiles.length > 0 ||
-            chatSubFilter !== "all") && (
-            <HorizontalScrollRail className="py-0.5">
-              <FilterPill
-                label={pickLang(language, "Todos", "All", "Todos")}
-                active={chatSubFilter === "all"}
-                onClick={() => setChatSubFilter("all")}
-                count={profilesWithInteractions.length}
-                size="sm"
-              />
-              {unreadChatProfiles.length > 0 && (
-                <FilterPill
-                  label={pickLang(language, "No leídos", "Unread", "Não lidas")}
-                  active={chatSubFilter === "unread"}
-                  variant="blood"
-                  onClick={() => setChatSubFilter("unread")}
-                  count={unreadChatProfiles.length}
-                  size="sm"
-                />
-              )}
-              {hostingChatProfiles.length > 0 && (
-                <FilterPill
-                  label={pickLang(language, "Tienen lugar", "Hosting", "Tem local")}
-                  icon={<Home className="w-3.5 h-3.5" aria-hidden="true" />}
-                  active={chatSubFilter === "hosting"}
-                  variant="emerald"
-                  onClick={() => setChatSubFilter("hosting")}
-                  count={hostingChatProfiles.length}
-                  size="sm"
-                />
-              )}
-            </HorizontalScrollRail>
-          )}
-      </header>
+      <div
+        className={
+          compactPane
+            ? "space-y-3.5"
+            : "flex-1 w-full max-w-[2200px] mx-auto px-3.5 sm:px-6 lg:px-8 py-4 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] sm:pb-28 space-y-3.5"
+        }
+      >
 
       {/* NIVEL 2: BANDEJA PRIORITARIA — ENCUENTROS EN CURSO & CITAS DE HOY */}
       {chatFilter === "chats" && hasLiveEncounters && !normalizedQuery && (
@@ -617,7 +659,7 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
           id="panel-chat-inbox-chats"
           role="tabpanel"
           aria-labelledby="chat-inbox-tab-chats"
-          className="space-y-2.5"
+          className="space-y-1.5"
         >
           {filteredChatList.length > 0 ? (
             filteredChatList.map((profile) => {
@@ -625,16 +667,6 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
               const lastMsg = thread[thread.length - 1];
               const signalCount = transmissions[profile.id] || 0;
               const dossier = getProfileDossier(profile.id);
-              const hasPactAccepted = Object.values(pacts || {}).some(
-                (p) =>
-                  (p.status === "accepted" || p.status === "completed") &&
-                  (p.partyA?.userId === profile.id ||
-                    p.partyB?.userId === profile.id)
-              );
-              const threadStatus = calculateThreadStatus(profile.id, thread, {
-                hasPact: hasPactAccepted,
-                isCircleMember: false,
-              });
 
               const unreadCount = thread.filter(
                 (m) =>
@@ -794,7 +826,6 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
                 ? formatLocaleTime24h(lastMsg.timestamp, language) ?? undefined
                 : undefined;
 
-              // Limit inline badges on title row to max 2 high-value signals
               const badgesContent = (
                 <>
                   {profile.showAge && (
@@ -808,53 +839,13 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
                       size="xs"
                     />
                   )}
-                  {isMatch && (
-                    <TacticalBadge
-                      variant="emerald"
-                      size="xs"
-                      icon={<Zap className="w-2.5 h-2.5 fill-current" />}
-                    >
-                      {pickLang(language, "Onda", "Match", "Match")}
-                    </TacticalBadge>
-                  )}
-                  {isProfileAvailableNow(profile) && (
-                    <TacticalBadge variant="violet" size="xs" pulse>
-                      {pickLang(language, "Ya", "Now", "Agora")}
-                    </TacticalBadge>
-                  )}
                 </>
               );
-
-              const hasPlace = hasHostingCapability(profile.mobility);
-              const hasTimer = !hasPactAccepted && threadStatus.hoursRemaining <= 24;
-              const metaFooterContent =
-                hasPlace || hasTimer ? (
-                  <>
-                    {hasPlace && (
-                      <TacticalBadge
-                        variant="neutral"
-                        size="xs"
-                        icon={<Home className="w-2.5 h-2.5" />}
-                      >
-                        {pickLang(language, "Depto", "Host", "Local")}
-                      </TacticalBadge>
-                    )}
-                    {hasTimer && (
-                      <TacticalBadge
-                        variant="neutral"
-                        size="xs"
-                        icon={<Clock className="w-2.5 h-2.5" />}
-                      >
-                        {threadStatus.hoursRemaining}h
-                      </TacticalBadge>
-                    )}
-                  </>
-                ) : undefined;
 
               return (
                 <div
                   key={profile.id}
-                  className="[content-visibility:auto] [contain-intrinsic-size:0_76px]"
+                  className="[content-visibility:auto] [contain-intrinsic-size:0_56px]"
                 >
                   <ConversationListItem
                     id={profile.id}
@@ -869,7 +860,6 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
                     timestamp={timestamp}
                     badges={badgesContent}
                     snippet={snippetContent}
-                    metaFooter={metaFooterContent}
                     openAriaLabel={pickLang(
                       language,
                       `Abrir chat con ${displayName}`,
@@ -1023,6 +1013,7 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
 
       {/* Safe spacer for floating bottom dock */}
       <div className="h-8 shrink-0" aria-hidden="true" />
+      </div>
     </div>
   );
 };

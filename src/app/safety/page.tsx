@@ -7,8 +7,7 @@ import { useAuth, useDiary, useSettings } from "@/context/VesselContext";
 import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
 import { BrutalistButton, SubrouteGlassHeader } from "@/components/ui";
 import { DiaryHealthSection } from "@/components/diary/DiaryHealthSection";
-import { EmergencyLinesCard } from "@/components/safety/EmergencyLinesCard";
-import { pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
 
 export default function SafetyPage() {
   const router = useRouter();
@@ -46,15 +45,15 @@ export default function SafetyPage() {
       <SubrouteGlassHeader
         title={pickLang(
           language,
-          "Salud Sexual y Emergencias",
-          "Sexual Health & Emergency",
-          "Saúde Sexual e Emergências"
+          "Salud Sexual y Prevención",
+          "Sexual Health & Prevention",
+          "Saúde Sexual e Prevenção"
         )}
         subtitle={pickLang(
           language,
-          "Doxy-PEP, control PrEP, aviso anónimo ETS y líneas de asistencia",
-          "Doxy-PEP, PrEP tracking, anonymous STI alerts, and emergency lines",
-          "Doxy-PEP, controle PrEP, aviso anônimo de IST e linhas de apoio"
+          "Doxy-PEP, control PrEP y aviso anónimo ETS",
+          "Doxy-PEP, PrEP tracking, and anonymous STI alerts",
+          "Doxy-PEP, controle PrEP e aviso anônimo de IST"
         )}
         onBack={handleBack}
         backLabel={pickLang(language, "Seguridad", "Security", "Segurança")}
@@ -97,7 +96,7 @@ export default function SafetyPage() {
         }
       />
 
-      <main className="flex-1 overflow-y-auto p-4 lg:px-8 space-y-5 max-w-[1280px] mx-auto w-full custom-scrollbar vessel-pb-dock">
+      <main className="flex-1 px-3.5 sm:px-6 lg:px-8 py-4 space-y-5 max-w-[2200px] mx-auto w-full vessel-pb-dock lg:pb-10">
         {/* 1. Salud Preventiva: Doxy-PEP (72h), Calendario PrEP (90 días) y Aviso Anónimo ETS */}
         <DiaryHealthSection
           diaryEntries={diaryEntries}
@@ -106,13 +105,9 @@ export default function SafetyPage() {
           toggleHealthReminderResolved={toggleHealthReminderResolved}
           openItsExposureModal={handleOpenExposure}
           myProfile={myProfile}
-          defaultGuidelinesOpen
           language={language}
           t={t}
         />
-
-        {/* 2. Líneas Oficiales de Emergencia y Salud Sexual */}
-        <EmergencyLinesCard language={language} />
       </main>
     </div>
   );

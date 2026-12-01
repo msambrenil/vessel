@@ -7,6 +7,7 @@ let mockPathname = "/radar";
 
 vi.mock("@/lib/navigation/router", () => ({
   usePathname: () => mockPathname,
+  useSearchParams: () => new URLSearchParams(),
   useRouter: () => ({
     push: vi.fn(),
     replace: vi.fn(),
@@ -179,5 +180,20 @@ describe("AppShell — Persistent BrutalistNav across Root & Subroutes", () => {
     );
     const groupStage = screen.getByTestId("desktop-floating-stage");
     expect(groupStage.className).toContain("lg:rounded-[28px]");
+  });
+
+  it("clears stale html/body overflow locks when navigating to scrolling subroutes like /diary/exposure", () => {
+    document.documentElement.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+    mockPathname = "/diary/exposure";
+
+    render(
+      <AppShell>
+        <div>Exposure Content</div>
+      </AppShell>
+    );
+
+    expect(document.documentElement.style.overflow).toBe("");
+    expect(document.body.style.overflow).toBe("");
   });
 });

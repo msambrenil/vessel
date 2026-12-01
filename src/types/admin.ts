@@ -79,7 +79,41 @@ export type AuditActionType =
   | "KINK_DELETED"
   | "SYSTEM_FORCE_RELOAD"
   | "SYSTEM_FORCE_LOGOUT"
-  | "SYSTEM_FEATURE_FLAGS_UPDATED";
+  | "SYSTEM_FEATURE_FLAGS_UPDATED"
+  | "ANNOUNCEMENT_CREATED"
+  | "ANNOUNCEMENT_UPDATED"
+  | "ANNOUNCEMENT_TOGGLED"
+  | "ANNOUNCEMENT_DELETED";
+
+export type AnnouncementTone = "terracotta" | "emerald" | "violet" | "amber";
+export type AnnouncementCategory =
+  | "health"
+  | "community"
+  | "pride"
+  | "safety"
+  | "beta";
+export type AnnouncementPlacement = "radar" | "radar_and_safety";
+
+export interface CommunityAnnouncement {
+  id: string;
+  title: string;
+  bullets: string[];
+  ctaLabel?: string;
+  ctaUrl?: string;
+  imageUrl?: string;
+  imageAlt?: string;
+  category: AnnouncementCategory;
+  tone: AnnouncementTone;
+  placement: AnnouncementPlacement;
+  isActive: boolean;
+  priority: number;
+  startsAt?: string;
+  endsAt?: string;
+  revision: number;
+  createdAt: string;
+  updatedAt: string;
+  createdBy?: string;
+}
 
 export interface SystemFeatureFlags {
   pactAgreementEnabled: boolean;
@@ -89,6 +123,7 @@ export interface SystemFeatureFlags {
   weekendPassEnabled: boolean;
   anonymousStiAlertEnabled: boolean;
   groupsEnabled: boolean;
+  travelModeEnabled?: boolean;
 }
 
 export interface AdminAuditLogEntry {

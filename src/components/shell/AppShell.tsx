@@ -13,11 +13,14 @@ import { BrutalistNav } from "@/components/navigation/BrutalistNav";
 import { ModalHost } from "@/components/modals/ModalHost";
 import { BetaVipGateScreen } from "@/components/auth/BetaVipGateScreen";
 import { LiquidGlassFilters } from "@/components/ui/LiquidGlassFilters";
+import { resetBodyScrollLocks } from "@/components/ui/BrutalistModal";
 import { ToastProvider } from "@/components/ui/Toast";
 import { SpatialAmbientCanvas } from "@/components/shell/SpatialAmbientCanvas";
 import { getLocalVipVerification } from "@/lib/firebase/inviteService";
+import { useSettingsOptional } from "@/context/domains/SettingsContext";
+import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
 
-import { usePathname } from "@/lib/navigation/router";
+import { usePathname, useRouter } from "@/lib/navigation/router";
 import { ActiveNavView } from "@/types/vessel";
 
 const EnRouteBanner = lazyComponent(() =>
@@ -36,9 +39,11 @@ interface AppShellProps {
 
 export function AppShell({ children, activeViewOverride }: AppShellProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const { activeView, setActiveView } = useRadarMatrix();
   const { enRouteState, batteryEngineState } = useLogistics();
   const { isAuthenticated, authUser } = useAuth();
+  const settings = useSettingsOptional();
 
   const [vipGateUnlocked, setVipGateUnlocked] = useState<boolean>(false);
   const [isScrolled, setIsScrolled] = useState<boolean>(false);
@@ -58,6 +63,17 @@ export function AppShell({ children, activeViewOverride }: AppShellProps) {
     setIsMounted(true);
   }, []);
 
+  // Zero-Modal bridge: any openUnlimitedModal() call navigates directly to /upgrade
+  useEffect(() => {
+    if (!settings?.isUnlimitedModalOpen) return;
+    settings.closeUnlimitedModal?.();
+    if (pathname !== "/upgrade") {
+      safeStartViewTransition(() => {
+        router.push("/upgrade");
+      });
+    }
+  }, [settings, pathname, router]);
+
   const currentView: ActiveNavView = useMemo(() => {
     if (pathname?.startsWith("/chat") || pathname?.startsWith("/groups")) return "chat";
     if (pathname?.startsWith("/diary")) return "diary";
@@ -76,6 +92,11 @@ export function AppShell({ children, activeViewOverride }: AppShellProps) {
   }, [pathname]);
 
   const showTopHeader = useMemo(() => {
+    if (!pathname) return true;
+    return pathname === "/" || pathname === "/radar";
+  }, [pathname]);
+
+  const isRootPrimaryView = useMemo(() => {
     if (!pathname) return true;
     return (
       pathname === "/" ||
@@ -114,7 +135,7 @@ export function AppShell({ children, activeViewOverride }: AppShellProps) {
   }, [pathname]);
 
   const hasFloatingBottomBanner =
-    showTopHeader &&
+    isRootPrimaryView &&
     isMounted &&
     (enRouteState.isActive || currentView === "grid");
 
@@ -147,15 +168,32 @@ export function AppShell({ children, activeViewOverride }: AppShellProps) {
   // Lock outer document scroll when inside viewport-locked routes (chat, groups chat, radar profile, pact)
   useEffect(() => {
     if (typeof document === "undefined" || !isViewportLocked) return;
-    const prevHtmlOverflow = document.documentElement.style.overflow;
-    const prevBodyOverflow = document.body.style.overflow;
     document.documentElement.style.overflow = "hidden";
     document.body.style.overflow = "hidden";
     return () => {
-      document.documentElement.style.overflow = prevHtmlOverflow;
-      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overflow = "";
+      document.body.style.overflow = "";
     };
   }, [isViewportLocked]);
+
+  // Clear any stale modal/viewport scroll locks when navigating to document-scrolling routes
+  useEffect(() => {
+    if (typeof document === "undefined" || isViewportLocked) return;
+    if (!document.querySelector('[role="dialog"]')) {
+      resetBodyScrollLocks();
+    }
+    try {
+      if (
+        typeof window !== "undefined" &&
+        typeof window.scrollTo === "function" &&
+        window.scrollY > 0
+      ) {
+        window.scrollTo(0, 0);
+      }
+    } catch {
+      // Ignore unimplemented window.scrollTo in non-browser environments
+    }
+  }, [pathname, isViewportLocked]);
 
   // Mobile virtual keyboard detection + visualViewport height sync (prevents dock from eating composer space)
   useEffect(() => {
@@ -263,6 +301,27 @@ export function AppShell({ children, activeViewOverride }: AppShellProps) {
     return <>{children}</>;
   }
 
+  const isPublicLegalRoute =
+    pathname === "/terminos" ||
+    pathname === "/terms" ||
+    pathname === "/privacidad" ||
+    pathname === "/privacy";
+
+  if (isPublicLegalRoute) {
+    return (
+      <MotionConfig reducedMotion="user">
+        <LiquidGlassFilters disabled={isBatteryCritical} />
+        <SpatialAmbientCanvas disabled={isBatteryCritical} />
+        <div
+          data-battery-critical={isBatteryCritical ? "true" : undefined}
+          className="relative z-10 min-h-[100dvh] w-full bg-glass-canvas text-glass-primary"
+        >
+          {children}
+        </div>
+      </MotionConfig>
+    );
+  }
+
   if (pathname?.startsWith("/admin")) {
     return (
       <MotionConfig reducedMotion="user">
@@ -303,7 +362,7 @@ export function AppShell({ children, activeViewOverride }: AppShellProps) {
           {/* Full-Width Responsive Container */}
           <div
             className={`w-full max-w-[2200px] mx-auto flex flex-col flex-1 relative z-10 ${
-              showPrimaryNav ? "lg:pl-[108px] xl:pl-[260px]" : ""
+              showPrimaryNav ? "lg:pl-[108px] xl:pl-[216px]" : ""
             } ${
               isViewportLocked
                 ? "h-full max-h-full min-h-0 overflow-hidden"
@@ -343,7 +402,7 @@ export function AppShell({ children, activeViewOverride }: AppShellProps) {
               <aside
                 aria-label="Alertas y telemetría activa"
                 style={{ bottom: "calc(5.25rem + env(safe-area-inset-bottom, 0px))" }}
-                className="fixed left-0 right-0 lg:bottom-5 lg:pl-[108px] xl:pl-[260px] z-30 pointer-events-none"
+                className="fixed left-0 right-0 lg:bottom-5 lg:pl-[108px] xl:pl-[216px] z-30 pointer-events-none"
               >
                 <div className="w-full max-w-[2200px] mx-auto px-2 sm:px-5 lg:px-8 pointer-events-auto space-y-1.5">
                   {enRouteState.isActive && <EnRouteBanner />}

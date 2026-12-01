@@ -6,7 +6,7 @@ import { VerificationMethod } from "@/types/vessel";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import { VesselLogo } from "@/components/brand/VesselLogo";
 import { registerUniqueIdentity } from "@/lib/firebase/identityDeduplicationService";
-import { pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
 import {
   X,
   ShieldCheck,
@@ -262,9 +262,16 @@ export const IdentityVerificationModal: React.FC<IdentityVerificationModalProps>
       onClose={onClose}
       embedded={embedded}
       icon={
-        <div className="p-2.5 rounded-2xl bg-mintNeon text-obsidian-deep shadow-mint-glow">
-          <ShieldCheck className="w-5 h-5 stroke-[2.5]" />
-        </div>
+        embedded ? (
+          <ShieldCheck
+            className="w-4 h-4 text-[var(--vessel-sage-ink)] stroke-[2.25]"
+            aria-hidden="true"
+          />
+        ) : (
+          <div className="p-2.5 rounded-2xl bg-mintNeon text-obsidian-deep shadow-mint-glow">
+            <ShieldCheck className="w-5 h-5 stroke-[2.5]" />
+          </div>
+        )
       }
       title={t.auth.modalTitle}
       subtitle={
@@ -274,8 +281,9 @@ export const IdentityVerificationModal: React.FC<IdentityVerificationModalProps>
       }
       maxWidth="lg"
       ariaLabel={t.auth.modalTitle}
-      contentClassName="p-0 flex flex-col"
-      scrollable={false}
+      noBodyPadding={!embedded}
+      contentClassName={embedded ? "flex flex-col gap-4" : "p-0 flex flex-col"}
+      scrollable={!embedded}
     >
       {/* Barra de Pasos */}
       <div className="px-4 py-2.5 satin-surface-card border-b border-glass-rim grid grid-cols-4 gap-1.5 text-[10px] font-mono shrink-0">
@@ -318,7 +326,13 @@ export const IdentityVerificationModal: React.FC<IdentityVerificationModalProps>
         </div>
 
         {/* Contenido Dinámico por Paso */}
-        <div className="p-5 space-y-4 overflow-y-auto flex-1 min-h-0 text-xs">
+        <div
+          className={
+            embedded
+              ? "space-y-4 text-xs"
+              : "p-5 space-y-4 overflow-y-auto flex-1 min-h-0 text-xs"
+          }
+        >
           {/* PASO 1: OAUTH & REGISTRO RÁPIDO */}
           {step === "oauth" && (
             <div className="space-y-4 animate-in fade-in">

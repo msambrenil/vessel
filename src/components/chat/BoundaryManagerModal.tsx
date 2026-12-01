@@ -24,7 +24,7 @@ import {
 } from "@/components/ui";
 import { KIND_CLOSURE_MESSAGES } from "@/data/energyCatalog";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
-import { pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
 import type { SupportedLanguage } from "@/types/vessel";
 
 interface BoundaryManagerModalProps {

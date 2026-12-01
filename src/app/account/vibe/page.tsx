@@ -8,7 +8,7 @@ import { BioTab } from "@/components/account/tabs/BioTab";
 import { LogisticsTab } from "@/components/account/tabs/LogisticsTab";
 import { useSettings } from "@/context/VesselContext";
 import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
-import { pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
 
 export default function AccountVibePage() {
   const router = useRouter();
@@ -53,7 +53,7 @@ export default function AccountVibePage() {
       />
 
       {/* Contenido Principal — 1 columna mobile, 2 columnas paralelas en desktop */}
-      <main className="flex-1 overflow-y-auto px-3.5 sm:px-6 lg:px-8 py-4 custom-scrollbar pb-24 w-full max-w-[2200px] mx-auto">
+      <main className="flex-1 px-3.5 sm:px-6 lg:px-8 py-4 vessel-pb-dock lg:pb-10 w-full max-w-[2200px] mx-auto">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           <section className="lg:col-span-7 min-w-0">
             <BioTab />

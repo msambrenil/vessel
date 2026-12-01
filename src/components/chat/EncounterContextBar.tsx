@@ -6,7 +6,7 @@ import { VesselProfile } from "@/types/vessel";
 import { Calendar, Navigation, MapPin, X } from "lucide-react";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import { getLocalTodayIso } from "@/lib/calendar/dateLocale";
-import { pickLang } from "@/lib/i18n/translations";
+import { pickLang } from "@/lib/i18n/localize";
 import {
   BrutalistButton,
   StealthButton,

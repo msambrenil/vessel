@@ -1,4 +1,5 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeAll } from "vitest";
+import { loadLocale } from "@/lib/i18n";
 import {
   getLocalTodayIso,
   getLocalDaysOffsetIso,
@@ -16,6 +17,9 @@ import {
 } from "@/lib/security/encryptedPhotoService";
 
 describe("dateLocale — Utilidades de Fecha Local (Prevención Bug UTC-3 Argentina)", () => {
+  beforeAll(async () => {
+    await loadLocale("en");
+  });
   it("genera la fecha local de hoy en formato YYYY-MM-DD sin desfase UTC", () => {
     const refDate = new Date(2026, 8, 22, 23, 30, 0); // 22 Sept 2026 23:30 hs local
     expect(getLocalTodayIso(refDate)).toBe("2026-09-22");

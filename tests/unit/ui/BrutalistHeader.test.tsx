@@ -164,6 +164,7 @@ describe("BrutalistHeader — Cabecera Táctica Zero-Modal (Fase 5)", () => {
 
     const sortTrigger = screen.getByTestId("radar-sort-trigger");
     expect(sortTrigger).toHaveTextContent(/Proximidad/i);
+    expect(sortTrigger.querySelector("span")?.className).toContain("hidden sm:inline");
     fireEvent.click(sortTrigger);
 
     const affinityOption = screen.getByText("Mayor afinidad");
@@ -182,6 +183,7 @@ describe("BrutalistHeader — Cabecera Táctica Zero-Modal (Fase 5)", () => {
 
     const travelBtn = screen.getByTestId("people-travel-mode-button");
     expect(travelBtn).toHaveTextContent("Río Cuarto");
+    expect(travelBtn.className).toContain("hidden md:inline-flex");
 
     const liveCount = screen.getByTestId("radar-live-count");
     expect(liveCount).toHaveTextContent(/2 activos/i);
@@ -203,5 +205,15 @@ describe("BrutalistHeader — Cabecera Táctica Zero-Modal (Fase 5)", () => {
     rerender(<BrutalistHeader />);
     const chatHeader = container.querySelector("header");
     expect(chatHeader?.className).toContain("lg:hidden");
+  });
+
+  it("en /radar muestra la píldora Unlimited para usuarios gratuitos y navega a /upgrade", () => {
+    mockPathname = "/radar";
+    render(<BrutalistHeader />);
+
+    const upgradeBtn = screen.getByTestId("header-upgrade-btn");
+    expect(upgradeBtn).toBeInTheDocument();
+    fireEvent.click(upgradeBtn);
+    expect(mockPush).toHaveBeenCalledWith("/upgrade");
   });
 });
