@@ -13,9 +13,10 @@ import {
   Sparkles,
   ShieldAlert,
 } from "lucide-react";
-import { useSettings, useChat } from "@/context/VesselContext";
+import { useSettings, useChat, useAuth } from "@/context/VesselContext";
 import { ChatMediaAttachment, UserAlbum } from "@/types/vessel";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
+import { recordVaultAuditEvent } from "@/lib/firebase/unlimitedEngagementService";
 import { DrmBlackoutProtector } from "@/components/security/DrmBlackoutProtector";
 import { SteganographicWatermark } from "@/components/security/SteganographicWatermark";
 import { BrutalistButton } from "@/components/ui";
@@ -27,6 +28,7 @@ interface ChatMediaViewerModalProps {
   messageId: string;
   senderCodename: string;
   targetProfileId: string;
+  isMine?: boolean;
 }
 
 export const ChatMediaViewerModal: React.FC<ChatMediaViewerModalProps> = ({
@@ -36,9 +38,19 @@ export const ChatMediaViewerModal: React.FC<ChatMediaViewerModalProps> = ({
   messageId,
   senderCodename,
   targetProfileId,
+  isMine = false,
 }) => {
   const { userAlbums } = useSettings();
   const { burnMediaMessage, markMediaMessageAsViewed } = useChat();
+  const { currentUserUid, myProfile } = useAuth();
+
+  const isExpiredAccess = Boolean(
+    !isMine &&
+      media.albumAccessExpiresAt &&
+      !Number.isNaN(Date.parse(media.albumAccessExpiresAt)) &&
+      Date.parse(media.albumAccessExpiresAt) <= Date.now()
+  );
+  const isVaultBlocked = Boolean(media.isRevoked || isExpiredAccess);
 
   // If viewing a shared album, resolve album object
   const sharedAlbum: UserAlbum | undefined = media.sharedAlbumId
@@ -52,7 +64,17 @@ export const ChatMediaViewerModal: React.FC<ChatMediaViewerModalProps> = ({
   const [remainingSeconds, setRemainingSeconds] = useState<number>(15);
   const [isDrmTriggered, setIsDrmTriggered] = useState<boolean>(false);
   const isViewOnce = media.mode === "view_once";
+  const canBurnThisMedia = isViewOnce && !isMine;
   const isPrivateMedia = isViewOnce || media.albumPrivacy === "private";
+
+  const handleBurnAndCloseRef = React.useRef<() => void>(() => {});
+  const loggedAuditKeyRef = React.useRef<string | null>(null);
+  handleBurnAndCloseRef.current = () => {
+    if (!isMine) {
+      burnMediaMessage(targetProfileId, messageId);
+    }
+    onClose();
+  };
 
   // DRM Anti-Capture: Detección de atajos de captura, pérdida de foco y visibilidad
   useEffect(() => {
@@ -69,7 +91,12 @@ export const ChatMediaViewerModal: React.FC<ChatMediaViewerModalProps> = ({
     };
 
     const handleVisibility = () => {
-      if (document.hidden) setIsDrmTriggered(true);
+      if (document.hidden) {
+        setIsDrmTriggered(true);
+        if (canBurnThisMedia) {
+          handleBurnAndCloseRef.current();
+        }
+      }
     };
 
     const handleBlur = () => {
@@ -85,21 +112,45 @@ export const ChatMediaViewerModal: React.FC<ChatMediaViewerModalProps> = ({
       document.removeEventListener("visibilitychange", handleVisibility);
       window.removeEventListener("blur", handleBlur);
     };
-  }, [isOpen, isPrivateMedia]);
+  }, [isOpen, isPrivateMedia, canBurnThisMedia]);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      loggedAuditKeyRef.current = null;
+      return;
+    }
 
     // Mark as viewed in context
     markMediaMessageAsViewed(targetProfileId, messageId);
 
-    if (isViewOnce) {
+    const auditKey = `${media.sharedAlbumId || ""}:${messageId}`;
+    if (
+      !isMine &&
+      !isVaultBlocked &&
+      media.sharedAlbumId &&
+      media.albumPrivacy === "private" &&
+      currentUserUid &&
+      currentUserUid !== "local-user" &&
+      targetProfileId &&
+      targetProfileId !== currentUserUid &&
+      loggedAuditKeyRef.current !== auditKey
+    ) {
+      loggedAuditKeyRef.current = auditKey;
+      void recordVaultAuditEvent(targetProfileId, {
+        albumId: media.sharedAlbumId,
+        albumTitle: media.albumTitle || "Bóveda privada",
+        viewerId: currentUserUid,
+        viewerCodename: myProfile.codename || "VESSEL",
+      });
+    }
+
+    if (canBurnThisMedia) {
       setRemainingSeconds(15);
       const interval = setInterval(() => {
         setRemainingSeconds((prev) => {
           if (prev <= 1) {
             clearInterval(interval);
-            handleBurnAndClose();
+            handleBurnAndCloseRef.current();
             return 0;
           }
           return prev - 1;
@@ -108,18 +159,30 @@ export const ChatMediaViewerModal: React.FC<ChatMediaViewerModalProps> = ({
 
       return () => clearInterval(interval);
     }
-  }, [isOpen, isViewOnce]);
+  }, [
+    isOpen,
+    isMine,
+    isVaultBlocked,
+    media.sharedAlbumId,
+    media.albumPrivacy,
+    media.albumTitle,
+    currentUserUid,
+    myProfile.codename,
+    canBurnThisMedia,
+    targetProfileId,
+    messageId,
+    markMediaMessageAsViewed,
+  ]);
 
   if (!isOpen) return null;
 
   const handleBurnAndClose = () => {
-    burnMediaMessage(targetProfileId, messageId);
-    onClose();
+    handleBurnAndCloseRef.current();
   };
 
   const handleManualClose = () => {
-    if (isViewOnce) {
-      handleBurnAndClose();
+    if (canBurnThisMedia) {
+      handleBurnAndCloseRef.current();
     } else {
       onClose();
     }
@@ -156,7 +219,9 @@ export const ChatMediaViewerModal: React.FC<ChatMediaViewerModalProps> = ({
                 id="media-viewer-title"
                 className="text-xs font-mono font-bold tracking-widest uppercase"
               >
-                VISTA ÚNICA // AUTODESTRUCCIÓN EN {remainingSeconds}s
+                {canBurnThisMedia
+                  ? `VISTA ÚNICA // AUTODESTRUCCIÓN EN ${remainingSeconds}s`
+                  : "VISTA ÚNICA // ENVIADA"}
               </span>
             </div>
           ) : media.sharedAlbumId ? (
@@ -193,7 +258,7 @@ export const ChatMediaViewerModal: React.FC<ChatMediaViewerModalProps> = ({
         </div>
 
         <div className="flex items-center gap-2 flex-shrink-0">
-          {isViewOnce && (
+          {canBurnThisMedia && (
             <BrutalistButton
               variant="crimson"
               size="compact"
@@ -222,17 +287,21 @@ export const ChatMediaViewerModal: React.FC<ChatMediaViewerModalProps> = ({
         onClick={(e) => e.stopPropagation()}
         onContextMenu={(e) => e.preventDefault()}
       >
-        {media.isRevoked ? (
+        {isVaultBlocked ? (
           <div className="flex flex-col items-center justify-center p-8 bg-black/90 border border-bloodNeon/50 rounded-3xl max-w-md text-center space-y-4 shadow-blood-glow animate-fade-in">
             <div className="p-4 rounded-2xl bg-bloodNeon/15 text-bloodNeon border border-bloodNeon/40">
               <FolderLock className="w-12 h-12" />
             </div>
             <div className="space-y-1.5">
               <h3 className="text-sm font-mono font-bold text-white uppercase tracking-wider">
-                Acceso Revocado // Bóveda Cerrada
+                {isExpiredAccess
+                  ? "Llave Temporal Expirada // Bóveda Cerrada"
+                  : "Acceso Revocado // Bóveda Cerrada"}
               </h3>
               <p className="text-xs font-mono text-neutral-400">
-                El remitente ha dejado de compartir esta galería en esta conversación. Las fotos y videos ya no están disponibles.
+                {isExpiredAccess
+                  ? "El tiempo de acceso temporal a esta bóveda privada venció automáticamente."
+                  : "El remitente ha dejado de compartir esta galería en esta conversación. Las fotos y videos ya no están disponibles."}
               </p>
             </div>
             <BrutalistButton
@@ -341,7 +410,7 @@ export const ChatMediaViewerModal: React.FC<ChatMediaViewerModalProps> = ({
         )}
 
         {/* Barra de progreso de autodestrucción */}
-        {isViewOnce && (
+        {canBurnThisMedia && (
           <div className="w-full max-w-md bg-black/80 rounded-full h-2 overflow-hidden border border-bloodNeon/40 p-0.5 shadow-blood-glow">
             <div
               className="bg-bloodNeon h-full rounded-full transition-all duration-1000 ease-linear shadow-sm"

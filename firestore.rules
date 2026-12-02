@@ -104,6 +104,31 @@ service cloud.firestore {
       );
     }
 
+    // Validador estricto de pactos tácticos en chats (evita abuso de tamaño y corrupción de tipos)
+    function isValidPactData(data) {
+      return (!('id' in data) || (data.id is string && data.id.size() > 0 && data.id.size() <= 128)) &&
+        (!('chatId' in data) || (data.chatId is string && data.chatId.size() > 0 && data.chatId.size() <= 128)) &&
+        (!('proposerUid' in data) || (data.proposerUid is string && data.proposerUid.size() > 0 && data.proposerUid.size() <= 128)) &&
+        (!('whenLabel' in data) || data.whenLabel == null || (data.whenLabel is string && data.whenLabel.size() <= 120)) &&
+        (!('placeType' in data) || data.placeType == null || data.placeType in ['host_me', 'host_partner', 'neutral']) &&
+        (!('publicZone' in data) || data.publicZone == null || (data.publicZone is string && data.publicZone.size() <= 200)) &&
+        (!('privateAddress' in data) || data.privateAddress == null || (data.privateAddress is string && data.privateAddress.size() <= 500)) &&
+        (!('isPrivateAddressRevealed' in data) || data.isPrivateAddressRevealed is bool) &&
+        (!('rendezvousPin' in data) || data.rendezvousPin == null || (data.rendezvousPin is string && data.rendezvousPin.size() <= 20)) &&
+        (!('safetyWord' in data) || data.safetyWord == null || (data.safetyWord is string && data.safetyWord.size() <= 80)) &&
+        (!('closureNote' in data) || data.closureNote == null || (data.closureNote is string && data.closureNote.size() <= 1000)) &&
+        (!('resonanceSnapshot' in data) || (data.resonanceSnapshot is list && data.resonanceSnapshot.size() <= 30)) &&
+        (!('partyA' in data) || data.partyA is map) &&
+        (!('partyB' in data) || data.partyB is map) &&
+        (!('timeWindow' in data) || data.timeWindow is map) &&
+        (!('hostLocation' in data) || data.hostLocation is map) &&
+        (!('safetyCheck' in data) || data.safetyCheck is map) &&
+        (!('confirmedAt' in data) || data.confirmedAt == null || data.confirmedAt is number || data.confirmedAt is timestamp) &&
+        (!('completedAt' in data) || data.completedAt == null || data.completedAt is number || data.completedAt is timestamp) &&
+        (!('createdAt' in data) || data.createdAt is number || data.createdAt is timestamp) &&
+        (!('updatedAt' in data) || data.updatedAt is number || data.updatedAt is timestamp);
+    }
+
     // Chats efímeros en tiempo real y darkroom (Acceso exclusivo para los participantes legítimos)
     match /vessel_chats/{chatId} {
       allow read: if isAdmin() || (
@@ -187,19 +212,101 @@ service cloud.firestore {
           )
         );
       }
+
+      // Pactos tácticos de encuentro vinculados al chat (acceso exclusivo de miembros del chat)
+      match /pacts/{pactId} {
+        allow read: if isAdmin() || isChatMember(chatId);
+        allow create: if isAdmin() || (
+          isAuthenticated() &&
+          isChatMember(chatId) &&
+          'proposerUid' in request.resource.data &&
+          request.resource.data.proposerUid == request.auth.uid &&
+          'status' in request.resource.data &&
+          request.resource.data.status in ['proposed', 'accepted'] &&
+          isValidPactData(request.resource.data)
+        );
+        allow update: if isAdmin() || (
+          isAuthenticated() &&
+          isChatMember(chatId) &&
+          resource != null &&
+          'status' in request.resource.data &&
+          request.resource.data.status in ['proposed', 'confirmed', 'accepted', 'completed', 'cancelled', 'expired'] &&
+          (!('proposerUid' in resource.data) || request.resource.data.proposerUid == resource.data.proposerUid) &&
+          (!('chatId' in resource.data) || request.resource.data.chatId == resource.data.chatId) &&
+          isValidPactData(request.resource.data)
+        );
+        allow delete: if isAdmin() || (isAuthenticated() && isChatMember(chatId));
+      }
+    }
+
+    // Validador estricto de testimonios de encuentro (doble consentimiento, límites de texto y anti-DoS)
+    function isValidTestimonialData(data) {
+      return (
+          ('authorUid' in data && data.authorUid == request.auth.uid) ||
+          ('senderId' in data && data.senderId == request.auth.uid)
+        ) &&
+        (!('authorUid' in data) || (data.authorUid is string && data.authorUid == request.auth.uid && data.authorUid.size() > 0 && data.authorUid.size() <= 128)) &&
+        (!('senderId' in data) || (data.senderId is string && data.senderId == request.auth.uid && data.senderId.size() > 0 && data.senderId.size() <= 128)) &&
+        'targetUid' in data &&
+        data.targetUid is string &&
+        data.targetUid.size() > 0 &&
+        data.targetUid.size() <= 128 &&
+        data.targetUid != request.auth.uid &&
+        'content' in data &&
+        data.content is string &&
+        data.content.size() > 0 &&
+        data.content.size() <= 240 &&
+        'status' in data &&
+        data.status == 'pending' &&
+        (!('authorId' in data) || (data.authorId is string && data.authorId.size() <= 128)) &&
+        (!('authorCodename' in data) || (data.authorCodename is string && data.authorCodename.size() <= 80)) &&
+        (!('authorAvatar' in data) || data.authorAvatar == null || (data.authorAvatar is string && data.authorAvatar.size() <= 350000)) &&
+        (!('tags' in data) || (data.tags is list && data.tags.size() <= 20)) &&
+        (!('rating' in data) || (data.rating is number && data.rating >= 1 && data.rating <= 5)) &&
+        (!('karmaAwarded' in data) || (data.karmaAwarded is number && data.karmaAwarded >= 0 && data.karmaAwarded <= 100)) &&
+        (!('validationMethod' in data) || (data.validationMethod is string && data.validationMethod.size() <= 40)) &&
+        (!('encounterVerified' in data) || data.encounterVerified is bool);
     }
 
     // Testimonios de encuentros con doble consentimiento (Lectura solo autenticada)
     match /vessel_testimonials/{testimonialId} {
       allow read: if isAuthenticated();
-      allow create: if isAuthenticated() && (
-        request.resource.data.authorUid == request.auth.uid ||
-        request.resource.data.senderId == request.auth.uid
+      allow create: if isAuthenticated() && isValidTestimonialData(request.resource.data);
+      allow update: if isAdmin() || (
+        isAuthenticated() &&
+        resource != null &&
+        'targetUid' in resource.data &&
+        resource.data.targetUid == request.auth.uid &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAtRaw']) &&
+        'status' in request.resource.data &&
+        request.resource.data.status in ['approved', 'hidden', 'rejected'] &&
+        (!('updatedAtRaw' in request.resource.data.diff(resource.data).affectedKeys()) ||
+          request.resource.data.updatedAtRaw is timestamp ||
+          request.resource.data.updatedAtRaw is number ||
+          (request.resource.data.updatedAtRaw is string && request.resource.data.updatedAtRaw.size() <= 64))
+      ) || (
+        isAuthenticated() &&
+        resource != null &&
+        (
+          ('authorUid' in resource.data && resource.data.authorUid == request.auth.uid) ||
+          ('senderId' in resource.data && resource.data.senderId == request.auth.uid)
+        ) &&
+        'status' in resource.data &&
+        resource.data.status == 'pending' &&
+        isValidTestimonialData(request.resource.data) &&
+        'targetUid' in resource.data &&
+        request.resource.data.targetUid == resource.data.targetUid &&
+        (!('authorUid' in resource.data) || request.resource.data.authorUid == resource.data.authorUid) &&
+        (!('senderId' in resource.data) || request.resource.data.senderId == resource.data.senderId)
       );
-      allow update, delete: if isAuthenticated() && (
-        resource.data.authorUid == request.auth.uid ||
-        resource.data.senderId == request.auth.uid ||
-        isAdmin()
+      allow delete: if isAdmin() || (
+        isAuthenticated() &&
+        resource != null &&
+        (
+          ('authorUid' in resource.data && resource.data.authorUid == request.auth.uid) ||
+          ('senderId' in resource.data && resource.data.senderId == request.auth.uid) ||
+          ('targetUid' in resource.data && resource.data.targetUid == request.auth.uid)
+        )
       );
     }
 
@@ -585,6 +692,78 @@ service cloud.firestore {
           resource.data.senderId == request.auth.uid
         );
       }
+    }
+
+    // Validador estricto de registros de visualización de perfil (anti-DoS y anti-spoofing)
+    function isValidProfileView(data) {
+      return data.keys().hasOnly([
+          'viewerId',
+          'viewerCodename',
+          'viewerAvatarUrl',
+          'viewerIsFogMode',
+          'distanceMeters',
+          'viewedAt',
+          'viewedAtMs',
+          'updatedAtServer'
+        ]) &&
+        data.viewerId == request.auth.uid &&
+        data.viewerCodename is string && data.viewerCodename.size() > 0 && data.viewerCodename.size() <= 80 &&
+        (!('viewerAvatarUrl' in data) || data.viewerAvatarUrl == null || (data.viewerAvatarUrl is string && data.viewerAvatarUrl.size() <= 350000)) &&
+        (!('viewerIsFogMode' in data) || data.viewerIsFogMode is bool) &&
+        (!('distanceMeters' in data) || data.distanceMeters == null || (data.distanceMeters is number && data.distanceMeters >= 0)) &&
+        (!('viewedAt' in data) || (data.viewedAt is string && data.viewedAt.size() <= 64)) &&
+        data.viewedAtMs is number && data.viewedAtMs >= 0 &&
+        (!('updatedAtServer' in data) || data.updatedAtServer is timestamp);
+    }
+
+    // Registro de visualizaciones de perfil (solo el perfil observado y admins pueden leer; cada visitante escribe su propio registro)
+    match /vessel_profile_views/{targetUid}/viewers/{viewerUid} {
+      allow read: if isOwner(targetUid) || isAdmin();
+      allow create, update: if isAdmin() || (
+        isAuthenticated() &&
+        request.auth.uid == viewerUid &&
+        targetUid != request.auth.uid &&
+        isValidProfileView(request.resource.data)
+      );
+      allow delete: if isOwner(targetUid) || isOwner(viewerUid) || isAdmin();
+    }
+
+    // Validador estricto de eventos de auditoría de bóveda privada (inmutable y acotado)
+    function isValidVaultAuditEvent(ownerUid, data) {
+      return data.keys().hasOnly([
+          'id',
+          'ownerId',
+          'albumId',
+          'albumTitle',
+          'viewerId',
+          'viewerCodename',
+          'openedAt',
+          'openedAtMs',
+          'durationSeconds',
+          'createdAtServer'
+        ]) &&
+        data.ownerId == ownerUid &&
+        data.viewerId == request.auth.uid &&
+        (!('id' in data) || (data.id is string && data.id.size() > 0 && data.id.size() <= 128)) &&
+        data.albumId is string && data.albumId.size() > 0 && data.albumId.size() <= 128 &&
+        data.albumTitle is string && data.albumTitle.size() <= 120 &&
+        data.viewerCodename is string && data.viewerCodename.size() > 0 && data.viewerCodename.size() <= 80 &&
+        data.openedAt is string && data.openedAt.size() <= 64 &&
+        data.openedAtMs is number && data.openedAtMs >= 0 &&
+        (!('durationSeconds' in data) || data.durationSeconds == null || (data.durationSeconds is number && data.durationSeconds >= 0 && data.durationSeconds <= 86400)) &&
+        (!('createdAtServer' in data) || data.createdAtServer is timestamp);
+    }
+
+    // Auditoría de accesos a bóveda privada / álbumes (append-only por el visitante, lectura y depuración del propietario o admin)
+    match /vessel_vault_audits/{ownerUid}/events/{eventId} {
+      allow read: if isOwner(ownerUid) || isAdmin();
+      allow create: if isAdmin() || (
+        isAuthenticated() &&
+        ownerUid != request.auth.uid &&
+        isValidVaultAuditEvent(ownerUid, request.resource.data)
+      );
+      allow update: if false;
+      allow delete: if isOwner(ownerUid) || isAdmin();
     }
 
     // Denegación por defecto para cualquier otra ruta no declarada

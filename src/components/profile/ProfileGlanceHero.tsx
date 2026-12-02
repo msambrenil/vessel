@@ -11,6 +11,7 @@ import {
 import { ChevronLeft, ChevronRight, CheckCircle2, EyeOff } from "lucide-react";
 import { ResponsiveImage } from "@/components/ui";
 import { isOptimizableImageUrl } from "@/lib/images/imageUtils";
+import { resolveProfilePhotoCandidates } from "@/lib/images/avatarFallback";
 import { pickLang } from "@/lib/i18n/localize";
 import type { TranslationType } from "@/lib/i18n/types";
 import {
@@ -44,6 +45,20 @@ export const ProfileGlanceHero: React.FC<ProfileGlanceHeroProps> = ({
   language,
   t,
 }) => {
+  const candidatePhotos = React.useMemo(
+    () => resolveProfilePhotoCandidates(photos, profile.avatarUrl),
+    [photos, profile.avatarUrl]
+  );
+  const currentSrc =
+    candidatePhotos[selectedPhotoIdx] || candidatePhotos[0] || "";
+  const [imgFailed, setImgFailed] = React.useState(false);
+
+  React.useEffect(() => {
+    setImgFailed(false);
+  }, [currentSrc, profile.id]);
+
+  const initials = (profile.codename || "??").trim().slice(0, 2).toUpperCase();
+
   const bodyStateBadge =
     profile.bodyState === "open"
       ? {
@@ -70,23 +85,30 @@ export const ProfileGlanceHero: React.FC<ProfileGlanceHeroProps> = ({
         data-cinema-surface="true"
         className="relative aspect-[3/4] sm:aspect-[4/5] md:aspect-auto md:flex-1 md:h-full md:min-h-0 w-full bg-black overflow-hidden group rounded-[24px] sm:rounded-[28px] ring-1 ring-inset ring-white/12 shadow-card-elevation"
       >
-        <ResponsiveImage
-          src={
-            photos[selectedPhotoIdx] ||
-            profile.avatarUrl ||
-            "/placeholder-avatar.png"
-          }
-          alt={profile.codename}
-          fill
-          sizes="(max-width: 768px) 100vw, 42vw"
-          unoptimized={
-            !isOptimizableImageUrl(photos[selectedPhotoIdx] || profile.avatarUrl)
-          }
-          priority
-          className={`w-full h-full object-cover select-none transition-all duration-300 ${
-            profile.isFogMode ? "blur-[8px] scale-105" : ""
-          }`}
-        />
+        {currentSrc && !imgFailed ? (
+          <ResponsiveImage
+            src={currentSrc}
+            alt={profile.codename}
+            fill
+            sizes="(max-width: 768px) 100vw, 42vw"
+            unoptimized={!isOptimizableImageUrl(currentSrc)}
+            priority
+            referrerPolicy="no-referrer"
+            onError={() => setImgFailed(true)}
+            className={`w-full h-full object-cover select-none transition-all duration-300 ${
+              profile.isFogMode ? "blur-[8px] scale-105" : ""
+            }`}
+          />
+        ) : (
+          <div
+            data-testid="hero-monogram-fallback"
+            className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-br from-[#2A221E] via-[#1C1714] to-[#120F0E] select-none"
+          >
+            <span className="font-serif italic text-6xl sm:text-7xl font-bold text-[#FAF7F2]/35 tracking-tight">
+              {initials}
+            </span>
+          </div>
+        )}
 
         {/* Scrims calibrados arriba y abajo para garantizar legibilidad AAA sobre cualquier foto */}
         <div

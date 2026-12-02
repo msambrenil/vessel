@@ -54,6 +54,7 @@ const { mockAudioEngine, mockOpenPactSheet, mockRouterPush, mockTestState } = vi
       partner,
       hasMutual: true,
       messages: [] as ChatMessage[],
+      sendChatMessage: vi.fn(),
     },
   };
 });
@@ -76,6 +77,7 @@ vi.mock("@/lib/audio/SubBassAudioEngine", () => ({
 vi.mock("@/context/VesselContext", () => {
   const mockCtx = () => ({
     myProfile: { codename: "TEST_USER", id: "user-me" },
+    currentUserUid: "user-me",
     profiles: [mockTestState.partner],
     getProfileById: (id: string) => (id === mockTestState.partner.id ? mockTestState.partner : undefined),
     createFallbackProfile: (id: string) => ({ ...mockTestState.partner, id }),
@@ -83,20 +85,19 @@ vi.mock("@/context/VesselContext", () => {
       "partner-99": mockTestState.messages,
     },
     markMessagesAsRead: vi.fn(),
-    sendChatMessage: vi.fn(),
+    sendChatMessage: mockTestState.sendChatMessage,
+    savedReplies: [],
+    addSavedReply: vi.fn(() => ({ ok: true })),
+    removeSavedReply: vi.fn(),
     sendVoiceMessage: vi.fn(),
     sendKindClosureMessage: vi.fn(),
-    sendRendezvousPin: vi.fn(),
-    activeRendezvous: null,
-    cancelRendezvousPin: vi.fn(),
-    sendSecureWaypoint: vi.fn(),
-    unlockPhase2Waypoint: vi.fn(),
-    cancelSecureWaypoint: vi.fn(),
     burnMessage: vi.fn(),
     revokeAlbumAccessInChat: vi.fn(),
     unrevokeAlbumAccessInChat: vi.fn(),
     validatedEncounters: {},
     validateEncounter: vi.fn(),
+    addTestimonial: vi.fn(),
+    myReceivedTestimonials: [],
     openCreateDiaryModal: vi.fn(),
     getBoundaryForProfile: vi.fn().mockReturnValue(null),
     getChatRetentionForProfile: vi.fn().mockReturnValue("persistent"),
@@ -114,11 +115,15 @@ vi.mock("@/context/VesselContext", () => {
     setSelectedProfile: vi.fn(),
     archivePhotosToDossier: vi.fn(),
     openLoverDossierModal: vi.fn(),
-    updateEncounterTicketStatus: vi.fn(),
-    confirmH2Ticket: vi.fn(),
     hasMutualPulse: (id: string) => (id === "partner-99" ? mockTestState.hasMutual : false),
     openPactSheet: mockOpenPactSheet,
+    closePactSheet: vi.fn(),
+    pacts: {},
     getPactByChatId: vi.fn().mockReturnValue(undefined),
+    confirmPact: vi.fn(),
+    cancelPact: vi.fn(),
+    revealPrivateAddress: vi.fn(),
+    completePact: vi.fn(),
     openSparkModal: vi.fn(),
   });
   return {
@@ -128,6 +133,7 @@ vi.mock("@/context/VesselContext", () => {
     useRadarMatrix: mockCtx,
     useRadarMatrixOptional: mockCtx,
     useChat: mockCtx,
+    useChatOptional: mockCtx,
     useLogistics: mockCtx,
     useLogisticsOptional: mockCtx,
     useDiary: mockCtx,
@@ -179,7 +185,8 @@ describe("DarkroomChatModal — Flujo Limpio Zero-Modal (Ola 2)", () => {
   it("muestra las respuestas rápidas cuando el hilo está vacío y las oculta cuando ya hay mensajes", () => {
     const { rerender } = render(<DarkroomChatModal profileId="partner-99" onClose={onClose} />);
 
-    expect(screen.getByText(/Salida con onda \(\+5\)/i)).toBeInTheDocument();
+    expect(screen.getByText("Rápidas")).toBeInTheDocument();
+    expect(screen.queryByText(/Salida con onda \(\+5\)/i)).toBeNull();
 
     mockTestState.messages = [
       {
@@ -192,20 +199,46 @@ describe("DarkroomChatModal — Flujo Limpio Zero-Modal (Ola 2)", () => {
     ];
 
     rerender(<DarkroomChatModal profileId="partner-99" onClose={onClose} />);
-    expect(screen.queryByText(/Salida con onda \(\+5\)/i)).toBeNull();
+    expect(screen.queryByText("Rápidas")).toBeNull();
   });
 
-  it("abre el Detalle de Perfil completo al hacer click en el botón 'Ver Perfil' de la cabecera", () => {
+  it("navega a /radar/[id] al tocar el perfil en la cabecera (Zero-Modal)", () => {
     render(<DarkroomChatModal profileId="partner-99" onClose={onClose} />);
 
-    const profileBtn = screen.getByRole("button", { name: "Ver Perfil" });
+    const profileBtn = screen.getByRole("button", { name: /Abrir ficha de NICO_MED/i });
     expect(profileBtn).toBeInTheDocument();
     fireEvent.click(profileBtn);
 
-    // ProfileDetailModal debe abrirse mostrando la región del perfil
-    expect(
-      screen.getByRole("region", { name: /Detalle del perfil de/i })
-    ).toBeInTheDocument();
+    expect(mockRouterPush).toHaveBeenCalledWith("/radar/partner-99");
+  });
+
+  it("desactiva automáticamente el modo efímero luego de enviar un mensaje de texto", () => {
+    render(<DarkroomChatModal profileId="partner-99" onClose={onClose} />);
+
+    const burnBtn = screen.getByTestId("chat-burn-toggle-btn");
+    fireEvent.click(burnBtn);
+    expect(screen.getByTestId("ephemeral-mode-bar")).toBeInTheDocument();
+
+    const textarea = screen.getByLabelText("Escribir mensaje");
+    fireEvent.change(textarea, { target: { value: "Secreto de 15s" } });
+    fireEvent.keyDown(textarea, { key: "Enter", shiftKey: false });
+
+    expect(mockTestState.sendChatMessage).toHaveBeenCalledWith(
+      "partner-99",
+      "Secreto de 15s",
+      true,
+      15
+    );
+    expect(screen.queryByTestId("ephemeral-mode-bar")).toBeNull();
+  });
+
+  it("permite abrir la librería de mensajes preferidos desde el botón Bookmark", () => {
+    render(<DarkroomChatModal profileId="partner-99" onClose={onClose} />);
+
+    const savedBtn = screen.getByTestId("chat-saved-replies-btn");
+    fireEvent.click(savedBtn);
+
+    expect(screen.getByTestId("saved-replies-sheet")).toBeInTheDocument();
   });
 
   it("renderiza la pastilla compacta inline para álbumes revocados", () => {
@@ -273,14 +306,23 @@ describe("DarkroomChatModal — Flujo Limpio Zero-Modal (Ola 2)", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("permite abrir la hoja de Nota privada desde el header del chat", () => {
+  it("permite abrir la hoja de Nota privada desde el menú táctico y navega a /chat/[id]/boundaries", () => {
     render(<DarkroomChatModal profileId="partner-99" onClose={onClose} />);
 
-    const noteBtn = screen.getByTestId("chat-header-private-note-btn");
-    expect(noteBtn).toBeInTheDocument();
+    expect(screen.queryByTestId("chat-header-private-note-btn")).toBeNull();
 
-    fireEvent.click(noteBtn);
+    const moreBtn = screen.getByLabelText("Más herramientas tácticas");
+    fireEvent.click(moreBtn);
+
+    const menu = screen.getByRole("menu");
+    const noteItem = within(menu).getByText("Nota privada");
+    fireEvent.click(noteItem);
     expect(screen.getByTestId("quick-private-note-sheet")).toBeInTheDocument();
+
+    fireEvent.click(moreBtn);
+    const boundariesItem = within(screen.getByRole("menu")).getByText(/Despedirse, pausar o bloquear/i);
+    fireEvent.click(boundariesItem);
+    expect(mockRouterPush).toHaveBeenCalledWith("/chat/partner-99/boundaries");
   });
 
   it("cierra el chat en desktop al pulsar chat-desktop-close-btn y al presionar Escape", () => {

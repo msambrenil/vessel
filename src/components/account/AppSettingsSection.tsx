@@ -7,6 +7,7 @@ import {
   useRadarMatrix,
 } from "@/context/VesselContext";
 import { useChatOptional } from "@/context/domains/ChatContext";
+import { useSignalOptional } from "@/context/domains/SignalContext";
 import { useRouter } from "@/lib/navigation/router";
 import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
@@ -36,6 +37,7 @@ import {
   BrutalistButton,
   BrutalistSwitch,
   BrutalistInput,
+  StealthCard,
   TacticalAvatar,
   TacticalBadge,
 } from "@/components/ui";
@@ -56,8 +58,17 @@ export const AppSettingsSection: React.FC = () => {
     cleanupUserSessionData,
   } = settings;
   const isUnlimited = Boolean(
-    settings?.isUnlimited || settings?.weekendPass?.isActive
+    settings?.isUnlimited ?? settings?.weekendPass?.isActive
   );
+  const {
+    incognitoMode,
+    silentReadMode,
+    toggleIncognitoMode,
+    toggleSilentReadMode,
+    canClaimWeeklyFlash,
+    weeklyFlashDaysRemaining,
+  } = settings;
+  const signalCtx = useSignalOptional();
   const {
     logout,
     deleteAccount,
@@ -340,6 +351,145 @@ export const AppSettingsSection: React.FC = () => {
           </span>
         </BrutalistButton>
       </section>
+
+      {/* 0c. PRIVACIDAD & VENTAJAS UNLIMITED */}
+      <StealthCard
+        tone="card"
+        padding="sm"
+        radius="lg"
+        elevated={false}
+        testId="settings-unlimited-perks-section"
+        className="space-y-3 text-glass-primary"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-sans font-bold text-glass-primary flex items-center gap-1.5">
+            <Sparkles className="w-3.5 h-3.5 text-[var(--vessel-accent-ink)]" aria-hidden="true" />
+            <span>
+              {pickLang(
+                language,
+                "Privacidad & Ventajas Unlimited",
+                "Privacy & Unlimited Perks",
+                "Privacidade & Vantagens Unlimited"
+              )}
+            </span>
+          </span>
+          <TacticalBadge variant={isUnlimited ? "emerald" : "amber"} size="xs">
+            {isUnlimited ? "Pro Activo" : "Unlimited"}
+          </TacticalBadge>
+        </div>
+
+        {/* Toggle Modo Incógnito Pro */}
+        <div className="flex items-center justify-between gap-3 py-1">
+          <div className="min-w-0">
+            <p className="text-xs font-sans font-semibold text-glass-primary">
+              {pickLang(language, "Modo Incógnito Pro", "Incognito Pro Mode", "Modo Incógnito Pro")}
+            </p>
+            <p className="text-[11px] font-sans text-glass-muted leading-snug">
+              {pickLang(
+                language,
+                "Navegá sin aparecer en Quién te vio ni en el radar hasta que vos contactes.",
+                "Browse without leaving profile views or appearing on the radar until you reach out.",
+                "Navegue sem aparecer em Visitas ou no radar."
+              )}
+            </p>
+          </div>
+          <BrutalistSwitch
+            checked={Boolean(incognitoMode)}
+            onChange={() => {
+              toggleIncognitoMode();
+            }}
+            variant="violet"
+            aria-label={pickLang(language, "Modo Incógnito Pro", "Incognito Pro Mode", "Modo Incógnito Pro")}
+          />
+        </div>
+
+        {/* Toggle Leer sin marcar visto */}
+        <div className="flex items-center justify-between gap-3 py-1 border-t border-glass-rim/25 pt-2.5">
+          <div className="min-w-0">
+            <p className="text-xs font-sans font-semibold text-glass-primary">
+              {pickLang(language, "Leer sin marcar visto", "Silent read mode", "Ler sem marcar visto")}
+            </p>
+            <p className="text-[11px] font-sans text-glass-muted leading-snug">
+              {pickLang(
+                language,
+                "Abrí hilos sin disparar el doble tilde de lectura al otro contacto.",
+                "Open threads without sending read receipts to the other user.",
+                "Abra conversas sem enviar confirmação de leitura."
+              )}
+            </p>
+          </div>
+          <BrutalistSwitch
+            checked={Boolean(silentReadMode)}
+            onChange={() => {
+              toggleSilentReadMode();
+            }}
+            variant="violet"
+            aria-label={pickLang(language, "Leer sin marcar visto", "Silent read mode", "Ler sem marcar visto")}
+          />
+        </div>
+
+        {/* Destello semanal incluido */}
+        <div className="flex items-center justify-between gap-3 border-t border-glass-rim/25 pt-2.5">
+          <div className="min-w-0">
+            <p className="text-xs font-sans font-semibold text-glass-primary">
+              {pickLang(
+                language,
+                "Destello semanal incluido (30 min)",
+                "Weekly included Signal Flash (30m)",
+                "Destaque semanal incluído (30m)"
+              )}
+            </p>
+            <p className="text-[11px] font-sans text-glass-muted leading-snug">
+              {pickLang(
+                language,
+                "1 boost gratuito cada 7 días para subir arriba de todo en la matriz.",
+                "1 free 30m boost every 7 days included with Unlimited.",
+                "1 boost gratuito a cada 7 dias incluído no Unlimited."
+              )}
+            </p>
+          </div>
+          {isUnlimited ? (
+            canClaimWeeklyFlash ? (
+              <BrutalistButton
+                type="button"
+                variant="primary"
+                size="compact"
+                onClick={() => {
+                  signalCtx?.claimWeeklyFreeFlash();
+                }}
+                data-testid="claim-weekly-flash-btn"
+                className="shrink-0"
+              >
+                <Zap className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{pickLang(language, "Activar gratis", "Activate free", "Ativar grátis")}</span>
+              </BrutalistButton>
+            ) : (
+              <TacticalBadge variant="neutral" size="xs" className="shrink-0 tabular-nums">
+                {pickLang(
+                  language,
+                  `Disponible en ${weeklyFlashDaysRemaining}d`,
+                  `Ready in ${weeklyFlashDaysRemaining}d`,
+                  `Em ${weeklyFlashDaysRemaining}d`
+                )}
+              </TacticalBadge>
+            )
+          ) : (
+            <BrutalistButton
+              type="button"
+              variant="amber"
+              size="compact"
+              onClick={() => {
+                safeStartViewTransition(() => {
+                  router.push("/upgrade");
+                });
+              }}
+              className="shrink-0"
+            >
+              <span>{pickLang(language, "Incluido en Pro", "Pro Perk", "No Unlimited")}</span>
+            </BrutalistButton>
+          )}
+        </div>
+      </StealthCard>
 
       {/* 1. PREFERENCIAS GENERALES: APARIENCIA & IDIOMA */}
       <div className="space-y-4">

@@ -6,7 +6,6 @@ import { TRANSLATIONS } from "@/lib/i18n/translations";
 import type { VesselProfile } from "@/types/vessel";
 
 const mockTransmitSignal = vi.fn();
-const mockSendRendezvousPin = vi.fn();
 const mockOpenCreateDiaryModal = vi.fn();
 const mockOpenUnlimitedModal = vi.fn();
 const mockOnOpenChat = vi.fn();
@@ -86,7 +85,6 @@ const mockVesselState = {
   myProfile: { codename: "TEST_ME", id: "user-me" },
   currentUserUid: "user-me",
   transmitSignal: mockTransmitSignal,
-  sendRendezvousPin: mockSendRendezvousPin,
   transmissions: {},
   openCreateDiaryModal: mockOpenCreateDiaryModal,
   getBoundaryForProfile: mockGetBoundaryForProfile,
@@ -119,12 +117,15 @@ vi.mock("@/context/VesselContext", () => {
   const mockFn = () => ({
     ...mockVesselState,
     openPactSheet: vi.fn(),
+    pacts: {},
+    chatMessages: {},
   });
   return {
     useVessel: mockFn,
     useAuth: mockFn,
     useSettings: mockFn,
     useChat: mockFn,
+    useChatOptional: mockFn,
     useLogistics: mockFn,
     useDiary: mockFn,
     usePact: mockFn,

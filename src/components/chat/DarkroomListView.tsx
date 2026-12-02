@@ -82,7 +82,7 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
     setSelectedProfile,
   } = useRadarMatrix();
 
-  const { chatMessages, activeRendezvous } = useChat();
+  const { chatMessages } = useChat();
   const { diaryEntries, getProfileDossier } = useDiary();
   const { t, language, featureFlags } = useSettings();
   const groupsCtx = useGroupsOptional();
@@ -334,10 +334,8 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
     enrichedReceivedPulses.length,
   ]);
 
-  const hasLiveEncounters = Boolean(
-    activeRendezvous || todayUpcomingDates.length > 0
-  );
-  const liveCount = (activeRendezvous ? 1 : 0) + todayUpcomingDates.length;
+  const hasLiveEncounters = todayUpcomingDates.length > 0;
+  const liveCount = todayUpcomingDates.length;
 
   const handleGoToRadar = () => {
     setActiveView("grid");
@@ -503,67 +501,6 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
           </div>
 
           <HorizontalScrollRail className="py-0.5">
-            {activeRendezvous && (() => {
-              const targetProfile = profilesMap.get(activeRendezvous.profileId);
-              return (
-                <StealthCard
-                  key="rendezvous-capsule"
-                  as="button"
-                  type="button"
-                  interactive
-                  tone="card"
-                  padding="sm"
-                  radius="md"
-                  onClick={() => {
-                    audioEngine.playPulse();
-                    onOpenChat(activeRendezvous.profileId);
-                  }}
-                  aria-label={pickLang(
-                    language,
-                    `Abrir encuentro activo con ${activeRendezvous.profileCodename}`,
-                    `Open active meet with ${activeRendezvous.profileCodename}`,
-                    `Abrir encontro ativo com ${activeRendezvous.profileCodename}`
-                  )}
-                  className="flex items-center gap-2.5 pr-3 text-left shrink-0 ring-1 ring-inset ring-bloodNeon/35 bg-bloodNeon/[0.06] min-h-[56px]"
-                >
-                  <TacticalAvatar
-                    src={targetProfile?.avatarUrl}
-                    alt={activeRendezvous.profileCodename}
-                    codename={activeRendezvous.profileCodename}
-                    size="xs"
-                    borderVariant="blood"
-                    hasUnreadPing={true}
-                    pingVariant="blood"
-                  />
-                  <div className="min-w-0 space-y-0.5">
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-xs font-sans font-bold text-glass-primary truncate max-w-[120px]">
-                        {activeRendezvous.profileCodename}
-                      </span>
-                      <TacticalBadge variant="danger" size="xs" pulse>
-                        {pickLang(language, "PIN activo", "Live PIN", "PIN ativo")}
-                      </TacticalBadge>
-                    </div>
-                    <p className="text-[11px] font-sans text-bloodNeon font-medium truncate flex items-center gap-1">
-                      <MapPin className="w-3 h-3 shrink-0" aria-hidden="true" />
-                      <span>
-                        {pickLang(
-                          language,
-                          "Encuentro en curso",
-                          "Meet in progress",
-                          "Encontro em andamento"
-                        )}
-                      </span>
-                    </p>
-                  </div>
-                  <ChevronRight
-                    className="w-4 h-4 text-bloodNeon shrink-0"
-                    aria-hidden="true"
-                  />
-                </StealthCard>
-              );
-            })()}
-
             {todayUpcomingDates.map((entry) => {
               const partnerId = entry.person.profileId;
               const partnerProfile = partnerId
@@ -733,48 +670,6 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
                       </span>
                     </span>
                   );
-                } else if (lastMsg.isSecureWaypoint) {
-                  snippetContent = (
-                    <span className="inline-flex items-center gap-1.5 text-[var(--vessel-accent-ink)] font-medium">
-                      <MapPin className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                      <span className="truncate">
-                        {pickLang(
-                          language,
-                          "Punto de encuentro (Fase 1)",
-                          "Safe waypoint (Phase 1)",
-                          "Ponto de encontro (Fase 1)"
-                        )}
-                      </span>
-                    </span>
-                  );
-                } else if (lastMsg.isEncounterTicket) {
-                  snippetContent = (
-                    <span className="inline-flex items-center gap-1.5 text-[var(--vessel-amber-ink)] font-medium">
-                      <Calendar className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                      <span className="truncate">
-                        {pickLang(
-                          language,
-                          "Ticket de cita enviado",
-                          "Encounter ticket",
-                          "Bilhete de encontro"
-                        )}
-                      </span>
-                    </span>
-                  );
-                } else if (lastMsg.isPreFlightChecklist) {
-                  snippetContent = (
-                    <span className="inline-flex items-center gap-1.5 text-[var(--vessel-accent-ink)] font-medium">
-                      <Zap className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                      <span className="truncate">
-                        {pickLang(
-                          language,
-                          "Sintonía previa de encuentro",
-                          "Pre-flight agreement",
-                          "Sintonia prévia do encontro"
-                        )}
-                      </span>
-                    </span>
-                  );
                 } else {
                   snippetContent = (
                     <span className="truncate">{lastMsg.text}</span>
@@ -854,7 +749,7 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
                     isActive={
                       selectedProfileId
                         ? selectedProfileId === profile.id
-                        : activeRendezvous?.profileId === profile.id
+                        : false
                     }
                     unreadCount={unreadCount}
                     timestamp={timestamp}

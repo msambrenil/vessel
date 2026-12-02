@@ -53,8 +53,14 @@ export const AlbumDetailModal: React.FC<AlbumDetailModalProps> = ({
     removePhotoFromAlbum,
     setProfileCoverPhoto,
     unshareAlbumGlobally,
+    userPlan,
+    isUnlimited: settingsIsUnlimited,
+    openUnlimitedModal,
     language,
   } = useSettings();
+  const isUnlimited = Boolean(
+    settingsIsUnlimited || userPlan === "unlimited" || userPlan === "pro"
+  );
   const { currentUserUid, myProfile } = useAuth();
   const {
     revokeAlbumAccessGlobally,
@@ -110,14 +116,29 @@ export const AlbumDetailModal: React.FC<AlbumDetailModalProps> = ({
     };
   }, [activePhoto, onClose]);
 
+  const [videoGateMessage, setVideoGateMessage] = useState<string | null>(null);
+
   const processUploadedFiles = async (files: FileList | File[]) => {
     setIsProcessing(true);
+    setVideoGateMessage(null);
     for (let i = 0; i < files.length; i++) {
       const file = files[i];
       const isVideo = file.type.startsWith("video/");
       const isImage = file.type.startsWith("image/");
 
       if (!isImage && !isVideo) continue;
+
+      if (isVideo && !isUnlimited) {
+        setVideoGateMessage(
+          pickLang(
+            language,
+            "Los clips de video HD son exclusivos de Vessel Unlimited.",
+            "HD video clips require Vessel Unlimited.",
+            "Clipes de vídeo HD exigem Vessel Unlimited."
+          )
+        );
+        continue;
+      }
 
       const tempId = `media-${Date.now()}-${i}-${Math.random().toString(36).substr(2, 4)}`;
       const previewUrl = URL.createObjectURL(file);
@@ -246,9 +267,29 @@ export const AlbumDetailModal: React.FC<AlbumDetailModalProps> = ({
                 className="rounded-[14px]"
               >
                 <Plus className="w-3.5 h-3.5 stroke-[3]" />
-                <span>{showAddSection ? "Cerrar" : "Subir fotos o videos"}</span>
+                <span>
+                  {showAddSection
+                    ? "Cerrar"
+                    : isUnlimited
+                    ? "Subir fotos o videos"
+                    : "Subir fotos"}
+                </span>
               </BrutalistButton>
             </div>
+
+            {videoGateMessage && (
+              <div className="p-3 rounded-xl bg-amber-500/12 flex items-center justify-between gap-2 text-xs text-[var(--vessel-amber-ink)]">
+                <span>{videoGateMessage}</span>
+                <BrutalistButton
+                  type="button"
+                  variant="amber"
+                  size="xs"
+                  onClick={() => openUnlimitedModal()}
+                >
+                  {pickLang(language, "Activar", "Unlock", "Assinar")}
+                </BrutalistButton>
+              </div>
+            )}
 
             {/* Sección Desplegable para Añadir Medios */}
             {showAddSection && (
@@ -259,7 +300,7 @@ export const AlbumDetailModal: React.FC<AlbumDetailModalProps> = ({
                     type="file"
                     ref={fileInputRef}
                     onChange={(e) => e.target.files && processUploadedFiles(e.target.files)}
-                    accept="image/*,video/*"
+                    accept={isUnlimited ? "image/*,video/*" : "image/*"}
                     multiple
                     className="hidden"
                   />
@@ -348,6 +389,10 @@ export const AlbumDetailModal: React.FC<AlbumDetailModalProps> = ({
                         <img
                           src={photo.url}
                           alt={photo.caption || album.title}
+                          referrerPolicy="no-referrer"
+                          onError={(e) => {
+                            e.currentTarget.style.display = "none";
+                          }}
                           className="w-full h-full object-cover transition-all duration-300 group-hover:scale-105"
                         />
                       )}
@@ -636,6 +681,10 @@ export const AlbumDetailModal: React.FC<AlbumDetailModalProps> = ({
                 <img
                   src={activePhoto.url}
                   alt={activePhoto.caption || "Foto de Álbum"}
+                  referrerPolicy="no-referrer"
+                  onError={(e) => {
+                    e.currentTarget.style.display = "none";
+                  }}
                   className="w-full h-full object-contain pointer-events-none select-none"
                   onContextMenu={(e) => e.preventDefault()}
                 />

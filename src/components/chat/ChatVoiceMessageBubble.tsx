@@ -65,7 +65,7 @@ export const ChatVoiceMessageBubble: React.FC<ChatVoiceMessageBubbleProps> = ({
         setIsPlaying(state === "playing");
         if (state === "ended") {
           setProgress(0);
-          if (isBurnOnView && !isBurned) {
+          if (isBurnOnView && !isBurned && !isMine) {
             onBurn?.(messageId);
           }
         }
@@ -98,6 +98,24 @@ export const ChatVoiceMessageBubble: React.FC<ChatVoiceMessageBubbleProps> = ({
       ? voiceData.waveform
       : [30, 50, 70, 40, 60, 80, 50, 40, 30, 60, 45, 35]
   ).slice(0, 20);
+
+  if (isBurned) {
+    return (
+      <div className="flex flex-col space-y-1">
+        <div className="satin-well-input rounded-full px-3 py-1.5 inline-flex items-center gap-1.5 text-[11px] font-sans text-glass-muted">
+          <Flame className="w-3.5 h-3.5 opacity-60 shrink-0" aria-hidden="true" />
+          <span>
+            {pickLang(
+              language,
+              "Mensaje efímero eliminado",
+              "Ephemeral message deleted",
+              "Mensagem efêmera apagada"
+            )}
+          </span>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col space-y-1">

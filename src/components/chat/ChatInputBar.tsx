@@ -10,6 +10,8 @@ import {
   Mic,
   Plus,
   RotateCcw,
+  X,
+  Bookmark,
 } from "lucide-react";
 import { UserBoundarySetting, SupportedLanguage } from "@/types/vessel";
 import { pickLang } from "@/lib/i18n/localize";
@@ -32,6 +34,8 @@ interface ChatInputBarProps {
   setIsVoiceRecording: (recording: boolean) => void;
   isBurnMode: boolean;
   setIsBurnMode: (burn: boolean) => void;
+  burnDurationSeconds?: number;
+  onChangeBurnDuration?: (seconds: number) => void;
   inputMessage: string;
   setInputMessage: (msg: string) => void;
   isInputFocused: boolean;
@@ -48,6 +52,8 @@ interface ChatInputBarProps {
   onOpenSendMedia: () => void;
   onOpenBoundaryModal: () => void;
   onOpenActionHub?: () => void;
+  onOpenSavedReplies?: () => void;
+  savedRepliesCount?: number;
   onReactivateUser?: () => void;
   embeddedInFooter?: boolean;
 }
@@ -58,6 +64,8 @@ export const ChatInputBar: React.FC<ChatInputBarProps> = ({
   setIsVoiceRecording,
   isBurnMode,
   setIsBurnMode,
+  burnDurationSeconds = 15,
+  onChangeBurnDuration,
   inputMessage,
   setInputMessage,
   isInputFocused,
@@ -70,6 +78,8 @@ export const ChatInputBar: React.FC<ChatInputBarProps> = ({
   onOpenSendMedia,
   onOpenBoundaryModal,
   onOpenActionHub,
+  onOpenSavedReplies,
+  savedRepliesCount = 0,
   onReactivateUser,
   embeddedInFooter = false,
 }) => {
@@ -223,6 +233,70 @@ export const ChatInputBar: React.FC<ChatInputBarProps> = ({
             morphId="chat-input-panel"
             className="flex flex-col"
           >
+            {isBurnMode && (
+              <div
+                data-testid="ephemeral-mode-bar"
+                className="mx-2 sm:mx-2.5 mt-2 px-3 py-1.5 rounded-2xl bg-bloodNeon/12 ring-1 ring-inset ring-bloodNeon/30 flex items-center justify-between gap-2 text-xs font-sans"
+              >
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <Flame className="w-3.5 h-3.5 text-bloodNeon shrink-0 animate-pulse" aria-hidden="true" />
+                  <span className="font-semibold text-bloodNeon truncate">
+                    {pickLang(
+                      language,
+                      `Modo efímero · Se borra en ${burnDurationSeconds}s al abrirse`,
+                      `Ephemeral · Deletes ${burnDurationSeconds}s after opening`,
+                      `Modo efêmero · Apaga em ${burnDurationSeconds}s após abrir`
+                    )}
+                  </span>
+                </div>
+                <div className="flex items-center gap-1 shrink-0">
+                  {[15, 60].map((secs) => {
+                    const active = burnDurationSeconds === secs;
+                    return (
+                      <StealthButton
+                        key={secs}
+                        type="button"
+                        variant={active ? "danger" : "ghost"}
+                        size="compact"
+                        soundEffect="none"
+                        onClick={() => {
+                          audioEngine.playPulse();
+                          onChangeBurnDuration?.(secs);
+                        }}
+                        aria-label={pickLang(
+                          language,
+                          `Duración efímera ${secs} segundos`,
+                          `Ephemeral duration ${secs} seconds`,
+                          `Duração efêmera ${secs} segundos`
+                        )}
+                        aria-pressed={active}
+                        className={`!min-h-[28px] !px-2 text-[11px] font-bold tabular-nums rounded-full ${
+                          active ? "" : "text-glass-secondary hover:text-bloodNeon"
+                        }`}
+                      >
+                        {secs}s
+                      </StealthButton>
+                    );
+                  })}
+                  <StealthButton
+                    type="button"
+                    variant="ghost"
+                    size="compact-icon"
+                    soundEffect="none"
+                    onClick={() => setIsBurnMode(false)}
+                    aria-label={pickLang(
+                      language,
+                      "Salir de modo efímero",
+                      "Exit ephemeral mode",
+                      "Sair do modo efêmero"
+                    )}
+                    className="!w-7 !h-7 !min-w-[28px] !min-h-[28px] rounded-full text-glass-muted hover:text-bloodNeon"
+                  >
+                    <X className="w-3.5 h-3.5" aria-hidden="true" />
+                  </StealthButton>
+                </div>
+              </div>
+            )}
             <form
               onSubmit={onSend}
               className={`p-2 sm:p-2.5 flex items-end gap-1.5 sm:gap-2 transition-all ${
@@ -293,10 +367,53 @@ export const ChatInputBar: React.FC<ChatInputBarProps> = ({
                 >
                   <ImageIcon className="w-4 h-4" aria-hidden="true" />
                 </StealthButton>
+
+                {onOpenSavedReplies && (
+                  <StealthButton
+                    variant="secondary"
+                    size="icon"
+                    soundEffect="none"
+                    data-testid="chat-saved-replies-btn"
+                    onClick={() => {
+                      audioEngine.playPulse();
+                      onOpenSavedReplies();
+                    }}
+                    aria-label={pickLang(
+                      language,
+                      `Mensajes preferidos (${savedRepliesCount}/5)`,
+                      `Saved replies (${savedRepliesCount}/5)`,
+                      `Mensagens favoritas (${savedRepliesCount}/5)`
+                    )}
+                    title={pickLang(
+                      language,
+                      `Mensajes preferidos (${savedRepliesCount}/5)`,
+                      `Saved replies (${savedRepliesCount}/5)`,
+                      `Mensagens favoritas (${savedRepliesCount}/5)`
+                    )}
+                    className={`relative flex-shrink-0 hover:!text-[var(--vessel-accent-ink)] ${
+                      savedRepliesCount > 0 ? "!text-[var(--vessel-accent-ink)]" : ""
+                    }`}
+                  >
+                    <Bookmark className="w-4 h-4" aria-hidden="true" />
+                    {savedRepliesCount > 0 && (
+                      <span
+                        className="w-1.5 h-1.5 rounded-full bg-electricViolet absolute top-1.5 right-1.5"
+                        aria-hidden="true"
+                      />
+                    )}
+                  </StealthButton>
+                )}
               </GlassEffectUnion>
 
-              {/* Auto-grow CSS-first Composer with integrated Burn Toggle */}
-              <div className="relative flex-1 min-w-0 flex items-center">
+              {/* Unified flex Composer with integrated Burn Toggle (prevents overflow/protrusion) */}
+              <div
+                data-testid="chat-composer-shell"
+                className={`flex-1 min-w-0 flex items-end gap-1 rounded-[20px] pl-3 pr-1 py-1 min-h-[44px] transition-all overflow-hidden ${
+                  isBurnMode
+                    ? "bg-bloodNeon/12 ring-1 ring-inset ring-bloodNeon/50"
+                    : "satin-well-input hover:brightness-105 focus-within:brightness-105"
+                }`}
+              >
                 <StealthTextarea
                   ref={textareaRef}
                   variant="bare"
@@ -317,17 +434,14 @@ export const ChatInputBar: React.FC<ChatInputBarProps> = ({
                   onKeyDown={handleKeyDown}
                   onFocus={() => setIsInputFocused(true)}
                   onBlur={() => setIsInputFocused(false)}
-                  className={`min-h-[44px] max-h-[120px] pl-3.5 pr-11 py-2.5 text-base sm:text-sm overflow-y-auto ${
-                    isBurnMode
-                      ? "!bg-bloodNeon/12 focus:!bg-bloodNeon/18 !ring-bloodNeon/60 text-glass-primary"
-                      : "satin-well-input hover:brightness-105 focus:brightness-105 border-none text-glass-primary"
-                  }`}
+                  className="block ![min-block-size:36px] min-h-[36px] max-h-[120px] !py-1.5 !px-1.5 !leading-6 !bg-transparent !ring-0 border-0 text-base sm:text-sm overflow-y-auto text-glass-primary"
                 />
                 <StealthButton
                   type="button"
                   variant="ghost"
-                  size="xs"
+                  size="compact-icon"
                   soundEffect="none"
+                  data-testid="chat-burn-toggle-btn"
                   onClick={() => {
                     audioEngine.playStateSwitch("occupied");
                     setIsBurnMode(!isBurnMode);
@@ -343,7 +457,7 @@ export const ChatInputBar: React.FC<ChatInputBarProps> = ({
                       ? pickLang(language, "Modo Efímero Activo (1 sola lectura)", "Burn Mode ON", "Modo Efêmero Ativo")
                       : pickLang(language, "Activar Modo Efímero", "Toggle Burn Mode", "Ativar Modo Efêmero")
                   }
-                  className={`absolute right-1 bottom-0.5 !w-11 !h-11 !min-w-[44px] !min-h-[44px] !p-0 !rounded-[12px] z-10 ${
+                  className={`inline-flex items-center justify-center shrink-0 !w-9 !h-9 !min-w-[36px] !min-h-[36px] !p-0 !rounded-[14px] ${
                     isBurnMode
                       ? "!bg-bloodNeon/22 !text-bloodNeon hover:!bg-bloodNeon/32 shadow-[0_0_12px_rgba(244,63,94,0.35)]"
                       : "text-glass-muted hover:!text-bloodNeon hover:!bg-bloodNeon/12"

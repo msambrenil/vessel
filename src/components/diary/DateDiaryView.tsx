@@ -142,29 +142,42 @@ export const DateDiaryView: React.FC = () => {
     );
   };
 
-  // Próximos encuentros
-  const upcomingEntries = useMemo(
-    () =>
-      diaryEntries
-        .filter((e) => e.isUpcoming)
-        .sort((a, b) =>
-          `${a.date}T${a.time || "00:00"}`.localeCompare(
-            `${b.date}T${b.time || "00:00"}`
-          )
-        ),
-    [diaryEntries]
-  );
-
   // Pactos activos
   const activePactsList = useMemo(() => {
     if (!pacts) return [];
     return Object.values(pacts).filter(
       (p) =>
+        p.status === "proposed" ||
+        p.status === "confirmed" ||
         p.status === "accepted" ||
         p.status === "in_progress" ||
         p.status === "draft"
     );
   }, [pacts]);
+
+  // Próximos encuentros manuales (deduplicados respecto de Pactos activos para no mostrar dos veces la misma cita)
+  const upcomingEntries = useMemo(() => {
+    const activePactDiaryIds = new Set(activePactsList.map((p) => `diary-pact-${p.id}`));
+    const activePactPartnerIds = new Set<string>();
+    activePactsList.forEach((p) => {
+      if (p.chatId) activePactPartnerIds.add(p.chatId);
+      if (p.partyA?.userId) activePactPartnerIds.add(p.partyA.userId);
+      if (p.partyB?.userId) activePactPartnerIds.add(p.partyB.userId);
+    });
+
+    return diaryEntries
+      .filter(
+        (e) =>
+          e.isUpcoming &&
+          !activePactDiaryIds.has(e.id) &&
+          !(e.person?.profileId && activePactPartnerIds.has(e.person.profileId))
+      )
+      .sort((a, b) =>
+        `${a.date}T${a.time || "00:00"}`.localeCompare(
+          `${b.date}T${b.time || "00:00"}`
+        )
+      );
+  }, [diaryEntries, activePactsList]);
 
   const totalUpcomingCount = upcomingEntries.length + activePactsList.length;
 
@@ -411,14 +424,14 @@ export const DateDiaryView: React.FC = () => {
               onClick={() => {
                 audioEngine.playPulse();
                 safeStartViewTransition(() => {
-                  router.push("/safety");
+                  router.push("/account/security?section=health");
                 });
               }}
               onKeyDown={(e) => {
                 if (e.key === "Enter" || e.key === " ") {
                   e.preventDefault();
                   safeStartViewTransition(() => {
-                    router.push("/safety");
+                    router.push("/account/security?section=health");
                   });
                 }
               }}
@@ -471,7 +484,9 @@ export const DateDiaryView: React.FC = () => {
                     partnerProfile?.avatarUrl ||
                     "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=800&auto=format&fit=crop&q=80";
                   const isConfirmed =
-                    pact.status === "accepted" || pact.status === "in_progress";
+                    pact.status === "confirmed" ||
+                    pact.status === "accepted" ||
+                    pact.status === "in_progress";
 
                   return (
                     <div
@@ -483,6 +498,10 @@ export const DateDiaryView: React.FC = () => {
                           <img
                             src={partnerAvatar}
                             alt={partnerCodename}
+                            referrerPolicy="no-referrer"
+                            onError={(e) => {
+                              e.currentTarget.style.display = "none";
+                            }}
                             className="w-12 h-12 rounded-2xl object-cover border-0 shadow-md"
                           />
                           <div>
@@ -500,7 +519,8 @@ export const DateDiaryView: React.FC = () => {
                               </TacticalBadge>
                             </div>
                             <span className="font-mono text-[11px] text-glass-secondary">
-                              {pact.hostLocation?.addressPhase1 ||
+                              {pact.publicZone ||
+                                pact.hostLocation?.addressPhase1 ||
                                 pickLang(
                                   language,
                                   "Ubicación acordada",
@@ -1023,7 +1043,7 @@ export const DateDiaryView: React.FC = () => {
                               encounterTime: entry.time || "22:00",
                             });
                             safeStartViewTransition(() => {
-                              router.push("/safety");
+                              router.push("/account/security?section=health");
                             });
                           }}
                           className="text-xs text-[var(--vessel-sage-ink)]"

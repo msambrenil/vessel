@@ -13,7 +13,6 @@ import {
   VerificationMethod,
   GenderInterest,
   UserSubscriptionTier,
-  SubstanceAtmosphere,
 } from "@/types/vessel";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import {
@@ -73,7 +72,6 @@ export interface MyProfileState {
   isProfileSetupComplete?: boolean;
   isProfileCustomized?: boolean;
   isBetaTester?: boolean;
-  substanceAtmosphere?: SubstanceAtmosphere;
 }
 
 export const INITIAL_MY_PROFILE: MyProfileState = {
@@ -363,7 +361,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children, onLogoutCl
         removeFromStorage(STORAGE_KEYS.HOST_CARD);
         removeFromStorage(STORAGE_KEYS.EXIT_PROTOCOL);
         removeFromStorage(STORAGE_KEYS.AMBIENT_VIBE);
-        removeFromStorage(STORAGE_KEYS.SUBSTANCE_ATMOSPHERE);
         removeFromStorage(STORAGE_KEYS.FAVORITES);
         if (typeof window !== "undefined") {
           window.dispatchEvent(new CustomEvent("vessel:user-switched", { detail: { uid: user ? uid : null } }));
@@ -725,7 +722,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children, onLogoutCl
     removeFromStorage(STORAGE_KEYS.HOST_CARD);
     removeFromStorage(STORAGE_KEYS.EXIT_PROTOCOL);
     removeFromStorage(STORAGE_KEYS.AMBIENT_VIBE);
-    removeFromStorage(STORAGE_KEYS.SUBSTANCE_ATMOSPHERE);
     removeFromStorage(STORAGE_KEYS.FAVORITES);
     removeFromStorage(STORAGE_KEYS.RECEIVED_PULSES);
 

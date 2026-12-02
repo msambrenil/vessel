@@ -36,6 +36,8 @@ vi.mock("@/context/VesselContext", () => ({
     setIsFilterDrawerOpen: vi.fn(),
     isOnTheClockFilterActive: false,
     setIsOnTheClockFilterActive: vi.fn(),
+    radarSortBy: "distance",
+    setRadarSortBy: vi.fn(),
     setActiveView: vi.fn(),
     transmissions: {},
     transmitSignal: vi.fn(),
@@ -118,13 +120,13 @@ describe("Cuota de Matriz Estilo Grindr (99 Perfiles + Card Promocional + 110 Mo
       }
     });
 
-    it("la constante FREE_TIER_LIMITS.maxFreeProfilesInMatrix debe ser 99", () => {
-      expect(FREE_TIER_LIMITS.maxFreeProfilesInMatrix).toBe(99);
+    it("la constante FREE_TIER_LIMITS.maxFreeProfilesInMatrix debe ser 50", () => {
+      expect(FREE_TIER_LIMITS.maxFreeProfilesInMatrix).toBe(50);
     });
   });
 
-  describe("ProfileGrid — Retiro de la Cuota Rígida de 99 Perfiles en Fase 7", () => {
-    it("en Plan Gratuito, con isGridQuotaEnforced=false, no debe bloquear perfiles por cuota ni forzar card promocional", () => {
+  describe("ProfileGrid — Tope Dinámico por Densidad (50 Perfiles en Free)", () => {
+    it("en Plan Gratuito, cuando la densidad supera 50 perfiles, muestra la card promocional", () => {
       mockIsUnlimited = false;
 
       render(
@@ -134,11 +136,10 @@ describe("Cuota de Matriz Estilo Grindr (99 Perfiles + Card Promocional + 110 Mo
         />
       );
 
-      // En Fase 7, la cuota rígida está retirada para permitir exploración local libre
-      expect(screen.queryByTestId("matrix-unlimited-promo-card")).toBeNull();
+      expect(screen.getByTestId("matrix-unlimited-promo-card")).toBeInTheDocument();
     });
 
-    it("en Plan Unlimited, tampoco renderiza la card promocional de venta", () => {
+    it("en Plan Unlimited, no renderiza la card promocional de venta", () => {
       mockIsUnlimited = true;
 
       render(
@@ -183,18 +184,27 @@ describe("Cuota de Matriz Estilo Grindr (99 Perfiles + Card Promocional + 110 Mo
         />
       );
 
-      // Debe mostrar el badge y overlay de 99+
+      // Debe mostrar el badge y overlay de bloqueo Unlimited y ocultar los botones de toque y chat
       expect(screen.getByTestId("quota-locked-badge")).toBeInTheDocument();
       expect(screen.getByTestId("quota-locked-overlay")).toBeInTheDocument();
+      expect(screen.queryByTestId(`quick-toque-btn-${profile.id}`)).toBeNull();
+      expect(screen.queryByTestId(`quick-chat-btn-${profile.id}`)).toBeNull();
+
+      // Click en el nombre/pie también debe disparar el paywall y nunca abrir perfil o chat
+      fireEvent.click(screen.getByText(profile.codename));
+      expect(mockOnSelectProfile).not.toHaveBeenCalled();
+      expect(mockOnOpenChat).not.toHaveBeenCalled();
+      expect(mockOpenUnlimitedModal).toHaveBeenCalledTimes(1);
 
       // Click en la tarjeta
       const card = screen.getByTestId(`profile-card-${profile.id}`);
       fireEvent.click(card);
 
-      // NO debe abrir el perfil
+      // NO debe abrir el perfil ni el chat
       expect(mockOnSelectProfile).not.toHaveBeenCalled();
+      expect(mockOnOpenChat).not.toHaveBeenCalled();
       // DEBE invocar el modal de Unlimited
-      expect(mockOpenUnlimitedModal).toHaveBeenCalled();
+      expect(mockOpenUnlimitedModal).toHaveBeenCalledTimes(2);
     });
 
     it("si isLockedByGridLimit es true pero el usuario es Unlimited, la tarjeta no se bloquea", () => {

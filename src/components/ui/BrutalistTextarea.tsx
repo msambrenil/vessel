@@ -102,7 +102,7 @@ export const BrutalistTextarea = React.forwardRef<
             defaultValue={defaultValue}
             aria-invalid={Boolean(error)}
             aria-describedby={error ? errorId : hint ? hintId : undefined}
-            className={`w-full ${surfaceClasses} ${
+            className={`block w-full ${surfaceClasses} ${
               autoGrow
                 ? rows === 1
                   ? "m3e-auto-textarea-single"

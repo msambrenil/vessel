@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useMemo, useCallback, useRef, useEffect } from "react";
+import type { ItsExposureAlert } from "@/types/vessel";
 import {
   I18nProvider,
   useI18n,
@@ -175,7 +176,7 @@ export const VesselProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     respectBoostRef.current?.();
   }, []);
 
-  const handleSendItsAlertMessages = useCallback((alertData: any, label: string) => {
+  const handleSendItsAlertMessages = useCallback((alertData: ItsExposureAlert, label: string) => {
     if (alertData.notifiedProfileIds && Array.isArray(alertData.notifiedProfileIds)) {
       alertData.notifiedProfileIds.forEach((pid: string) => {
         sendChatMessageRef.current?.(

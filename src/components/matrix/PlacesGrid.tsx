@@ -15,7 +15,6 @@ import {
   Flag,
   MapPin,
   Navigation,
-  Plane,
   Plus,
   ShieldAlert,
   Sparkles,
@@ -129,7 +128,6 @@ export const PlacesGrid: React.FC<PlacesGridProps> = ({
     [logistics?.nightlifeEvents]
   );
   const activeCheckin = logistics?.activeCheckin || null;
-  const travelMode = logistics?.travelMode;
 
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<HotspotCategory | "all">("all");
@@ -164,11 +162,6 @@ export const PlacesGrid: React.FC<PlacesGridProps> = ({
       return;
     }
     router.push("/radar/places/new");
-  };
-
-  const handleOpenTravel = () => {
-    audioEngine.playPulse();
-    router.push("/radar/travel");
   };
 
   const filteredEvents = useMemo(() => {
@@ -340,18 +333,8 @@ export const PlacesGrid: React.FC<PlacesGridProps> = ({
           </BrutalistButton>
         </div>
 
-        {/* Row 2: Travel Mode uniform glass pill + Horizontal category filters */}
-        <HorizontalScrollRail ariaLabel="Categorías y modo viajero" className="items-center gap-1.5 pb-0.5">
-          <FilterPill
-            label={travelMode?.isActive ? travelMode.cityName || "Viajero activo" : "Modo viajero"}
-            icon={<Plane className="h-3.5 w-3.5" />}
-            active={Boolean(travelMode?.isActive)}
-            variant="violet"
-            size="sm"
-            onClick={handleOpenTravel}
-            testId="places-travel-pill"
-          />
-
+        {/* Row 2: Horizontal category filters */}
+        <HorizontalScrollRail ariaLabel="Categorías de espacios" className="items-center gap-1.5 pb-0.5">
           {CATEGORY_OPTIONS.map((cat) => (
             <FilterPill
               key={cat.id}

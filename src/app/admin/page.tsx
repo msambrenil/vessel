@@ -68,6 +68,10 @@ import {
   isAnnouncementVisibleNow,
   subscribeToCommunityAnnouncements,
 } from "@/lib/announcements/communityAnnouncementService";
+import {
+  subscribeToSystemControl,
+  updateGlobalQuotaSettings,
+} from "@/lib/version/systemControlService";
 
 const TabFallback = () => (
   <div className="space-y-4 py-2">
@@ -211,6 +215,18 @@ export default function AdminConsolePage() {
     return () => unsubAnnouncements();
   }, []);
 
+  useEffect(() => {
+    const unsubControl = subscribeToSystemControl((state) => {
+      if (state.quotaSettings) {
+        setQuotaSettings({
+          ...getGlobalQuotaSettings(),
+          ...state.quotaSettings,
+        });
+      }
+    }, "real");
+    return () => unsubControl();
+  }, []);
+
   const handleNavigateLegacyOrModule = useCallback(
     (target: AdminTabId | "users" | "moderation" | "memberships" | "beta" | "kinks") => {
       if (target === "users") {
@@ -332,9 +348,10 @@ export default function AdminConsolePage() {
     refreshData();
   };
 
-  const handleSaveQuotaSettings = (newSettings: GlobalQuotaSettings) => {
+  const handleSaveQuotaSettings = async (newSettings: GlobalQuotaSettings) => {
     if (!currentStaff) return;
     saveGlobalQuotaSettings(newSettings, currentStaff);
+    await updateGlobalQuotaSettings(newSettings, currentStaff, "real");
     refreshData();
   };
 

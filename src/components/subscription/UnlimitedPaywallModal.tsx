@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import { useSettings, useLogistics, useSignalOptional } from "@/context/VesselContext";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import { pickLang } from "@/lib/i18n/localize";
+import { FREE_TIER_LIMITS, SUBSCRIPTION_PRICING } from "@/lib/business/freeTierLimits";
 import {
   X,
   ShieldCheck,
@@ -17,7 +18,6 @@ import {
   AlertCircle,
   Smartphone,
   Satellite,
-  Plane,
   FolderLock,
   Eye,
   EyeOff,
@@ -56,6 +56,8 @@ export const UnlimitedPaywallModal: React.FC<UnlimitedPaywallModalProps> = ({
     isUnlimitedModalOpen,
     closeUnlimitedModal,
     userPlan,
+    isUnlimited: settingsIsUnlimited,
+    quotaSettings,
     setUserPlan,
     weekendPass,
     activateWeekendPass,
@@ -64,6 +66,24 @@ export const UnlimitedPaywallModal: React.FC<UnlimitedPaywallModalProps> = ({
   } = useSettings();
   const { partyPass, activatePartyPass } = useLogistics();
   const signalCtx = useSignalOptional();
+
+  const livePublicAlbums =
+    quotaSettings?.maxPublicAlbumsFree ?? FREE_TIER_LIMITS.maxPublicAlbums;
+  const livePrivateAlbums =
+    quotaSettings?.maxPrivateAlbumsFree ?? FREE_TIER_LIMITS.maxPrivateAlbums;
+  const liveMaxFreeProfiles =
+    quotaSettings?.maxFreeProfilesInMatrix ?? FREE_TIER_LIMITS.maxFreeProfilesInMatrix;
+  const liveMaxFreeKm = Math.max(
+    1,
+    Math.round(
+      (quotaSettings?.maxFreeRadarDistanceMeters ??
+        FREE_TIER_LIMITS.maxFreeRadarDistanceMeters) / 1000
+    )
+  );
+  const liveMaxFavorites =
+    quotaSettings?.maxFreeFavorites ?? FREE_TIER_LIMITS.maxFreeFavorites;
+  const liveMaxSavedReplies =
+    quotaSettings?.maxFreeSavedReplies ?? FREE_TIER_LIMITS.maxFreeSavedReplies;
 
   const [selectedTier, setSelectedTier] = useState<SubscriptionTier>(() => {
     if (typeof window !== "undefined") {
@@ -121,8 +141,10 @@ export const UnlimitedPaywallModal: React.FC<UnlimitedPaywallModalProps> = ({
 
   const handleDone = propOnClose || closeUnlimitedModal;
 
-  const isAlreadyUnlimited =
-    userPlan === "unlimited" || weekendPass?.isActive || partyPass?.isActive;
+  const isAlreadyUnlimited = Boolean(
+    settingsIsUnlimited ??
+      (userPlan === "unlimited" || weekendPass?.isActive || partyPass?.isActive)
+  );
 
   const tierDetails: Record<
     SubscriptionTier,
@@ -130,33 +152,33 @@ export const UnlimitedPaywallModal: React.FC<UnlimitedPaywallModalProps> = ({
   > = {
     flash: {
       name: "Destello de Señal",
-      price: 0.99,
-      priceLabel: "$0.99",
+      price: SUBSCRIPTION_PRICING.flashBoostUsd,
+      priceLabel: `$${SUBSCRIPTION_PRICING.flashBoostUsd}`,
       period: "30 min de máxima visibilidad",
     },
     party: {
       name: "Pase Noche 24h",
-      price: 1.99,
-      priceLabel: "$1.99",
+      price: SUBSCRIPTION_PRICING.partyPassUsd,
+      priceLabel: `$${SUBSCRIPTION_PRICING.partyPassUsd}`,
       period: "24 hs ilimitadas",
     },
     weekend: {
       name: "Pase Finde 72h",
-      price: 2.99,
-      priceLabel: "$2.99",
+      price: SUBSCRIPTION_PRICING.weekendPassUsd,
+      priceLabel: `$${SUBSCRIPTION_PRICING.weekendPassUsd}`,
       period: "72 hs (Vie - Dom)",
     },
     monthly: {
       name: "VESSEL UNLIMITED Mensual",
-      price: 9.99,
-      priceLabel: "$9.99",
+      price: SUBSCRIPTION_PRICING.monthlyUsd,
+      priceLabel: `$${SUBSCRIPTION_PRICING.monthlyUsd}`,
       period: "por mes",
     },
     annual: {
       name: "VESSEL UNLIMITED Pasaporte Anual",
-      price: 59.99,
-      priceLabel: "$59.99",
-      period: "facturado anual ($4.99/mes)",
+      price: SUBSCRIPTION_PRICING.annualUsd,
+      priceLabel: `$${SUBSCRIPTION_PRICING.annualUsd}`,
+      period: `facturado anual ($${SUBSCRIPTION_PRICING.annualMonthlyEquivalentUsd}/mes)`,
     },
   };
 
@@ -291,39 +313,39 @@ export const UnlimitedPaywallModal: React.FC<UnlimitedPaywallModalProps> = ({
 
   const perks = [
     {
-      icon: Satellite,
-      title: "Transmisión Satelital de Largo Alcance (>10 km)",
-      desc: "Chateá de inmediato con cualquier Vessel a más de 10 km sin tener que esperar que te devuelvan el toque, con fotos nítidas y fichas desclasificadas.",
-    },
-    {
-      icon: Plane,
-      title: "Radar de Teleportación (Modo Viajero)",
-      desc: "Navegá y conectá en otras ciudades 48 hs antes de viajar sin moverte de tu cama.",
-    },
-    {
-      icon: FolderLock,
-      title: "Multi-Bóvedas Temáticas Ilimitadas",
-      desc: "Creá carpetas privadas separadas para Sensual, Fetiches, Gym y Cara con llaves granulares.",
-    },
-    {
       icon: Eye,
-      title: "Auditoría de Bóvedas en Vivo",
-      desc: "Conocé exactamente quién abrió tus fotos privadas, a qué hora y por cuántos segundos.",
+      title: "Quién miró tu perfil + Auditoría de Bóveda",
+      desc: "Mirá al instante quién visitó tu perfil y quién abrió tus bóvedas privadas compartidas.",
     },
     {
       icon: EyeOff,
-      title: "Modo Sigilo Quirúrgico (Incógnito Pro)",
-      desc: "Navegá perfiles, mirá galerías y estados corporales sin dejar rastro de visita ni aparecer en el radar.",
+      title: "Modo Incógnito Pro & Lectura Silenciosa",
+      desc: "Navegá sin dejar rastro de visitas ni aparecer en el radar, y abrí chats sin mandar visto ✓✓.",
     },
     {
       icon: Zap,
-      title: "Filtros Quirúrgicos de Logística",
-      desc: "Filtrá por: Lugar propio AHORA, ducha lista, fetiches específicos y sintonía sexual directa.",
+      title: "Radar sin tope + Filtros Quirúrgicos & Presets",
+      desc: "Desbloqueá todos los perfiles 50+, orden por Recientes/Sintonía/Respeto, filtros de edad/PrEP/foto nítida y hasta 8 presets.",
+    },
+    {
+      icon: FolderLock,
+      title: "Multi-Bóvedas, Llaves Temporales (2h/24h) & Video HD",
+      desc: "Creá álbumes ilimitados, subí clips de video y compartí bóvedas con vencimiento automático.",
+    },
+    {
+      icon: Sparkles,
+      title: "Chat Pro: Visto ✓✓, Anular Envío & 20 Preferidos",
+      desc: "Confirmación de lectura real, anular mensajes propios (15 min) y hasta 20 respuestas rápidas con bóveda adjunta.",
     },
     {
       icon: Flame,
-      title: t.payment?.priorityPulse || "Prioridad en el Radar & Boost de Visibilidad",
-      desc: "Tus toques y perfil aparecen primero en la matriz y el radar con distintivo dorado.",
+      title: t.payment?.priorityPulse || "Toque Prioritario + 1 Destello semanal gratis",
+      desc: "Fijá tus toques arriba con mini-nota, prioridad en el radar y 1 boost de 30 min gratis cada semana.",
+    },
+    {
+      icon: Satellite,
+      title: "Alcance >10 km & Modo Viajero",
+      desc: "Chateá directo a cualquier distancia sin esperar toque mutuo y anticipá tu viaje hasta 48 hs antes.",
     },
   ];
 
@@ -484,9 +506,9 @@ export const UnlimitedPaywallModal: React.FC<UnlimitedPaywallModalProps> = ({
                 <p className="text-[11px] font-sans text-glass-muted leading-relaxed">
                   {pickLang(
                     language,
-                    "1 álbum público · 1 bóveda privada · chat local hasta 10 km · radar de 99 personas.",
-                    "1 public album · 1 private vault · local chat up to 10 km · 99-profile radar.",
-                    "1 álbum público · 1 cofre privado · chat até 10 km · radar de 99 pessoas."
+                    `${livePublicAlbums} álbum + ${livePrivateAlbums} bóveda · radar hasta ${liveMaxFreeProfiles} perfiles (${liveMaxFreeKm} km) · ${liveMaxFavorites} favoritos · ${liveMaxSavedReplies} preferidos.`,
+                    `${livePublicAlbums} album + ${livePrivateAlbums} vault · up to ${liveMaxFreeProfiles} radar profiles (${liveMaxFreeKm} km) · ${liveMaxFavorites} favorites · ${liveMaxSavedReplies} saved replies.`,
+                    `${livePublicAlbums} álbum + ${livePrivateAlbums} cofre · até ${liveMaxFreeProfiles} perfis (${liveMaxFreeKm} km) · ${liveMaxFavorites} favoritos.`
                   )}
                 </p>
               </StealthCard>
@@ -503,9 +525,9 @@ export const UnlimitedPaywallModal: React.FC<UnlimitedPaywallModalProps> = ({
                 <p className="text-[11px] font-sans text-glass-secondary leading-relaxed">
                   {pickLang(
                     language,
-                    "Álbumes y bóvedas ilimitadas · chat directo >10 km · Modo Viajero · radar completo y boost.",
-                    "Unlimited albums & vaults · direct chat >10 km · Travel Mode · full radar & boost.",
-                    "Álbuns e cofres ilimitados · chat direto >10 km · Modo Viajante · radar completo."
+                    `Radar sin tope + Quién te vio · Incógnito Pro · Visto ✓✓ & anular envío · llaves 2h/24h · ${FREE_TIER_LIMITS.maxUnlimitedSavedReplies} preferidos · 1 Destello semanal gratis.`,
+                    `Uncapped radar + Profile Views · Incognito Pro · Read receipts & unsend · 2h/24h vault keys · ${FREE_TIER_LIMITS.maxUnlimitedSavedReplies} saved replies · 1 weekly free boost.`,
+                    `Radar sem limite + Visitas · Incógnito · Visto ✓✓ & anular · chaves 2h/24h · ${FREE_TIER_LIMITS.maxUnlimitedSavedReplies} favoritas · 1 Destaque semanal.`
                   )}
                 </p>
               </StealthCard>

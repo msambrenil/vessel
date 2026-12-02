@@ -18,7 +18,10 @@ export function countActiveRadarFilters(
     (filters.onlyVerified ? 1 : 0) +
     (filters.onlyMutualKinks ? 1 : 0) +
     (filters.onlyFavorites ? 1 : 0) +
-    (filters.substanceAtmospheres && filters.substanceAtmospheres.length > 0 ? 1 : 0) +
+    (filters.clearPhotoOnly ? 1 : 0) +
+    (filters.hasPrivateVaultOnly ? 1 : 0) +
+    (filters.prepOnly ? 1 : 0) +
+    (filters.minAge != null || filters.maxAge != null ? 1 : 0) +
     ((filters.searchQuery?.trim() ?? "") !== "" ? 1 : 0) +
     (isOnTheClockFilterActive ? 1 : 0)
   );
@@ -34,7 +37,27 @@ export function hasDeepRadarFilters(filters: FilterState): boolean {
       filters.minIntensity > 1 ||
       filters.bodyStates.length < 3 ||
       filters.selectedKinks.length > 0 ||
-      (filters.energyVibes?.length || 0) > 0 ||
-      (filters.substanceAtmospheres?.length || 0) > 0
+      filters.clearPhotoOnly ||
+      filters.hasPrivateVaultOnly ||
+      filters.prepOnly ||
+      filters.minAge != null ||
+      filters.maxAge != null ||
+      (filters.energyVibes?.length || 0) > 0
+  );
+}
+
+/**
+ * Returns true when any surgical high-intent PRO filter is active.
+ * Free users see the first 2 live matches and a promo card for remaining results.
+ */
+export function hasSurgicalFiltersActive(filters: FilterState): boolean {
+  return Boolean(
+    filters.immediateHostOnly ||
+      filters.selectedKinks.length > 0 ||
+      filters.clearPhotoOnly ||
+      filters.hasPrivateVaultOnly ||
+      filters.prepOnly ||
+      filters.minAge != null ||
+      filters.maxAge != null
   );
 }

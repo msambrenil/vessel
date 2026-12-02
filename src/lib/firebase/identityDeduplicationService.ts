@@ -137,7 +137,7 @@ export async function checkCodenameAvailability(
     };
   }
 
-  const isValidFormat = /^[A-Z0-9_\-]+$/.test(normalized);
+  const isValidFormat = /^[A-Z0-9_-]+$/.test(normalized);
   if (!isValidFormat) {
     return {
       isAvailable: false,

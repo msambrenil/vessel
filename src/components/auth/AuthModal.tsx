@@ -104,25 +104,39 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     message?: string;
   }>({ isChecking: false });
 
+  const formPrefillGuardRef = React.useRef({
+    email,
+    codename,
+    phone,
+    seekingRolesLength: seekingRoles.length,
+  });
+  formPrefillGuardRef.current = {
+    email,
+    codename,
+    phone,
+    seekingRolesLength: seekingRoles.length,
+  };
+
   // Si el usuario ya está autenticado (ej. tras login con Google OAuth), pasar automáticamente a la vista de Configurar Mi Perfil / Mi Sesión y pre-cargar sus datos
   useEffect(() => {
     if (isAuthenticated) {
+      const guard = formPrefillGuardRef.current;
       setMode("session");
-      if (authUser?.email && !email) {
+      if (authUser?.email && !guard.email) {
         setEmail(authUser.email);
       }
-      if (myProfile?.codename && myProfile.codename !== "VESSEL_USER" && !codename) {
+      if (myProfile?.codename && myProfile.codename !== "VESSEL_USER" && !guard.codename) {
         setCodename(myProfile.codename);
-      } else if (!codename && authUser?.displayName) {
+      } else if (!guard.codename && authUser?.displayName) {
         setCodename(authUser.displayName.split(" ")[0].toUpperCase());
       }
       if (myProfile?.role) {
         setSelectedRole(myProfile.role);
       }
-      if (myProfile?.phone && !phone) {
+      if (myProfile?.phone && !guard.phone) {
         setPhone(myProfile.phone);
       }
-      if (myProfile?.seekingRoles && myProfile.seekingRoles.length > 0 && seekingRoles.length === 0) {
+      if (myProfile?.seekingRoles && myProfile.seekingRoles.length > 0 && guard.seekingRolesLength === 0) {
         setSeekingRoles(myProfile.seekingRoles);
       }
     }

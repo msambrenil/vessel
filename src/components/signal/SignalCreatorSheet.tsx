@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { useRouter } from "@/lib/navigation/router";
-import { useSignal, useAuth, useRadarMatrixOptional } from "@/context/VesselContext";
+import { useSignal, useAuth, useRadarMatrixOptional, useLogisticsOptional } from "@/context/VesselContext";
 import { useSettingsOptional } from "@/context/domains/SettingsContext";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
@@ -88,6 +88,7 @@ export const SignalCreatorSheet: React.FC<SignalCreatorSheetProps> = ({
   } = useSignal();
   const { setMyBodyState } = useAuth();
   const radar = useRadarMatrixOptional();
+  const logistics = useLogisticsOptional();
   const settings = useSettingsOptional();
   const router = useRouter();
   const language = settings?.language ?? "es";
@@ -96,7 +97,12 @@ export const SignalCreatorSheet: React.FC<SignalCreatorSheetProps> = ({
   const [intent, setIntent] = useState<SignalIntent>(mySignal?.intent || "encounter");
   const [timeframe, setTimeframe] = useState<SignalTimeframe>(mySignal?.timeframe || "now_30m");
   const [locationType, setLocationType] = useState<SignalLocationType>(
-    mySignal?.locationType || "has_place"
+    mySignal?.locationType ||
+      (logistics?.myHostCard?.hasPlace === true
+        ? "has_place"
+        : logistics?.myHostCard?.hasPlace === false
+        ? "mobile"
+        : "to_decide")
   );
 
   const handleClose = () => {

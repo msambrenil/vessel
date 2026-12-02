@@ -151,7 +151,10 @@ export const CreateDiaryEntryModal: React.FC<CreateDiaryEntryModalProps> = ({
   const { chatMessages } = useChat();
 
   const favoriteProfileIds = favIdsProp || [];
-  const isFavoriteProfile = isFavProp || (() => false);
+  const isFavoriteProfile = React.useMemo(
+    () => isFavProp || (() => false),
+    [isFavProp]
+  );
 
   // Modo de Intención: Cita Futura (Agendar) vs Encuentro Pasado (Pasar en limpio)
   const [isUpcoming, setIsUpcoming] = useState<boolean>(
@@ -879,6 +882,10 @@ export const CreateDiaryEntryModal: React.FC<CreateDiaryEntryModalProps> = ({
                                     <img
                                       src={p.avatarUrl}
                                       alt={p.codename}
+                                      referrerPolicy="no-referrer"
+                                      onError={(e) => {
+                                        e.currentTarget.style.display = "none";
+                                      }}
                                       className="w-10 h-10 rounded-xl object-cover border-0 shadow-sm"
                                     />
                                   ) : (
@@ -969,6 +976,10 @@ export const CreateDiaryEntryModal: React.FC<CreateDiaryEntryModalProps> = ({
                             <img
                               src={preset.url}
                               alt={preset.label}
+                              referrerPolicy="no-referrer"
+                              onError={(e) => {
+                                e.currentTarget.style.display = "none";
+                              }}
                               className="w-9 h-9 rounded-lg object-cover"
                             />
                             <span className="text-[9px] font-mono text-glass-muted truncate max-w-full">
@@ -1003,6 +1014,10 @@ export const CreateDiaryEntryModal: React.FC<CreateDiaryEntryModalProps> = ({
                         <img
                           src={selectedPersonSummary.avatar}
                           alt={selectedPersonSummary.name}
+                          referrerPolicy="no-referrer"
+                          onError={(e) => {
+                            e.currentTarget.style.display = "none";
+                          }}
                           className="w-8 h-8 rounded-xl object-cover border-0 shadow-sm"
                         />
                       ) : (
@@ -1321,7 +1336,15 @@ export const CreateDiaryEntryModal: React.FC<CreateDiaryEntryModalProps> = ({
                           >
                             <div className="flex items-center gap-2.5">
                               {p.avatarUrl ? (
-                                <img src={p.avatarUrl} alt={p.codename} className="w-9 h-9 rounded-xl object-cover" />
+                                <img
+                                  src={p.avatarUrl}
+                                  alt={p.codename}
+                                  referrerPolicy="no-referrer"
+                                  onError={(e) => {
+                                    e.currentTarget.style.display = "none";
+                                  }}
+                                  className="w-9 h-9 rounded-xl object-cover"
+                                />
                               ) : (
                                 <div className="w-9 h-9 rounded-xl bg-electricViolet/15 flex items-center justify-center font-mono text-xs font-bold text-electricViolet">
                                   {p.codename ? p.codename.slice(0, 2).toUpperCase() : "??"}
@@ -1638,7 +1661,15 @@ export const CreateDiaryEntryModal: React.FC<CreateDiaryEntryModalProps> = ({
                                       : "opacity-60 hover:opacity-100"
                                   }`}
                                 >
-                                  <img src={url} alt={`Foto chat ${idx}`} className="w-full h-full object-cover" />
+                                  <img
+                                    src={url}
+                                    alt={`Foto chat ${idx}`}
+                                    referrerPolicy="no-referrer"
+                                    onError={(e) => {
+                                      e.currentTarget.style.display = "none";
+                                    }}
+                                    className="w-full h-full object-cover"
+                                  />
                                   {isChecked && (
                                     <div className="absolute top-1 right-1 p-0.5 rounded-full bg-electricViolet text-white shadow-sm">
                                       <CheckCircle2 className="w-3.5 h-3.5" />

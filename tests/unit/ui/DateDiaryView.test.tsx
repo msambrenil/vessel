@@ -158,6 +158,7 @@ const mockProfiles = [
 const mockOpenLoverDossierModal = vi.fn();
 
 const mockUpdateDiaryEntry = vi.fn();
+let mockPactsRecord: Record<string, any> = {};
 
 const mockDiaryContextValue = {
   openCreateDiaryModal: mockOpenCreateDiaryModal,
@@ -204,7 +205,7 @@ vi.mock("@/context/VesselContext", () => ({
   useAuth: () => mockDiaryContextValue,
   useSettings: () => mockDiaryContextValue,
   usePact: () => ({
-    pacts: {},
+    pacts: mockPactsRecord,
     activePact: null,
     openPactSheet: vi.fn(),
     completePact: vi.fn(),
@@ -326,11 +327,43 @@ describe("DateDiaryView — Agenda Simple de Encuentros (Ola 3)", () => {
   });
 
   it("debe invocar openCreateDiaryModal al hacer clic en diary-schedule-btn", () => {
+    mockPactsRecord = {};
     render(<DateDiaryView />);
 
     const docBtn = screen.getByTestId("diary-schedule-btn");
     fireEvent.click(docBtn);
 
     expect(mockOpenCreateDiaryModal).toHaveBeenCalledTimes(1);
+  });
+
+  it("deduplica encuentros próximos cuando ya existe un Pacto activo para ese vínculo", () => {
+    mockPactsRecord = {
+      "pact-vessel-03": {
+        id: "pact-vessel-03",
+        chatId: "vessel-03",
+        partyA: { userId: "me", acceptedAt: Date.now() },
+        partyB: { userId: "vessel-03", acceptedAt: Date.now() },
+        timeWindow: { start: Date.now(), end: Date.now() + 3600000 },
+        whenLabel: "Hoy 22:00",
+        publicZone: "Palermo",
+        hostLocation: { hostUserId: "vessel-03", addressPhase1: "Palermo", amenities: [], type: "their_place" },
+        resonanceSnapshot: [],
+        exitProtocol: "fast_encounter",
+        status: "confirmed",
+        safetyCheck: {},
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+    };
+
+    render(<DateDiaryView />);
+
+    // El encuentro con vessel-03 existe tanto en pacts como en mockEntries (diary-03),
+    // pero debe mostrarse una sola vez (como Pacto activo) y el contador debe ser 1
+    expect(screen.getByTestId("active-pacts-section")).toBeInTheDocument();
+    expect(screen.getByText(/Palermo/i)).toBeInTheDocument();
+    const upcomingTab = screen.getByTestId("diary-tab-schedule");
+    expect(upcomingTab).toHaveTextContent("1");
+    mockPactsRecord = {};
   });
 });

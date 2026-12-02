@@ -104,6 +104,24 @@ export interface AlbumPhoto {
   uploadProgress?: number;
 }
 
+export interface VaultAccessGrant {
+  profileId: string;
+  grantedAt: string;
+  expiresAt: string | null;
+}
+
+export interface VaultAuditEntry {
+  id: string;
+  ownerId: string;
+  albumId: string;
+  albumTitle: string;
+  viewerId: string;
+  viewerCodename: string;
+  openedAt: string;
+  openedAtMs: number;
+  durationSeconds?: number;
+}
+
 export interface UserAlbum {
   id: string;
   title: string;
@@ -113,6 +131,7 @@ export interface UserAlbum {
   photos: AlbumPhoto[];
   createdAt: string;
   sharedWithProfileIds?: string[];
+  sharedGrants?: Record<string, VaultAccessGrant>;
 }
 
 export type UserSubscriptionTier = "free" | "unlimited" | "pro";
@@ -135,7 +154,12 @@ export interface IdentityVerification {
   certificateHash?: string; // Hash criptográfico de verificación Zero-Knowledge
 }
 
-export type EncounterValidationMethod = "geofencing" | "rendezvous_pin" | "chat_agreement";
+export type EncounterValidationMethod =
+  | "pact_completed"
+  | "mutual_chat"
+  | "geofencing"
+  | "rendezvous_pin"
+  | "chat_agreement";
 export type TestimonialStatus = "approved" | "pending" | "hidden" | "rejected";
 
 export interface EncounterTestimonial {
@@ -254,7 +278,6 @@ export interface VesselProfile {
   ambientVibe?: AmbientSoundVibeType; // Clima sonoro / Frecuencia de hospedaje
   isStealth?: boolean; // Modo submarino / Espectro
   hasSafetyAlert?: boolean; // Alerta de centinela preventivo
-  substanceAtmosphere?: SubstanceAtmosphere; // Atmósfera de sustancias ('sober' | 'social_drinks' | 'green_420' | 'party_play')
   nightlifeCheckin?: EventCheckin; // Check-in activo en evento o boliche
   userPlan?: UserSubscriptionTier; // Plan de suscripción ('free' | 'unlimited' | 'pro')
   isUnlimited?: boolean; // Flag de membresía activa VESSEL UNLIMITED
@@ -276,22 +299,23 @@ export interface FilterState {
   energyVibes: EnergyVibe[];
   onlyAntiGhost: boolean;
   searchQuery: string;
-  substanceAtmospheres?: SubstanceAtmosphere[];
   nightlifeEventId?: string | null;
   onlyVerified?: boolean;
   onlyMutualKinks?: boolean;
   genderInterests?: GenderInterest[];
   onlyFavorites?: boolean;
+  clearPhotoOnly?: boolean;
+  hasPrivateVaultOnly?: boolean;
+  prepOnly?: boolean;
+  minAge?: number | null;
+  maxAge?: number | null;
 }
 
-export interface RendezvousPin {
+export interface RadarFilterPreset {
   id: string;
-  profileId: string;
-  profileCodename: string;
-  locationName: string;
-  distanceMeters: number;
-  expiresInMinutes: number;
-  instructions: string;
+  name: string;
+  filters: Partial<FilterState>;
+  createdAt: string;
 }
 
 export type ChatMediaMode = "permanent" | "view_once" | "privacy_blur" | "timed_expiry";
@@ -312,6 +336,7 @@ export interface ChatMediaAttachment {
   albumPhotoCount?: number;
   albumPrivacy?: "public" | "private";
   albumPhotosPreview?: string[];
+  albumAccessExpiresAt?: string | null;
 }
 
 export interface ChatMessage {
@@ -322,23 +347,22 @@ export interface ChatMessage {
   mediaAttachment?: ChatMediaAttachment;
   isBurnOnView?: boolean;
   isBurned?: boolean;
+  burnDurationSeconds?: number;
+  burnOpenedAt?: number;
   isRevoked?: boolean;
   revokedAt?: string;
   isKindClosure?: boolean; // True si fue enviado mediante el protocolo de salida amable Anti-Ghost
   timestamp: string;
   createdAt?: string; // Fecha y hora ISO para formateo preciso
-  isRendezvousPin?: boolean;
-  rendezvousData?: RendezvousPin;
-  isCancelledRendezvous?: boolean;
-  isPreFlightChecklist?: boolean;
-  preFlightData?: PreFlightChecklist;
+  isPactCard?: boolean;
+  pactId?: string;
+  pactSnapshot?: EncounterPact;
+  isTestimonialPrompt?: boolean;
   isEnRouteAlert?: boolean;
   enRouteData?: { etaMinutes: number; status: "started" | "arrived" | "cancelled" };
   isRead?: boolean;
   isFailed?: boolean; // True si falló el envío por corte de red o timeout
   deliveryStatus?: "sending" | "sent" | "delivered" | "read" | "failed";
-  isSecureWaypoint?: boolean;
-  waypointData?: SecureWaypoint;
   isItsExposureAlert?: boolean;
   itsExposureData?: ItsExposureAlert;
   isVoiceMessage?: boolean;
@@ -347,8 +371,14 @@ export interface ChatMessage {
     durationSeconds: number;
     waveform: number[]; // Alturas normalizadas [20, 80, 45, 100, 60...]
   };
-  isEncounterTicket?: boolean;
-  encounterTicketData?: EncounterTicket;
+}
+
+export interface SavedQuickReply {
+  id: string;
+  text: string;
+  createdAt: string;
+  attachedAlbumId?: string | null;
+  attachedAlbumTitle?: string | null;
 }
 
 // ==========================================
@@ -388,22 +418,6 @@ export interface DiarySatisfaction {
   boundariesRespect: number; // 1 to 5
   overallScore: number; // 1 to 5
   wouldRepeat: DiaryWouldRepeat;
-}
-
-export interface EncounterTicket {
-  id: string;
-  senderId: string;
-  partnerId: string;
-  scheduledDate: string; // Formato YYYY-MM-DD
-  scheduledTime: string; // Formato HH:mm
-  locationCategory: DiaryLocationCategory;
-  locationName: string;
-  exitProtocol?: ExitProtocol;
-  notes?: string;
-  status: "proposed" | "confirmed" | "declined" | "completed" | "cancelled";
-  h2ConfirmedByUser?: boolean;
-  h2ConfirmedByPartner?: boolean;
-  createdAt: string;
 }
 
 export interface DiaryPersonProfile {
@@ -610,6 +624,20 @@ export interface AppSettings {
   antiTriangulationStrict: boolean;
   chatRetentionMode?: "ephemeral" | "persistent";
   contextPreset?: ContextPreset;
+  incognitoMode?: boolean;
+  silentReadMode?: boolean;
+  lastWeeklyFlashClaimedAt?: string | null;
+  savedFilterPresets?: RadarFilterPreset[];
+}
+
+export interface ProfileViewEvent {
+  viewerId: string;
+  viewerCodename: string;
+  viewerAvatarUrl?: string;
+  viewerIsFogMode?: boolean;
+  distanceMeters?: number;
+  viewedAt: string;
+  viewedAtMs: number;
 }
 
 // ==========================================
@@ -650,6 +678,7 @@ export interface ReceivedPulse {
   isRead: boolean;
   returned?: boolean; // True si el usuario ya le devolvió el pulso
   contextTag?: "radar" | "nightlife_reencounter" | "qr_beacon";
+  isPriority?: boolean;
   note?: string;
 }
 
@@ -696,27 +725,7 @@ export interface HostCardInfo {
 }
 
 // ==========================================
-// 2. PRE-FLIGHT CHECKLIST (SINTONÍA SEXUAL)
-// ==========================================
-
-export type PreFlightTempo = "sensual_slow" | "fast_carnal" | "rough_dom" | "chill";
-export type PreFlightProtection = "condoms" | "bareback_prep" | "prep_doxypep" | "undetectable" | "discuss";
-export type PreFlightVibe = "100_sober" | "drinks" | "420_friendly";
-
-export interface PreFlightChecklist {
-  id: string;
-  senderId: string;
-  receiverId: string;
-  tempo: PreFlightTempo;
-  dynamics: string[]; // ["oral_focus", "penetration", "massage", "kink_gear", "sensual_touch"]
-  protection: PreFlightProtection;
-  vibe: PreFlightVibe;
-  isMutualMatch?: boolean;
-  createdAt: string;
-}
-
-// ==========================================
-// 3. VOICE VIBE (AUDIO 5 SEGUNDOS)
+// 2. VOICE VIBE (AUDIO 5 SEGUNDOS)
 // ==========================================
 
 export interface VoiceSnippet {
@@ -900,25 +909,7 @@ export interface OnTheClockState {
 }
 
 // ==========================================
-// 14. WAYPOINT SEGURO (LIBERACIÓN EN 2 FASES)
-// ==========================================
-
-export interface SecureWaypoint {
-  id: string;
-  senderId: string;
-  senderCodename: string;
-  receiverId: string;
-  phase1PublicCorner: string; // Ej: "Av. Santa Fe y Callao (Frente a la farmacia)"
-  phase2ExactAddress: string; // Ej: "Piso 4 Depto B, Timbre 12"
-  phase2AccessNotes?: string; // Ej: "Portón negro, ascensor a la izquierda"
-  isPhase2Unlocked: boolean;
-  unlockedAt?: string;
-  isCancelled: boolean;
-  createdAt: string;
-}
-
-// ==========================================
-// 15. KINK MATRIX CIEGA (SECRET DESIRE SYNC)
+// 14. KINK MATRIX CIEGA (SECRET DESIRE SYNC)
 // ==========================================
 
 export type KinkPreferenceLevel = "love" | "curious" | "pass";
@@ -991,20 +982,11 @@ export interface ItsExposureAlert {
   anonymousToken: string; // Token irreversible
   sentAt: string;
   adviceText: string;
+  notifiedProfileIds?: string[];
 }
 
 // ==========================================
-// 20. ATMÓSFERA DE SUSTANCIAS (SUBSTANCE ATMOSPHERE)
-// ==========================================
-
-export type SubstanceAtmosphere =
-  | "sober"          // 🛡️ Sobrio / Clean (Cero sustancias, sobriedad)
-  | "social_drinks"  // 🍸 Tragos & Previa (Alcohol social, cócteles, vino, cerveza)
-  | "green_420"      // 🍃 420 Friendly (Cannabis, porro, vape, edibles)
-  | "party_play";    // ⚡ Party & Play (Sesión intensa, chemsex consentido con reducción de daños)
-
-// ==========================================
-// 21. SUITE NIGHTLIFE, EVENTOS Y BOLICHES
+// 20. SUITE NIGHTLIFE, EVENTOS Y BOLICHES
 // ==========================================
 
 export type ClubZoneType =
@@ -1148,11 +1130,27 @@ export interface ResonanceResult {
   toneMatch: boolean;
 }
 
-export type EncounterPactStatus = "draft" | "accepted" | "in_progress" | "completed" | "expired";
+export type EncounterPactStatus =
+  | "proposed"
+  | "confirmed"
+  | "completed"
+  | "cancelled"
+  | "draft"
+  | "accepted"
+  | "in_progress"
+  | "expired";
 
 export interface EncounterPact {
   id: string;
   chatId: string;
+  proposerUid?: string;
+  whenLabel?: string;
+  placeType?: "host_me" | "host_partner" | "neutral";
+  publicZone?: string;
+  privateAddress?: string;
+  isPrivateAddressRevealed?: boolean;
+  confirmedAt?: number;
+  completedAt?: number;
   partyA: {
     userId: string;
     acceptedAt?: number;

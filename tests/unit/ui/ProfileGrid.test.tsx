@@ -281,11 +281,10 @@ describe("ProfileGrid — División en Personas/Lugares y Modo Viajero", () => {
         onlyVerified: true,
         onlyMutualKinks: true,
         onlyFavorites: true,
-        substanceAtmospheres: ["sober"],
       },
       true
     );
 
-    expect(count).toBe(14);
+    expect(count).toBe(13);
   });
 });

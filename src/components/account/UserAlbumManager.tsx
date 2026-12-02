@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useState } from "react";
-import { useSettings, useChat, FREE_TIER_LIMITS } from "@/context/VesselContext";
-import { AlbumPrivacy } from "@/types/vessel";
-import { formatDiaryDateDisplay } from "@/lib/calendar/dateLocale";
+import React, { useState, useEffect } from "react";
+import { useSettings, useChat, useAuth, FREE_TIER_LIMITS } from "@/context/VesselContext";
+import { AlbumPrivacy, VaultAuditEntry } from "@/types/vessel";
+import { formatDiaryDateDisplay, formatRelativePulseTime } from "@/lib/calendar/dateLocale";
+import { subscribeToVaultAudits } from "@/lib/firebase/unlimitedEngagementService";
 import { pickLang } from "@/lib/i18n/localize";
 import { CreateAlbumModal } from "./CreateAlbumModal";
 import { AlbumDetailModal } from "./AlbumDetailModal";
@@ -19,11 +20,13 @@ import {
   ShieldOff,
   Share2,
   Sparkles,
+  Eye,
 } from "lucide-react";
 import {
   BrutalistButton,
   SegmentedTabGroup,
   SegmentedTabItem,
+  StealthCard,
   TacticalBadge,
   TacticalMorphingLock,
 } from "@/components/ui";
@@ -35,10 +38,20 @@ export const UserAlbumManager: React.FC = () => {
   const {
     userAlbums,
     userPlan,
+    isUnlimited: settingsIsUnlimited,
+    quotaSettings,
     openUnlimitedModal,
     unshareAlbumGlobally,
     language,
   } = useSettings();
+  const isUnlimited = Boolean(
+    settingsIsUnlimited ?? (userPlan === "unlimited" || userPlan === "pro")
+  );
+  const maxPublicAlbums =
+    quotaSettings?.maxPublicAlbumsFree ?? FREE_TIER_LIMITS.maxPublicAlbums;
+  const maxPrivateAlbums =
+    quotaSettings?.maxPrivateAlbumsFree ?? FREE_TIER_LIMITS.maxPrivateAlbums;
+  const { currentUserUid } = useAuth();
   const {
     revokeAlbumAccessGlobally,
     getSharedChatIdsForAlbum,
@@ -49,8 +62,15 @@ export const UserAlbumManager: React.FC = () => {
   const [createDefaultPrivacy, setCreateDefaultPrivacy] = useState<AlbumPrivacy>("public");
   const [selectedAlbumId, setSelectedAlbumId] = useState<string | null>(null);
   const [filterPrivacy, setFilterPrivacy] = useState<FilterPrivacy>("all");
+  const [vaultAudits, setVaultAudits] = useState<VaultAuditEntry[]>([]);
 
-  const isUnlimited = userPlan === "unlimited" || userPlan === "pro";
+  useEffect(() => {
+    const unsub = subscribeToVaultAudits(currentUserUid || "", (entries) => {
+      setVaultAudits(entries);
+    });
+    return () => unsub();
+  }, [currentUserUid]);
+
   const selectedAlbum = userAlbums.find((a) => a.id === selectedAlbumId) || null;
 
   const publicAlbums = userAlbums.filter((a) => a.privacy === "public");
@@ -60,9 +80,9 @@ export const UserAlbumManager: React.FC = () => {
   const privateCount = privateAlbums.length;
 
   const isPublicLimitReached =
-    !isUnlimited && publicCount >= FREE_TIER_LIMITS.maxPublicAlbums;
+    !isUnlimited && publicCount >= maxPublicAlbums;
   const isPrivateLimitReached =
-    !isUnlimited && privateCount >= FREE_TIER_LIMITS.maxPrivateAlbums;
+    !isUnlimited && privateCount >= maxPrivateAlbums;
   const isAllLimitsReached = isPublicLimitReached && isPrivateLimitReached;
 
   const filteredList = userAlbums.filter((album) => {
@@ -181,7 +201,7 @@ export const UserAlbumManager: React.FC = () => {
             >
               {isUnlimited
                 ? `${publicCount}`
-                : `${publicCount}/${FREE_TIER_LIMITS.maxPublicAlbums}`}
+                : `${publicCount}/${maxPublicAlbums}`}
             </TacticalBadge>
           </div>
 
@@ -224,7 +244,7 @@ export const UserAlbumManager: React.FC = () => {
             >
               {isUnlimited
                 ? `${privateCount}`
-                : `${privateCount}/${FREE_TIER_LIMITS.maxPrivateAlbums}`}
+                : `${privateCount}/${maxPrivateAlbums}`}
             </TacticalBadge>
           </div>
 
@@ -386,6 +406,10 @@ export const UserAlbumManager: React.FC = () => {
                     <img
                       src={album.coverUrl}
                       alt={album.title}
+                      referrerPolicy="no-referrer"
+                      onError={(e) => {
+                        e.currentTarget.style.display = "none";
+                      }}
                       className="w-full h-full object-cover transition-transform group-hover:scale-105"
                     />
                   ) : (
@@ -494,6 +518,95 @@ export const UserAlbumManager: React.FC = () => {
           })
         )}
       </div>
+
+      {/* =========================================================================
+          6. AUDITORÍA DE BÓVEDAS EN VIVO
+          ========================================================================= */}
+      <StealthCard
+        tone={isUnlimited ? "card" : "amber"}
+        padding="sm"
+        radius="lg"
+        elevated={false}
+        className="space-y-2.5"
+        testId="vault-live-audit-card"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <Eye className="w-4 h-4 text-[var(--vessel-accent-ink)] shrink-0" aria-hidden="true" />
+            <span className="text-xs font-sans font-bold text-glass-primary truncate">
+              {pickLang(
+                language,
+                "Auditoría de Bóvedas en Vivo",
+                "Live Vault Audit",
+                "Auditoria de Cofres ao Vivo"
+              )}
+            </span>
+          </div>
+          <TacticalBadge variant={isUnlimited ? "emerald" : "amber"} size="xs">
+            {isUnlimited
+              ? `${vaultAudits.length}`
+              : pickLang(language, "Unlimited", "Unlimited", "Unlimited")}
+          </TacticalBadge>
+        </div>
+
+        {!isUnlimited ? (
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <p className="text-[11px] font-sans text-glass-secondary leading-relaxed">
+              {vaultAudits.length > 0
+                ? pickLang(
+                    language,
+                    `${vaultAudits.length} ${vaultAudits.length === 1 ? "apertura registrada" : "aperturas registradas"} en tus bóvedas. Activá Unlimited para ver quién las abrió y cuándo.`,
+                    `${vaultAudits.length} vault openings recorded. Upgrade to Unlimited to see who opened them and when.`,
+                    `${vaultAudits.length} aberturas registradas. Assine Unlimited para ver quem abriu e quando.`
+                  )
+                : pickLang(
+                    language,
+                    "Mirá exactamente quién abrió tus fotos privadas y cuándo con Vessel Unlimited.",
+                    "See exactly who opened your private vaults and when with Vessel Unlimited.",
+                    "Veja exatamente quem abriu seus cofres privados com Vessel Unlimited."
+                  )}
+            </p>
+            <BrutalistButton
+              type="button"
+              variant="amber"
+              size="xs"
+              onClick={() => openUnlimitedModal()}
+              className="shrink-0"
+            >
+              {pickLang(language, "Desbloquear", "Unlock", "Desbloquear")}
+            </BrutalistButton>
+          </div>
+        ) : vaultAudits.length === 0 ? (
+          <p className="text-[11px] font-sans text-glass-muted">
+            {pickLang(
+              language,
+              "Todavía no hay aperturas recientes de tus bóvedas compartidas.",
+              "No recent openings recorded for your shared private vaults.",
+              "Nenhuma abertura recente registrada nos seus cofres."
+            )}
+          </p>
+        ) : (
+          <div className="space-y-1.5">
+            {vaultAudits.slice(0, 5).map((entry) => (
+              <div
+                key={entry.id}
+                className="flex items-center justify-between gap-2 text-xs font-sans py-1.5 px-2 rounded-xl bg-obsidian-surface/60"
+              >
+                <span className="truncate text-glass-primary">
+                  <strong className="font-semibold">{entry.viewerCodename}</strong>{" "}
+                  <span className="text-glass-muted">
+                    {pickLang(language, "abrió", "opened", "abriu")}
+                  </span>{" "}
+                  <span className="text-[var(--vessel-accent-ink)]">{entry.albumTitle}</span>
+                </span>
+                <span className="text-[11px] text-glass-muted tabular-nums shrink-0">
+                  {formatRelativePulseTime(entry.openedAt, language)}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </StealthCard>
 
       {/* Toast Táctico */}
       {toastMessage && (

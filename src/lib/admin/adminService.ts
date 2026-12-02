@@ -68,6 +68,10 @@ export const DEFAULT_QUOTA_SETTINGS: GlobalQuotaSettings = {
   maxPrivateAlbumsFree: 1,
   maxPhotosPerAlbumFree: 10,
   maxFreeRadarDistanceMeters: 10000,
+  maxFreeProfilesInMatrix: 50,
+  freeProFilterPreviewCount: 2,
+  maxFreeSavedReplies: 5,
+  maxFreeFavorites: 10,
   maxBioLengthFree: 280,
   canUseVideoFree: false,
   respectKarmaBoostThreshold: 85,
@@ -403,7 +407,10 @@ export const updateReportStatus = (
  * ------------------------------------------------------------- */
 
 export const getGlobalQuotaSettings = (): GlobalQuotaSettings => {
-  return loadFromStorage<GlobalQuotaSettings>(STORAGE_KEYS.QUOTA_SETTINGS, DEFAULT_QUOTA_SETTINGS);
+  return {
+    ...DEFAULT_QUOTA_SETTINGS,
+    ...loadFromStorage<Partial<GlobalQuotaSettings>>(STORAGE_KEYS.QUOTA_SETTINGS, {}),
+  };
 };
 
 export const saveGlobalQuotaSettings = (
@@ -1170,4 +1177,106 @@ export const calculateDashboardMetrics = (
     bodyStateDistribution: bodyDist,
     roleDistribution: roleDist,
   };
+};
+
+/**
+ * Purga global en Firestore y localStorage de mensajes efímeros existentes (quemados/activos),
+ * pins de encuentro obsoletos y documentos de pactos previos.
+ * No toca mensajes normales de texto, voz o álbumes permanentes.
+ */
+export const purgeLegacyEphemeralAndPactsCloud = async (
+  operator?: Pick<StaffMember, "id" | "name" | "role">
+): Promise<{ deletedMessages: number; deletedPacts: number; scannedChats: number }> => {
+  let deletedMessages = 0;
+  let deletedPacts = 0;
+  let scannedChats = 0;
+
+  if (typeof window !== "undefined") {
+    try {
+      saveToStorage(STORAGE_KEYS.ENCOUNTER_PACTS, {});
+      window.localStorage.removeItem(STORAGE_KEYS.CHAT_RETENTION + "_per_chat");
+      const localChats = loadFromStorage<Record<string, unknown[]>>(STORAGE_KEYS.CHAT_MESSAGES, {});
+      if (localChats && typeof localChats === "object") {
+        const cleanedLocal: Record<string, unknown[]> = {};
+        for (const [pid, thread] of Object.entries(localChats)) {
+          if (!Array.isArray(thread)) continue;
+          cleanedLocal[pid] = thread.filter((raw) => {
+            const msg = raw as Record<string, unknown>;
+            const att = msg.mediaAttachment as Record<string, unknown> | undefined;
+            const mode = att?.mode;
+            const drop = Boolean(
+              msg.isBurnOnView ||
+                msg.isBurned ||
+                msg.isRendezvousPin ||
+                mode === "view_once" ||
+                mode === "timed_expiry"
+            );
+            if (drop) deletedMessages++;
+            return !drop;
+          });
+        }
+        saveToStorage(STORAGE_KEYS.CHAT_MESSAGES, cleanedLocal);
+      }
+    } catch (err) {
+      console.warn("[VESSEL Admin] Aviso limpiando storage local:", err);
+    }
+  }
+
+  if (db) {
+    try {
+      const chatsSnap = await getDocs(collection(db, "vessel_chats"));
+      scannedChats = chatsSnap.size;
+
+      for (const chatDoc of chatsSnap.docs) {
+        const chatId = chatDoc.id;
+
+        // 1. Limpiar mensajes efímeros y pins legados en vessel_chats/{chatId}/messages
+        const msgsSnap = await getDocs(collection(db, "vessel_chats", chatId, "messages"));
+        const msgDeletions: Promise<void>[] = [];
+        msgsSnap.docs.forEach((mDoc) => {
+          const data = mDoc.data();
+          const mode = data.mediaAttachment?.mode;
+          if (
+            data.isBurnOnView ||
+            data.isBurned ||
+            data.isRendezvousPin ||
+            mode === "view_once" ||
+            mode === "timed_expiry"
+          ) {
+            deletedMessages++;
+            msgDeletions.push(deleteDoc(mDoc.ref));
+          }
+        });
+        if (msgDeletions.length > 0) {
+          await Promise.all(msgDeletions);
+          await setDoc(
+            doc(db, "vessel_chats", chatId),
+            { lastMessagePreview: "" },
+            { merge: true }
+          ).catch(() => {});
+        }
+
+        // 2. Limpiar pactos en vessel_chats/{chatId}/pacts
+        const pactsSnap = await getDocs(collection(db, "vessel_chats", chatId, "pacts"));
+        if (!pactsSnap.empty) {
+          deletedPacts += pactsSnap.size;
+          await Promise.all(pactsSnap.docs.map((pDoc) => deleteDoc(pDoc.ref)));
+        }
+      }
+    } catch (err) {
+      console.warn("[VESSEL Admin] Error purgando efímeros/pactos en Firestore:", err);
+    }
+  }
+
+  if (operator) {
+    logAdminAction({
+      operatorId: operator.id,
+      operatorName: operator.name,
+      operatorRole: operator.role,
+      action: "SYSTEM_CACHE_PURGE",
+      details: `Limpieza de efímeros y pactos: ${deletedMessages} mensajes y ${deletedPacts} pactos eliminados en ${scannedChats} chats.`,
+    });
+  }
+
+  return { deletedMessages, deletedPacts, scannedChats };
 };

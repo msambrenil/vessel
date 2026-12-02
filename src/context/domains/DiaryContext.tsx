@@ -12,11 +12,8 @@ import {
   ItsExposureAlert,
   ItsExposureType,
   ProfileDossier,
-  EncounterTicket,
   ConquestZone,
   VesselWrappedMetrics,
-  RoleType,
-  YoSoyType,
 } from "@/types/vessel";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import { loadFromStorage, saveToStorage, STORAGE_KEYS } from "@/lib/storage/localStorageSync";
@@ -98,14 +95,6 @@ export interface DiaryContextType {
   isDossierModalOpen: boolean;
   openLoverDossierModal: (profileId: string) => void;
   closeLoverDossierModal: () => void;
-
-  // Ticket de Encuentro Táctico
-  createEncounterTicket: (
-    ticket: Omit<EncounterTicket, "id" | "createdAt" | "status">,
-    partnerInfo?: { codename: string; avatarUrl?: string; role?: RoleType; yoSoy?: YoSoyType }
-  ) => EncounterTicket;
-  updateEncounterTicketStatus: (ticketId: string, status: EncounterTicket["status"]) => void;
-  confirmH2Ticket: (ticketId: string, isUser: boolean) => void;
 
   // VESSEL Wrapped & Heatmap de Conquistas
   isWrappedModalOpen: boolean;
@@ -244,12 +233,18 @@ export const DiaryProvider: React.FC<DiaryProviderProps> = ({
     if (!currentUserUid || currentUserUid === "local-user" || !authUser) return;
 
     const unsubscribe = subscribeToReceivedTestimonials(currentUserUid, (cloudTestimonials) => {
-      if (!cloudTestimonials || cloudTestimonials.length === 0) return;
+      if (!cloudTestimonials) return;
       setMyReceivedTestimonials((prevLocal) => {
         const merged = new Map<string, EncounterTestimonial>();
-        prevLocal.forEach((t) => merged.set(t.id, t));
-        cloudTestimonials.forEach((t) => merged.set(t.id, t));
-        return Array.from(merged.values());
+        prevLocal
+          .filter((t) => t.id.startsWith("local-"))
+          .forEach((t) => merged.set(t.id, t));
+        cloudTestimonials
+          .filter((t) => t.status !== "rejected")
+          .forEach((t) => merged.set(t.id, t));
+        const next = Array.from(merged.values());
+        saveToStorage(STORAGE_KEYS.MY_TESTIMONIALS, next);
+        return next;
       });
     });
 
@@ -492,10 +487,14 @@ export const DiaryProvider: React.FC<DiaryProviderProps> = ({
       profileId: string,
       content: string,
       tags: string[],
-      validationMethod: EncounterValidationMethod = "rendezvous_pin"
+      validationMethod: EncounterValidationMethod = "mutual_chat"
     ) => {
+      const isPactOrPin =
+        validationMethod === "pact_completed" ||
+        validationMethod === "rendezvous_pin" ||
+        validationMethod === "geofencing";
       const newTestimonial: EncounterTestimonial = {
-        id: `test-${Date.now()}`,
+        id: `local-${Date.now()}`,
         authorId: currentUserUid || "me",
         authorCodename: myProfile.codename || "TÚ (Vessel)",
         authorAvatar: myProfile.avatarUrl,
@@ -503,7 +502,7 @@ export const DiaryProvider: React.FC<DiaryProviderProps> = ({
         tags,
         createdAt: "Recién enviado",
         validationMethod,
-        encounterVerified: true,
+        encounterVerified: isPactOrPin || true,
         status: "pending",
       };
 
@@ -665,6 +664,7 @@ export const DiaryProvider: React.FC<DiaryProviderProps> = ({
           `${daysWindow}-day window: We recommend taking a routine medical screening.`,
           `Janela de ${daysWindow} dias: Recomendamos fazer um check-up médico preventivo de rotina.`
         ),
+        notifiedProfileIds: selectedPartners,
       };
 
       if (onSendItsAlertMessages) {
@@ -794,139 +794,6 @@ export const DiaryProvider: React.FC<DiaryProviderProps> = ({
       });
     },
     [currentUserUid]
-  );
-
-  const createEncounterTicket = useCallback(
-    (
-      ticketData: Omit<EncounterTicket, "id" | "createdAt" | "status">,
-      partnerInfo?: { codename: string; avatarUrl?: string; role?: RoleType; yoSoy?: YoSoyType }
-    ): EncounterTicket => {
-      const ticket: EncounterTicket = {
-        ...ticketData,
-        id: `ticket-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
-        status: "proposed",
-        createdAt: new Date().toISOString(),
-      };
-      // También registrar cita programada en la bitácora
-      const newEntry: Omit<DiaryEntry, "id" | "createdAt" | "updatedAt"> = {
-        person: {
-          profileId: ticket.partnerId,
-          codename: partnerInfo?.codename || "Contacto VESSEL",
-          avatarUrl: partnerInfo?.avatarUrl,
-          role: partnerInfo?.role,
-          yoSoy: partnerInfo?.yoSoy,
-          sharedPhotos: partnerInfo?.avatarUrl ? [partnerInfo.avatarUrl] : [],
-        },
-        date: ticket.scheduledDate,
-        time: ticket.scheduledTime,
-        isUpcoming: true,
-        location: {
-          name: ticket.locationName,
-          category: ticket.locationCategory,
-        },
-        encounterType: "intense_carnal",
-        privateNotes:
-          ticket.notes ||
-          pickLang(
-            language,
-            "Cita agendada mediante Ticket de Encuentro.",
-            "Appointment scheduled via Encounter Ticket.",
-            "Encontro agendado via Ticket de Encontro."
-          ),
-        tags: [
-          pickLang(language, "Ticket de Encuentro", "Encounter Ticket", "Ticket de Encontro"),
-          pickLang(language, "Puntual", "Punctual", "Pontual"),
-        ],
-        ticketId: ticket.id,
-      };
-      addDiaryEntry(newEntry);
-      audioEngine.playSubBass(70);
-      return ticket;
-    },
-    [addDiaryEntry, language]
-  );
-
-  const updateEncounterTicketStatus = useCallback(
-    (ticketId: string, status: EncounterTicket["status"]) => {
-      const statusLabelMap: Record<EncounterTicket["status"], string> = pickLang(
-        language,
-        {
-          proposed: "Ticket Propuesto",
-          confirmed: "Ticket Confirmado",
-          declined: "Cita Declinada",
-          completed: "Cita Concretada",
-          cancelled: "Cita Cancelada",
-        },
-        {
-          proposed: "Ticket Proposed",
-          confirmed: "Ticket Confirmed",
-          declined: "Appointment Declined",
-          completed: "Completed",
-          cancelled: "Cancelled",
-        },
-        {
-          proposed: "Ticket Proposto",
-          confirmed: "Ticket Confirmado",
-          declined: "Encontro Recusado",
-          completed: "Encontro Concluído",
-          cancelled: "Encontro Cancelado",
-        }
-      );
-
-      setDiaryEntries((prev) => {
-        const next = prev.map((entry) => {
-          if (entry.ticketId === ticketId) {
-            return {
-              ...entry,
-              isUpcoming: status !== "completed",
-              tags: Array.from(
-                new Set([...entry.tags, statusLabelMap[status] || statusLabelMap.confirmed])
-              ),
-              updatedAt: new Date().toISOString(),
-            };
-          }
-          return entry;
-        });
-        saveToStorage(STORAGE_KEYS.DIARY, next);
-        if (currentUserUid && currentUserUid !== "local-user") {
-          saveFullUserDataToCloud(currentUserUid, { diaryEntries: next });
-        }
-        return next;
-      });
-      audioEngine.playPulse();
-    },
-    [currentUserUid, language]
-  );
-
-  const confirmH2Ticket = useCallback(
-    (ticketId: string, isUser: boolean) => {
-      const h2Tag = pickLang(
-        language,
-        isUser ? "H-2 Confirmado (Vos)" : "H-2 Confirmado (Amante)",
-        isUser ? "H-2 Confirmed (You)" : "H-2 Confirmed (Partner)",
-        isUser ? "H-2 Confirmado (Você)" : "H-2 Confirmado (Parceiro)"
-      );
-
-      setDiaryEntries((prev) => {
-        const next = prev.map((entry) => {
-          if (entry.ticketId === ticketId) {
-            return {
-              ...entry,
-              tags: Array.from(new Set([...entry.tags, h2Tag])),
-              updatedAt: new Date().toISOString(),
-            };
-          }
-          return entry;
-        });
-        saveToStorage(STORAGE_KEYS.DIARY, next);
-        if (currentUserUid && currentUserUid !== "local-user") {
-          saveFullUserDataToCloud(currentUserUid, { diaryEntries: next });
-        }
-        return next;
-      });
-      audioEngine.playSubBass(60);
-    },
-    [currentUserUid, language]
   );
 
   const getConquestZones = useCallback((): ConquestZone[] => {
@@ -1069,9 +936,6 @@ export const DiaryProvider: React.FC<DiaryProviderProps> = ({
       isDossierModalOpen,
       openLoverDossierModal,
       closeLoverDossierModal,
-      createEncounterTicket,
-      updateEncounterTicketStatus,
-      confirmH2Ticket,
       isWrappedModalOpen,
       openWrappedModal,
       closeWrappedModal,
@@ -1123,9 +987,6 @@ export const DiaryProvider: React.FC<DiaryProviderProps> = ({
       isDossierModalOpen,
       openLoverDossierModal,
       closeLoverDossierModal,
-      createEncounterTicket,
-      updateEncounterTicketStatus,
-      confirmH2Ticket,
       isWrappedModalOpen,
       openWrappedModal,
       closeWrappedModal,
@@ -1149,4 +1010,8 @@ export const useDiary = (): DiaryContextType => {
     throw new Error("useDiary must be used within a DiaryProvider");
   }
   return context;
+};
+
+export const useDiaryOptional = (): DiaryContextType | null => {
+  return useContext(DiaryContext) ?? null;
 };

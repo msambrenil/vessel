@@ -9,7 +9,6 @@ import {
   EyeOff,
   KeyRound,
   Lock,
-  RefreshCw,
   ShieldAlert,
   ShieldCheck,
   Zap,
@@ -28,7 +27,7 @@ import {
 
 export const IdentityVerificationCard: React.FC = () => {
   const router = useRouter();
-  const { myProfile, openLivenessModal } = useAuth();
+  const { myProfile } = useAuth();
   const { language, t } = useSettings();
 
   const handleOpenIdentityVerify = () => {
@@ -176,40 +175,22 @@ export const IdentityVerificationCard: React.FC = () => {
             />
           )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <BrutalistButton
-              variant="primary"
-              size="default"
-              onClick={() => openLivenessModal()}
-              className="w-full min-h-[44px]"
-              title={pickLang(
+          <BrutalistButton
+            variant="secondary"
+            size="default"
+            onClick={handleOpenIdentityVerify}
+            className="w-full min-h-[44px]"
+          >
+            <ShieldCheck className="w-4 h-4" aria-hidden="true" />
+            <span>
+              {pickLang(
                 language,
-                "Prueba de vida biométrica 3D",
-                "3D biometric liveness check",
-                "Prova de vida biométrica 3D"
+                "Re-verificar identidad",
+                "Re-verify identity",
+                "Revalidar identidade"
               )}
-            >
-              <Camera className="w-4 h-4" aria-hidden="true" />
-              <span>{livenessLabel}</span>
-            </BrutalistButton>
-
-            <BrutalistButton
-              variant="secondary"
-              size="default"
-              onClick={handleOpenIdentityVerify}
-              className="w-full min-h-[44px]"
-            >
-              <RefreshCw className="w-4 h-4" aria-hidden="true" />
-              <span>
-                {pickLang(
-                  language,
-                  "Re-verificar",
-                  "Re-verify",
-                  "Revalidar"
-                )}
-              </span>
-            </BrutalistButton>
-          </div>
+            </span>
+          </BrutalistButton>
         </div>
       ) : (
         <div className="space-y-3">
@@ -272,41 +253,22 @@ export const IdentityVerificationCard: React.FC = () => {
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <BrutalistButton
-              variant="mint"
-              size="default"
-              onClick={handleOpenIdentityVerify}
-              className="w-full min-h-[44px]"
-            >
-              <ShieldCheck className="w-4 h-4" aria-hidden="true" />
-              <span>
-                {pickLang(
-                  language,
-                  "Verificar con DNI",
-                  "Verify with ID",
-                  "Verificar com Documento"
-                )}
-              </span>
-            </BrutalistButton>
-
-            <BrutalistButton
-              variant="primary"
-              size="default"
-              onClick={() => openLivenessModal()}
-              className="w-full min-h-[44px]"
-            >
-              <Camera className="w-4 h-4" aria-hidden="true" />
-              <span>
-                {pickLang(
-                  language,
-                  "Prueba facial 3D",
-                  "3D face check",
-                  "Checagem facial 3D"
-                )}
-              </span>
-            </BrutalistButton>
-          </div>
+          <BrutalistButton
+            variant="mint"
+            size="default"
+            onClick={handleOpenIdentityVerify}
+            className="w-full min-h-[44px]"
+          >
+            <ShieldCheck className="w-4 h-4" aria-hidden="true" />
+            <span>
+              {pickLang(
+                language,
+                "Verificar identidad",
+                "Verify identity",
+                "Verificar identidade"
+              )}
+            </span>
+          </BrutalistButton>
         </div>
       )}
     </StealthCard>

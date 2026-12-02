@@ -1,10 +1,11 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { useRouter } from "@/lib/navigation/router";
 import { Ban, RotateCcw, ShieldCheck, SlidersHorizontal, UserCheck } from "lucide-react";
 import { useChat, useRadarMatrix, useSettings } from "@/context/VesselContext";
-import { BoundaryManagerModal } from "@/components/chat/BoundaryManagerModal";
 import { BOUNDARY_PROTOCOLS_CATALOG } from "@/data/energyCatalog";
+import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
 import { pickLang } from "@/lib/i18n/localize";
 import {
   BrutalistButton,
@@ -28,6 +29,7 @@ const PROTOCOL_BADGE_VARIANT: Record<string, TacticalBadgeVariant> = {
  * BoundariesListCard — Sección reusable de Usuarios Bloqueados y Límites.
  */
 export const BoundariesListCard: React.FC = () => {
+  const router = useRouter();
   const {
     boundaries: connectionBoundaries,
     removeBoundaryProtocol,
@@ -35,9 +37,6 @@ export const BoundariesListCard: React.FC = () => {
   const { profiles } = useRadarMatrix();
   const { language } = useSettings();
 
-  const [editingBoundaryProfileId, setEditingBoundaryProfileId] = useState<
-    string | null
-  >(null);
   const [unblockedNotice, setUnblockedNotice] = useState<string | null>(null);
 
   const allEntries = useMemo(
@@ -350,7 +349,11 @@ export const BoundariesListCard: React.FC = () => {
                         <BrutalistButton
                           variant="secondary"
                           size="icon"
-                          onClick={() => setEditingBoundaryProfileId(pId)}
+                          onClick={() => {
+                            safeStartViewTransition(() => {
+                              router.push(`/chat/${pId}/boundaries`);
+                            });
+                          }}
                           title={pickLang(
                             language,
                             "Editar límites de esta conexión",
@@ -415,13 +418,6 @@ export const BoundariesListCard: React.FC = () => {
           />
         )}
       </StealthCard>
-
-      {editingBoundaryProfileId && (
-        <BoundaryManagerModal
-          profileId={editingBoundaryProfileId}
-          onClose={() => setEditingBoundaryProfileId(null)}
-        />
-      )}
     </>
   );
 };

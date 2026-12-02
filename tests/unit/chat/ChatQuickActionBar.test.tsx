@@ -11,16 +11,9 @@ vi.mock("@/lib/audio/SubBassAudioEngine", () => ({
   audioEngine: mockAudioEngine,
 }));
 
-describe("ChatQuickActionBar — Barra Táctica de Respuestas Rápidas y Salidas Anti-Ghost", () => {
+describe("ChatQuickActionBar — Barra de Respuestas Rápidas Iniciales", () => {
   const quickReplies = ["⚡ Dale, coordinamos", "📍 Pasame tu ubicación", "🔥 Estoy cerca"];
-  const kindClosureMessages = [
-    { id: "kc-1", emoji: "✌️", title: "Cierre tranqui", text: "Buena onda pero hoy paso, ¡éxitos!" },
-  ];
-
-  const onChangeQuickBarMode = vi.fn();
   const onQuickReply = vi.fn();
-  const onSendKindClosure = vi.fn();
-  const onOpenKindClosureInfo = vi.fn();
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -29,45 +22,30 @@ describe("ChatQuickActionBar — Barra Táctica de Respuestas Rápidas y Salidas
   it("renderiza chips de respuestas rápidas y permite enviar en un toque", () => {
     render(
       <ChatQuickActionBar
-        quickBarMode="quick"
-        onChangeQuickBarMode={onChangeQuickBarMode}
         quickReplies={quickReplies}
-        kindClosureMessages={kindClosureMessages}
         isInputFocused={false}
         language="es"
         onQuickReply={onQuickReply}
-        onSendKindClosure={onSendKindClosure}
-        onOpenKindClosureInfo={onOpenKindClosureInfo}
       />
     );
 
+    expect(screen.getByText("Rápidas")).toBeInTheDocument();
     const daleChip = screen.getByText("⚡ Dale, coordinamos");
     fireEvent.click(daleChip);
     expect(onQuickReply).toHaveBeenCalledWith("⚡ Dale, coordinamos");
-
-    const switchBtn = screen.getByText(/salida con onda \(\+5\)|cero-plantones \(\+5\)/i);
-    fireEvent.click(switchBtn);
-    expect(onChangeQuickBarMode).toHaveBeenCalledWith("antiGhost");
   });
 
-  it("renderiza chips anti-ghost cuando el modo es antiGhost", () => {
+  it("no duplica el flujo Anti-Ghost dentro de la barra inferior (vive en /chat/[id]/boundaries)", () => {
     render(
       <ChatQuickActionBar
-        quickBarMode="antiGhost"
-        onChangeQuickBarMode={onChangeQuickBarMode}
         quickReplies={quickReplies}
-        kindClosureMessages={kindClosureMessages}
         isInputFocused={false}
         language="es"
         onQuickReply={onQuickReply}
-        onSendKindClosure={onSendKindClosure}
-        onOpenKindClosureInfo={onOpenKindClosureInfo}
       />
     );
 
-    expect(screen.getByText("Cierre tranqui")).toBeInTheDocument();
-    const antiGhostChip = screen.getByTitle('Enviar: "Buena onda pero hoy paso, ¡éxitos!" (+5 Respect Karma)');
-    fireEvent.click(antiGhostChip);
-    expect(onSendKindClosure).toHaveBeenCalledWith("Buena onda pero hoy paso, ¡éxitos!");
+    expect(screen.queryByText(/Salida con onda/i)).not.toBeInTheDocument();
+    expect(screen.queryByText("+ Info")).not.toBeInTheDocument();
   });
 });

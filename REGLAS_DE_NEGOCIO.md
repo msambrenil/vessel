@@ -7,38 +7,34 @@ Este documento establece las reglas de negocio, políticas de producto y restric
 ## 1. Modelo de Cuotas y Membresías (Plan Gratuito vs VESSEL UNLIMITED)
 
 * **Plan Gratuito (`free`)**:
-  * Máximo **1 Álbum Público** en el perfil (fotos y clips de muestra).
-  * Máximo **1 Bóveda Privada** con acceso bajo autorización y temporizador de 10s.
-  * Carga directa de fotos y videos desde celular o notebook.
+  * Máximo **1 Álbum Público** y **1 Bóveda Privada** (hasta 10 fotos cada uno; solo imágenes estáticas).
+  * Máximo **10 Favoritos** guardados y **5 mensajes preferidos** en el compositor de chat (`SavedRepliesSheet`).
   * Acceso completo a la Matriz, Radar de proximidad y Darkroom Chat en radio local de **hasta 10 km (10.000m)**.
-  * **Exploración de la Matriz (Cuota de 99 Perfiles & Paridad Grindr)**:
-    * Las **primeras 99 personas** en la Matriz (posiciones 1 a 99) son 100% accesibles: cualquier usuario puede abrir su ficha completa (`ProfileDetailModal` y `TacticalProfileModal`).
-    * **Card Promocional Táctica tras el Perfil 99**: Inmediatamente a continuación del perfil 99 (posición visual 100), se presenta una tarjeta promocional de `VESSEL UNLIMITED` explicando el límite de radar gratuito y ofreciendo desbloquear la comunidad completa en 1 tap.
-    * **Perfiles Más Allá de 99 (100+)**: Para usuarios del plan gratuito, los perfiles a partir del número 100 se muestran en modo restringido (`🔒 UNLIMITED`); hacer click en su tarjeta o píldoras no abre el perfil sino que dispara el paywall modal de membresía (`UnlimitedPaywallModal`).
+  * **Tope Dinámico por Densidad (Smart Density Cap — 50 Perfiles)**:
+    * Los **primeros 50 perfiles** cercanos en el Radar son 100% accesibles en Free (si hay ≤50 en tu zona, no aparece ningún muro).
+    * Cuando la densidad supera los 50 perfiles (o al aplicar **Filtros Quirúrgicos** Pro: *"Tiene lugar ya"*, *"Solo foto nítida"*, *"Con bóveda privada"*, *"En PrEP"*, morbos específicos o rango de edad), el usuario Free recibe **vista previa real de los primeros 2 resultados** y una tarjeta promocional táctica (`MatrixUnlimitedPromoCard`) para desbloquear el resto con `VESSEL UNLIMITED` o un **Pase Noche 24h ($1.99)** / **Pase Finde 72h ($2.99)**.
+  * **Visitas al Perfil (`Quién te vio`)**: Free visualiza el contador real de visitas y hasta 4 tarjetas difuminadas con acceso directo a desbloqueo.
   * **Alcance Táctico a Distancia (> 10 km)**:
-    * Los perfiles lejanos se visualizan con **Intriga Táctica** (desenfoque de silueta `blur-[8px]` y biografía clasificada).
-    * El envío de **Pulsos Rápidos (1-Tap)** se mantiene gratuito e ilimitado para expresar atracción.
-    * El **Darkroom Chat** con perfiles a más de 10 km es **gratuito si existe Sintonía Mutua** (ambos perfiles se enviaron o devolvieron un pulso recíproco).
-    * Sin sintonía mutua, el chat directo inmediato a más de 10 km requiere `VESSEL UNLIMITED`.
-* **Membresía Oficial: `VESSEL UNLIMITED` (`unlimited`)**:
-  * **Lema Oficial**: *"Álbumes, bóvedas y señales ilimitadas."*
-  * **Desbloqueo Total de la Matriz (Sin Topes)**: Acceso irrestricto a todos los perfiles de la matriz (100+ personas sin límite) y desaparición automática de cards promocionales de cuota.
-  * **Transmisión Satelital de Largo Alcance (>10 km)**: Visualización 100% nítida de fotos, biografías completas y apertura de Darkroom Chat inmediato con perfiles a cualquier distancia sin esperar respuesta al pulso (*Skip the line*).
-  * **Álbumes Públicos & Bóvedas Privadas Ilimitadas**: Creación de multi-bóvedas temáticas (*Sensual, Kink, Gym, Cruising*).
-  * **Clips de Video en Alta Definición**: Carga y reproducción de video-loops HD en galerías y bóvedas.
-  * **Llaves de Acceso Granulares**: Autorización individual de álbumes específicos para cada match o contacto.
-  * **Temporizador Efímero Configurable**: Ajuste de duración (10s, 30s, 60s o ilimitado).
-  * **Radar Táctico & Boost de Presencia**: Mayor visibilidad en la matriz sin comprometer la privacidad geoespacial.
+    * Perfiles >10 km con **Intriga Táctica** (`blur-[8px]`); el envío de **Pulsos Rápidos (1-Tap)** y el chat tras **Sintonía Mutua** permanecen gratuitos.
+* **Membresía Oficial: `VESSEL UNLIMITED` (`unlimited`)** (`$9.99 USD/mes` · `$59.99 USD/año`):
+  * **Lema Oficial**: *"Radar completo, privacidad quirúrgica y certeza en tiempo real."*
+  * **Desbloqueo Total del Radar & Ordenamiento Pro**: Acceso irrestricto a todos los perfiles (50+), todos los resultados de **Filtros Quirúrgicos**, **hasta 8 presets guardados**, ordenamiento avanzado (*Recientes*, *Sintonía*, *Respeto*) y **Favoritos ilimitados**.
+  * **Quién miró tu perfil & Auditoría de Bóveda en Vivo**: Lista completa de quién visitó tu perfil y registro en vivo de quién abrió tus bóvedas privadas.
+  * **Modo Incógnito Pro & Lectura Silenciosa**: Navegación sin registrar visitas ni quedar visible en radar salvo a quien elijas contactar, más posibilidad de leer chats sin disparar confirmación de lectura ajena.
+  * **Confirmación de lectura (`Visto ✓✓`) & Anular envío (`15 min`)**: Tick doble real al leerse tus mensajes y anulación limpia de mensajes propios recientes para ambos participantes.
+  * **Multi-Bóvedas Ilimitadas, Llaves Temporales (`2h` / `24h`) & Video-loops HD**: Creación sin tope de álbumes/bóvedas, subida de video HD y permisos con vencimiento automático.
+  * **Mensajes Preferidos Pro (`20` respuestas + adjuntar bóveda)**: Ampliación de la librería rápida hasta 20 respuestas con envío automático de llave privada.
+  * **Toque Prioritario con nota & 1 Destello semanal gratis (`30 min`)**: Prioridad visual en la bandeja de Toques y 1 boost semanal incluido en la membresía.
+  * **Transmisión Satelital >10 km & Modo Viajero**: Chat inmediato a cualquier distancia y anticipación de viajes ("Viajo pronto").
 
 ---
 
 ## 2. Protocolo de Doble Consentimiento en Testimonios
 
-* **Condición de Emisión**: Un usuario **A** solo puede dejar un testimonio sobre el usuario **B** si existe un encuentro físico validado mediante:
-  1. Coincidencia de proximidad física (*Geofencing <50m*).
-  2. Intercambio y validación exitosa de un *Rendezvous PIN*.
-  3. Acuerdo mutuo explícito en el canal de chat.
-* **Control de Visibilidad**: El usuario receptor (**B**) tiene control absoluto y unilateral sobre la publicación: puede marcar el testimonio como *Público* en su perfil o mantenerlo *Oculto*, previniendo difamación o toxicidad.
+* **Condición de Emisión**: Un usuario **A** puede dejar un testimonio sobre el usuario **B** si existe al menos una de las siguientes validaciones reales:
+  1. Un Pacto de Encuentro concretado entre ambos (`status: "completed"`).
+  2. Conversación bilateral real en el chat (al menos 2 mensajes intercambiados por cada parte).
+* **Control de Visibilidad**: El usuario receptor (**B**) tiene control absoluto y unilateral sobre la publicación: puede aprobarlo como *Público* en su perfil, mantenerlo *Oculto* o eliminarlo, previniendo difamación o toxicidad.
 
 ---
 
@@ -58,10 +54,15 @@ Este documento establece las reglas de negocio, políticas de producto y restric
 
 ## 4. Desconexión Gradual y Límites (3 Acciones Claras)
 
-* **Prohibición de Ambigüedad Social**: La plataforma evita desaparecer sin explicación pero mantiene el control simple en 3 acciones de 1 toque desde `/chat/[id]/boundaries`:
+* **Prohibición de Ambigüedad Social**: La plataforma evita desaparecer sin explicación manteniendo un único flujo simple de 3 acciones en 1 toque desde `/chat/[id]/boundaries`:
   1. **Silenciar**: Apaga notificaciones y vibración del hilo sin cerrar la charla ni ocultar el perfil.
-  2. **Despedirse con buena onda (+5 Respeto)**: Envía un mensaje breve respetuoso prearmado y archiva el chat en modo Solo Lectura.
+  2. **Despedirse con buena onda (+5 Respeto)**: Envía un mensaje breve respetuoso prearmado, archiva el chat en modo Solo Lectura, revoca llaves privadas y atenúa la presencia mutua.
   3. **Bloquear**: Desconecta el chat de inmediato, revoca llaves de álbumes privados y oculta el perfil del radar.
+
+* **Multimedia y Mensajes en Chat (Camino Único)**:
+  * **Mensajes de texto**: Modo normal o **Efímero** (`15s` / `60s`), con autodestrucción al finalizar el conteo o salir, **reseteo automático** del modo efímero después de enviar, **confirmación de lectura (`Visto ✓✓`) / lectura silenciosa / anulación hasta `15 min`** disponibles para cuentas `VESSEL UNLIMITED`.
+  * **Librería de Mensajes Preferidos**: Hasta **5 mensajes** en Plan Gratuito (**20 mensajes** con llave de bóveda privada opcional en `VESSEL UNLIMITED`), sincronizados con `vessel_users/{uid}`.
+  * **Fotos/Videos (`SendMediaModal`)**: 2 modos claros exclusivamente: **Normal** (queda en el chat) o **Efímera · 1 sola vista** (se borra al cerrarse), más **llaves temporales (`2h` / `24h`)** y **Auditoría de Bóveda en Vivo** para álbumes privados en `VESSEL UNLIMITED`. Carga de video-loops HD exclusiva de `VESSEL UNLIMITED`.
 
 ---
 
@@ -88,8 +89,8 @@ Este documento establece las reglas de negocio, políticas de producto y restric
 
 ## 7. Prevención, Salud Sexual y Agenda Simple
 
-* **Privacidad Absoluta de la Agenda (`/diary`)**: Estructura simple en **2 pestañas (`Próximos` + `Historial`)** almacenada localmente sin sincronizaciones de CRM complejas, con puntaje individual (`1–5★`), estado de repetición (`Sí / Tal vez / No`) y notas privadas colapsables.
-* **Salud Sexual y Emergencias (`/safety` y tarjeta en `Perfil → Seguridad`)**: Enfoque exclusivo en cuidado sexual preventivo (`Doxy-PEP 72h`, calendario `PrEP 90 días`, aviso anónimo de exposición a ITS) y líneas oficiales (`107` Emergencias Médicas / `0800-222-3444` Salud Sexual), sin trackers ni menciones de sustancias.
+* **Privacidad Absoluta de la Agenda (`/diary`)**: Estructura simple en **2 pestañas (`Próximos` + `Historial`)** almacenada localmente sin sincronizaciones de CRM complejas, con deduplicación estricta entre Pactos activos y entradas manuales, puntaje individual (`1–5★`), estado de repetición (`Sí / Tal vez / No`) y notas privadas colapsables.
+* **Salud Sexual y Emergencias (`/account/security?section=health`, redirect desde `/safety`)**: Enfoque único en cuidado sexual preventivo (`Doxy-PEP 72h`, calendario `PrEP 90 días`, aviso anónimo de exposición a ETS) y líneas oficiales (`107` Emergencias Médicas / `0800-222-3444` Salud Sexual), sin trackers ni menciones de sustancias.
 
 ---
 
@@ -115,9 +116,10 @@ Este documento establece las reglas de negocio, políticas de producto y restric
     2. **`Hilos`** (`/chat`): Bandeja integrada de **Chats** y **Pulsos/Toques** entrantes, mutuos y enviados.
     3. **`Noche`** (`/nightlife`, *Feature Flag Admin `nocheVivaEnabled`, `false` por defecto*): Eventos nocturnos, mapa de calor y hotspots cuando existe densidad real por barrio.
     4. **`Agenda`** (`/diary`): Tus próximos pactos/encuentros e historial privado simple con calificación de 1 a 5 estrellas.
-    5. **`Perfil`** (`/account`): Identidad, estado corporal, álbumes, morbos ciegos (`Kinks`), logística, **Seguridad & Salud Sexual** (`/account/security` + `/safety`) y ajustes.
+    5. **`Perfil`** (`/account`): Identidad, estado corporal, álbumes, morbos ciegos (`Kinks`), logística unificada en `/account/vibe`, **Salud y Seguridad** (`/account/security`), verificación (`/account/verify`) y ajustes.
 * **Depuración Ergonómica de la Cabecera (`BrutalistHeader`)**:
-  * La cabecera superior conserva únicamente el logo `VESSEL`, el estado de red/sincronización y la píldora activa de Rendezvous PIN cuando existe un encuentro en curso.
+  * La cabecera superior conserva únicamente el logo `VESSEL`, el estado de red/sincronización y acceso a filtros/Modo Viajero en Radar.
+  * Los subsistemas legados de encuentro (`RendezvousPin`, `EncounterTicket`, `PreFlightChecklist`, `SecureWaypoint`) quedan retirados en favor de **Pacto Express** (`/chat/[id]/pact`).
 
 ---
 
@@ -126,8 +128,9 @@ Este documento establece las reglas de negocio, políticas de producto y restric
 * **Ficha de Hospedaje Táctica**:
   * Transparencia logística estricta: especifica si se tiene lugar para recibir (`hasPlace`), tipo de vivienda (`solo`, `roommates`, `partner_aware`, `hotel`), comodidades inmediatas (*ducha lista, toallas limpias, ascensor, AC/calefacción*) e insumos (*preservativos, lubricante, toallitas*).
   * Los perfiles con `hasPlace: true` pueden ser filtrados de inmediato en la matriz bajo la condición *"Tiene lugar YA"*.
-* **Pacto Táctico de Encuentro (3 Pasos)**:
-  * Consolida la coordinación antes de verse en `/chat/[id]/pact`: dónde y cuándo (waypoint público Fase 1 → dirección privada Fase 2 al confirmar + aviso en camino), cuidados/despedida (`PrEP + I=I`, `Doxy-PEP`, `Preservativo` y protocolo de salida) y firma por deslizamiento con PIN bilateral.
+* **Pacto Express de Encuentro (Sincronizado en el Chat)**:
+  * Consolida la coordinación en `/chat/[id]/pact` en 3 bloques simples: **Cuándo** (`Ahora`, `En 1 hora`, `Hoy a la noche`, u horario puntual), **Dónde** (`Mi lugar`, `Su lugar`, `Punto neutral` con zona de referencia y dirección exacta opcional oculta hasta que el anfitrión toque **"Revelar dirección"** en el chat) y **Onda/Despedida** (`Directo`, `Tranquilo / charla`, `Pasar la noche`).
+  * La propuesta se envía en tiempo real como tarjeta viva dentro del chat (`vessel_chats/{chatId}/pacts`); el contacto confirma o rechaza en 1 toque y, al marcar **"Ya nos vimos"**, se desbloquea automáticamente la opción de dejar testimonio.
 * **Voice Vibe**:
   * Clips de audio limitados estrictamente a **5 segundos** como prueba de presencia, autenticidad y tono de voz, sin saturar el almacenamiento ni permitir notas extensas en el perfil público.
 

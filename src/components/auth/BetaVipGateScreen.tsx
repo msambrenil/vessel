@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useSettings, useAuth } from "@/context/VesselContext";
 import { VesselLogo } from "@/components/brand/VesselLogo";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
@@ -75,6 +75,40 @@ export const BetaVipGateScreen: React.FC<BetaVipGateScreenProps> = ({ onVipUnloc
   const [selectedRole, setSelectedRole] = useState<RoleType>("Versatile");
   const [isSubmittingAuth, setIsSubmittingAuth] = useState<boolean>(false);
 
+  const vipCodeInputRef = useRef(vipCodeInput);
+  vipCodeInputRef.current = vipCodeInput;
+  const onVipUnlockedRef = useRef(onVipUnlocked);
+  onVipUnlockedRef.current = onVipUnlocked;
+
+  const handleValidateCode = useCallback(
+    async (overrideCode?: string) => {
+      const targetCode = (overrideCode ?? vipCodeInputRef.current).trim().toUpperCase();
+      setErrorMsg(null);
+      setIsValidating(true);
+      audioEngine.playPulse();
+
+      const res = await validateAndRedeemVipCode(targetCode, authUser?.uid);
+      setIsValidating(false);
+
+      if (!res.isValid) {
+        setErrorMsg(
+          res.error ||
+            pickLang(language, "Código VIP inválido.", "Invalid VIP Code.", "Código VIP inválido.")
+        );
+        return;
+      }
+
+      setIsVipValid(true);
+      setValidatedCode(res.code);
+      audioEngine.playNudgeReceived();
+
+      if (isAuthenticated && authUser) {
+        onVipUnlockedRef.current();
+      }
+    },
+    [authUser, isAuthenticated, language]
+  );
+
   // Detectar código VIP en URL (?vip=CODIGO) o verificación previa en localStorage
   useEffect(() => {
     const localCheck = getLocalVipVerification(authUser?.uid);
@@ -83,7 +117,7 @@ export const BetaVipGateScreen: React.FC<BetaVipGateScreenProps> = ({ onVipUnloc
       setValidatedCode(localCheck.code);
       setVipCodeInput(localCheck.code);
       if (isAuthenticated) {
-        onVipUnlocked();
+        onVipUnlockedRef.current();
       }
       return;
     }
@@ -91,32 +125,9 @@ export const BetaVipGateScreen: React.FC<BetaVipGateScreenProps> = ({ onVipUnloc
     const pendingCode = getPendingUrlVipCode();
     if (pendingCode) {
       setVipCodeInput(pendingCode);
-      handleValidateCode(pendingCode);
+      void handleValidateCode(pendingCode);
     }
-  }, [authUser, isAuthenticated]);
-
-  const handleValidateCode = async (overrideCode?: string) => {
-    const targetCode = (overrideCode ?? vipCodeInput).trim().toUpperCase();
-    setErrorMsg(null);
-    setIsValidating(true);
-    audioEngine.playPulse();
-
-    const res = await validateAndRedeemVipCode(targetCode, authUser?.uid);
-    setIsValidating(false);
-
-    if (!res.isValid) {
-      setErrorMsg(res.error || tr("Código VIP inválido.", "Invalid VIP Code.", "Código VIP inválido."));
-      return;
-    }
-
-    setIsVipValid(true);
-    setValidatedCode(res.code);
-    audioEngine.playNudgeReceived();
-
-    if (isAuthenticated && authUser) {
-      onVipUnlocked();
-    }
-  };
+  }, [authUser, isAuthenticated, handleValidateCode]);
 
   const handleGoogleAccess = async () => {
     setErrorMsg(null);

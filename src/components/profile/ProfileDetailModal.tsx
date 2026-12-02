@@ -47,6 +47,8 @@ import { VoiceVibePlayer } from "@/components/profile/VoiceVibePlayer";
 import { ExitProtocolBadge } from "@/components/profile/ExitProtocolBadge";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import { FREE_TIER_LIMITS } from "@/lib/business/freeTierLimits";
+import { resolveProfilePhotoCandidates } from "@/lib/images/avatarFallback";
+import { recordProfileView } from "@/lib/firebase/unlimitedEngagementService";
 import { formatTripDateRange } from "@/lib/geo/argentinaDestinations";
 import {
   AlertBanner,
@@ -89,15 +91,47 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({
   const { getBoundaryForProfile } = useChat();
   const { getProfileDossier } = useDiary();
   const { openVoiceRecorder } = useLogistics();
-  const { openLivenessModal } = useAuth();
-  const { t, language, isUnlimited, openUnlimitedModal } = useSettings();
+  const { openLivenessModal, currentUserUid, myProfile } = useAuth();
+  const { t, language, isUnlimited, incognitoMode, openUnlimitedModal, quotaSettings } = useSettings();
+  const maxFreeRadarDistanceMeters =
+    quotaSettings?.maxFreeRadarDistanceMeters ?? FREE_TIER_LIMITS.maxFreeRadarDistanceMeters;
   const signalCtx = useSignalOptional();
   const router = useRouter();
+  const [pulseNoteDraft, setPulseNoteDraft] = useState("");
+  const [showPriorityPulseInput, setShowPriorityPulseInput] = useState(false);
 
   const isFavoriteProfile = isFavProp || (() => false);
   const toggleFavoriteProfile = toggleFavProp || (() => {});
 
   const [currentProfile, setCurrentProfile] = useState<VesselProfile>(profile);
+
+  React.useEffect(() => {
+    if (
+      currentProfile.isCurrentUser ||
+      !currentUserUid ||
+      currentUserUid === "local-user" ||
+      (isUnlimited && incognitoMode)
+    ) {
+      return;
+    }
+    void recordProfileView(currentProfile.id, {
+      uid: currentUserUid,
+      codename: myProfile.codename || "VESSEL",
+      avatarUrl: myProfile.avatarUrl,
+      isFogMode: myProfile.isFogMode,
+      distanceMeters: currentProfile.distanceMeters,
+    });
+  }, [
+    currentProfile.id,
+    currentProfile.isCurrentUser,
+    currentProfile.distanceMeters,
+    currentUserUid,
+    isUnlimited,
+    incognitoMode,
+    myProfile.codename,
+    myProfile.avatarUrl,
+    myProfile.isFogMode,
+  ]);
   const activeProfileSignal = React.useMemo(() => {
     const cards = signalCtx?.tideCards;
     if (!cards || cards.length === 0) return null;
@@ -115,7 +149,7 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({
   );
   const isDistant =
     !currentProfile.isCurrentUser &&
-    effectiveDistanceForGate > FREE_TIER_LIMITS.maxFreeRadarDistanceMeters;
+    effectiveDistanceForGate > maxFreeRadarDistanceMeters;
   const isLockedByDistance = isDistant && !isUnlimited;
   const isMutualPulseActive =
     !currentProfile.isCurrentUser &&
@@ -135,12 +169,9 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({
 
   const signalCount = transmissions?.[currentProfile.id] || 0;
   const rawGallery = Array.isArray(currentProfile.galleryUrls)
-    ? currentProfile.galleryUrls.filter(Boolean)
+    ? currentProfile.galleryUrls
     : [];
-  const photos =
-    rawGallery.length > 0
-      ? rawGallery
-      : [currentProfile.avatarUrl || "/placeholder-avatar.png"];
+  const photos = resolveProfilePhotoCandidates(rawGallery, currentProfile.avatarUrl);
   const boundary = getBoundaryForProfile
     ? getBoundaryForProfile(currentProfile.id)
     : null;
@@ -839,7 +870,7 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({
                 onClick={() => {
                   if (currentProfile.isCurrentUser) {
                     safeStartViewTransition(() => {
-                      router.push("/account/logistics");
+                      router.push("/account/vibe");
                     });
                   }
                 }}
@@ -980,45 +1011,96 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({
                 </BrutalistButton>
               ) : (
                 <>
-                  {/* Botón 1: Toque Directo */}
-                  <BrutalistButton
-                    variant={signalCount > 0 ? "primary" : "glass"}
-                    size="icon"
-                    soundEffect="pulse"
-                    onClick={() => {
-                      if (typeof transmitSignal === "function") {
-                        transmitSignal(currentProfile.id);
+                  {/* Botón 1: Toque Directo (o Toque Prioritario con nota para Unlimited) */}
+                  <div className="flex items-center gap-1.5 flex-shrink-0">
+                    {isUnlimited && showPriorityPulseInput && (
+                      <div className="flex items-center gap-1.5 bg-electricViolet/10 rounded-2xl px-2.5 py-1">
+                        <input
+                          type="text"
+                          value={pulseNoteDraft}
+                          maxLength={60}
+                          onChange={(e) => setPulseNoteDraft(e.target.value)}
+                          placeholder={pickLang(language, "Mini nota (opcional)...", "Mini note...", "Recado rápido...")}
+                          className="w-32 sm:w-40 bg-transparent text-xs text-glass-primary placeholder:text-glass-muted focus:outline-none"
+                        />
+                        <BrutalistButton
+                          type="button"
+                          variant="primary"
+                          size="xs"
+                          onClick={() => {
+                            if (typeof transmitSignal === "function") {
+                              transmitSignal(currentProfile.id, {
+                                isPriority: true,
+                                note: pulseNoteDraft,
+                              });
+                            }
+                            setPulseNoteDraft("");
+                            setShowPriorityPulseInput(false);
+                          }}
+                        >
+                          {pickLang(language, "Enviar", "Send", "Enviar")}
+                        </BrutalistButton>
+                      </div>
+                    )}
+                    <BrutalistButton
+                      variant={signalCount > 0 ? "primary" : "glass"}
+                      size="icon"
+                      soundEffect="pulse"
+                      onClick={() => {
+                        if (isUnlimited && !showPriorityPulseInput) {
+                          setShowPriorityPulseInput(true);
+                          return;
+                        }
+                        if (typeof transmitSignal === "function") {
+                          if (isUnlimited) {
+                            transmitSignal(currentProfile.id, {
+                              isPriority: true,
+                              note: pulseNoteDraft,
+                            });
+                          } else {
+                            transmitSignal(currentProfile.id);
+                          }
+                          setPulseNoteDraft("");
+                          setShowPriorityPulseInput(false);
+                        }
+                      }}
+                      aria-label={pickLang(
+                        language,
+                        `Enviar toque a ${currentProfile.codename}`,
+                        `Send tap to ${currentProfile.codename}`,
+                        `Mandar toque para ${currentProfile.codename}`
+                      )}
+                      title={
+                        isUnlimited
+                          ? pickLang(
+                              language,
+                              "Toque Prioritario con nota opcional",
+                              "Priority tap with optional note",
+                              "Toque Prioritário com recado"
+                            )
+                          : signalCount > 0
+                          ? roleAction.sentLabel
+                          : roleAction.tooltipTemplate
                       }
-                    }}
-                    aria-label={pickLang(
-                      language,
-                      `Enviar toque a ${currentProfile.codename}`,
-                      `Send tap to ${currentProfile.codename}`,
-                      `Mandar toque para ${currentProfile.codename}`
-                    )}
-                    title={
-                      signalCount > 0
-                        ? roleAction.sentLabel
-                        : roleAction.tooltipTemplate
-                    }
-                    className={`min-h-[48px] min-w-[48px] !rounded-2xl flex-shrink-0 relative ${
-                      signalCount > 0 ? "shadow-violet-soft" : ""
-                    }`}
-                  >
-                    <Flame
-                      className={`w-4 h-4 ${
-                        signalCount > 0
-                          ? "fill-current text-white"
-                          : "text-[var(--vessel-accent-ink)]"
+                      className={`min-h-[48px] min-w-[48px] !rounded-2xl flex-shrink-0 relative ${
+                        signalCount > 0 ? "shadow-violet-soft" : ""
                       }`}
-                      aria-hidden="true"
-                    />
-                    {signalCount > 0 && (
-                      <span className="text-[11px] font-sans font-bold tabular-nums ml-0.5">
-                        +{signalCount}
-                      </span>
-                    )}
-                  </BrutalistButton>
+                    >
+                      <Flame
+                        className={`w-4 h-4 ${
+                          signalCount > 0
+                            ? "fill-current text-white"
+                            : "text-[var(--vessel-accent-ink)]"
+                        }`}
+                        aria-hidden="true"
+                      />
+                      {signalCount > 0 && (
+                        <span className="text-[11px] font-sans font-bold tabular-nums ml-0.5">
+                          +{signalCount}
+                        </span>
+                      )}
+                    </BrutalistButton>
+                  </div>
 
                   {/* Botón 2: Chatear (o Desbloquear Unlimited si fuera de radio) */}
                   {canChatDirectly ? (

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import {
   Flame,
   Zap,
@@ -27,7 +27,8 @@ import {
   getAvailableNowRemainingMinutes,
   isProfileAvailableNow,
 } from "@/lib/presence/availability";
-import { BrutalistButton, TacticalBadge, StealthCard } from "@/components/ui";
+import { BrutalistButton, TacticalBadge, StealthCard, ResponsiveImage } from "@/components/ui";
+import { resolveProfilePhotoCandidates } from "@/lib/images/avatarFallback";
 import { pickLang } from "@/lib/i18n/localize";
 import type { TranslationType } from "@/lib/i18n/types";
 
@@ -39,6 +40,8 @@ export interface PulseCardProps {
   isMutual: boolean;
   isReencounter?: boolean;
   reencounterNote?: string;
+  isPriority?: boolean;
+  pulseNote?: string;
   pulseId?: string;
   language: SupportedLanguage;
   t: TranslationType;
@@ -58,6 +61,8 @@ export const PulseCard: React.FC<PulseCardProps> = ({
   isMutual,
   isReencounter = false,
   reencounterNote,
+  isPriority = false,
+  pulseNote,
   pulseId,
   language,
   t,
@@ -69,6 +74,26 @@ export const PulseCard: React.FC<PulseCardProps> = ({
   onDismissPulse,
 }) => {
   const [localReturned, setLocalReturned] = useState(false);
+
+  const candidateImageUrls = useMemo(
+    () =>
+      resolveProfilePhotoCandidates(
+        [profile.avatarUrl, ...(profile.galleryUrls || [])],
+        undefined,
+        { resizeUnsplashWidth: 400 }
+      ),
+    [profile.avatarUrl, profile.galleryUrls]
+  );
+
+  const candidateKey = candidateImageUrls.join("|");
+  const [candidateIndex, setCandidateIndex] = useState(0);
+
+  useEffect(() => {
+    setCandidateIndex(0);
+  }, [candidateKey]);
+
+  const activePhotoUrl = candidateImageUrls[candidateIndex] ?? "";
+  const initials = (profile.codename || "??").trim().slice(0, 2).toUpperCase();
 
   const isImmediateHost = hasHostingCapability(profile.mobility);
   const relativeTime = formatRelativePulseTime(timestamp, language);
@@ -136,14 +161,25 @@ export const PulseCard: React.FC<PulseCardProps> = ({
           }`}
           aria-label={`${t.pulses?.viewProfile || "Ver perfil"}: ${profile.codename}`}
         >
-          <img
-            src={profile.avatarUrl || "/placeholder-avatar.png"}
-            alt={profile.codename}
-            className={`w-full h-full object-cover transition-transform duration-300 group-hover:scale-105 ${
-              profile.isFogMode ? "blur-[5px] scale-105" : ""
-            }`}
-            loading="lazy"
-          />
+          {activePhotoUrl ? (
+            <ResponsiveImage
+              src={activePhotoUrl}
+              alt={profile.codename}
+              referrerPolicy="no-referrer"
+              onError={() => setCandidateIndex((prev) => prev + 1)}
+              className={`w-full h-full object-cover transition-transform duration-300 group-hover:scale-105 ${
+                profile.isFogMode ? "blur-[5px] scale-105" : ""
+              }`}
+            />
+          ) : (
+            <div
+              data-testid="pulse-card-avatar-fallback"
+              aria-hidden="true"
+              className="w-full h-full flex items-center justify-center bg-gradient-to-b from-[#2C2520] via-[#211C18] to-[#171311] text-[#F79480] font-sans font-bold text-lg tracking-[-0.02em]"
+            >
+              {initials}
+            </div>
+          )}
           <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent pointer-events-none" />
 
           {isEffectivelyMutual ? (
@@ -211,6 +247,15 @@ export const PulseCard: React.FC<PulseCardProps> = ({
 
           {/* Row 2: Key Tactical Badges */}
           <div className="flex flex-wrap items-center gap-1.5">
+            {isPriority && (
+              <TacticalBadge
+                variant="amber"
+                size="xs"
+                icon={<Sparkles className="w-2.5 h-2.5" />}
+              >
+                {pickLang(language, "Prioritario", "Priority", "Prioritário")}
+              </TacticalBadge>
+            )}
             <TacticalBadge variant="neutral" size="xs">
               {getRoleDisplayLabel(profile.role, language)}
             </TacticalBadge>
@@ -267,6 +312,12 @@ export const PulseCard: React.FC<PulseCardProps> = ({
 
             {renderExitProtocolBadge(profile.exitProtocol)}
           </div>
+
+          {pulseNote && (
+            <p className="text-[11px] font-sans text-glass-secondary italic line-clamp-1">
+              “{pulseNote}”
+            </p>
+          )}
 
           {/* Mutual notice or review status */}
           {isEffectivelyMutual && (

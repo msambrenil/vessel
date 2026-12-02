@@ -39,12 +39,10 @@ vi.mock("@/lib/audio/SubBassAudioEngine", () => ({
 }));
 
 let mockIsAuthenticated = false;
-let mockActiveRendezvous: { profileId: string; profileCodename: string } | null = null;
 let mockHarmReductionSession: { isActive: boolean } | null = null;
 
 vi.mock("@/context/VesselContext", () => {
   const getMockState = () => ({
-    activeRendezvous: mockActiveRendezvous,
     setActiveChatProfileId: mockSetActiveChatProfileId,
     myProfile: {
       codename: "ALEX_TACTICAL",
@@ -90,7 +88,6 @@ describe("BrutalistHeader — Cabecera Táctica Zero-Modal (Fase 5)", () => {
     vi.clearAllMocks();
     mockPathname = "/radar";
     mockIsAuthenticated = false;
-    mockActiveRendezvous = null;
     mockHarmReductionSession = null;
     mockRadarSortBy = "distance";
     mockTravelMode = { isActive: false, cityName: "Río Cuarto", country: "Argentina" };
@@ -121,19 +118,10 @@ describe("BrutalistHeader — Cabecera Táctica Zero-Modal (Fase 5)", () => {
     expect(screen.queryByLabelText(/Mi Pase QR/i)).toBeNull();
   });
 
-  it("muestra la píldora de ubicación de encuentro (PIN) activa y navega al chat al pulsar", () => {
-    mockActiveRendezvous = {
-      profileId: "profile-nico-99",
-      profileCodename: "NICO_PALERMO",
-    };
+  it("no renderiza la píldora legada de PIN de encuentro en la cabecera global", () => {
     render(<BrutalistHeader />);
 
-    const pinBtn = screen.getByTitle(/Punto de Encuentro Activo con NICO_PALERMO/i);
-    expect(pinBtn).toBeInTheDocument();
-
-    fireEvent.click(pinBtn);
-    expect(mockSetActiveChatProfileId).toHaveBeenCalledWith("profile-nico-99");
-    expect(mockPush).toHaveBeenCalledWith("/chat/profile-nico-99");
+    expect(screen.queryByTitle(/Punto de Encuentro Activo/i)).toBeNull();
   });
 
   it("aplica condensación óptica Liquid Glass cuando isCompact es true", () => {

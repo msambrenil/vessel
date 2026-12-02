@@ -6,9 +6,7 @@ import {
   MoreVertical,
   CheckCircle2,
   Ghost,
-  User,
   Zap,
-  StickyNote,
   X,
 } from "lucide-react";
 import { SupportedLanguage, VesselProfile } from "@/types/vessel";
@@ -213,32 +211,6 @@ export const ChatHeader: React.FC<ChatHeaderProps> = ({
           shape="control"
           className="flex items-center gap-1 p-0.5 flex-shrink-0"
         >
-          {/* Desktop-only quick controls */}
-          <div className="hidden md:flex items-center gap-1 flex-shrink-0">
-            <StealthButton
-              variant="secondary"
-              size="compact"
-              onClick={handleOpenProfile}
-              aria-label={pickLang(
-                language,
-                "Ver Perfil",
-                "View Profile",
-                "Ver Perfil"
-              )}
-              title={pickLang(
-                language,
-                `Ver perfil completo de ${profile.codename}`,
-                `View full profile of ${profile.codename}`,
-                `Ver perfil completo de ${profile.codename}`
-              )}
-            >
-              <User className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>
-                {pickLang(language, "Ver Perfil", "View Profile", "Ver Perfil")}
-              </span>
-            </StealthButton>
-          </div>
-
           {/* Coordinate Encounter (Primary CTA) */}
           <StealthButton
             variant={hasActiveRendezvous ? "danger" : "primary"}
@@ -248,9 +220,9 @@ export const ChatHeader: React.FC<ChatHeaderProps> = ({
               hasActiveRendezvous
                 ? pickLang(
                     language,
-                    "PIN de encuentro activo",
-                    "Active PIN",
-                    "PIN de encontro ativo"
+                    "Pacto activo",
+                    "Active pact",
+                    "Pacto ativo"
                   )
                 : pickLang(
                     language,
@@ -266,7 +238,7 @@ export const ChatHeader: React.FC<ChatHeaderProps> = ({
             }
             title={pickLang(
               language,
-              "Coordinar Encuentro (Sintonía + Lugar + Waypoints)",
+              "Coordinar Encuentro (Pacto Express)",
               "Plan Meetup",
               "Combinar Encontro"
             )}
@@ -274,61 +246,10 @@ export const ChatHeader: React.FC<ChatHeaderProps> = ({
             <Zap className="w-3.5 h-3.5 fill-current shrink-0" aria-hidden="true" />
             <span className="truncate">
               {hasActiveRendezvous
-                ? pickLang(language, "PIN Activo", "Active PIN", "PIN Ativo")
+                ? pickLang(language, "Pacto activo", "Active pact", "Pacto ativo")
                 : pickLang(language, "Coordinar", "Meetup", "Combinar")}
             </span>
           </StealthButton>
-
-          {/* Desktop quick private note shortcut */}
-          {onOpenPrivateNote && (
-            <StealthButton
-              variant="secondary"
-              size="compact-icon"
-              data-testid="chat-header-private-note-btn"
-              onClick={onOpenPrivateNote}
-              aria-label={
-                hasPrivateNote
-                  ? pickLang(
-                      language,
-                      "Editar nota privada",
-                      "Edit private note",
-                      "Editar nota privada"
-                    )
-                  : pickLang(
-                      language,
-                      "Nota privada",
-                      "Private note",
-                      "Nota privada"
-                    )
-              }
-              title={
-                hasPrivateNote
-                  ? pickLang(
-                      language,
-                      "Editar nota privada",
-                      "Edit private note",
-                      "Editar nota privada"
-                    )
-                  : pickLang(
-                      language,
-                      "Agregar nota privada",
-                      "Add private note",
-                      "Adicionar nota privada"
-                    )
-              }
-              className={`hidden sm:inline-flex relative ${
-                hasPrivateNote ? "!text-[var(--vessel-amber-ink)]" : ""
-              }`}
-            >
-              <StickyNote className="w-4 h-4" aria-hidden="true" />
-              {hasPrivateNote && (
-                <span
-                  className="w-1.5 h-1.5 rounded-full bg-amber-400 absolute top-1.5 right-1.5"
-                  aria-hidden="true"
-                />
-              )}
-            </StealthButton>
-          )}
 
           {/* Tactical More Actions Menu */}
           <StealthButton

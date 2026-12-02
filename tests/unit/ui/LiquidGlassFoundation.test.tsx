@@ -57,10 +57,6 @@ vi.mock("@/components/modals/ModalHost", () => ({
   ModalHost: () => <div data-testid="mock-modal-host" />,
 }));
 
-vi.mock("@/components/radar/UpcomingEncounterBanner", () => ({
-  UpcomingEncounterBanner: () => null,
-}));
-
 vi.mock("@/components/radar/EnRouteBanner", () => ({
   EnRouteBanner: () => null,
 }));

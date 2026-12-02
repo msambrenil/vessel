@@ -3,14 +3,12 @@
 import React from "react";
 import {
   ShieldCheck,
-  HeartHandshake,
   ShieldAlert,
   Trash2,
-  User,
   SlidersHorizontal,
-  Navigation,
   RotateCcw,
   StickyNote,
+  MessageSquareHeart,
 } from "lucide-react";
 import { VesselProfile, UserBoundarySetting } from "@/types/vessel";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
@@ -28,19 +26,21 @@ interface ChatTacticalMenuProps {
   profile: VesselProfile;
   dossierAlias?: string;
   language: string;
-  onOpenKindClosure: () => void;
+  onOpenKindClosure?: () => void;
   onOpenBoundaryModal: () => void;
   activeBoundary?: UserBoundarySetting | null;
   currentRetention?: "persistent" | "ephemeral";
   onToggleRetention?: () => void;
   onOpenDossier?: () => void;
-  onOpenFullProfile: () => void;
+  onOpenFullProfile?: () => void;
   hasPrivateNote?: boolean;
   onOpenPrivateNote?: () => void;
   onOpenCreateDiary?: () => void;
   onOpenEnRoute?: () => void;
   onReactivateUser?: () => void;
   isEncounterValidated?: boolean;
+  canLeaveTestimonial?: boolean;
+  testimonialFromPact?: boolean;
   onOpenTestimonial?: () => void;
   onValidateEncounter?: () => void;
   hasMessages: boolean;
@@ -53,14 +53,14 @@ export const ChatTacticalMenu: React.FC<ChatTacticalMenuProps> = ({
   profile,
   dossierAlias,
   language,
-  onOpenKindClosure,
   onOpenBoundaryModal,
   activeBoundary,
-  onOpenFullProfile,
   hasPrivateNote = false,
   onOpenPrivateNote,
-  onOpenEnRoute,
   onReactivateUser,
+  canLeaveTestimonial = false,
+  testimonialFromPact = false,
+  onOpenTestimonial,
   hasMessages,
   onClearMessages,
 }) => {
@@ -116,73 +116,87 @@ export const ChatTacticalMenu: React.FC<ChatTacticalMenuProps> = ({
         aria-orientation="vertical"
         className="w-full flex flex-col gap-4"
       >
-        {/* Perfil & Logística */}
-        <div className="grid grid-cols-2 gap-2">
-          <TacticalMenuItem
-            icon={<User className="w-4 h-4" />}
-            iconBgClass="bg-electricViolet/15 text-[var(--vessel-accent-ink)]"
-            title={pickLang(language, "Ver perfil", "View profile", "Ver perfil")}
-            subtitle={pickLang(language, "Bio y fotos", "Photos & bio", "Bio e fotos")}
-            soundEffect="none"
-            onClick={() => {
-              audioEngine.playPulse();
-              onClose();
-              onOpenFullProfile();
-            }}
-            className={`p-2.5 rounded-[16px] satin-surface-card hover:bg-obsidian-hover/70 border-0 ${
-              onOpenEnRoute ? "" : "col-span-2"
-            }`}
-          />
+        {/* Nota privada & Testimonios */}
+        {(onOpenPrivateNote || onOpenTestimonial) && (
+          <div className="space-y-2">
+            {onOpenPrivateNote && (
+              <TacticalMenuItem
+                icon={<StickyNote className="w-4 h-4" />}
+                iconBgClass="bg-amber-500/15 text-[var(--vessel-amber-ink)]"
+                title={
+                  hasPrivateNote
+                    ? pickLang(language, "Editar nota privada", "Edit private note", "Editar nota privada")
+                    : pickLang(language, "Nota privada", "Private note", "Nota privada")
+                }
+                subtitle={pickLang(
+                  language,
+                  "Solo vos · Apodo o recordatorio",
+                  "Only you · Alias or reminder",
+                  "Só você · Apelido ou lembrete"
+                )}
+                badge={
+                  hasPrivateNote
+                    ? pickLang(language, "Guardada", "Saved", "Salva")
+                    : undefined
+                }
+                badgeVariant="amber"
+                soundEffect="none"
+                onClick={() => {
+                  audioEngine.playPulse();
+                  onClose();
+                  onOpenPrivateNote();
+                }}
+                className="p-2.5 rounded-[16px] satin-surface-card hover:bg-obsidian-hover/70 border-0"
+              />
+            )}
 
-          {onOpenEnRoute && (
-            <TacticalMenuItem
-              icon={<Navigation className="w-4 h-4" />}
-              iconBgClass="bg-sky-500/15 text-sky-600 dark:text-sky-400"
-              title={pickLang(language, "Estoy yendo", "I'm on my way", "Estou indo")}
-              subtitle={pickLang(language, "Avisar llegada", "En route", "Avisar chegada")}
-              soundEffect="none"
-              onClick={() => {
-                audioEngine.playPulse();
-                onClose();
-                onOpenEnRoute();
-              }}
-              className="p-2.5 rounded-[16px] satin-surface-card hover:bg-obsidian-hover/70 border-0"
-            />
-          )}
-
-          {onOpenPrivateNote && (
-            <TacticalMenuItem
-              icon={<StickyNote className="w-4 h-4" />}
-              iconBgClass="bg-amber-500/15 text-[var(--vessel-amber-ink)]"
-              title={
-                hasPrivateNote
-                  ? pickLang(language, "Editar nota privada", "Edit private note", "Editar nota privada")
-                  : pickLang(language, "Nota privada", "Private note", "Nota privada")
-              }
-              subtitle={pickLang(
-                language,
-                "Solo vos · Apodo o recordatorio",
-                "Only you · Alias or reminder",
-                "Só você · Apelido ou lembrete"
-              )}
-              badge={
-                hasPrivateNote
-                  ? pickLang(language, "Guardada", "Saved", "Salva")
-                  : undefined
-              }
-              badgeVariant="amber"
-              soundEffect="none"
-              onClick={() => {
-                audioEngine.playPulse();
-                onClose();
-                onOpenPrivateNote();
-              }}
-              className={`p-2.5 rounded-[16px] satin-surface-card hover:bg-obsidian-hover/70 border-0 ${
-                onOpenEnRoute ? "col-span-2" : ""
-              }`}
-            />
-          )}
-        </div>
+            {onOpenTestimonial && (
+              <TacticalMenuItem
+                icon={<MessageSquareHeart className="w-4 h-4" />}
+                iconBgClass={
+                  canLeaveTestimonial
+                    ? "bg-electricViolet/18 text-[var(--vessel-accent-ink)]"
+                    : "bg-concrete/30 text-glass-muted"
+                }
+                title={pickLang(language, "Dejar testimonio", "Write testimonial", "Deixar depoimento")}
+                subtitle={
+                  canLeaveTestimonial
+                    ? pickLang(
+                        language,
+                        "Doble consentimiento · Solo se publica si lo aprueba",
+                        "Double consent · Published only if approved",
+                        "Duplo consentimento · Só publica se aprovar"
+                      )
+                    : pickLang(
+                        language,
+                        "Chateá mutuamente o concretá un pacto para habilitarlo",
+                        "Chat mutually or complete a pact to unlock",
+                        "Converse mutuamente ou conclua um pacto para liberar"
+                      )
+                }
+                badge={
+                  canLeaveTestimonial
+                    ? testimonialFromPact
+                      ? pickLang(language, "Encuentro pactado", "Pact verified", "Encontro pactado")
+                      : pickLang(language, "Habilitado", "Unlocked", "Liberado")
+                    : undefined
+                }
+                badgeVariant={testimonialFromPact ? "emerald" : "violet"}
+                disabled={!canLeaveTestimonial}
+                soundEffect="none"
+                onClick={() => {
+                  if (!canLeaveTestimonial) return;
+                  audioEngine.playPulse();
+                  onClose();
+                  onOpenTestimonial();
+                }}
+                className={`p-2.5 rounded-[16px] satin-surface-card hover:bg-obsidian-hover/70 border-0 ${
+                  !canLeaveTestimonial ? "opacity-60" : ""
+                }`}
+              />
+            )}
+          </div>
+        )}
 
         {/* Cuidado, Despedida & Límites */}
         <div className="space-y-2">
@@ -202,45 +216,19 @@ export const ChatTacticalMenu: React.FC<ChatTacticalMenuProps> = ({
           </div>
 
           <TacticalMenuItem
-            icon={<HeartHandshake className="w-4 h-4" />}
-            iconBgClass="bg-emerald-500/15 text-[var(--vessel-sage-ink)]"
-            title={pickLang(
-              language,
-              "Despedirse con buena onda",
-              "Say goodbye politely",
-              "Despedir-se na boa"
-            )}
-            subtitle={pickLang(
-              language,
-              "Elegí un mensaje amable para decir que hoy no pinta, sin clavar visto.",
-              "Pick a kind message to pass politely without ghosting.",
-              "Escolha uma mensagem educada para dizer que hoje não rola, sem dar vácuo."
-            )}
-            badge={pickLang(language, "+5 Respeto", "+5 Respect", "+5 Respeito")}
-            badgeVariant="emerald"
-            soundEffect="none"
-            onClick={() => {
-              audioEngine.playPulse();
-              onClose();
-              onOpenKindClosure();
-            }}
-            className="p-2.5 rounded-[16px] bg-emerald-500/10 hover:bg-emerald-500/16 ring-1 ring-inset ring-emerald-500/20 border-0"
-          />
-
-          <TacticalMenuItem
             icon={<ShieldAlert className="w-4 h-4" />}
             iconBgClass="bg-electricViolet/15 text-[var(--vessel-accent-ink)]"
             title={pickLang(
               language,
-              "Silenciar, pausar o bloquear",
-              "Mute, pause or block",
-              "Silenciar, pausar ou bloquear"
+              "Despedirse, pausar o bloquear",
+              "Say goodbye, pause or block",
+              "Despedir-se, pausar ou bloquear"
             )}
             subtitle={pickLang(
               language,
-              "Poné la charla en pausa, ocultate de su radar o cortá el contacto.",
-              "Mute notifications, pause this chat, or hide from their radar.",
-              "Pause a conversa, oculte seu perfil ou corte o contato."
+              "Enviá despedida con buena onda (+5 Respeto), silenciá la charla o bloqueá.",
+              "Send a kind goodbye (+5 Respect), mute notifications, or block.",
+              "Envie despedida numa boa (+5 Respeito), silencie ou bloqueie."
             )}
             badge={activeBoundary?.chatStatus}
             badgeVariant="purple"

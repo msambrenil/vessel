@@ -62,4 +62,50 @@ describe("ChatInputBar — Microinteracciones y Morphing de Estados", () => {
     fireEvent.click(actionBtn);
     expect(mockProps.onOpenActionHub).toHaveBeenCalledTimes(1);
   });
+
+  it("alinea verticalmente el textarea y el botón de llama en ![min-block-size:36px] dentro de chat-composer-shell", () => {
+    render(<ChatInputBar {...mockProps} isBurnMode={false} />);
+    const shell = screen.getByTestId("chat-composer-shell");
+    const burnBtn = screen.getByTestId("chat-burn-toggle-btn");
+    const textarea = screen.getByLabelText(/escribir mensaje/i);
+
+    expect(shell).toContainElement(burnBtn);
+    expect(shell.className).toContain("flex");
+    expect(burnBtn.className.split(/\s+/)).not.toContain("absolute");
+    expect(burnBtn.className).toContain("items-center");
+    expect(textarea.className).toContain("![min-block-size:36px]");
+  });
+
+  it("muestra el botón de mensajes preferidos (Bookmark) con contador y dispara onOpenSavedReplies", () => {
+    const onOpenSavedReplies = vi.fn();
+    render(
+      <ChatInputBar
+        {...mockProps}
+        onOpenSavedReplies={onOpenSavedReplies}
+        savedRepliesCount={3}
+      />
+    );
+
+    const bookmarkBtn = screen.getByTestId("chat-saved-replies-btn");
+    expect(bookmarkBtn).toHaveAttribute("aria-label", expect.stringContaining("3/5"));
+    fireEvent.click(bookmarkBtn);
+    expect(onOpenSavedReplies).toHaveBeenCalledTimes(1);
+  });
+
+  it("muestra la barra efímera con selector 15s / 60s cuando isBurnMode está activo", () => {
+    const onChangeBurnDuration = vi.fn();
+    render(
+      <ChatInputBar
+        {...mockProps}
+        isBurnMode={true}
+        burnDurationSeconds={15}
+        onChangeBurnDuration={onChangeBurnDuration}
+      />
+    );
+
+    expect(screen.getByTestId("ephemeral-mode-bar")).toBeInTheDocument();
+    const btn60 = screen.getByRole("button", { name: /60 segundos/i });
+    fireEvent.click(btn60);
+    expect(onChangeBurnDuration).toHaveBeenCalledWith(60);
+  });
 });

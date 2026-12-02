@@ -98,7 +98,7 @@ export const ProtocolView: React.FC = () => {
     featureFlags,
   } = settings;
   const isUnlimited = Boolean(
-    settings?.isUnlimited || settings?.weekendPass?.isActive
+    settings?.isUnlimited ?? settings?.weekendPass?.isActive
   );
   const duoModeEnabled = Boolean(featureFlags?.duoModeEnabled);
 
@@ -135,16 +135,30 @@ export const ProtocolView: React.FC = () => {
     }
   }, [myProfile.codename]);
 
-  // Permitir que BioTab dispare la edición validada de alias en el Hero
+  // Permitir que BioTab navegue con ?edit=codename para abrir el editor validado de alias
   useEffect(() => {
-    const onFocusCodename = () => {
+    const activateCodenameEditor = () => {
       window.scrollTo({ top: 0, behavior: "smooth" });
       setIsEditingName(true);
       setInlineName(myProfile.codename || "VESSEL_USER");
       setTimeout(() => nameInputRef.current?.focus(), 120);
     };
-    window.addEventListener("vessel:edit-codename", onFocusCodename);
-    return () => window.removeEventListener("vessel:edit-codename", onFocusCodename);
+
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("edit") === "codename") {
+        activateCodenameEditor();
+        params.delete("edit");
+        const nextQuery = params.toString();
+        const nextUrl = nextQuery
+          ? `${window.location.pathname}?${nextQuery}`
+          : window.location.pathname;
+        window.history.replaceState({}, "", nextUrl);
+      }
+    }
+
+    window.addEventListener("vessel:edit-codename", activateCodenameEditor);
+    return () => window.removeEventListener("vessel:edit-codename", activateCodenameEditor);
   }, [myProfile.codename]);
 
   const handleSaveInlineName = async () => {
@@ -328,6 +342,10 @@ export const ProtocolView: React.FC = () => {
                   src={myProfile.avatarUrl}
                   alt="Avatar de Usuario"
                   decoding="async"
+                  referrerPolicy="no-referrer"
+                  onError={(e) => {
+                    e.currentTarget.style.display = "none";
+                  }}
                   className={`w-full h-full object-cover transition-all duration-500 ${
                     myProfile.isFogMode ? "filter blur-[4px] scale-105" : "group-hover:scale-105"
                   }`}
@@ -341,20 +359,13 @@ export const ProtocolView: React.FC = () => {
               <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-transparent pointer-events-none" />
 
               {myProfile.isFogMode && (
-                <BrutalistButton
-                  type="button"
-                  variant="ghost"
-                  size="xs"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    toggleFogMode();
-                  }}
-                  className={`!absolute top-1.5 left-1.5 cinema-satin-pill !px-2 !py-0.5 !min-h-0 !rounded-full border-0 text-[9px] font-mono font-bold text-electricViolet-glow flex items-center gap-1 shadow-md cursor-pointer hover:scale-105 active:scale-95 transition-transform z-10 ${VESSEL_TOKENS.touch.hitSlop}`}
-                  title={pickLang(language, "Modo Niebla activo. Hacé clic para desactivar", "Fog Mode active. Click to disable", "Modo Neblina ativo. Toque para desativar")}
+                <span
+                  aria-hidden="true"
+                  className="absolute top-1.5 left-1.5 cinema-satin-pill px-2 py-0.5 rounded-full border-0 text-[9px] font-mono font-bold text-electricViolet-glow flex items-center gap-1 shadow-md pointer-events-none z-10"
                 >
                   <EyeOff className="w-2.5 h-2.5" />
                   <span>{t.account?.fogOn || pickLang(language, "Niebla", "Fog", "Neblina")}</span>
-                </BrutalistButton>
+                </span>
               )}
 
               <BrutalistButton
@@ -484,14 +495,23 @@ export const ProtocolView: React.FC = () => {
 
               {/* Punto de Estado táctico & Acceso Rápido a Modo Dúo */}
               <div className="flex items-center justify-between gap-2 flex-wrap pt-0.5">
-                <div className="text-xs text-electricViolet-glow font-mono font-bold flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    audioEngine.playPulse();
+                    safeStartViewTransition(() => {
+                      router.push("/radar/echo");
+                    });
+                  }}
+                  className="text-xs text-electricViolet-glow font-mono font-bold flex items-center gap-1.5 bg-transparent border-0 p-0 cursor-pointer hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-md"
+                >
                   <span className={`w-2 h-2 rounded-full ${myBodyState === "open" ? "bg-mintNeon shadow-mint" : "bg-electricViolet"} animate-pulse`} />
                   <span>
                     {myBodyState === "open"
-                      ? pickLang(language, "En línea y con ganas", "Active Transmission", "Online e disponível")
-                      : pickLang(language, "Modo Sigilo (Oculto)", "Stealth Mode (Hidden)", "Modo Discreto (Oculto)")}
+                      ? pickLang(language, "Disponible en Radar", "Available on Radar", "Disponível no Radar")
+                      : pickLang(language, "Pausado en Radar", "Paused on Radar", "Pausado no Radar")}
                   </span>
-                </div>
+                </button>
 
                 {/* Badge Táctico de Modo Dúo (solo si duoModeEnabled está activo) */}
                 {duoModeEnabled && myDuoLink?.isLinked && (
@@ -667,55 +687,42 @@ export const ProtocolView: React.FC = () => {
         )}
 
         {/* =========================================================================
-            BARRA DE ESTADO RÁPIDO // QUICK-STATUS (1-TAP HOY)
+            LUGAR HOY (Acceso directo a /account/vibe como editor único)
             ========================================================================= */}
-        <div className="satin-surface-card border-0 rounded-2xl p-3 space-y-2.5 shadow-card-elevation">
-          {/* Fila 1: Pongo Casa vs Me Muevo (1-Tap Toggle) */}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-glass-secondary font-bold flex items-center gap-1.5 shrink-0">
-              <Home className="w-3.5 h-3.5 text-amber-500" />
-              <span>{pickLang(language, "¿LUGAR HOY?", "HOSTING TODAY?", "LOCAL HOJE?")}</span>
-            </span>
-            <div className="flex items-center flex-wrap satin-well-input p-0.5 rounded-xl border-0 shadow-inner max-w-full">
-              <BrutalistButton
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  audioEngine.playPulse();
-                  updateMyHostCard?.({ hasPlace: true });
-                  updateMyProfile({ mobility: "Pongo casa 🏠" });
-                }}
-                className={`relative !px-2.5 !py-1 !min-h-[40px] !rounded-lg text-xs font-mono font-bold transition-all flex items-center gap-1 border-0 ${
-                  Boolean(myHostCard?.hasPlace)
-                    ? "!bg-amber-400 !text-black shadow-sm font-black"
-                    : "text-glass-secondary hover:text-glass-primary"
-                }`}
-              >
+        <StealthCard
+          as="button"
+          type="button"
+          tone="card"
+          padding="sm"
+          radius="lg"
+          interactive
+          onClick={() => {
+            audioEngine.playPulse();
+            safeStartViewTransition(() => {
+              router.push("/account/vibe");
+            });
+          }}
+          className="w-full flex items-center justify-between gap-3 text-left"
+        >
+          <span className="text-[11px] font-mono uppercase tracking-wider text-glass-secondary font-bold flex items-center gap-1.5 shrink-0">
+            <Home className="w-3.5 h-3.5 text-amber-500" />
+            <span>{pickLang(language, "¿LUGAR HOY?", "HOSTING TODAY?", "LOCAL HOJE?")}</span>
+          </span>
+          <span className="flex items-center gap-2 text-xs font-mono font-bold text-glass-primary">
+            {myHostCard?.hasPlace ? (
+              <span className="inline-flex items-center gap-1 text-amber-500">
                 <Home className="w-3.5 h-3.5" />
                 <span>{pickLang(language, "Pongo Casa", "Can Host", "Tenho Local")}</span>
-              </BrutalistButton>
-              <BrutalistButton
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  audioEngine.playPulse();
-                  updateMyHostCard?.({ hasPlace: false });
-                  updateMyProfile({ mobility: "Voy a la tuya / Viajo 🚗" });
-                }}
-                className={`relative !px-2.5 !py-1 !min-h-[40px] !rounded-lg text-xs font-mono font-bold transition-all flex items-center gap-1 border-0 ${
-                  !Boolean(myHostCard?.hasPlace)
-                    ? "!bg-electricViolet !text-white shadow-violet-soft font-black"
-                    : "text-glass-secondary hover:text-glass-primary"
-                }`}
-              >
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 text-[var(--vessel-accent-ink)]">
                 <Car className="w-3.5 h-3.5" />
                 <span>{pickLang(language, "Voy Yo", "Mobile", "Vou até Você")}</span>
-              </BrutalistButton>
-            </div>
-          </div>
-        </div>
+              </span>
+            )}
+            <ChevronRight className="w-4 h-4 text-glass-muted" aria-hidden="true" />
+          </span>
+        </StealthCard>
       </div>
 
       {/* =========================================================================
@@ -858,6 +865,10 @@ export const ProtocolView: React.FC = () => {
                         src={url}
                         alt="Preview"
                         decoding="async"
+                        referrerPolicy="no-referrer"
+                        onError={(e) => {
+                          e.currentTarget.style.display = "none";
+                        }}
                         className="w-7 h-7 rounded-lg object-cover border-0 shadow-sm"
                       />
                     ))}

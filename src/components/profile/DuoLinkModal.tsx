@@ -56,7 +56,7 @@ export const DuoLinkModal: React.FC = () => {
     return generateQrMatrix(payload);
   }, [myProfile.codename, myDuoCode]);
 
-  const favIds = favoriteProfileIds || [];
+  const favIds = useMemo(() => favoriteProfileIds || [], [favoriteProfileIds]);
 
   // Perfiles candidatos (excluyendo al usuario propio)
   const candidateProfiles = useMemo(() => {

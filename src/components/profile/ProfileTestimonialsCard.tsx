@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "@/lib/navigation/router";
 import {
   MessageSquareHeart,
@@ -8,30 +8,30 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
-  Send,
   Settings2,
 } from "lucide-react";
-import { SupportedLanguage, VesselProfile } from "@/types/vessel";
-import { useDiary } from "@/context/VesselContext";
+import {
+  EncounterTestimonial,
+  SupportedLanguage,
+  VesselProfile,
+} from "@/types/vessel";
+import {
+  useAuth,
+  useChatOptional,
+  useDiary,
+  usePact,
+} from "@/context/VesselContext";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
 import { pickLang } from "@/lib/i18n/localize";
+import { subscribeToPublicTestimonialsForProfile } from "@/lib/firebase/testimonialService";
+import { canLeaveTestimonialForUser } from "@/lib/testimonials/eligibility";
+import { WriteTestimonialSheet } from "@/components/testimonials/WriteTestimonialSheet";
 import {
   BrutalistButton,
-  BrutalistTextarea,
   StealthCard,
-  StealthChoiceChip,
   TacticalBadge,
-  TacticalBottomSheet,
 } from "@/components/ui";
-
-const QUICK_VIBE_TAGS = [
-  { id: "Respetuoso", es: "Respetuoso", en: "Respectful", pt: "Respeitoso" },
-  { id: "Cero vueltas", es: "Cero vueltas", en: "No-nonsense", pt: "Direto ao ponto" },
-  { id: "Buena onda", es: "Buena onda", en: "Great vibe", pt: "Gente boa" },
-  { id: "Puntual", es: "Puntual", en: "On time", pt: "Pontual" },
-  { id: "Buena química", es: "Buena química", en: "Great chemistry", pt: "Química absurda" },
-];
 
 export interface ProfileTestimonialsCardProps {
   profile: VesselProfile;
@@ -40,27 +40,53 @@ export interface ProfileTestimonialsCardProps {
 
 /**
  * ProfileTestimonialsCard — Muestra testimonios aprobados bajo Doble Consentimiento
- * y habilita dejar un nuevo testimonio si el encuentro fue validado por PIN.
+ * (sincronizados en vivo desde Firestore) y habilita dejar uno tras Pacto o chat bilateral.
  */
 export const ProfileTestimonialsCard: React.FC<ProfileTestimonialsCardProps> = ({
   profile,
   language,
 }) => {
   const router = useRouter();
+  const { currentUserUid } = useAuth();
   const diary = useDiary();
-  const validatedEncounters = diary?.validatedEncounters || {};
-  const myReceivedTestimonials = diary?.myReceivedTestimonials || [];
-  const addTestimonial = diary?.addTestimonial;
+  const chat = useChatOptional();
+  const pactCtx = usePact();
 
+  const validatedEncounters = useMemo(
+    () => diary?.validatedEncounters || {},
+    [diary?.validatedEncounters]
+  );
+  const myReceivedTestimonials = useMemo(
+    () => diary?.myReceivedTestimonials || [],
+    [diary?.myReceivedTestimonials]
+  );
+  const pacts = useMemo(() => pactCtx?.pacts || {}, [pactCtx?.pacts]);
+
+  const [cloudPublicTestimonials, setCloudPublicTestimonials] = useState<
+    EncounterTestimonial[]
+  >([]);
   const [showAll, setShowAll] = useState(false);
   const [isWriteOpen, setIsWriteOpen] = useState(false);
-  const [selectedTags, setSelectedTags] = useState<string[]>([]);
-  const [content, setContent] = useState("");
-  const [submittedSuccess, setSubmittedSuccess] = useState(false);
+
+  useEffect(() => {
+    if (profile.isCurrentUser || !profile.id) return;
+    const unsub = subscribeToPublicTestimonialsForProfile(
+      profile.id,
+      (approved) => {
+        setCloudPublicTestimonials(approved);
+      }
+    );
+    return () => unsub();
+  }, [profile.id, profile.isCurrentUser]);
 
   const approvedTestimonials = useMemo(() => {
-    const map = new Map<string, NonNullable<VesselProfile["testimonials"]>[number]>();
+    const map = new Map<string, EncounterTestimonial>();
     for (const item of profile.testimonials || []) {
+      if (item?.status === "approved") {
+        map.set(item.id, item);
+      }
+    }
+    for (const item of cloudPublicTestimonials) {
       if (item?.status === "approved") {
         map.set(item.id, item);
       }
@@ -73,45 +99,38 @@ export const ProfileTestimonialsCard: React.FC<ProfileTestimonialsCardProps> = (
       }
     }
     return Array.from(map.values());
-  }, [profile.testimonials, profile.isCurrentUser, myReceivedTestimonials]);
+  }, [
+    profile.testimonials,
+    profile.isCurrentUser,
+    cloudPublicTestimonials,
+    myReceivedTestimonials,
+  ]);
 
   const verifiedCount = Math.max(
     profile.totalEncountersVerified || 0,
     approvedTestimonials.length
   );
-  const encounterRecord = validatedEncounters[profile.id];
-  const canLeaveTestimonial = !profile.isCurrentUser && Boolean(encounterRecord);
 
+  const threadMessages = useMemo(
+    () => chat?.chatMessages?.[profile.id] || [],
+    [chat?.chatMessages, profile.id]
+  );
+  const eligibility = useMemo(
+    () =>
+      canLeaveTestimonialForUser({
+        profileId: profile.id,
+        currentUserId: currentUserUid,
+        messages: threadMessages,
+        pacts,
+        validatedEncounters,
+      }),
+    [profile.id, currentUserUid, threadMessages, pacts, validatedEncounters]
+  );
+
+  const canLeaveTestimonial = !profile.isCurrentUser && eligibility.eligible;
   const visibleTestimonials = showAll
     ? approvedTestimonials
     : approvedTestimonials.slice(0, 2);
-
-  const toggleTag = (tag: string) => {
-    setSelectedTags((prev) => {
-      if (prev.includes(tag)) return prev.filter((t) => t !== tag);
-      if (prev.length >= 3) return prev;
-      return [...prev, tag];
-    });
-  };
-
-  const handleSubmitTestimonial = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!content.trim() || !addTestimonial) return;
-    addTestimonial(
-      profile.id,
-      content.trim(),
-      selectedTags,
-      encounterRecord?.method || "rendezvous_pin"
-    );
-    audioEngine.playSuccess();
-    setContent("");
-    setSelectedTags([]);
-    setSubmittedSuccess(true);
-    setTimeout(() => {
-      setSubmittedSuccess(false);
-      setIsWriteOpen(false);
-    }, 900);
-  };
 
   return (
     <>
@@ -164,9 +183,16 @@ export const ProfileTestimonialsCard: React.FC<ProfileTestimonialsCardProps> = (
                 className="p-3 rounded-2xl satin-well-input space-y-1.5"
               >
                 <div className="flex items-center justify-between gap-2 text-[11px] font-sans">
-                  <span className="font-semibold text-glass-primary truncate">
-                    {item.authorCodename}
-                  </span>
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span className="font-semibold text-glass-primary truncate">
+                      {item.authorCodename}
+                    </span>
+                    {item.validationMethod === "pact_completed" && (
+                      <TacticalBadge variant="emerald" size="xs">
+                        {pickLang(language, "Encuentro pactado", "Pact verified", "Encontro pactado")}
+                      </TacticalBadge>
+                    )}
+                  </div>
                   <span className="text-glass-muted shrink-0 tabular-nums">
                     {item.createdAt}
                   </span>
@@ -219,9 +245,9 @@ export const ProfileTestimonialsCard: React.FC<ProfileTestimonialsCardProps> = (
           <p className="text-xs text-glass-muted font-sans leading-relaxed">
             {pickLang(
               language,
-              "Todavía sin testimonios públicos. Solo aparecen si ambas personas validan el encuentro y el perfil los aprueba.",
-              "No public testimonials yet. They only appear after both validate the meetup and the profile owner approves them.",
-              "Ainda sem depoimentos públicos. Eles só aparecem depois que ambos validam o encontro e o dono do perfil aprova."
+              "Todavía sin testimonios públicos. Solo aparecen si el perfil los aprueba.",
+              "No public testimonials yet. They only appear if the profile owner approves them.",
+              "Ainda sem depoimentos públicos. Eles só aparecem se o dono do perfil aprovar."
             )}
           </p>
         )}
@@ -274,118 +300,22 @@ export const ProfileTestimonialsCard: React.FC<ProfileTestimonialsCardProps> = (
             <span>
               {pickLang(
                 language,
-                "Validá el PIN de encuentro en el chat para poder dejar un testimonio verificado.",
-                "Verify a meetup PIN in chat to unlock leaving a verified testimonial.",
-                "Valide o PIN do encontro no chat para liberar um depoimento verificado."
+                "Chateá mutuamente o pactá un encuentro para poder dejar un testimonio (siempre con aprobación del perfil).",
+                "Chat mutually or complete a meetup pact to leave a testimonial (always requires profile approval).",
+                "Converse mutuamente ou feche um encontro para deixar um depoimento (sempre com aprovação do perfil)."
               )}
             </span>
           </p>
         )}
       </StealthCard>
 
-      {/* Sheet simple de redacción (180 caracteres + hasta 3 tags) */}
-      <TacticalBottomSheet
-        isExpanded={isWriteOpen}
-        onExpandedChange={setIsWriteOpen}
-        fullscreen={false}
-        hidePeekBar={true}
-        testId="write-testimonial-sheet"
-        title={pickLang(
-          language,
-          `Testimonio para ${profile.codename}`,
-          `Testimonial for ${profile.codename}`,
-          `Depoimento para ${profile.codename}`
-        )}
-        footer={
-          <div className="flex items-center gap-2 w-full">
-            <BrutalistButton
-              type="button"
-              variant="outline"
-              size="default"
-              onClick={() => setIsWriteOpen(false)}
-              className="flex-1"
-            >
-              {pickLang(language, "Cancelar", "Cancel", "Cancelar")}
-            </BrutalistButton>
-            <BrutalistButton
-              type="submit"
-              form="write-testimonial-form"
-              variant="primary"
-              size="default"
-              disabled={!content.trim() || submittedSuccess}
-              className="flex-1"
-            >
-              <Send className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>
-                {submittedSuccess
-                  ? pickLang(language, "Enviado", "Sent", "Enviado")
-                  : pickLang(language, "Enviar", "Submit", "Enviar")}
-              </span>
-            </BrutalistButton>
-          </div>
-        }
-      >
-        <form
-          id="write-testimonial-form"
-          onSubmit={handleSubmitTestimonial}
-          className="space-y-4 font-sans text-glass-primary"
-        >
-          <p className="text-xs text-glass-secondary leading-relaxed">
-            {pickLang(
-              language,
-              `Solo se publica si ${profile.codename} lo aprueba en su perfil (Doble Consentimiento).`,
-              `Only published if ${profile.codename} approves it on their profile (Double Consent).`,
-              `Só é publicado se ${profile.codename} aprovar no perfil dele (Duplo Consentimento).`
-            )}
-          </p>
-
-          <div className="space-y-2">
-            <span className="text-xs font-semibold text-glass-secondary block">
-              {pickLang(
-                language,
-                "Elegí hasta 3 etiquetas (opcional)",
-                "Pick up to 3 tags (optional)",
-                "Escolha até 3 tags (opcional)"
-              )}
-            </span>
-            <div className="flex flex-wrap gap-1.5">
-              {QUICK_VIBE_TAGS.map((tag) => {
-                const label = pickLang(language, tag.es, tag.en, tag.pt);
-                return (
-                  <StealthChoiceChip
-                    key={tag.id}
-                    type="button"
-                    size="sm"
-                    selected={selectedTags.includes(label)}
-                    onClick={() => toggleTag(label)}
-                  >
-                    {label}
-                  </StealthChoiceChip>
-                );
-              })}
-            </div>
-          </div>
-
-          <BrutalistTextarea
-            label={pickLang(
-              language,
-              `Tu experiencia (${content.length}/180)`,
-              `Your experience (${content.length}/180)`,
-              `Sua experiência (${content.length}/180)`
-            )}
-            value={content}
-            onChange={(e) => setContent(e.target.value)}
-            maxLength={180}
-            rows={3}
-            placeholder={pickLang(
-              language,
-              "Ej: Excelente onda, muy respetuoso y cero vueltas.",
-              "E.g. Great vibe, very respectful and easygoing.",
-              "Ex: Energia incrível, muito respeitoso e direto ao ponto."
-            )}
-          />
-        </form>
-      </TacticalBottomSheet>
+      <WriteTestimonialSheet
+        isOpen={isWriteOpen}
+        onClose={() => setIsWriteOpen(false)}
+        targetProfile={{ id: profile.id, codename: profile.codename }}
+        validationMethod={eligibility.method}
+        language={language}
+      />
     </>
   );
 };

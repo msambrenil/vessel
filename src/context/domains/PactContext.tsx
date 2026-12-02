@@ -12,7 +12,6 @@ import React, {
 
 import {
   EncounterPact,
-  EncounterPactStatus,
   ExitProtocol,
 } from "@/types/vessel";
 import {
@@ -21,12 +20,26 @@ import {
   STORAGE_KEYS,
 } from "@/lib/storage/localStorageSync";
 import { useAuth } from "./AuthContext";
+import { useChatOptional } from "./ChatContext";
+import { useDiaryOptional } from "./DiaryContext";
+import { useRadarMatrixOptional } from "./RadarMatrixContext";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import { verifyPin } from "@/lib/security/cryptoUtils";
+import {
+  getCanonicalPactChatId,
+  saveCloudPact,
+  subscribeToChatPacts,
+  purgeChatPactsCloud,
+} from "@/lib/firebase/pactService";
+import { subscribeToUserActiveChats } from "@/lib/firebase/chatService";
 
 export interface CreatePactInput {
   chatId: string;
   partnerId: string;
+  whenLabel?: string;
+  placeType?: "host_me" | "host_partner" | "neutral";
+  publicZone?: string;
+  privateAddress?: string;
   timeWindow?: {
     start: number;
     end: number;
@@ -58,7 +71,10 @@ export interface PactContextType {
   closePactSheet: () => void;
   getPactByChatId: (chatId: string) => EncounterPact | undefined;
   createOrUpdatePact: (input: CreatePactInput) => EncounterPact;
+  proposePact: (input: CreatePactInput) => EncounterPact;
   acceptPact: (pactId: string) => Promise<void>;
+  confirmPact: (pactId: string) => Promise<void>;
+  revealPrivateAddress: (pactId: string) => void;
   checkInCleanExit: (pactId: string, answer: "safe" | "need_help") => void;
   completePact: (pactId: string, closureNote?: string) => void;
   cancelPact: (pactId: string) => void;
@@ -67,6 +83,8 @@ export interface PactContextType {
 
 const PactContext = createContext<PactContextType | null>(null);
 
+const CLEANUP_PACTS_STORAGE_FLAG = "vessel_cleanup_pacts_v2";
+
 function generatePin(): string {
   return Math.floor(1000 + Math.random() * 9000).toString();
 }
@@ -74,10 +92,21 @@ function generatePin(): string {
 export const PactProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
-  const { currentUserUid } = useAuth();
+  const { authUser, currentUserUid } = useAuth();
+  const chatCtx = useChatOptional();
+  const diaryCtx = useDiaryOptional();
+  const radarCtx = useRadarMatrixOptional();
   const currentUserId = currentUserUid || "my_profile_user";
 
   const [pacts, setPacts] = useState<Record<string, EncounterPact>>(() => {
+    if (
+      typeof window !== "undefined" &&
+      !window.localStorage.getItem(CLEANUP_PACTS_STORAGE_FLAG)
+    ) {
+      window.localStorage.setItem(CLEANUP_PACTS_STORAGE_FLAG, String(Date.now()));
+      saveToStorage(STORAGE_KEYS.ENCOUNTER_PACTS, {});
+      return {};
+    }
     return loadFromStorage<Record<string, EncounterPact>>(
       STORAGE_KEYS.ENCOUNTER_PACTS,
       {}
@@ -89,6 +118,7 @@ export const PactProvider: React.FC<{ children: React.ReactNode }> = ({
   const [pactSheetPartnerId, setPactSheetPartnerId] = useState<string | null>(
     null
   );
+  const [discoveredPartnerIds, setDiscoveredPartnerIds] = useState<string[]>([]);
 
   // Guardar pactos en storage al cambiar
   useEffect(() => {
@@ -110,29 +140,92 @@ export const PactProvider: React.FC<{ children: React.ReactNode }> = ({
     };
   }, []);
 
-  // Encontrar el pacto activo (aceptado o en curso)
+  // Descubrir chats activos del usuario para escuchar pactos entrantes/salientes en Firestore
+  useEffect(() => {
+    if (!authUser || authUser.uid === "local-user") return;
+    const unsub = subscribeToUserActiveChats(authUser.uid, (partnerUids) => {
+      setDiscoveredPartnerIds(partnerUids);
+    });
+    return () => unsub();
+  }, [authUser]);
+
+  // Suscripción en tiempo real a pactos en Firestore (incluye limpieza única de pactos legados)
+  useEffect(() => {
+    if (!authUser || authUser.uid === "local-user") return;
+    const myUid = authUser.uid;
+    const targets = new Set<string>(discoveredPartnerIds);
+    if (chatCtx?.activeChatProfileId) {
+      targets.add(chatCtx.activeChatProfileId);
+    }
+    if (targets.size === 0) return;
+
+    let cancelled = false;
+    const unsubscribers: (() => void)[] = [];
+
+    const setupSubscriptions = async () => {
+      const cloudFlag = `vessel_cloud_cleanup_pacts_v2_${myUid}`;
+      if (
+        typeof window !== "undefined" &&
+        discoveredPartnerIds.length > 0 &&
+        !window.localStorage.getItem(cloudFlag)
+      ) {
+        window.localStorage.setItem(cloudFlag, String(Date.now()));
+        await Promise.all(
+          discoveredPartnerIds.map((pid) =>
+            purgeChatPactsCloud(getCanonicalPactChatId(myUid, pid))
+          )
+        ).catch(() => {});
+      }
+
+      if (cancelled) return;
+
+      targets.forEach((partnerId) => {
+        const canonicalChatId = getCanonicalPactChatId(myUid, partnerId);
+        const unsub = subscribeToChatPacts(canonicalChatId, (cloudPacts) => {
+          setPacts((prev) => {
+            const next = { ...prev };
+            // Sincronizar todos los pactos del canal
+            cloudPacts.forEach((cp) => {
+              next[cp.id] = cp;
+            });
+            return next;
+          });
+        });
+        unsubscribers.push(unsub);
+      });
+    };
+
+    setupSubscriptions();
+
+    return () => {
+      cancelled = true;
+      unsubscribers.forEach((fn) => fn());
+    };
+  }, [authUser, discoveredPartnerIds, chatCtx?.activeChatProfileId]);
+
+  // Encontrar el pacto activo (propuesto, confirmado, aceptado o en curso)
   const activePact = useMemo(() => {
     const list = Object.values(pacts);
     return (
       list.find(
         (p) =>
-          (p.status === "accepted" || p.status === "in_progress") &&
+          (p.status === "confirmed" ||
+            p.status === "accepted" ||
+            p.status === "in_progress" ||
+            p.status === "proposed") &&
           (p.partyA.userId === currentUserId ||
             p.partyB.userId === currentUserId)
       ) || null
     );
   }, [pacts, currentUserId]);
 
-  const openPactSheet = useCallback(
-    (chatId: string, partnerId: string) => {
-      audioEngine.playSubBass(60, 0.3);
-      audioEngine.triggerTacticalPulse();
-      setPactSheetChatId(chatId);
-      setPactSheetPartnerId(partnerId);
-      setIsPactSheetOpen(true);
-    },
-    []
-  );
+  const openPactSheet = useCallback((chatId: string, partnerId: string) => {
+    audioEngine.playSubBass(60, 0.3);
+    audioEngine.triggerTacticalPulse();
+    setPactSheetChatId(chatId);
+    setPactSheetPartnerId(partnerId);
+    setIsPactSheetOpen(true);
+  }, []);
 
   const closePactSheet = useCallback(() => {
     setIsPactSheetOpen(false);
@@ -143,110 +236,332 @@ export const PactProvider: React.FC<{ children: React.ReactNode }> = ({
   const pactsRef = useRef(pacts);
   pactsRef.current = pacts;
 
-  const getPactByChatId = useCallback(
-    (chatId: string): EncounterPact | undefined => {
-      return Object.values(pactsRef.current).find((p) => p.chatId === chatId);
+  const resolvePartnerId = useCallback(
+    (pact: EncounterPact): string => {
+      return pact.partyA.userId === currentUserId
+        ? pact.partyB.userId
+        : pact.partyA.userId;
     },
-    []
+    [currentUserId]
   );
 
-  const createOrUpdatePact = useCallback(
-    (input: CreatePactInput): EncounterPact => {
-      const existing = Object.values(pactsRef.current).find(
-        (p) => p.chatId === input.chatId
+  const getPactByChatId = useCallback(
+    (idOrPartnerId: string): EncounterPact | undefined => {
+      if (!idOrPartnerId) return undefined;
+      const canonical =
+        authUser && authUser.uid !== "local-user"
+          ? getCanonicalPactChatId(authUser.uid, idOrPartnerId)
+          : idOrPartnerId;
+
+      const matches = Object.values(pactsRef.current)
+        .filter(
+          (p) =>
+            p.chatId === idOrPartnerId ||
+            p.chatId === canonical ||
+            (p.partyA.userId === idOrPartnerId && p.partyB.userId === currentUserId) ||
+            (p.partyB.userId === idOrPartnerId && p.partyA.userId === currentUserId)
+        )
+        .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+
+      if (matches.length === 0) return undefined;
+
+      // Priorizar pacto activo/propuesto antes que uno completado o cancelado
+      const activeMatch = matches.find(
+        (p) =>
+          p.status === "proposed" ||
+          p.status === "draft" ||
+          p.status === "confirmed" ||
+          p.status === "accepted" ||
+          p.status === "in_progress"
       );
+      return activeMatch || matches[0];
+    },
+    [authUser, currentUserId]
+  );
+
+  const syncPactCloudAndChat = useCallback(
+    (pact: EncounterPact, partnerId: string, postToChat: boolean) => {
+      if (authUser && authUser.uid !== "local-user") {
+        const canonical = getCanonicalPactChatId(authUser.uid, partnerId);
+        saveCloudPact(canonical, pact).catch(() => {});
+      }
+      if (postToChat && partnerId) {
+        chatCtx?.sendPactMessage?.(partnerId, pact);
+      }
+    },
+    [authUser, chatCtx]
+  );
+
+  const buildPactObject = useCallback(
+    (
+      input: CreatePactInput,
+      initialStatus: EncounterPact["status"]
+    ): EncounterPact => {
+      const existing = getPactByChatId(input.partnerId || input.chatId);
+      const reusableExisting =
+        existing &&
+        existing.status !== "completed" &&
+        existing.status !== "cancelled" &&
+        existing.status !== "expired" &&
+        (!existing.proposerUid || existing.proposerUid === currentUserId)
+          ? existing
+          : undefined;
 
       const now = Date.now();
-      const defaultDuration = 2 * 60 * 60 * 1000; // 2 horas por defecto
+      const defaultDuration = 2 * 60 * 60 * 1000;
+      const canonicalChatId =
+        authUser && authUser.uid !== "local-user"
+          ? getCanonicalPactChatId(authUser.uid, input.partnerId)
+          : input.chatId;
 
-      const pact: EncounterPact = {
-        id: existing?.id || `pact_${input.chatId}_${now}`,
-        chatId: input.chatId,
+      const placeType =
+        input.placeType ||
+        (input.hostLocation?.hostUserId === currentUserId
+          ? "host_me"
+          : input.hostLocation?.type === "hotel_neutral"
+          ? "neutral"
+          : "host_partner");
+
+      const publicZone =
+        input.publicZone ??
+        input.hostLocation?.addressPhase1 ??
+        reusableExisting?.publicZone ??
+        reusableExisting?.hostLocation?.addressPhase1 ??
+        "";
+
+      const privateAddress =
+        input.privateAddress ??
+        input.hostLocation?.addressPhase2 ??
+        reusableExisting?.privateAddress ??
+        reusableExisting?.hostLocation?.addressPhase2 ??
+        "";
+
+      return {
+        id: reusableExisting ? reusableExisting.id : `pact_${canonicalChatId}_${now}`,
+        chatId: canonicalChatId,
+        proposerUid: reusableExisting
+          ? reusableExisting.proposerUid || currentUserId
+          : currentUserId,
+        whenLabel:
+          input.whenLabel ||
+          reusableExisting?.whenLabel ||
+          "Ahora",
+        placeType,
+        publicZone,
+        privateAddress,
+        isPrivateAddressRevealed: reusableExisting
+          ? Boolean(reusableExisting.isPrivateAddressRevealed)
+          : false,
         partyA: {
           userId: currentUserId,
-          acceptedAt: existing?.partyA.acceptedAt,
+          acceptedAt: now,
         },
         partyB: {
           userId: input.partnerId,
-          acceptedAt: existing?.partyB.acceptedAt,
+          acceptedAt: reusableExisting ? reusableExisting.partyB.acceptedAt : undefined,
         },
         timeWindow: input.timeWindow ||
-          existing?.timeWindow || {
+          reusableExisting?.timeWindow || {
             start: now,
             end: now + defaultDuration,
           },
         hostLocation: input.hostLocation ||
-          existing?.hostLocation || {
-            hostUserId: currentUserId,
-            amenities: ["Ducha lista", "Toallas limpias"],
-            type: "private_apt",
+          reusableExisting?.hostLocation || {
+            hostUserId:
+              placeType === "host_me" ? currentUserId : input.partnerId,
+            amenities: [],
+            type: placeType === "neutral" ? "hotel_neutral" : "private_space",
+            addressPhase1: publicZone,
+            addressPhase2: privateAddress,
           },
         resonanceSnapshot:
           input.resonanceSnapshot ||
-          existing?.resonanceSnapshot || [
+          reusableExisting?.resonanceSnapshot || [
             "Consentimiento Explícito",
-            "Protección Acordada",
+            "Respeto Mutuo",
           ],
         healthPracticesSnapshot:
           input.healthPracticesSnapshot ||
-          existing?.healthPracticesSnapshot,
+          reusableExisting?.healthPracticesSnapshot,
         exitProtocol:
-          input.exitProtocol || existing?.exitProtocol || "fast_encounter",
-        status: existing?.status || "draft",
-        safetyCheck: existing?.safetyCheck || {
+          input.exitProtocol ||
+          reusableExisting?.exitProtocol ||
+          "fast_encounter",
+        status: reusableExisting ? reusableExisting.status : initialStatus,
+        safetyCheck: reusableExisting?.safetyCheck || {
           partyACheckedIn: false,
           partyBCheckedIn: false,
         },
-        rendezvousPin: existing?.rendezvousPin || generatePin(),
-        safetyWord: input.safetyWord || existing?.safetyWord || "ROJO",
-        createdAt: existing?.createdAt || now,
+        rendezvousPin: reusableExisting
+          ? reusableExisting.rendezvousPin || generatePin()
+          : generatePin(),
+        safetyWord:
+          input.safetyWord ||
+          reusableExisting?.safetyWord ||
+          "ROJO",
+        createdAt: reusableExisting ? reusableExisting.createdAt : now,
         updatedAt: now,
       };
+    },
+    [authUser, currentUserId, getPactByChatId]
+  );
 
+  const createOrUpdatePact = useCallback(
+    (input: CreatePactInput): EncounterPact => {
+      const pact = buildPactObject(input, "draft");
+      pactsRef.current = { ...pactsRef.current, [pact.id]: pact };
       setPacts((prev) => ({
         ...prev,
         [pact.id]: pact,
       }));
-
       return pact;
     },
-    [currentUserId]
+    [buildPactObject]
   );
 
+  const proposePact = useCallback(
+    (input: CreatePactInput): EncounterPact => {
+      const pact = buildPactObject(input, "proposed");
+      const proposedPact: EncounterPact = {
+        ...pact,
+        proposerUid: currentUserId,
+        status: "proposed",
+        updatedAt: Date.now(),
+      };
 
+      pactsRef.current = {
+        ...pactsRef.current,
+        [proposedPact.id]: proposedPact,
+      };
+      setPacts((prev) => ({
+        ...prev,
+        [proposedPact.id]: proposedPact,
+      }));
+
+      syncPactCloudAndChat(proposedPact, input.partnerId, true);
+      audioEngine.playSignalSent?.();
+      return proposedPact;
+    },
+    [buildPactObject, currentUserId, syncPactCloudAndChat]
+  );
+
+  const confirmPact = useCallback(
+    async (pactId: string) => {
+      const target = pactsRef.current[pactId];
+      if (!target) return;
+
+      const now = Date.now();
+      const isPartyA = target.partyA.userId === currentUserId;
+      const updatedTarget: EncounterPact = {
+        ...target,
+        partyA: {
+          ...target.partyA,
+          acceptedAt: isPartyA ? now : target.partyA.acceptedAt || now,
+        },
+        partyB: {
+          ...target.partyB,
+          acceptedAt: !isPartyA ? now : target.partyB.acceptedAt || now,
+        },
+        status: "confirmed",
+        confirmedAt: now,
+        updatedAt: now,
+      };
+
+      pactsRef.current = {
+        ...pactsRef.current,
+        [pactId]: updatedTarget,
+      };
+      setPacts((prev) => ({
+        ...prev,
+        [pactId]: updatedTarget,
+      }));
+
+      const partnerId = resolvePartnerId(updatedTarget);
+      syncPactCloudAndChat(updatedTarget, partnerId, false);
+
+      // Registrar automáticamente en la Agenda local cuando se confirma el pacto
+      if (diaryCtx?.addDiaryEntry) {
+        const partnerProfile =
+          radarCtx?.getProfileById?.(partnerId) ||
+          radarCtx?.profiles?.find((p) => p.id === partnerId);
+        const alreadyScheduled = (diaryCtx.diaryEntries || []).some(
+          (e) =>
+            e.isUpcoming &&
+            e.person?.profileId === partnerId &&
+            e.tags?.includes("Pacto Express")
+        );
+        if (!alreadyScheduled && partnerProfile) {
+          const today = new Date();
+          diaryCtx.addDiaryEntry({
+            person: {
+              profileId: partnerProfile.id,
+              codename: partnerProfile.codename,
+              avatarUrl: partnerProfile.avatarUrl,
+              role: partnerProfile.role,
+              age: partnerProfile.age,
+            },
+            date: today.toISOString().split("T")[0],
+            time: `${String(today.getHours()).padStart(2, "0")}:${String(
+              today.getMinutes()
+            ).padStart(2, "0")}`,
+            isUpcoming: true,
+            location: {
+              name:
+                updatedTarget.publicZone ||
+                updatedTarget.hostLocation?.addressPhase1 ||
+                "Punto acordado",
+              category:
+                updatedTarget.placeType === "host_me"
+                  ? "my_place"
+                  : updatedTarget.placeType === "host_partner"
+                  ? "their_place"
+                  : "other",
+            },
+            encounterType: "casual",
+            privateNotes: `Pacto confirmado (${updatedTarget.whenLabel || "Hoy"}).`,
+            tags: ["Pacto Express", "Encuentro Confirmado"],
+          });
+        }
+      }
+
+      audioEngine.playMilestoneConfirm?.();
+    },
+    [currentUserId, diaryCtx, radarCtx, resolvePartnerId, syncPactCloudAndChat]
+  );
+
+  // Compatibilidad hacia atrás con llamadas antiguas a acceptPact
   const acceptPact = useCallback(
     async (pactId: string) => {
-      const now = Date.now();
-      setPacts((prev) => {
-        const target = prev[pactId];
-        if (!target) return prev;
-
-        const isPartyA = target.partyA.userId === currentUserId;
-        const updatedTarget: EncounterPact = {
-          ...target,
-          partyA: {
-            ...target.partyA,
-            acceptedAt: isPartyA ? now : target.partyA.acceptedAt,
-          },
-          partyB: {
-            ...target.partyB,
-            // Si el usuario actual es Party B, marca B. Si es A, marca bilateral para fluidez táctica inmediata
-            acceptedAt: !isPartyA ? now : (target.partyB.acceptedAt || now),
-          },
-          status: "accepted",
-          rendezvousPin: target.rendezvousPin || generatePin(),
-          updatedAt: now,
-        };
-
-        return {
-          ...prev,
-          [pactId]: updatedTarget,
-        };
-      });
-
-      audioEngine.playMilestoneConfirm();
+      await confirmPact(pactId);
     },
-    [currentUserId]
+    [confirmPact]
+  );
+
+  const revealPrivateAddress = useCallback(
+    (pactId: string) => {
+      const target = pactsRef.current[pactId];
+      if (!target) return;
+
+      const updated: EncounterPact = {
+        ...target,
+        isPrivateAddressRevealed: true,
+        updatedAt: Date.now(),
+      };
+
+      pactsRef.current = {
+        ...pactsRef.current,
+        [pactId]: updated,
+      };
+      setPacts((prev) => ({
+        ...prev,
+        [pactId]: updated,
+      }));
+
+      const partnerId = resolvePartnerId(updated);
+      syncPactCloudAndChat(updated, partnerId, false);
+      audioEngine.playVaultUnlock?.();
+    },
+    [resolvePartnerId, syncPactCloudAndChat]
   );
 
   const checkInCleanExit = useCallback(
@@ -260,8 +575,12 @@ export const PactProvider: React.FC<{ children: React.ReactNode }> = ({
           ...target,
           safetyCheck: {
             ...target.safetyCheck,
-            partyACleanExitAnswer: isPartyA ? answer : target.safetyCheck.partyACleanExitAnswer,
-            partyBCleanExitAnswer: !isPartyA ? answer : target.safetyCheck.partyBCleanExitAnswer,
+            partyACleanExitAnswer: isPartyA
+              ? answer
+              : target.safetyCheck.partyACleanExitAnswer,
+            partyBCleanExitAnswer: !isPartyA
+              ? answer
+              : target.safetyCheck.partyBCleanExitAnswer,
           },
           updatedAt: now,
         };
@@ -277,50 +596,74 @@ export const PactProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const completePact = useCallback(
     (pactId: string, closureNote?: string) => {
+      const target = pactsRef.current[pactId];
+      if (!target) return;
+
       const now = Date.now();
-      setPacts((prev) => {
-        const target = prev[pactId];
-        if (!target) return prev;
+      const updated: EncounterPact = {
+        ...target,
+        status: "completed",
+        completedAt: now,
+        closureNote: closureNote || target.closureNote,
+        updatedAt: now,
+      };
 
-        const updated: EncounterPact = {
-          ...target,
-          status: "completed",
-          closureNote: closureNote || target.closureNote,
-          updatedAt: now,
-        };
+      pactsRef.current = {
+        ...pactsRef.current,
+        [pactId]: updated,
+      };
+      setPacts((prev) => ({
+        ...prev,
+        [pactId]: updated,
+      }));
 
-        return {
-          ...prev,
-          [pactId]: updated,
-        };
-      });
+      const partnerId = resolvePartnerId(updated);
+      syncPactCloudAndChat(updated, partnerId, false);
+
+      // Desbloquear automáticamente testimonio para este contacto
+      diaryCtx?.validateEncounter?.(partnerId, "pact_completed");
+
+      const partnerProfile =
+        radarCtx?.getProfileById?.(partnerId) ||
+        radarCtx?.profiles?.find((p) => p.id === partnerId);
+      chatCtx?.sendTestimonialPromptMessage?.(
+        partnerId,
+        partnerProfile?.codename || "tu contacto"
+      );
 
       audioEngine.playSubBass(45, 0.3);
       audioEngine.triggerTacticalPulse();
     },
-    []
+    [chatCtx, diaryCtx, radarCtx, resolvePartnerId, syncPactCloudAndChat]
   );
 
-  const cancelPact = useCallback((pactId: string) => {
-    const now = Date.now();
-    setPacts((prev) => {
-      const target = prev[pactId];
-      if (!target) return prev;
+  const cancelPact = useCallback(
+    (pactId: string) => {
+      const target = pactsRef.current[pactId];
+      if (!target) return;
 
+      const now = Date.now();
       const updated: EncounterPact = {
         ...target,
-        status: "expired",
+        status: "cancelled",
         updatedAt: now,
       };
 
-      return {
-        ...prev,
+      pactsRef.current = {
+        ...pactsRef.current,
         [pactId]: updated,
       };
-    });
+      setPacts((prev) => ({
+        ...prev,
+        [pactId]: updated,
+      }));
 
-    audioEngine.playSubBass(40, 0.2);
-  }, []);
+      const partnerId = resolvePartnerId(updated);
+      syncPactCloudAndChat(updated, partnerId, false);
+      audioEngine.playSubBass(40, 0.2);
+    },
+    [resolvePartnerId, syncPactCloudAndChat]
+  );
 
   const verifyPactPin = useCallback(
     (pactId: string, enteredPin: string): boolean => {
@@ -342,7 +685,10 @@ export const PactProvider: React.FC<{ children: React.ReactNode }> = ({
       closePactSheet,
       getPactByChatId,
       createOrUpdatePact,
+      proposePact,
       acceptPact,
+      confirmPact,
+      revealPrivateAddress,
       checkInCleanExit,
       completePact,
       cancelPact,
@@ -358,7 +704,10 @@ export const PactProvider: React.FC<{ children: React.ReactNode }> = ({
       closePactSheet,
       getPactByChatId,
       createOrUpdatePact,
+      proposePact,
       acceptPact,
+      confirmPact,
+      revealPrivateAddress,
       checkInCleanExit,
       completePact,
       cancelPact,

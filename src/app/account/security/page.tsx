@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useCallback, useMemo, useState } from "react";
-import { useRouter } from "@/lib/navigation/router";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { usePathname, useRouter } from "@/lib/navigation/router";
 import {
   Award,
   ExternalLink,
@@ -43,6 +43,7 @@ type SecuritySectionFilter =
 
 export default function AccountSecurityPage() {
   const router = useRouter();
+  const pathname = usePathname();
   const { language, t } = useSettings();
   const { myProfile } = useAuth();
   const {
@@ -68,6 +69,14 @@ export default function AccountSecurityPage() {
 
   const [activeSection, setActiveSection] =
     useState<SecuritySectionFilter>(resolvedInitialSection);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const sec = new URLSearchParams(window.location.search).get("section");
+    if (sec === "health" || sec === "privacy" || sec === "identity" || sec === "boundaries" || sec === "all") {
+      setActiveSection(sec);
+    }
+  }, [pathname]);
 
   const activeDoxyPepCount = useMemo(
     () =>

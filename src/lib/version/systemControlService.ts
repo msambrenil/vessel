@@ -12,8 +12,23 @@ import {
   AppMode,
   getActiveAppMode,
 } from "@/lib/storage/localStorageSync";
-import { StaffMember, SystemFeatureFlags } from "@/types/admin";
+import { StaffMember, SystemFeatureFlags, GlobalQuotaSettings } from "@/types/admin";
 import { logAdminAction } from "@/lib/admin/adminService";
+import { FREE_TIER_LIMITS } from "@/lib/business/freeTierLimits";
+
+export const DEFAULT_LIVE_QUOTA_SETTINGS: GlobalQuotaSettings = {
+  maxPublicAlbumsFree: FREE_TIER_LIMITS.maxPublicAlbums,
+  maxPrivateAlbumsFree: FREE_TIER_LIMITS.maxPrivateAlbums,
+  maxPhotosPerAlbumFree: FREE_TIER_LIMITS.maxPhotosPerAlbum,
+  maxFreeRadarDistanceMeters: FREE_TIER_LIMITS.maxFreeRadarDistanceMeters,
+  maxFreeProfilesInMatrix: FREE_TIER_LIMITS.maxFreeProfilesInMatrix,
+  freeProFilterPreviewCount: FREE_TIER_LIMITS.freeProFilterPreviewCount,
+  maxFreeSavedReplies: FREE_TIER_LIMITS.maxFreeSavedReplies,
+  maxFreeFavorites: FREE_TIER_LIMITS.maxFreeFavorites,
+  maxBioLengthFree: FREE_TIER_LIMITS.maxBioLength,
+  canUseVideoFree: FREE_TIER_LIMITS.canUseVideo,
+  respectKarmaBoostThreshold: 85,
+};
 
 export const DEFAULT_FEATURE_FLAGS: SystemFeatureFlags = {
   pactAgreementEnabled: true,
@@ -33,7 +48,13 @@ export interface SystemControlState {
   forceReloadTimestamp: number;
   forceLogoutTimestamp: number;
   featureFlags: SystemFeatureFlags;
-  lastAction?: "RELOAD_TRIGGERED" | "LOGOUT_TRIGGERED" | "FLAGS_UPDATED" | "INITIALIZED";
+  quotaSettings?: GlobalQuotaSettings;
+  lastAction?:
+    | "RELOAD_TRIGGERED"
+    | "LOGOUT_TRIGGERED"
+    | "FLAGS_UPDATED"
+    | "QUOTAS_UPDATED"
+    | "INITIALIZED";
   lastActionBy?: string;
   lastActionAt?: string;
   updatedAt: string;
@@ -46,6 +67,7 @@ export const DEFAULT_SYSTEM_CONTROL_STATE: SystemControlState = {
   forceReloadTimestamp: 0,
   forceLogoutTimestamp: 0,
   featureFlags: DEFAULT_FEATURE_FLAGS,
+  quotaSettings: DEFAULT_LIVE_QUOTA_SETTINGS,
   lastAction: "INITIALIZED",
   updatedAt: new Date().toISOString(),
 };
@@ -75,6 +97,10 @@ export async function getSystemControlState(
             ...DEFAULT_FEATURE_FLAGS,
             ...(data?.featureFlags || {}),
           },
+          quotaSettings: {
+            ...DEFAULT_LIVE_QUOTA_SETTINGS,
+            ...(data?.quotaSettings || {}),
+          },
           currentVersion: CURRENT_SYSTEM_VERSION, // Garantizar que la versión del código manda
           buildReleaseDate: SYSTEM_BUILD_TIMESTAMP,
           formattedDate: SYSTEM_BUILD_FORMATTED,
@@ -98,6 +124,10 @@ export async function getSystemControlState(
       ...DEFAULT_FEATURE_FLAGS,
       ...(cached?.featureFlags || {}),
     },
+    quotaSettings: {
+      ...DEFAULT_LIVE_QUOTA_SETTINGS,
+      ...(cached?.quotaSettings || {}),
+    },
   };
 }
 
@@ -111,10 +141,43 @@ export function subscribeToSystemControl(
 ): () => void {
   const currentMode = mode || getActiveAppMode();
 
+  const handleLocalUpdate = (ev?: Event) => {
+    const customDetail = (ev as CustomEvent<SystemControlState> | undefined)?.detail;
+    const raw =
+      customDetail && typeof customDetail === "object"
+        ? customDetail
+        : loadFromStorage<SystemControlState>(
+            STORAGE_KEYS.SYSTEM_CONTROL,
+            DEFAULT_SYSTEM_CONTROL_STATE
+          );
+    const merged: SystemControlState = {
+      ...DEFAULT_SYSTEM_CONTROL_STATE,
+      ...raw,
+      featureFlags: {
+        ...DEFAULT_FEATURE_FLAGS,
+        ...(raw?.featureFlags || {}),
+      },
+      quotaSettings: {
+        ...DEFAULT_LIVE_QUOTA_SETTINGS,
+        ...(raw?.quotaSettings || {}),
+      },
+    };
+    if (customDetail) {
+      saveToStorage(STORAGE_KEYS.SYSTEM_CONTROL, merged);
+    }
+    callback(merged);
+  };
+
+  if (typeof window !== "undefined") {
+    window.addEventListener("vessel:system-control-updated", handleLocalUpdate);
+    window.addEventListener("storage", handleLocalUpdate);
+  }
+
+  let firestoreUnsub: (() => void) | null = null;
   if (currentMode === "real" && db) {
     try {
       const docRef = doc(db, SYSTEM_CONTROL_COLLECTION, SYSTEM_CONTROL_DOC);
-      const unsubscribe = onSnapshot(
+      firestoreUnsub = onSnapshot(
         docRef,
         (snapshot) => {
           if (snapshot.exists()) {
@@ -125,6 +188,10 @@ export function subscribeToSystemControl(
               featureFlags: {
                 ...DEFAULT_FEATURE_FLAGS,
                 ...(data?.featureFlags || {}),
+              },
+              quotaSettings: {
+                ...DEFAULT_LIVE_QUOTA_SETTINGS,
+                ...(data?.quotaSettings || {}),
               },
               currentVersion: CURRENT_SYSTEM_VERSION,
               buildReleaseDate: SYSTEM_BUILD_TIMESTAMP,
@@ -138,43 +205,20 @@ export function subscribeToSystemControl(
         },
         (error) => {
           console.warn("[VESSEL Control] Error en snapshot listener:", error);
-          const cached = loadFromStorage<SystemControlState>(
-            STORAGE_KEYS.SYSTEM_CONTROL,
-            DEFAULT_SYSTEM_CONTROL_STATE
-          );
-          callback({
-            ...DEFAULT_SYSTEM_CONTROL_STATE,
-            ...cached,
-            featureFlags: {
-              ...DEFAULT_FEATURE_FLAGS,
-              ...(cached?.featureFlags || {}),
-            },
-          });
+          handleLocalUpdate();
         }
       );
-      return unsubscribe;
     } catch (err) {
       console.warn("[VESSEL Control] Error inicializando listener:", err);
     }
   }
 
-  // Fallback para modo local/test o entornos sin conexión
-  const handleLocalUpdate = () => {
-    const cached = loadFromStorage<SystemControlState>(
-      STORAGE_KEYS.SYSTEM_CONTROL,
-      DEFAULT_SYSTEM_CONTROL_STATE
-    );
-    callback(cached);
-  };
-
-  if (typeof window !== "undefined") {
-    window.addEventListener("vessel:system-control-updated", handleLocalUpdate);
-    window.addEventListener("storage", handleLocalUpdate);
+  if (!firestoreUnsub) {
+    handleLocalUpdate();
   }
 
-  handleLocalUpdate();
-
   return () => {
+    if (firestoreUnsub) firestoreUnsub();
     if (typeof window !== "undefined") {
       window.removeEventListener("vessel:system-control-updated", handleLocalUpdate);
       window.removeEventListener("storage", handleLocalUpdate);
@@ -341,6 +385,63 @@ export async function updateFeatureFlags(
     operatorRole: operator.role,
     action: "SYSTEM_FEATURE_FLAGS_UPDATED",
     details: `Feature flags actualizados: ${JSON.stringify(flagsToUpdate)}`,
+  });
+
+  return updatedState;
+}
+
+/**
+ * Actualiza y sincroniza las cuotas globales del Plan Free en vivo vía Firestore (`vessel_system_control`).
+ */
+export async function updateGlobalQuotaSettings(
+  quotasToUpdate: Partial<GlobalQuotaSettings>,
+  operator: StaffMember,
+  mode?: AppMode
+): Promise<SystemControlState> {
+  const currentMode = mode || getActiveAppMode();
+  const dateStr = new Date().toLocaleString("es-AR", {
+    timeZone: "America/Argentina/Buenos_Aires",
+  });
+
+  const previous = await getSystemControlState(currentMode);
+  const updatedQuotas: GlobalQuotaSettings = {
+    ...DEFAULT_LIVE_QUOTA_SETTINGS,
+    ...(previous.quotaSettings || {}),
+    ...quotasToUpdate,
+  };
+
+  const updatedState: SystemControlState = {
+    ...previous,
+    quotaSettings: updatedQuotas,
+    lastAction: "QUOTAS_UPDATED",
+    lastActionBy: `${operator.name} (${operator.role})`,
+    lastActionAt: `${dateStr} ART`,
+    updatedAt: new Date().toISOString(),
+  };
+
+  saveToStorage(STORAGE_KEYS.QUOTA_SETTINGS, updatedQuotas);
+  saveToStorage(STORAGE_KEYS.SYSTEM_CONTROL, updatedState);
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(
+      new CustomEvent("vessel:system-control-updated", { detail: updatedState })
+    );
+  }
+
+  if (currentMode === "real" && db) {
+    try {
+      const docRef = doc(db, SYSTEM_CONTROL_COLLECTION, SYSTEM_CONTROL_DOC);
+      await setDoc(docRef, updatedState, { merge: true });
+    } catch (err) {
+      console.error("[VESSEL Control] Error guardando quotaSettings en Firestore:", err);
+    }
+  }
+
+  logAdminAction({
+    operatorId: operator.id,
+    operatorName: operator.name,
+    operatorRole: operator.role,
+    action: "QUOTA_SETTINGS_UPDATED",
+    details: `Cuotas en vivo actualizadas: Radar=${updatedQuotas.maxFreeProfilesInMatrix} perfiles / ${updatedQuotas.maxFreeRadarDistanceMeters}m, Pro=${updatedQuotas.freeProFilterPreviewCount} muestras, Preferidos=${updatedQuotas.maxFreeSavedReplies}, Favoritos=${updatedQuotas.maxFreeFavorites}`,
   });
 
   return updatedState;

@@ -6,12 +6,6 @@ vi.mock("@/components/auth/AuthModal", () => ({
   AuthModal: () => <div data-testid="auth-modal">AuthModal Content</div>,
 }));
 
-vi.mock("@/components/auth/LivenessVerificationModal", () => ({
-  LivenessVerificationModal: () => (
-    <div data-testid="liveness-verification-modal">LivenessVerificationModal Content</div>
-  ),
-}));
-
 vi.mock("@/components/profile/VoiceVibeRecorderModal", () => ({
   VoiceVibeRecorderModal: () => (
     <div data-testid="voice-vibe-recorder-modal">VoiceVibeRecorderModal Content</div>
@@ -104,23 +98,15 @@ describe("ModalHost — Overlays Globales Estrictos (Cero Duplicación con Subru
     expect(container.firstChild).toBeNull();
   });
 
-  it("debe renderizar AuthModal cuando isAuthModalOpen es true y authModalMode es login", async () => {
+  it("no renderiza AuthModal ni LivenessVerificationModal dentro de ModalHost (viven en /auth y /account/verify)", () => {
     mockVesselState.isAuthModalOpen = true;
     mockVesselState.authModalMode = "login";
-
-    render(<ModalHost />);
-
-    const modal = await screen.findByTestId("auth-modal");
-    expect(modal).toBeInTheDocument();
-  });
-
-  it("debe renderizar LivenessVerificationModal cuando isLivenessModalOpen es true", async () => {
     mockVesselState.isLivenessModalOpen = true;
 
-    render(<ModalHost />);
+    const { queryByTestId } = render(<ModalHost />);
 
-    const modal = await screen.findByTestId("liveness-verification-modal");
-    expect(modal).toBeInTheDocument();
+    expect(queryByTestId("auth-modal")).toBeNull();
+    expect(queryByTestId("liveness-verification-modal")).toBeNull();
   });
 
   it("debe renderizar VoiceVibeRecorderModal cuando isVoiceRecorderOpen es true", async () => {

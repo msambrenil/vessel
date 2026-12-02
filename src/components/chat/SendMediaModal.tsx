@@ -1,33 +1,32 @@
 "use client";
 
-import React, { useState, useRef, useMemo } from "react";
+import React, { useState, useRef, useMemo, useEffect } from "react";
 import {
-  X,
   Camera,
   UploadCloud,
   Image as ImageIcon,
   Flame,
-  EyeOff,
-  Clock,
   CheckCircle2,
   FolderLock,
   Sparkles,
   Trash2,
   Check,
   MessageSquare,
-  Zap,
   History,
 } from "lucide-react";
 import { useSettings, useChat } from "@/context/VesselContext";
 import { ChatMediaAttachment, ChatMediaMode, UserAlbum } from "@/types/vessel";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
-import { BrutalistModal, BrutalistButton, BrutalistInput, StealthCard } from "@/components/ui";
+import { pickLang } from "@/lib/i18n/localize";
+import { BrutalistModal, BrutalistButton, BrutalistInput } from "@/components/ui";
 
 interface SendMediaModalProps {
   isOpen: boolean;
   onClose: () => void;
   targetProfileId: string;
   targetCodename: string;
+  defaultEphemeral?: boolean;
+  onSent?: () => void;
 }
 
 // Fallback preset samples if no photos have been shared yet
@@ -60,8 +59,10 @@ export const SendMediaModal: React.FC<SendMediaModalProps> = ({
   onClose,
   targetProfileId,
   targetCodename,
+  defaultEphemeral = false,
+  onSent,
 }) => {
-  const { t, language, userAlbums, registerAlbumSharedWith } = useSettings();
+  const { t, language, userAlbums, registerAlbumSharedWith, isUnlimited, openUnlimitedModal } = useSettings();
   const { sendMediaChatMessage, chatMessages } = useChat();
 
   const [activeTab, setActiveTab] = useState<"albums" | "device">("albums");
@@ -69,8 +70,19 @@ export const SendMediaModal: React.FC<SendMediaModalProps> = ({
   const [selectedMediaType, setSelectedMediaType] = useState<"photo" | "video">("photo");
   const [selectedSampleId, setSelectedSampleId] = useState<string | null>(null);
   const [caption, setCaption] = useState<string>("");
-  const [mediaMode, setMediaMode] = useState<ChatMediaMode>("permanent");
-  const [expiryMinutes, setExpiryMinutes] = useState<number>(15);
+  const [mediaMode, setMediaMode] = useState<ChatMediaMode>(
+    defaultEphemeral ? "view_once" : "permanent"
+  );
+  const [vaultDurationHours, setVaultDurationHours] = useState<number | null>(null);
+  const [videoGateError, setVideoGateError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      setMediaMode(defaultEphemeral ? "view_once" : "permanent");
+      setVaultDurationHours(null);
+      setVideoGateError(null);
+    }
+  }, [isOpen, defaultEphemeral]);
 
   // Album selection state
   const [selectedAlbum, setSelectedAlbum] = useState<UserAlbum | null>(null);
@@ -149,6 +161,21 @@ export const SendMediaModal: React.FC<SendMediaModalProps> = ({
     if (!file) return;
 
     const isVideo = file.type.startsWith("video/");
+    if (isVideo && !isUnlimited) {
+      setVideoGateError(
+        pickLang(
+          language,
+          "Los clips de video HD en chat son exclusivos de Vessel Unlimited.",
+          "HD video clips in chat require Vessel Unlimited.",
+          "Clipes de vídeo HD no chat exigem Vessel Unlimited."
+        )
+      );
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      audioEngine.playError();
+      return;
+    }
+
+    setVideoGateError(null);
     setSelectedMediaType(isVideo ? "video" : "photo");
     setSelectedSampleId(null);
 
@@ -191,15 +218,11 @@ export const SendMediaModal: React.FC<SendMediaModalProps> = ({
         mode: mediaMode,
         isViewed: false,
         isBurned: false,
-        expiresInMinutes: mediaMode === "timed_expiry" ? expiryMinutes : undefined,
-        expiresAt:
-          mediaMode === "timed_expiry"
-            ? new Date(Date.now() + expiryMinutes * 60 * 1000).toISOString()
-            : undefined,
       };
 
       sendMediaChatMessage(targetProfileId, attachment, caption.trim());
       audioEngine.playSuccess();
+      onSent?.();
       onClose();
       resetForm();
     } else {
@@ -207,6 +230,10 @@ export const SendMediaModal: React.FC<SendMediaModalProps> = ({
       if (!selectedAlbum) return;
 
       if (sendWholeAlbum) {
+        const albumAccessExpiresAt =
+          isUnlimited && vaultDurationHours && vaultDurationHours > 0
+            ? new Date(Date.now() + vaultDurationHours * 60 * 60 * 1000).toISOString()
+            : null;
         const attachment: ChatMediaAttachment = {
           url: selectedAlbum.coverUrl || selectedAlbum.photos[0]?.url || "",
           mediaType: "photo",
@@ -217,11 +244,13 @@ export const SendMediaModal: React.FC<SendMediaModalProps> = ({
           albumPhotoCount: selectedAlbum.photos.length,
           albumPrivacy: selectedAlbum.privacy,
           albumPhotosPreview: selectedAlbum.photos.slice(0, 4).map((p) => p.url),
+          albumAccessExpiresAt,
         };
 
         sendMediaChatMessage(targetProfileId, attachment, caption.trim());
-        registerAlbumSharedWith(selectedAlbum.id, targetProfileId);
+        registerAlbumSharedWith(selectedAlbum.id, targetProfileId, vaultDurationHours);
         audioEngine.playSuccess();
+        onSent?.();
         onClose();
         resetForm();
       } else if (selectedAlbumPhotos.length > 0) {
@@ -239,6 +268,7 @@ export const SendMediaModal: React.FC<SendMediaModalProps> = ({
           sendMediaChatMessage(targetProfileId, attachment, cleanCaption);
         });
         audioEngine.playSuccess();
+        onSent?.();
         onClose();
         resetForm();
       }
@@ -309,7 +339,7 @@ export const SendMediaModal: React.FC<SendMediaModalProps> = ({
               className={`flex-1 py-2.5 px-3 text-xs font-sans font-semibold rounded-xl flex items-center justify-center gap-2 transition-all cursor-pointer ${
                 activeTab === "albums"
                   ? "bg-electricViolet text-white shadow-violet-soft"
-                  : "text-neutral-400 hover:text-white hover:bg-obsidian-card"
+                  : "text-glass-muted hover:text-glass-primary hover:bg-glass-hover"
               }`}
             >
               <FolderLock className="w-4 h-4" />
@@ -327,7 +357,7 @@ export const SendMediaModal: React.FC<SendMediaModalProps> = ({
               className={`flex-1 py-2.5 px-3 text-xs font-sans font-semibold rounded-xl flex items-center justify-center gap-2 transition-all cursor-pointer ${
                 activeTab === "device"
                   ? "bg-electricViolet text-white shadow-violet-soft"
-                  : "text-neutral-400 hover:text-white hover:bg-obsidian-card"
+                  : "text-glass-muted hover:text-glass-primary hover:bg-glass-hover"
               }`}
             >
               <UploadCloud className="w-4 h-4" />
@@ -349,34 +379,34 @@ export const SendMediaModal: React.FC<SendMediaModalProps> = ({
                   onClick={() => fileInputRef.current?.click()}
                   role="button"
                   tabIndex={0}
-                  className="rounded-2xl p-5 sm:p-6 flex flex-col items-center justify-center gap-3 cursor-pointer bg-obsidian-surface hover:bg-obsidian-card transition-all group shadow-card-elevation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet"
+                  className="rounded-2xl p-5 sm:p-6 flex flex-col items-center justify-center gap-3 cursor-pointer satin-well-input hover:bg-glass-hover transition-all group shadow-card-elevation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricViolet"
                 >
-                  <div className="w-12 h-12 rounded-2xl bg-electricViolet/15 group-hover:bg-electricViolet/25 flex items-center justify-center text-electricViolet-glow transition-all shadow-sm">
+                  <div className="w-12 h-12 rounded-2xl bg-electricViolet/15 group-hover:bg-electricViolet/25 flex items-center justify-center text-[var(--vessel-accent-ink)] transition-all shadow-sm">
                     <UploadCloud className="w-6 h-6" />
                   </div>
                   <div className="text-center space-y-1">
-                    <p className="text-xs font-sans font-bold text-white group-hover:text-electricViolet-glow transition-colors">
+                    <p className="text-xs font-sans font-bold text-glass-primary group-hover:text-[var(--vessel-accent-ink)] transition-colors">
                       {t.chat.uploadOrPick}
                     </p>
-                    <p className="text-[10px] font-mono text-neutral-400">
-                      PNG, JPG, WEBP, MP4 // Max. 25MB
+                    <p className="text-[10px] font-sans text-glass-muted">
+                      {isUnlimited ? "PNG, JPG, WEBP, MP4 · Máx. 25 MB" : "PNG, JPG, WEBP · Video: Unlimited"}
                     </p>
                   </div>
-                  <div className="mt-1 px-3 py-1.5 rounded-full bg-electricViolet/15 group-hover:bg-electricViolet/25 text-[10px] font-sans font-semibold text-electricViolet-glow transition-colors flex items-center gap-1.5">
+                  <div className="mt-1 px-3 py-1.5 rounded-full bg-electricViolet/15 group-hover:bg-electricViolet/25 text-[10px] font-sans font-semibold text-[var(--vessel-accent-ink)] transition-colors flex items-center gap-1.5">
                     <Camera className="w-3.5 h-3.5" />
                     <span>Explorar / Cámara</span>
                   </div>
                   <input
                     ref={fileInputRef}
                     type="file"
-                    accept="image/*,video/*"
+                    accept={isUnlimited ? "image/*,video/*" : "image/*"}
                     onChange={handleFileChange}
                     className="hidden"
                   />
                 </div>
               ) : (
                 /* Previsualización del archivo cargado */
-                <div className="relative rounded-2xl overflow-hidden bg-black group shadow-card-elevation">
+                <div data-cinema-surface="true" className="relative rounded-2xl overflow-hidden bg-black group shadow-card-elevation">
                   {selectedMediaType === "video" ? (
                     <video
                       src={selectedFileUrl}
@@ -389,6 +419,10 @@ export const SendMediaModal: React.FC<SendMediaModalProps> = ({
                       alt="Vista previa de archivo seleccionado"
                       loading="lazy"
                       decoding="async"
+                      referrerPolicy="no-referrer"
+                      onError={(e) => {
+                        e.currentTarget.style.display = "none";
+                      }}
                       className="w-full max-h-56 object-cover bg-black"
                     />
                   )}
@@ -408,12 +442,26 @@ export const SendMediaModal: React.FC<SendMediaModalProps> = ({
                 </div>
               )}
 
+              {videoGateError && (
+                <div className="p-3 rounded-xl bg-amber-500/12 flex items-center justify-between gap-2 text-xs text-[var(--vessel-amber-ink)]">
+                  <span>{videoGateError}</span>
+                  <BrutalistButton
+                    type="button"
+                    variant="amber"
+                    size="xs"
+                    onClick={() => openUnlimitedModal()}
+                  >
+                    {pickLang(language, "Activar", "Unlock", "Assinar")}
+                  </BrutalistButton>
+                </div>
+              )}
+
               {/* Grid de Últimas Fotos Compartidas en Mensajes */}
               {!selectedFileUrl && (
                 <div className="space-y-2 pt-1">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-sans font-semibold text-neutral-300 flex items-center gap-1.5">
-                      <History className="w-3.5 h-3.5 text-electricViolet-glow" />
+                    <span className="text-[10px] font-sans font-semibold text-glass-secondary flex items-center gap-1.5">
+                      <History className="w-3.5 h-3.5 text-[var(--vessel-accent-ink)]" />
                       {t.chat.selectRecentPhotos}:
                     </span>
                   </div>
@@ -437,6 +485,10 @@ export const SendMediaModal: React.FC<SendMediaModalProps> = ({
                             alt={photo.label}
                             loading="lazy"
                             decoding="async"
+                            referrerPolicy="no-referrer"
+                            onError={(e) => {
+                              e.currentTarget.style.display = "none";
+                            }}
                             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                           />
                           <div data-cinema-surface="true" className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/30 to-transparent flex flex-col justify-between p-2">
@@ -497,6 +549,10 @@ export const SendMediaModal: React.FC<SendMediaModalProps> = ({
                                 alt={album.title}
                                 loading="lazy"
                                 decoding="async"
+                                referrerPolicy="no-referrer"
+                                onError={(e) => {
+                                  e.currentTarget.style.display = "none";
+                                }}
                                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                               />
                             ) : (
@@ -545,6 +601,10 @@ export const SendMediaModal: React.FC<SendMediaModalProps> = ({
                           alt={selectedAlbum.title}
                           loading="lazy"
                           decoding="async"
+                          referrerPolicy="no-referrer"
+                          onError={(e) => {
+                            e.currentTarget.style.display = "none";
+                          }}
                           className="w-full h-full object-cover"
                         />
                       </div>
@@ -611,11 +671,57 @@ export const SendMediaModal: React.FC<SendMediaModalProps> = ({
                     </BrutalistButton>
                   </div>
 
+                  {/* Duración de llave temporal para Bóvedas Privadas */}
+                  {sendWholeAlbum && selectedAlbum.privacy === "private" && (
+                    <div className="space-y-1.5 pt-1">
+                      <span className="text-[10px] font-sans font-semibold text-glass-muted uppercase tracking-wider block">
+                        {pickLang(
+                          language,
+                          "Vencimiento de la llave privada:",
+                          "Private vault key expiry:",
+                          "Validade da chave privada:"
+                        )}
+                      </span>
+                      <div className="grid grid-cols-3 gap-2">
+                        {[
+                          { hours: null as number | null, label: pickLang(language, "Permanente", "Permanent", "Permanente"), pro: false },
+                          { hours: 2, label: "2 horas", pro: true },
+                          { hours: 24, label: "24 horas", pro: true },
+                        ].map((opt) => {
+                          const active = vaultDurationHours === opt.hours;
+                          return (
+                            <BrutalistButton
+                              key={String(opt.hours)}
+                              type="button"
+                              variant={active ? "primary" : "ghost"}
+                              size="sm"
+                              onClick={() => {
+                                if (opt.pro && !isUnlimited) {
+                                  audioEngine.playSubBass(60);
+                                  openUnlimitedModal();
+                                  return;
+                                }
+                                setVaultDurationHours(opt.hours);
+                                audioEngine.playPulse();
+                              }}
+                              className={`text-[11px] font-sans font-semibold ${
+                                active ? "" : "satin-surface-card text-glass-secondary"
+                              }`}
+                            >
+                              {opt.label}
+                              {opt.pro && !isUnlimited ? " · Pro" : ""}
+                            </BrutalistButton>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
                   {/* Cuadrícula de Selección Individual de Fotos */}
                   {!sendWholeAlbum && (
                     <div className="space-y-1.5">
                       <div className="flex justify-between items-center px-1">
-                        <span className="text-[10px] font-mono text-neutral-400">
+                        <span className="text-[10px] font-sans text-glass-muted tabular-nums">
                           {selectedAlbumPhotos.length} de {selectedAlbum.photos.length} seleccionadas
                         </span>
                         {selectedAlbumPhotos.length > 0 && (
@@ -624,7 +730,7 @@ export const SendMediaModal: React.FC<SendMediaModalProps> = ({
                             variant="ghost"
                             size="xs"
                             onClick={() => setSelectedAlbumPhotos([])}
-                            className="text-[10px] font-mono text-neutral-400 hover:text-white p-0 h-auto"
+                            className="text-[10px] font-sans text-glass-muted hover:text-glass-primary p-0 h-auto"
                           >
                             Deseleccionar todas
                           </BrutalistButton>
@@ -658,6 +764,10 @@ export const SendMediaModal: React.FC<SendMediaModalProps> = ({
                                 alt="Foto de álbum"
                                 loading="lazy"
                                 decoding="async"
+                                referrerPolicy="no-referrer"
+                                onError={(e) => {
+                                  e.currentTarget.style.display = "none";
+                                }}
                                 className="w-full h-full object-cover"
                               />
                               {isSelected && (
@@ -677,17 +787,23 @@ export const SendMediaModal: React.FC<SendMediaModalProps> = ({
           )}
 
           {/* ============================================================ */}
-          {/* MATRIZ DE PRIVACIDAD & PERMANENCIA (CUATRICROMÁTICA) */}
+          {/* MODO DE VISUALIZACIÓN (2 CAMINOS CLAROS)                     */}
           {/* ============================================================ */}
           <div className="space-y-2.5 pt-3">
             <span className="text-[10px] font-sans font-semibold text-glass-muted uppercase tracking-widest block">
-              {language === "en" ? "Viewing mode & privacy:" : "Modo de visualización & privacidad:"}
+              {pickLang(
+                language,
+                "Modo de visualización:",
+                "Viewing mode:",
+                "Modo de visualização:"
+              )}
             </span>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              {/* 1. PERMANENTE (ESMERALDA) */}
+            <div className="grid grid-cols-2 gap-2.5">
+              {/* 1. NORMAL */}
               <BrutalistButton
                 type="button"
                 variant="ghost"
+                data-testid="send-media-mode-permanent"
                 onClick={() => {
                   setMediaMode("permanent");
                   audioEngine.playPulse();
@@ -701,18 +817,24 @@ export const SendMediaModal: React.FC<SendMediaModalProps> = ({
                 <CheckCircle2
                   className={`w-4 h-4 ${mediaMode === "permanent" ? "text-emerald-400" : "text-glass-muted"}`}
                 />
-                <span className="text-[11px] font-sans font-bold">
-                  {t.chat.modePermanent}
+                <span className="text-xs font-sans font-bold">
+                  {pickLang(language, "Normal", "Normal", "Normal")}
                 </span>
-                <span className="text-[9px] font-sans text-glass-muted leading-tight">
-                  {t.chat.modePermanentDesc}
+                <span className="text-[10px] font-sans text-glass-muted leading-tight">
+                  {pickLang(
+                    language,
+                    "Queda en el chat",
+                    "Stays in the chat",
+                    "Fica na conversa"
+                  )}
                 </span>
               </BrutalistButton>
 
-              {/* 2. 1 SOLA VISTA (NEÓN SANGRE) */}
+              {/* 2. EFÍMERA · 1 SOLA VISTA */}
               <BrutalistButton
                 type="button"
                 variant="ghost"
+                data-testid="send-media-mode-view-once"
                 onClick={() => {
                   setMediaMode("view_once");
                   audioEngine.playPulse();
@@ -726,89 +848,24 @@ export const SendMediaModal: React.FC<SendMediaModalProps> = ({
                 <Flame
                   className={`w-4 h-4 ${mediaMode === "view_once" ? "text-bloodNeon animate-pulse" : "text-glass-muted"}`}
                 />
-                <span className="text-[11px] font-sans font-bold">
-                  {t.chat.modeViewOnce}
+                <span className="text-xs font-sans font-bold">
+                  {pickLang(
+                    language,
+                    "Efímera · 1 sola vista",
+                    "Ephemeral · View once",
+                    "Efêmera · 1 visualização"
+                  )}
                 </span>
-                <span className="text-[9px] font-sans text-glass-muted leading-tight">
-                  {t.chat.modeViewOnceDesc}
-                </span>
-              </BrutalistButton>
-
-              {/* 3. DESENFOCADA (PÚRPURA TÁCTICO) */}
-              <BrutalistButton
-                type="button"
-                variant="ghost"
-                onClick={() => {
-                  setMediaMode("privacy_blur");
-                  audioEngine.playPulse();
-                }}
-                className={`p-3 rounded-2xl border-0 flex flex-col items-center text-center gap-1.5 transition-all cursor-pointer select-none active:scale-[0.98] h-auto ${
-                  mediaMode === "privacy_blur"
-                    ? "bg-electricViolet/14 ring-1 ring-electricViolet/50 text-[var(--vessel-accent-ink)] shadow-violet-soft"
-                    : "satin-surface-card text-glass-muted hover:text-glass-primary"
-                }`}
-              >
-                <EyeOff
-                  className={`w-4 h-4 ${mediaMode === "privacy_blur" ? "text-[var(--vessel-accent-ink)]" : "text-glass-muted"}`}
-                />
-                <span className="text-[11px] font-sans font-bold">
-                  {t.chat.modePrivacyBlur}
-                </span>
-                <span className="text-[9px] font-sans text-glass-muted leading-tight">
-                  {t.chat.modePrivacyBlurDesc}
-                </span>
-              </BrutalistButton>
-
-              {/* 4. EXPIRACIÓN (CIAN TEMPORIZADO) */}
-              <BrutalistButton
-                type="button"
-                variant="ghost"
-                onClick={() => {
-                  setMediaMode("timed_expiry");
-                  audioEngine.playPulse();
-                }}
-                className={`p-3 rounded-2xl border-0 flex flex-col items-center text-center gap-1.5 transition-all cursor-pointer select-none active:scale-[0.98] h-auto ${
-                  mediaMode === "timed_expiry"
-                    ? "bg-cyan-500/16 ring-1 ring-cyan-500/60 text-cyan-300 shadow-[0_0_15px_rgba(6,182,212,0.2)]"
-                    : "satin-surface-card text-glass-muted hover:text-glass-primary"
-                }`}
-              >
-                <Clock
-                  className={`w-4 h-4 ${mediaMode === "timed_expiry" ? "text-cyan-400" : "text-glass-muted"}`}
-                />
-                <span className="text-[11px] font-sans font-bold">
-                  {t.chat.modeTimedExpiry}
-                </span>
-                <span className="text-[9px] font-sans text-glass-muted leading-tight">
-                  {t.chat.modeTimedExpiryDesc}
+                <span className="text-[10px] font-sans text-glass-muted leading-tight">
+                  {pickLang(
+                    language,
+                    "Se borra al cerrarla",
+                    "Deletes right after closing",
+                    "Apaga ao fechar"
+                  )}
                 </span>
               </BrutalistButton>
             </div>
-
-            {/* Selector de Tiempo si se elige Expiración */}
-            {mediaMode === "timed_expiry" && (
-              <div className="flex items-center gap-2 mt-2 pt-2 border-0 animate-in fade-in">
-                <span className="text-[10px] font-sans text-cyan-300 font-bold">
-                  {language === "en" ? "EXPIRE IN:" : "EXPIRAR EN:"}
-                </span>
-                {[5, 15, 1440].map((mins) => (
-                  <BrutalistButton
-                    key={mins}
-                    type="button"
-                    variant={expiryMinutes === mins ? "primary" : "ghost"}
-                    size="xs"
-                    onClick={() => setExpiryMinutes(mins)}
-                    className={`px-3 py-1.5 rounded-xl text-[10px] font-sans font-semibold border-0 transition-colors cursor-pointer ${
-                      expiryMinutes === mins
-                        ? "bg-cyan-500/25 text-cyan-300 ring-1 ring-cyan-500/50 shadow-sm"
-                        : "satin-surface-card text-glass-muted hover:text-glass-primary"
-                    }`}
-                  >
-                    {mins === 5 ? t.chat.expiry5min : mins === 15 ? t.chat.expiry15min : t.chat.expiry24h}
-                  </BrutalistButton>
-                ))}
-              </div>
-            )}
           </div>
 
           {/* ============================================================ */}

@@ -13,6 +13,9 @@ import {
   AlbumPhoto,
   AlbumPrivacy,
   WeekendPassState,
+  PartyPassState,
+  FilterState,
+  RadarFilterPreset,
 } from "@/types/vessel";
 import {
   formatDistance,
@@ -45,13 +48,19 @@ import {
   addMediaToCloudAlbum,
 } from "@/lib/firebase/albumService";
 import { saveFullUserDataToCloud } from "@/lib/firebase/userDataService";
-import { FREE_TIER_LIMITS } from "@/lib/business/freeTierLimits";
+import {
+  FREE_TIER_LIMITS,
+  getWeeklyFlashDaysRemaining,
+  isTemporaryPassActive,
+  isWeeklyFlashAvailable,
+} from "@/lib/business/freeTierLimits";
 import {
   DEFAULT_FEATURE_FLAGS,
+  DEFAULT_LIVE_QUOTA_SETTINGS,
   getSystemControlState,
   subscribeToSystemControl,
 } from "@/lib/version/systemControlService";
-import type { SystemFeatureFlags } from "@/types/admin";
+import type { GlobalQuotaSettings, SystemFeatureFlags } from "@/types/admin";
 export { FREE_TIER_LIMITS };
 export type { AppMode };
 
@@ -88,6 +97,11 @@ const INITIAL_APP_SETTINGS: AppSettings = {
 };
 
 const INITIAL_WEEKEND_PASS: WeekendPassState = {
+  isActive: false,
+  expiresAt: null,
+};
+
+const INITIAL_PARTY_PASS: PartyPassState = {
   isActive: false,
   expiresAt: null,
 };
@@ -151,7 +165,7 @@ export interface SettingsContextType {
   ) => void;
   removePhotoFromAlbum: (albumId: string, photoId: string) => void;
   setProfileCoverPhoto: (photoUrl: string) => void;
-  registerAlbumSharedWith: (albumId: string, profileId: string) => void;
+  registerAlbumSharedWith: (albumId: string, profileId: string, durationHours?: number | null) => void;
   unregisterAlbumSharedWith: (albumId: string, profileId: string) => void;
   unshareAlbumGlobally: (albumId: string) => void;
   isUnlimitedModalOpen: boolean;
@@ -159,7 +173,23 @@ export interface SettingsContextType {
   closeUnlimitedModal: () => void;
   weekendPass: WeekendPassState;
   activateWeekendPass: () => void;
+  partyPass: PartyPassState;
+  activatePartyPass: (eventId?: string) => void;
   isUnlimited: boolean;
+  quotaSettings: GlobalQuotaSettings;
+  incognitoMode: boolean;
+  silentReadMode: boolean;
+  toggleIncognitoMode: () => boolean;
+  toggleSilentReadMode: () => boolean;
+  canClaimWeeklyFlash: boolean;
+  weeklyFlashDaysRemaining: number;
+  markWeeklyFlashClaimed: () => void;
+  savedFilterPresets: RadarFilterPreset[];
+  saveFilterPreset: (
+    name: string,
+    filters: Partial<FilterState>
+  ) => { ok: boolean; reason?: "not_unlimited" | "empty" | "limit" };
+  deleteFilterPreset: (id: string) => void;
   featureFlags: SystemFeatureFlags;
 }
 
@@ -208,24 +238,29 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
   const [userAlbums, setUserAlbums] = useState<UserAlbum[]>(INITIAL_MY_ALBUMS);
   const [isUnlimitedModalOpen, setIsUnlimitedModalOpen] = useState(false);
   const [weekendPass, setWeekendPass] = useState<WeekendPassState>(INITIAL_WEEKEND_PASS);
+  const [partyPass, setPartyPass] = useState<PartyPassState>(INITIAL_PARTY_PASS);
+  const [passClockTick, setPassClockTick] = useState<number>(() => Date.now());
   const [featureFlags, setFeatureFlags] = useState<SystemFeatureFlags>(DEFAULT_FEATURE_FLAGS);
+  const [quotaSettings, setQuotaSettings] = useState<GlobalQuotaSettings>(
+    DEFAULT_LIVE_QUOTA_SETTINGS
+  );
 
   const [currentUserUid, setCurrentUserUid] = useState<string>("unauthenticated");
   const uidRef = useRef<string>("unauthenticated");
   uidRef.current = currentUserUid;
 
-  // Suscripción reactiva en tiempo real a Feature Flags globales administrables
+  // Suscripción reactiva en tiempo real a Feature Flags y Cuotas Globales administrables
   useEffect(() => {
     let active = true;
     getSystemControlState("real").then((state) => {
-      if (active && state?.featureFlags) {
-        setFeatureFlags(state.featureFlags);
-      }
+      if (!active || !state) return;
+      if (state.featureFlags) setFeatureFlags(state.featureFlags);
+      if (state.quotaSettings) setQuotaSettings(state.quotaSettings);
     });
     const unsubscribe = subscribeToSystemControl((state) => {
-      if (active && state?.featureFlags) {
-        setFeatureFlags(state.featureFlags);
-      }
+      if (!active || !state) return;
+      if (state.featureFlags) setFeatureFlags(state.featureFlags);
+      if (state.quotaSettings) setQuotaSettings(state.quotaSettings);
     }, "real");
     return () => {
       active = false;
@@ -374,11 +409,42 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
     setUserAlbums(cleanAlbums);
 
     const localWeekendPass = loadFromStorage<WeekendPassState>(STORAGE_KEYS.WEEKEND_PASS, INITIAL_WEEKEND_PASS);
-    if (localWeekendPass && localWeekendPass.expiresAt && new Date(localWeekendPass.expiresAt).getTime() > Date.now()) {
+    if (isTemporaryPassActive(localWeekendPass)) {
       setWeekendPass(localWeekendPass);
-      setUserPlanState("unlimited");
+    } else if (localWeekendPass?.isActive) {
+      saveToStorage(STORAGE_KEYS.WEEKEND_PASS, INITIAL_WEEKEND_PASS);
+    }
+
+    const localPartyPass = loadFromStorage<PartyPassState>(STORAGE_KEYS.PARTY_PASS, INITIAL_PARTY_PASS);
+    if (isTemporaryPassActive(localPartyPass)) {
+      setPartyPass(localPartyPass);
+    } else if (localPartyPass?.isActive) {
+      saveToStorage(STORAGE_KEYS.PARTY_PASS, INITIAL_PARTY_PASS);
     }
   }, [applyResolvedLanguage]);
+
+  // Refrescar expiración real de pases temporales cuando la app vuelve al primer plano
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const checkExpiry = () => {
+      if (document.visibilityState === "visible") {
+        setPassClockTick(Date.now());
+      }
+    };
+    document.addEventListener("visibilitychange", checkExpiry);
+    return () => document.removeEventListener("visibilitychange", checkExpiry);
+  }, []);
+
+  useEffect(() => {
+    if (weekendPass.isActive && !isTemporaryPassActive(weekendPass, passClockTick)) {
+      setWeekendPass(INITIAL_WEEKEND_PASS);
+      saveToStorage(STORAGE_KEYS.WEEKEND_PASS, INITIAL_WEEKEND_PASS);
+    }
+    if (partyPass.isActive && !isTemporaryPassActive(partyPass, passClockTick)) {
+      setPartyPass(INITIAL_PARTY_PASS);
+      saveToStorage(STORAGE_KEYS.PARTY_PASS, INITIAL_PARTY_PASS);
+    }
+  }, [weekendPass, partyPass, passClockTick]);
 
   const setAppMode = useCallback((_newMode: AppMode) => {
     // No-op: La aplicación opera siempre en modo unificado.
@@ -645,6 +711,11 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
   const setUserPlan = useCallback((plan: UserSubscriptionTier) => {
     setUserPlanState(plan);
     saveToStorage(STORAGE_KEYS.PLAN, plan);
+    if (uidRef.current && uidRef.current !== "local-user" && uidRef.current !== "unauthenticated") {
+      saveFullUserDataToCloud(uidRef.current, { userPlan: plan }).catch((err) =>
+        console.warn("Fallo al sincronizar userPlan en Firestore:", err)
+      );
+    }
     audioEngine.playSignalSent();
   }, []);
 
@@ -657,15 +728,122 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
       expiresAt,
     };
     setWeekendPass(pass);
+    setPassClockTick(Date.now());
     saveToStorage(STORAGE_KEYS.WEEKEND_PASS, pass);
-    setUserPlanState("unlimited");
-    saveToStorage(STORAGE_KEYS.PLAN, "unlimited");
     audioEngine.playSubBass(80);
   }, []);
 
+  const activatePartyPass = useCallback((eventId?: string) => {
+    const expiresAt = new Date(
+      Date.now() + FREE_TIER_LIMITS.partyPassDurationHours * 60 * 60 * 1000
+    ).toISOString();
+    const pass: PartyPassState = {
+      isActive: true,
+      expiresAt,
+      eventId,
+    };
+    setPartyPass(pass);
+    setPassClockTick(Date.now());
+    saveToStorage(STORAGE_KEYS.PARTY_PASS, pass);
+    audioEngine.playSubBass(70);
+  }, []);
+
   const isUnlimited = useMemo(
-    () => userPlan === "unlimited" || userPlan === "pro" || weekendPass?.isActive,
-    [userPlan, weekendPass]
+    () =>
+      userPlan === "unlimited" ||
+      userPlan === "pro" ||
+      isTemporaryPassActive(weekendPass, passClockTick) ||
+      isTemporaryPassActive(partyPass, passClockTick),
+    [userPlan, weekendPass, partyPass, passClockTick]
+  );
+
+  const incognitoMode = Boolean(isUnlimited && appSettings.incognitoMode);
+  const silentReadMode = Boolean(isUnlimited && appSettings.silentReadMode);
+
+  const toggleIncognitoMode = useCallback((): boolean => {
+    if (!isUnlimited) {
+      openUnlimitedModal();
+      return false;
+    }
+    const next = !appSettings.incognitoMode;
+    updateAppSettings({ incognitoMode: next });
+    audioEngine.playPulse();
+    return true;
+  }, [isUnlimited, appSettings.incognitoMode, updateAppSettings, openUnlimitedModal]);
+
+  const toggleSilentReadMode = useCallback((): boolean => {
+    if (!isUnlimited) {
+      openUnlimitedModal();
+      return false;
+    }
+    const next = !appSettings.silentReadMode;
+    updateAppSettings({ silentReadMode: next });
+    audioEngine.playPulse();
+    return true;
+  }, [isUnlimited, appSettings.silentReadMode, updateAppSettings, openUnlimitedModal]);
+
+  const canClaimWeeklyFlash = useMemo(
+    () =>
+      Boolean(
+        isUnlimited && isWeeklyFlashAvailable(appSettings.lastWeeklyFlashClaimedAt)
+      ),
+    [isUnlimited, appSettings.lastWeeklyFlashClaimedAt]
+  );
+
+  const weeklyFlashDaysRemaining = useMemo(
+    () => getWeeklyFlashDaysRemaining(appSettings.lastWeeklyFlashClaimedAt),
+    [appSettings.lastWeeklyFlashClaimedAt]
+  );
+
+  const markWeeklyFlashClaimed = useCallback(() => {
+    updateAppSettings({ lastWeeklyFlashClaimedAt: new Date().toISOString() });
+  }, [updateAppSettings]);
+
+  const savedFilterPresets = useMemo(
+    () => (Array.isArray(appSettings.savedFilterPresets) ? appSettings.savedFilterPresets : []),
+    [appSettings.savedFilterPresets]
+  );
+
+  const saveFilterPreset = useCallback(
+    (
+      name: string,
+      presetFilters: Partial<FilterState>
+    ): { ok: boolean; reason?: "not_unlimited" | "empty" | "limit" } => {
+      if (!isUnlimited) {
+        openUnlimitedModal();
+        return { ok: false, reason: "not_unlimited" };
+      }
+      const cleanName = name.trim();
+      if (!cleanName) return { ok: false, reason: "empty" };
+      if (savedFilterPresets.length >= FREE_TIER_LIMITS.maxSavedFilterPresets) {
+        return { ok: false, reason: "limit" };
+      }
+      const entry: RadarFilterPreset = {
+        id: `preset-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        name: cleanName.slice(0, 40),
+        filters: presetFilters,
+        createdAt: new Date().toISOString(),
+      };
+      updateAppSettings({
+        savedFilterPresets: [entry, ...savedFilterPresets].slice(
+          0,
+          FREE_TIER_LIMITS.maxSavedFilterPresets
+        ),
+      });
+      audioEngine.playSuccess();
+      return { ok: true };
+    },
+    [isUnlimited, openUnlimitedModal, savedFilterPresets, updateAppSettings]
+  );
+
+  const deleteFilterPreset = useCallback(
+    (id: string) => {
+      updateAppSettings({
+        savedFilterPresets: savedFilterPresets.filter((p) => p.id !== id),
+      });
+      audioEngine.playPulse();
+    },
+    [savedFilterPresets, updateAppSettings]
   );
 
   const syncCloudNow = useCallback(async () => {
@@ -711,12 +889,12 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
       coverUrl?: string;
       photos?: AlbumPhoto[];
     }): { success: boolean; error?: string } => {
-      if (userPlan === "free") {
+      if (!isUnlimited) {
         const existingCount = userAlbums.filter((a) => a.privacy === data.privacy).length;
         const maxAllowed =
           data.privacy === "public"
-            ? FREE_TIER_LIMITS.maxPublicAlbums
-            : FREE_TIER_LIMITS.maxPrivateAlbums;
+            ? quotaSettings.maxPublicAlbumsFree
+            : quotaSettings.maxPrivateAlbumsFree;
 
         if (existingCount >= maxAllowed) {
           return {
@@ -724,6 +902,17 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
             error: `Límite de versión gratuita alcanzado: solo puedes tener ${maxAllowed} álbum ${
               data.privacy === "public" ? "público" : "privado (Bóveda)"
             }. Elimina el existente o mejora tu suscripción.`,
+          };
+        }
+
+        if (
+          !quotaSettings.canUseVideoFree &&
+          data.photos?.some((p) => p.mediaType === "video")
+        ) {
+          return {
+            success: false,
+            error:
+              "Los clips de video HD están disponibles con Vessel Unlimited o Pase Noche.",
           };
         }
       }
@@ -758,7 +947,13 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
       audioEngine.playSignalSent();
       return { success: true };
     },
-    [userPlan, userAlbums]
+    [
+      isUnlimited,
+      quotaSettings.canUseVideoFree,
+      quotaSettings.maxPrivateAlbumsFree,
+      quotaSettings.maxPublicAlbumsFree,
+      userAlbums,
+    ]
   );
 
   const deleteAlbum = useCallback((albumId: string) => {
@@ -781,13 +976,34 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
     saveToStorage(STORAGE_KEYS.ALBUMS, nextAlbums);
   }, [userAlbums]);
 
-  const registerAlbumSharedWith = useCallback((albumId: string, profileId: string) => {
-    setUserAlbums((prev) => {
-      const next = prev.map((a) => {
-        if (a.id === albumId) {
-          const currentShared = a.sharedWithProfileIds || [];
-          if (!currentShared.includes(profileId)) {
-            const updated: UserAlbum = { ...a, sharedWithProfileIds: [...currentShared, profileId] };
+  const registerAlbumSharedWith = useCallback(
+    (albumId: string, profileId: string, durationHours?: number | null) => {
+      const nowIso = new Date().toISOString();
+      const expiresAt =
+        isUnlimited && durationHours && durationHours > 0
+          ? new Date(Date.now() + durationHours * 60 * 60 * 1000).toISOString()
+          : null;
+
+      setUserAlbums((prev) => {
+        const next = prev.map((a) => {
+          if (a.id === albumId) {
+            const currentShared = a.sharedWithProfileIds || [];
+            const nextShared = currentShared.includes(profileId)
+              ? currentShared
+              : [...currentShared, profileId];
+            const nextGrants = {
+              ...(a.sharedGrants || {}),
+              [profileId]: {
+                profileId,
+                grantedAt: nowIso,
+                expiresAt,
+              },
+            };
+            const updated: UserAlbum = {
+              ...a,
+              sharedWithProfileIds: nextShared,
+              sharedGrants: nextGrants,
+            };
             if (uidRef.current && uidRef.current !== "local-user") {
               saveCloudAlbum(uidRef.current, updated).catch((err) =>
                 console.warn("Fallo al sincronizar sharedWithProfileIds en Firestore:", err)
@@ -795,21 +1011,28 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
             }
             return updated;
           }
-        }
-        return a;
+          return a;
+        });
+        saveToStorage(STORAGE_KEYS.ALBUMS, next);
+        return next;
       });
-      saveToStorage(STORAGE_KEYS.ALBUMS, next);
-      return next;
-    });
-  }, []);
+    },
+    [isUnlimited]
+  );
 
   const unregisterAlbumSharedWith = useCallback((albumId: string, profileId: string) => {
     setUserAlbums((prev) => {
       const next = prev.map((a) => {
-        if (a.id === albumId && a.sharedWithProfileIds?.includes(profileId)) {
+        if (
+          a.id === albumId &&
+          (a.sharedWithProfileIds?.includes(profileId) || a.sharedGrants?.[profileId])
+        ) {
+          const nextGrants = { ...(a.sharedGrants || {}) };
+          delete nextGrants[profileId];
           const updated: UserAlbum = {
             ...a,
-            sharedWithProfileIds: a.sharedWithProfileIds.filter((p) => p !== profileId),
+            sharedWithProfileIds: (a.sharedWithProfileIds || []).filter((p) => p !== profileId),
+            sharedGrants: nextGrants,
           };
           if (uidRef.current && uidRef.current !== "local-user") {
             saveCloudAlbum(uidRef.current, updated).catch((err) =>
@@ -829,7 +1052,11 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
     setUserAlbums((prev) => {
       const next = prev.map((a) => {
         if (a.id === albumId) {
-          const updated: UserAlbum = { ...a, sharedWithProfileIds: [] };
+          const updated: UserAlbum = {
+            ...a,
+            sharedWithProfileIds: [],
+            sharedGrants: {},
+          };
           if (uidRef.current && uidRef.current !== "local-user") {
             saveCloudAlbum(uidRef.current, updated).catch((err) =>
               console.warn("Fallo al revocar sharedWithProfileIds en Firestore:", err)
@@ -859,6 +1086,11 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
         uploadProgress?: number;
       }
     ) => {
+      if (photo.mediaType === "video" && !isUnlimited && !quotaSettings.canUseVideoFree) {
+        audioEngine.playError();
+        openUnlimitedModal();
+        return;
+      }
       const newPhoto: AlbumPhoto = {
         id: photo.id || `media-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
         url: photo.url,
@@ -935,7 +1167,7 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
       });
       audioEngine.playPulse();
     },
-    [onAvatarUpdated]
+    [onAvatarUpdated, isUnlimited, quotaSettings.canUseVideoFree, openUnlimitedModal]
   );
 
   const updatePhotoInAlbum = useCallback(
@@ -1083,7 +1315,20 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
       closeUnlimitedModal,
       weekendPass,
       activateWeekendPass,
+      partyPass,
+      activatePartyPass,
       isUnlimited,
+      quotaSettings,
+      incognitoMode,
+      silentReadMode,
+      toggleIncognitoMode,
+      toggleSilentReadMode,
+      canClaimWeeklyFlash,
+      weeklyFlashDaysRemaining,
+      markWeeklyFlashClaimed,
+      savedFilterPresets,
+      saveFilterPreset,
+      deleteFilterPreset,
       featureFlags,
     }),
     [
@@ -1129,7 +1374,20 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
       closeUnlimitedModal,
       weekendPass,
       activateWeekendPass,
+      partyPass,
+      activatePartyPass,
       isUnlimited,
+      quotaSettings,
+      incognitoMode,
+      silentReadMode,
+      toggleIncognitoMode,
+      toggleSilentReadMode,
+      canClaimWeeklyFlash,
+      weeklyFlashDaysRemaining,
+      markWeeklyFlashClaimed,
+      savedFilterPresets,
+      saveFilterPreset,
+      deleteFilterPreset,
       featureFlags,
     ]
   );

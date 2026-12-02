@@ -29,6 +29,7 @@ import { BrutalistButton, BrutalistModal, BrutalistSwitch, BrutalistInput } from
 interface IdentityVerificationModalProps {
   onClose: () => void;
   embedded?: boolean;
+  initialStep?: StepType;
 }
 
 type StepType = "oauth" | "liveness" | "avatar" | "success";
@@ -36,6 +37,7 @@ type StepType = "oauth" | "liveness" | "avatar" | "success";
 export const IdentityVerificationModal: React.FC<IdentityVerificationModalProps> = ({
   onClose,
   embedded = false,
+  initialStep = "oauth",
 }) => {
   const {
     verifyIdentity,
@@ -48,7 +50,7 @@ export const IdentityVerificationModal: React.FC<IdentityVerificationModalProps>
   } = useAuth();
   const { t, language } = useSettings();
 
-  const [step, setStep] = useState<StepType>("oauth");
+  const [step, setStep] = useState<StepType>(initialStep);
   const [selectedMethod, setSelectedMethod] = useState<VerificationMethod>("oauth_google");
   const [authProvider, setAuthProvider] = useState<"google" | "direct">("google");
   const [codenameInput, setCodenameInput] = useState(myProfile.codename || "VESSEL_USER");

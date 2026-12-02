@@ -55,6 +55,8 @@ const { mockAudioEngine, mockVesselState } = vi.hoisted(() => {
       pactSheetPartnerId: "partner-1",
       getPactByChatId: vi.fn(() => samplePact),
       createOrUpdatePact: vi.fn(() => samplePact),
+      proposePact: vi.fn(() => samplePact),
+      cancelPact: vi.fn(),
       acceptPact: vi.fn(),
       currentUserUid: "me",
       myProfile: { id: "me", codename: "YO" },
@@ -115,28 +117,21 @@ describe("Paso 5 · El Pacto Táctico Unificado & Hold-to-Reveal", () => {
     vi.clearAllMocks();
   });
 
-  describe("TacticalPactSheet — Flujo Simplificado en 3 Pasos (Ola 2)", () => {
-    it("renderiza la Bottom Sheet con los 3 pasos simplificados", () => {
+  describe("TacticalPactSheet — Flujo Pacto Express (3 Bloques)", () => {
+    it("renderiza la Bottom Sheet con los 3 bloques rápidos de Pacto Express", () => {
       render(<TacticalPactSheet />);
 
-      // Título y Cabecera
       expect(screen.getByText(/Pactar Encuentro/i)).toBeInTheDocument();
-      expect(screen.getByText("3 PASOS")).toBeInTheDocument();
+      expect(screen.getByText("EXPRESS")).toBeInTheDocument();
 
-      // Paso 1: ¿Dónde y cuándo? + Waypoints en 2 fases + En camino
-      expect(screen.getByText("1. ¿Dónde y cuándo?")).toBeInTheDocument();
-      expect(screen.getAllByText(/Mi casa/i).length).toBeGreaterThanOrEqual(1);
-      expect(screen.getByText(/Fase 1 · Esquina pública/i)).toBeInTheDocument();
-      expect(screen.getByText(/Fase 2 · Depto \(se abre al llegar\)/i)).toBeInTheDocument();
-      expect(screen.getByText(/Avisar que salí/i)).toBeInTheDocument();
+      expect(screen.getByText("1. ¿Cuándo?")).toBeInTheDocument();
+      expect(screen.getByText("Ahora")).toBeInTheDocument();
+      expect(screen.getByText("2. ¿Dónde?")).toBeInTheDocument();
+      expect(screen.getByText("Mi lugar")).toBeInTheDocument();
+      expect(screen.getByText("3. Onda del encuentro")).toBeInTheDocument();
+      expect(screen.getByText("Directo")).toBeInTheDocument();
 
-      // Paso 2: Cuidados y despedida
-      expect(screen.getByText("2. Cuidados y despedida")).toBeInTheDocument();
-      expect(screen.getAllByText(/PrEP \+ I=I/i).length).toBeGreaterThanOrEqual(1);
-      expect(screen.getAllByText(/Sin sobremesa/i).length).toBeGreaterThanOrEqual(1);
-
-      // Paso 3: Deslizar para confirmar
-      expect(screen.getByText(/3\. Deslizá para confirmar el encuentro/i)).toBeInTheDocument();
+      expect(screen.getByTestId("propose-pact-submit-btn")).toBeInTheDocument();
     });
 
     it("renderiza la barra táctil limpia y el botón ergonómico de cerrar a la izquierda", () => {
@@ -145,21 +140,19 @@ describe("Paso 5 · El Pacto Táctico Unificado & Hold-to-Reveal", () => {
       const dragHandle = screen.getByTestId("pact-sheet-drag-handle");
       expect(dragHandle).toBeInTheDocument();
 
-      // Botón cerrar a la izquierda (44x44px target)
-      const closeBtn = screen.getByRole("button", { name: /Cerrar El Pacto/i });
+      const closeBtn = screen.getByRole("button", { name: /Cerrar Pacto/i });
       expect(closeBtn).toBeInTheDocument();
       fireEvent.click(closeBtn);
       expect(mockVesselState.closePactSheet).toHaveBeenCalled();
     });
 
-    it("permite firmar mediante SwipeToAcceptButton y desencadena la aceptación", async () => {
+    it("permite proponer el encuentro en 1 toque mediante proposePact", async () => {
       render(<TacticalPactSheet />);
 
-      const acceptBtn = screen.getByRole("button", { name: /Deslizá para (Sellar El Pacto|confirmar el encuentro)/i });
-      fireEvent.keyDown(acceptBtn, { key: "Enter" });
+      const submitBtn = screen.getByTestId("propose-pact-submit-btn");
+      fireEvent.click(submitBtn);
 
-      expect(mockVesselState.createOrUpdatePact).toHaveBeenCalled();
-      expect(mockVesselState.acceptPact).toHaveBeenCalledWith("pact-1");
+      expect(mockVesselState.proposePact).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -188,7 +181,6 @@ describe("Paso 5 · El Pacto Táctico Unificado & Hold-to-Reveal", () => {
           profile={dummyProfile}
           language="es"
           t={TRANSLATIONS.es}
-          activeRendezvous={null}
           revealedBlurredMediaIds={{}}
           archivedMediaIds={{}}
           onBurn={vi.fn()}
@@ -197,11 +189,6 @@ describe("Paso 5 · El Pacto Táctico Unificado & Hold-to-Reveal", () => {
           onArchivePhoto={vi.fn()}
           onRevokeAlbumAccess={vi.fn()}
           onUnrevokeAlbumAccess={vi.fn()}
-          onUpdateEncounterTicketStatus={vi.fn()}
-          onConfirmH2Ticket={vi.fn()}
-          onOpenRendezvousSheet={vi.fn()}
-          onCancelRendezvousPin={vi.fn()}
-          onUnlockPhase2Waypoint={vi.fn()}
         />
       );
 

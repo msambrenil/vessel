@@ -26,11 +26,6 @@ import { ActiveNavView } from "@/types/vessel";
 const EnRouteBanner = lazyComponent(() =>
   import("@/components/radar/EnRouteBanner").then((m) => ({ default: m.EnRouteBanner }))
 );
-const UpcomingEncounterBanner = lazyComponent(() =>
-  import("@/components/radar/UpcomingEncounterBanner").then((m) => ({
-    default: m.UpcomingEncounterBanner,
-  }))
-);
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -42,7 +37,15 @@ export function AppShell({ children, activeViewOverride }: AppShellProps) {
   const router = useRouter();
   const { activeView, setActiveView } = useRadarMatrix();
   const { enRouteState, batteryEngineState } = useLogistics();
-  const { isAuthenticated, authUser } = useAuth();
+  const {
+    isAuthenticated,
+    authUser,
+    isAuthModalOpen,
+    authModalMode,
+    closeAuthModal,
+    isLivenessModalOpen,
+    closeLivenessModal,
+  } = useAuth();
   const settings = useSettingsOptional();
 
   const [vipGateUnlocked, setVipGateUnlocked] = useState<boolean>(false);
@@ -73,6 +76,37 @@ export function AppShell({ children, activeViewOverride }: AppShellProps) {
       });
     }
   }, [settings, pathname, router]);
+
+  // Zero-Modal bridge: any openAuthModal() call navigates directly to /auth
+  useEffect(() => {
+    if (!isAuthModalOpen) return;
+    const mode = authModalMode || "login";
+    closeAuthModal();
+    if (mode === "verify") {
+      if (pathname !== "/account/verify") {
+        safeStartViewTransition(() => {
+          router.push("/account/verify");
+        });
+      }
+      return;
+    }
+    if (pathname !== "/auth") {
+      safeStartViewTransition(() => {
+        router.push(`/auth?mode=${encodeURIComponent(mode)}`);
+      });
+    }
+  }, [isAuthModalOpen, authModalMode, closeAuthModal, pathname, router]);
+
+  // Zero-Modal bridge: any openLivenessModal() call navigates directly to /account/verify?method=liveness
+  useEffect(() => {
+    if (!isLivenessModalOpen) return;
+    closeLivenessModal();
+    if (pathname !== "/account/verify") {
+      safeStartViewTransition(() => {
+        router.push("/account/verify?method=liveness");
+      });
+    }
+  }, [isLivenessModalOpen, closeLivenessModal, pathname, router]);
 
   const currentView: ActiveNavView = useMemo(() => {
     if (pathname?.startsWith("/chat") || pathname?.startsWith("/groups")) return "chat";
@@ -137,7 +171,7 @@ export function AppShell({ children, activeViewOverride }: AppShellProps) {
   const hasFloatingBottomBanner =
     isRootPrimaryView &&
     isMounted &&
-    (enRouteState.isActive || currentView === "grid");
+    enRouteState.isActive;
 
   useEffect(() => {
     if (currentView !== activeView) {
@@ -406,7 +440,6 @@ export function AppShell({ children, activeViewOverride }: AppShellProps) {
               >
                 <div className="w-full max-w-[2200px] mx-auto px-2 sm:px-5 lg:px-8 pointer-events-auto space-y-1.5">
                   {enRouteState.isActive && <EnRouteBanner />}
-                  {currentView === "grid" && <UpcomingEncounterBanner />}
                 </div>
               </aside>
             )}

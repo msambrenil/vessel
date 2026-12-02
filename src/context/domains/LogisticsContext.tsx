@@ -299,7 +299,8 @@ export const LogisticsProvider: React.FC<LogisticsProviderProps> = ({
   // Nightlife
   const [nightlifeEvents, setNightlifeEvents] = useState<NightlifeEvent[]>(MOCK_NIGHTLIFE_EVENTS);
   const [activeCheckin, setActiveCheckin] = useState<EventCheckin | null>(null);
-  const [partyPass, setPartyPass] = useState<PartyPassState>({ isActive: false, expiresAt: null });
+  const settingsCtx = useSettings();
+  const { partyPass, activatePartyPass } = settingsCtx;
 
   const [isNightlifeModalOpen, setIsNightlifeModalOpen] = useState(false);
 
@@ -326,11 +327,6 @@ export const LogisticsProvider: React.FC<LogisticsProviderProps> = ({
     const localCheckin = loadFromStorage<EventCheckin | null>(STORAGE_KEYS.NIGHTLIFE_CHECKIN, null);
     if (localCheckin && new Date(localCheckin.expiresAt).getTime() > Date.now()) {
       setActiveCheckin(localCheckin);
-    }
-
-    const localPartyPass = loadFromStorage<PartyPassState>(STORAGE_KEYS.PARTY_PASS, { isActive: false, expiresAt: null });
-    if (localPartyPass.isActive && localPartyPass.expiresAt && new Date(localPartyPass.expiresAt).getTime() > Date.now()) {
-      setPartyPass(localPartyPass);
     }
   }, []);
 
@@ -551,12 +547,21 @@ export const LogisticsProvider: React.FC<LogisticsProviderProps> = ({
     audioEngine.playVesselCrescendoAlert();
   }, [enRouteState.targetProfileId, onSendChatMessage]);
 
+  const enRouteMetricsRef = useRef({
+    etaMinutes: enRouteState.etaMinutes,
+    distanceMeters: enRouteState.distanceMeters,
+  });
+  enRouteMetricsRef.current = {
+    etaMinutes: enRouteState.etaMinutes,
+    distanceMeters: enRouteState.distanceMeters,
+  };
+
   // Telemetría en Vivo de Viaje "En Camino" (Recálculo dinámico de ETA y Distancia)
   useEffect(() => {
     if (!enRouteState.isActive || enRouteState.isArrived || !enRouteState.startedAt) return;
 
     const startedTime = new Date(enRouteState.startedAt).getTime();
-    const initialEta = enRouteState.etaMinutes || 15;
+    const initialEta = enRouteMetricsRef.current.etaMinutes || 15;
 
     const interval = setInterval(() => {
       if (typeof document !== "undefined" && document.hidden) return;
@@ -566,7 +571,7 @@ export const LogisticsProvider: React.FC<LogisticsProviderProps> = ({
       const remainingMinutes = Math.max(0, Math.ceil(initialEta - elapsedMinutes));
 
       // 1. Si hay coordenadas de destino y del usuario, recalcular distancia en metros
-      let currentDistance = enRouteState.distanceMeters;
+      let currentDistance = enRouteMetricsRef.current.distanceMeters;
       if (enRouteState.destinationCoords && myCoordinates) {
         currentDistance = calculateHaversineDistance(
           myCoordinates.lat,
@@ -574,10 +579,13 @@ export const LogisticsProvider: React.FC<LogisticsProviderProps> = ({
           enRouteState.destinationCoords.lat,
           enRouteState.destinationCoords.lng
         );
-      } else if (enRouteState.distanceMeters > 50) {
+      } else if (enRouteMetricsRef.current.distanceMeters > 50) {
         // Reducción proporcional según tiempo transcurrido
         const ratio = Math.max(0.05, remainingMinutes / Math.max(1, initialEta));
-        currentDistance = Math.max(40, Math.round(enRouteState.distanceMeters * ratio));
+        currentDistance = Math.max(
+          40,
+          Math.round(enRouteMetricsRef.current.distanceMeters * ratio)
+        );
       }
 
       // 2. Comprobar auto-llegada (menos de 50 metros o tiempo agotado)
@@ -1262,19 +1270,6 @@ export const LogisticsProvider: React.FC<LogisticsProviderProps> = ({
     });
   }, []);
 
-  const activatePartyPass = useCallback((eventId?: string) => {
-    const newPass: PartyPassState = {
-      isActive: true,
-      expiresAt: new Date(
-        Date.now() + FREE_TIER_LIMITS.partyPassDurationHours * 3600 * 1000
-      ).toISOString(),
-      eventId,
-    };
-    setPartyPass(newPass);
-    saveToStorage(STORAGE_KEYS.PARTY_PASS, newPass);
-    audioEngine.playSubBass(70);
-  }, []);
-
   const value = useMemo<LogisticsContextType>(
     () => ({
       myHostCard,
@@ -1445,6 +1440,10 @@ export const LogisticsProvider: React.FC<LogisticsProviderProps> = ({
       checkOutOfEvent,
       updateEventZone,
       activatePartyPass,
+      confirmPartyArrivalLock,
+      isGpsHibernating,
+      lastGpsPingAt,
+      setTravelModeCity,
     ]
   );
 

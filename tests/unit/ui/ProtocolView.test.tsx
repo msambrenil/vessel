@@ -193,15 +193,13 @@ describe("ProtocolView — Alternativa B: WYSIWYG Bento Hub con Drawers Modulare
     );
   });
 
-  it("debe permitir cambiar de 'Pongo Casa' a 'Voy Yo' en la barra de estado rápido con 1 tap", () => {
+  it("navega a /account/vibe como editor único al tocar la fila de '¿LUGAR HOY?'", () => {
     render(<ProtocolView />);
 
-    const voyYoBtn = screen.getByRole("button", { name: /Voy Yo/i });
-    fireEvent.click(voyYoBtn);
+    const hostingCard = screen.getByRole("button", { name: /¿LUGAR HOY\?/i });
+    fireEvent.click(hostingCard);
 
-    expect(mockUpdateMyProfile).toHaveBeenCalledWith(
-      expect.objectContaining({ mobility: "Voy a la tuya / Viajo 🚗" })
-    );
+    expect(mockPush).toHaveBeenCalledWith("/account/vibe");
   });
 
   it("no debe renderizar el bloque '¿Qué pinta hoy?' en ProtocolView (trasladado a la pestaña Vibe)", () => {

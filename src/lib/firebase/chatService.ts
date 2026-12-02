@@ -3,6 +3,7 @@
 import {
   collection,
   doc,
+  getDoc,
   setDoc,
   addDoc,
   updateDoc,
@@ -17,7 +18,7 @@ import {
   Unsubscribe,
 } from "firebase/firestore";
 import { db } from "./config";
-import { ChatMessage, UserBoundarySetting } from "@/types/vessel";
+import { ChatMessage, SavedQuickReply, UserBoundarySetting } from "@/types/vessel";
 
 const CHATS_COLLECTION = "vessel_chats";
 
@@ -44,21 +45,24 @@ export const subscribeToChatMessages = (
           mediaAttachment: data.mediaAttachment,
           isBurnOnView: data.isBurnOnView || false,
           isBurned: data.isBurned || false,
+          burnDurationSeconds:
+            typeof data.burnDurationSeconds === "number" ? data.burnDurationSeconds : undefined,
+          burnOpenedAt:
+            typeof data.burnOpenedAt === "number" ? data.burnOpenedAt : undefined,
           isRead: Boolean(data.isRead),
           isRevoked: data.isRevoked || false,
           revokedAt: data.revokedAt,
           isKindClosure: data.isKindClosure || false,
           timestamp: data.timestamp || "Ahora",
-          isRendezvousPin: data.isRendezvousPin || false,
-          rendezvousData: data.rendezvousData,
+          createdAt: data.createdAt,
+          isPactCard: data.isPactCard || false,
+          pactId: data.pactId,
+          pactSnapshot: data.pactSnapshot,
+          isTestimonialPrompt: data.isTestimonialPrompt || false,
           isVoiceMessage: data.isVoiceMessage || false,
           voiceData: data.voiceData,
-          isPreFlightChecklist: data.isPreFlightChecklist || false,
-          preFlightData: data.preFlightData,
           isEnRouteAlert: data.isEnRouteAlert || false,
           enRouteData: data.enRouteData,
-          isSecureWaypoint: data.isSecureWaypoint || false,
-          waypointData: data.waypointData,
           isItsExposureAlert: data.isItsExposureAlert || false,
           itsExposureData: data.itsExposureData,
         };
@@ -124,6 +128,13 @@ export const sendCloudMessage = async (
     const participants = chatId.split("_").filter(Boolean);
     const chatDocRef = doc(db, CHATS_COLLECTION, chatId);
 
+    const safePreview =
+      message.isBurnOnView || message.mediaAttachment?.mode === "view_once"
+        ? "Mensaje efímero"
+        : message.isPactCard
+        ? "Propuesta de encuentro"
+        : (message.text ?? "").slice(0, 80);
+
     // Registrar metadatos del canal padre para que aparezca en la bandeja del destinatario en tiempo real
     await setDoc(
       chatDocRef,
@@ -131,7 +142,7 @@ export const sendCloudMessage = async (
         chatId,
         participants,
         lastSenderId: message.senderId,
-        lastMessagePreview: (message.text ?? "").slice(0, 80),
+        lastMessagePreview: safePreview,
         updatedAtRaw: serverTimestamp(),
       }),
       { merge: true }
@@ -160,7 +171,7 @@ export const sendCloudMessage = async (
 };
 
 /**
- * Quema o autodestruye un mensaje efímero
+ * Quema o autodestruye un mensaje efímero limpiando texto, media y audio en Firestore
  */
 export const burnCloudMessage = async (
   chatId: string,
@@ -170,13 +181,88 @@ export const burnCloudMessage = async (
     const msgRef = doc(db, CHATS_COLLECTION, chatId, "messages", messageId);
     await updateDoc(msgRef, {
       isBurned: true,
-      text: "[CONTENIDO AUTODESTRUIDO TRAS LECTURA]",
+      text: "",
       mediaUrl: null,
+      mediaAttachment: null,
+      voiceData: null,
       burnedAt: serverTimestamp(),
     });
+    const chatDocRef = doc(db, CHATS_COLLECTION, chatId);
+    await setDoc(
+      chatDocRef,
+      {
+        lastMessagePreview: "Mensaje efímero eliminado",
+        updatedAtRaw: serverTimestamp(),
+      },
+      { merge: true }
+    ).catch(() => {});
     return true;
   } catch (error) {
     console.warn("Aviso destruyendo mensaje en Firestore:", error);
+    return false;
+  }
+};
+
+/**
+ * Purga mensajes efímeros legados (quemados o sin quemar) y pins de encuentro obsoletos de un chat en Firestore
+ */
+export const purgeLegacyEphemeralMessagesInChat = async (
+  chatId: string
+): Promise<number> => {
+  if (!chatId || !db) return 0;
+  try {
+    const messagesRef = collection(db, CHATS_COLLECTION, chatId, "messages");
+    const snapshot = await getDocs(messagesRef);
+    let deletedCount = 0;
+    const deletions: Promise<void>[] = [];
+    snapshot.docs.forEach((docSnap) => {
+      const data = docSnap.data();
+      const mode = data.mediaAttachment?.mode;
+      const shouldDelete = Boolean(
+        data.isBurnOnView ||
+          data.isBurned ||
+          data.isRendezvousPin ||
+          mode === "view_once" ||
+          mode === "timed_expiry"
+      );
+      if (shouldDelete) {
+        deletedCount++;
+        deletions.push(deleteDoc(docSnap.ref));
+      }
+    });
+    if (deletions.length > 0) {
+      await Promise.all(deletions);
+      const chatDocRef = doc(db, CHATS_COLLECTION, chatId);
+      await setDoc(
+        chatDocRef,
+        {
+          lastMessagePreview: "",
+          updatedAtRaw: serverTimestamp(),
+        },
+        { merge: true }
+      ).catch(() => {});
+    }
+    return deletedCount;
+  } catch (error) {
+    console.warn("Aviso purgando mensajes efímeros en Firestore:", error);
+    return 0;
+  }
+};
+
+/**
+ * Anula/elimina un mensaje puntual de Firestore para ambos participantes
+ */
+export const deleteCloudMessage = async (
+  chatId: string,
+  messageId: string
+): Promise<boolean> => {
+  if (!chatId || !messageId || !db) return false;
+  try {
+    const msgRef = doc(db, CHATS_COLLECTION, chatId, "messages", messageId);
+    await deleteDoc(msgRef);
+    return true;
+  } catch (error) {
+    console.warn("[VESSEL Chat] Error eliminando mensaje en Firestore:", error);
     return false;
   }
 };
@@ -190,15 +276,69 @@ export const markCloudMessagesAsRead = async (
 ): Promise<void> => {
   if (!chatId || !messageIds || messageIds.length === 0 || !db) return;
   try {
-    for (const msgId of messageIds) {
-      if (!msgId) continue;
-      const msgRef = doc(db, CHATS_COLLECTION, chatId, "messages", msgId);
-      setDoc(msgRef, { isRead: true }, { merge: true }).catch((err) =>
-        console.warn(`[VESSEL Chat] Error marcando mensaje ${msgId} como leído:`, err)
-      );
-    }
+    const validIds = messageIds.filter(Boolean);
+    if (validIds.length === 0) return;
+    await Promise.allSettled(
+      validIds.map((msgId) => {
+        const msgRef = doc(db, CHATS_COLLECTION, chatId, "messages", msgId);
+        return updateDoc(msgRef, { isRead: true });
+      })
+    );
   } catch (error) {
     console.warn("[VESSEL Chat] Error en markCloudMessagesAsRead:", error);
+  }
+};
+
+/**
+ * Obtiene los mensajes preferidos guardados del usuario en Firestore (máximo 5)
+ */
+export const fetchUserSavedReplies = async (uid: string): Promise<SavedQuickReply[]> => {
+  if (!uid || uid === "local-user" || uid === "unauthenticated" || !db || (!("app" in db) && !("type" in db))) {
+    return [];
+  }
+  try {
+    const userRef = doc(db, "vessel_users", uid);
+    const snap = await getDoc(userRef);
+    if (!snap.exists()) return [];
+    const raw = snap.data()?.savedQuickReplies;
+    if (!Array.isArray(raw)) return [];
+    return raw
+      .filter(
+        (item): item is SavedQuickReply =>
+          Boolean(item && typeof item.id === "string" && typeof item.text === "string")
+      )
+      .slice(0, 20);
+  } catch (error) {
+    console.warn("[VESSEL Chat] Error leyendo mensajes preferidos:", error);
+    return [];
+  }
+};
+
+/**
+ * Sincroniza la librería de mensajes preferidos (5 Free / 20 Unlimited) en Firestore
+ */
+export const syncUserSavedReplies = async (
+  uid: string,
+  replies: SavedQuickReply[],
+  maxCount: number = 20
+): Promise<boolean> => {
+  if (!uid || uid === "local-user" || uid === "unauthenticated" || !db || (!("app" in db) && !("type" in db))) {
+    return false;
+  }
+  try {
+    const userRef = doc(db, "vessel_users", uid);
+    await setDoc(
+      userRef,
+      sanitizeForFirestore({
+        savedQuickReplies: replies.slice(0, maxCount),
+        updatedAt: serverTimestamp(),
+      }),
+      { merge: true }
+    );
+    return true;
+  } catch (error) {
+    console.warn("[VESSEL Chat] Error guardando mensajes preferidos en Firestore:", error);
+    return false;
   }
 };
 

@@ -54,7 +54,6 @@ const { mockAudioEngine, mockVesselState } = vi.hoisted(() => {
       unreadPulsesCount: 0,
       hasMutualPulse: vi.fn((id: string) => id === "profile-1"),
       diaryEntries: [],
-      activeRendezvous: null,
       getProfileDossier: vi.fn(() => null),
       setSelectedProfile: vi.fn(),
       setActiveView: vi.fn(),

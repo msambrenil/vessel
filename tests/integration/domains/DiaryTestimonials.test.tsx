@@ -3,6 +3,7 @@ import React from "react";
 import { renderHook, act } from "@testing-library/react";
 import { DiaryProvider, useDiary } from "@/context/domains/DiaryContext";
 import * as testimonialService from "@/lib/firebase/testimonialService";
+import { canLeaveTestimonialForUser } from "@/lib/testimonials/eligibility";
 
 // Mock de AuthContext y SettingsContext para aislar el dominio de Diario
 vi.mock("@/context/domains/AuthContext", () => ({
@@ -221,6 +222,64 @@ describe("DiaryTestimonials — Integración de Testimonios Consensuados & Botiq
       });
 
       expect(result.current.diaryEntries.some((e) => e.id === createdEntry.id)).toBe(false);
+    });
+  });
+
+  describe("Elegibilidad de Testimonios (Pacto o Chat Bilateral)", () => {
+    it("bloquea testimonio si no hay pacto completado ni chat bilateral (>=2 mensajes cada uno)", () => {
+      const res = canLeaveTestimonialForUser({
+        profileId: "partner-1",
+        currentUserId: "me",
+        messages: [
+          { id: "1", senderId: "me", text: "Hola", timestamp: "10:00" },
+          { id: "2", senderId: "partner-1", text: "Buenas", timestamp: "10:01" },
+        ],
+      });
+      expect(res.eligible).toBe(false);
+      expect(res.reason).toBe("locked");
+    });
+
+    it("habilita testimonio tras conversación bilateral de al menos 2 mensajes por lado", () => {
+      const res = canLeaveTestimonialForUser({
+        profileId: "partner-1",
+        currentUserId: "me",
+        messages: [
+          { id: "1", senderId: "me", text: "Hola", timestamp: "10:00" },
+          { id: "2", senderId: "partner-1", text: "Buenas", timestamp: "10:01" },
+          { id: "3", senderId: "me", text: "Todo bien?", timestamp: "10:02" },
+          { id: "4", senderId: "partner-1", text: "Genial", timestamp: "10:03" },
+        ],
+      });
+      expect(res.eligible).toBe(true);
+      expect(res.method).toBe("mutual_chat");
+      expect(res.reason).toBe("mutual_chat");
+    });
+
+    it("habilita testimonio con insignia pact_completed cuando existe un pacto concretado", () => {
+      const res = canLeaveTestimonialForUser({
+        profileId: "partner-1",
+        currentUserId: "me",
+        messages: [],
+        pacts: {
+          p1: {
+            id: "p1",
+            chatId: "me_partner-1",
+            partyA: { userId: "me" },
+            partyB: { userId: "partner-1" },
+            timeWindow: { start: 1, end: 2 },
+            hostLocation: { hostUserId: "me", amenities: [], type: "private_space" },
+            resonanceSnapshot: [],
+            exitProtocol: "fast_encounter",
+            status: "completed",
+            safetyCheck: {},
+            createdAt: 1,
+            updatedAt: 2,
+          },
+        },
+      });
+      expect(res.eligible).toBe(true);
+      expect(res.method).toBe("pact_completed");
+      expect(res.reason).toBe("pact_completed");
     });
   });
 });

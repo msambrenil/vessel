@@ -27,6 +27,8 @@ export interface CloudPulsePayload {
   fromCodename?: string;
   isRead: boolean;
   returned: boolean;
+  isPriority?: boolean;
+  note?: string;
   timestamp: string;
   createdAtRaw?: unknown;
 }
@@ -38,9 +40,12 @@ export const sendPulseToCloud = async (
   fromUid: string,
   fromProfileId: string,
   toProfileId: string,
-  fromCodename?: string
+  fromCodename?: string,
+  options?: { isPriority?: boolean; note?: string }
 ): Promise<string | null> => {
   if (!fromUid || fromUid === "local-user" || !toProfileId) return null;
+
+  const cleanNote = options?.note?.trim().slice(0, 80) || undefined;
 
   try {
     const pulsesRef = collection(db, PULSES_COLLECTION);
@@ -53,6 +58,8 @@ export const sendPulseToCloud = async (
         fromCodename: fromCodename || fromProfileId,
         isRead: false,
         returned: false,
+        isPriority: Boolean(options?.isPriority),
+        note: cleanNote,
         timestamp: new Date().toISOString(),
         createdAtRaw: serverTimestamp(),
       })
@@ -96,6 +103,8 @@ export const subscribeToIncomingPulses = (
             timestamp: data.timestamp || new Date().toISOString(),
             isRead: !!data.isRead,
             returned: !!data.returned,
+            isPriority: Boolean(data.isPriority),
+            note: typeof data.note === "string" && data.note.trim() ? data.note.trim() : undefined,
           };
         })
         .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());

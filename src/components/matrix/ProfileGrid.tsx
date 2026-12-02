@@ -24,6 +24,7 @@ import { isProfileAvailableNow } from "@/lib/presence/availability";
 import {
   countActiveRadarFilters,
   hasDeepRadarFilters,
+  hasSurgicalFiltersActive,
 } from "@/lib/radar/radarFilters";
 import { getRoleDisplayLabel } from "@/data/roleActionCatalog";
 import { KINK_CATALOG } from "@/data/kinkCatalog";
@@ -45,6 +46,8 @@ import {
   Star,
   Sparkles,
   X,
+  Lock,
+  ArrowUpDown,
 } from "lucide-react";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import {
@@ -87,10 +90,14 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
     profileDossiers = {},
     getMutualKinkMatches,
     radarSortBy,
+    setRadarSortBy,
   } = useRadarMatrix();
   const sortBy = radarSortBy ?? "distance";
-  const favoriteProfileIds = favIdsProp || [];
-  const { language, t, isUnlimited, openUnlimitedModal, featureFlags } = useSettings();
+  const favoriteProfileIds = React.useMemo(
+    () => favIdsProp || [],
+    [favIdsProp]
+  );
+  const { language, t, isUnlimited, openUnlimitedModal, featureFlags, quotaSettings } = useSettings();
   const duoModeEnabled = Boolean(featureFlags?.duoModeEnabled);
   const travelModeEnabled = featureFlags?.travelModeEnabled !== false;
   const { openAuthModal, currentUserUid } = useAuth();
@@ -302,8 +309,48 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
       });
     }
 
+    if (sortBy === "respect") {
+      return list.sort((a, b) => {
+        if (a.isCurrentUser) return -1;
+        if (b.isCurrentUser) return 1;
+
+        const tierA = getPriorityTier(a);
+        const tierB = getPriorityTier(b);
+        if (tierA !== tierB) {
+          return tierB - tierA;
+        }
+
+        const respA = a.respectScore ?? 0;
+        const respB = b.respectScore ?? 0;
+        if (respB !== respA) {
+          return respB - respA;
+        }
+
+        return a.distanceMeters - b.distanceMeters;
+      });
+    }
+
     return list;
   }, [filteredProfiles, sortBy, getPriorityTier, mutualMatchesMap]);
+
+  const activeSurgicalFilter = React.useMemo(
+    () => hasSurgicalFiltersActive(filters),
+    [filters]
+  );
+
+  const effectiveFreeCap = activeSurgicalFilter
+    ? (quotaSettings?.freeProFilterPreviewCount ?? FREE_TIER_LIMITS.freeProFilterPreviewCount)
+    : (quotaSettings?.maxFreeProfilesInMatrix ?? FREE_TIER_LIMITS.maxFreeProfilesInMatrix);
+
+  const handleSelectSort = (nextSort: "distance" | "recent" | "affinity" | "respect") => {
+    if (nextSort !== "distance" && !isUnlimited) {
+      audioEngine.playSubBass(60);
+      openUnlimitedModal();
+      return;
+    }
+    audioEngine.playPulse();
+    setRadarSortBy(nextSort);
+  };
 
   // Set O(1) de favoritos memorizado para eliminar búsquedas lineales en el render loop
   const favoriteIdsSet = React.useMemo(
@@ -677,6 +724,44 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
               variant="cyan"
               onClick={() => toggleQuickFilter("verified")}
             />
+            <span className="inline-flex items-center gap-1 pl-1 border-l border-glass-rim/35 shrink-0">
+              <FilterPill
+                size="sm"
+                testId="radar-sort-distance"
+                icon={<ArrowUpDown className="w-3 h-3" />}
+                label={pickLang(language, "Cerca", "Nearby", "Perto")}
+                active={sortBy === "distance"}
+                variant="default"
+                onClick={() => handleSelectSort("distance")}
+              />
+              <FilterPill
+                size="sm"
+                testId="radar-sort-recent"
+                icon={!isUnlimited ? <Lock className="w-3 h-3" /> : undefined}
+                label={pickLang(language, "Recientes", "Recent", "Recentes")}
+                active={sortBy === "recent"}
+                variant="violet"
+                onClick={() => handleSelectSort("recent")}
+              />
+              <FilterPill
+                size="sm"
+                testId="radar-sort-affinity"
+                icon={!isUnlimited ? <Lock className="w-3 h-3" /> : undefined}
+                label={pickLang(language, "Sintonía", "Affinity", "Sintonia")}
+                active={sortBy === "affinity"}
+                variant="violet"
+                onClick={() => handleSelectSort("affinity")}
+              />
+              <FilterPill
+                size="sm"
+                testId="radar-sort-respect"
+                icon={!isUnlimited ? <Lock className="w-3 h-3" /> : undefined}
+                label={pickLang(language, "Respeto", "Respect", "Respeito")}
+                active={sortBy === "respect"}
+                variant="emerald"
+                onClick={() => handleSelectSort("respect")}
+              />
+            </span>
           </HorizontalScrollRail>
         </GlassEffectContainer>
       </div>
@@ -694,56 +779,70 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
       {sortedProfiles.length > 0 ? (
         <div className="flex flex-col flex-1 px-2.5 sm:px-4 lg:px-6 pt-1 space-y-3">
           <div className="@container grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-2.5 sm:gap-3.5 lg:gap-4">
-            {sortedProfiles.map((profile, index) => {
-              const isLockedByLimit =
-                !isUnlimited &&
-                FREE_TIER_LIMITS.isGridQuotaEnforced &&
-                index >= FREE_TIER_LIMITS.maxFreeProfilesInMatrix;
-              const showPromoAfterThis =
-                !isUnlimited &&
-                FREE_TIER_LIMITS.isGridQuotaEnforced &&
-                index === FREE_TIER_LIMITS.maxFreeProfilesInMatrix - 1;
+            {(() => {
+              const nonSelfTotal = sortedProfiles.filter((p) => !p.isCurrentUser).length;
+              let nonSelfIndex = -1;
 
-              return (
-                <React.Fragment key={profile.id}>
-                  <div className="[content-visibility:auto] [contain-intrinsic-size:0_260px]">
-                    <ProfileCard
-                      profile={profile}
-                      onSelect={onSelectProfile}
-                      onOpenChat={onOpenChat}
-                      onOpenRendezvous={handleOpenRendezvous}
-                      isPriority={index < 4}
-                      isLockedByGridLimit={isLockedByLimit}
-                      isFavorite={favoriteIdsSet.has(profile.id)}
-                      onToggleFavorite={toggleFavoriteProfile}
-                      signalCount={transmissions[profile.id] || 0}
-                      onTransmitSignal={transmitSignal}
-                      isAttenuated={
-                        boundaries[profile.id]?.radarVisibility === "attenuated"
-                      }
-                      dossierRating={profileDossiers[profile.id]?.rating || null}
-                      customAlias={
-                        profileDossiers[profile.id]?.customAlias || null
-                      }
-                      mutualMatches={
-                        mutualMatchesMap.get(profile.id) ?? EMPTY_MUTUAL_MATCHES
-                      }
-                      language={language}
-                      isUnlimited={isUnlimited}
-                      openUnlimitedModal={openUnlimitedModal}
-                      activeSignal={activeSignalsMap.get(profile.id) || null}
-                      duoModeEnabled={duoModeEnabled}
-                    />
-                  </div>
-                  {showPromoAfterThis && (
-                    <MatrixUnlimitedPromoCard
-                      key="unlimited-matrix-promo-divider"
-                      totalProfilesCount={sortedProfiles.length}
-                    />
-                  )}
-                </React.Fragment>
-              );
-            })}
+              return sortedProfiles.map((profile, index) => {
+                if (!profile.isCurrentUser) {
+                  nonSelfIndex += 1;
+                }
+                const isLockedByLimit =
+                  !isUnlimited &&
+                  FREE_TIER_LIMITS.isGridQuotaEnforced &&
+                  !profile.isCurrentUser &&
+                  nonSelfIndex >= effectiveFreeCap;
+                const showPromoAfterThis =
+                  !isUnlimited &&
+                  FREE_TIER_LIMITS.isGridQuotaEnforced &&
+                  !profile.isCurrentUser &&
+                  nonSelfIndex === effectiveFreeCap - 1 &&
+                  nonSelfTotal > effectiveFreeCap;
+
+                return (
+                  <React.Fragment key={profile.id}>
+                    <div className="[content-visibility:auto] [contain-intrinsic-size:0_260px]">
+                      <ProfileCard
+                        profile={profile}
+                        onSelect={onSelectProfile}
+                        onOpenChat={onOpenChat}
+                        onOpenRendezvous={handleOpenRendezvous}
+                        isPriority={index < 4}
+                        isLockedByGridLimit={isLockedByLimit}
+                        isFavorite={favoriteIdsSet.has(profile.id)}
+                        onToggleFavorite={toggleFavoriteProfile}
+                        signalCount={transmissions[profile.id] || 0}
+                        onTransmitSignal={transmitSignal}
+                        isAttenuated={
+                          boundaries[profile.id]?.radarVisibility === "attenuated"
+                        }
+                        dossierRating={profileDossiers[profile.id]?.rating || null}
+                        customAlias={
+                          profileDossiers[profile.id]?.customAlias || null
+                        }
+                        mutualMatches={
+                          mutualMatchesMap.get(profile.id) ?? EMPTY_MUTUAL_MATCHES
+                        }
+                        language={language}
+                        isUnlimited={isUnlimited}
+                        maxFreeRadarDistanceMeters={quotaSettings?.maxFreeRadarDistanceMeters}
+                        openUnlimitedModal={openUnlimitedModal}
+                        activeSignal={activeSignalsMap.get(profile.id) || null}
+                        duoModeEnabled={duoModeEnabled}
+                      />
+                    </div>
+                    {showPromoAfterThis && (
+                      <MatrixUnlimitedPromoCard
+                        key="unlimited-matrix-promo-divider"
+                        totalProfilesCount={nonSelfTotal}
+                        unlockedCount={effectiveFreeCap}
+                        mode={activeSurgicalFilter ? "pro_filter" : "grid"}
+                      />
+                    )}
+                  </React.Fragment>
+                );
+              });
+            })()}
           </div>
 
           {sortedProfiles.length === 1 &&

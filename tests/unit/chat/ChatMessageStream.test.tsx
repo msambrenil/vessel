@@ -42,15 +42,14 @@ const mockMessages: ChatMessage[] = [
 ];
 
 describe("ChatMessageStream — Optimización de Renderizado y Virtualización Nativa", () => {
-  it("renderiza los mensajes aplicando content-visibility:auto para contención de renderizado", () => {
-    const { container } = render(
+  it("renderiza todos los mensajes sin height sintético para garantizar scroll exacto al final", () => {
+    render(
       <ChatMessageStream
         messages={mockMessages}
         profile={mockProfile}
         language="es"
         t={TRANSLATIONS.es}
         quickReplies={["Dale", "Voy"]}
-        activeRendezvous={null}
         revealedBlurredMediaIds={{}}
         archivedMediaIds={{}}
         messagesEndRef={{ current: null }}
@@ -61,17 +60,12 @@ describe("ChatMessageStream — Optimización de Renderizado y Virtualización N
         onArchivePhoto={vi.fn()}
         onRevokeAlbumAccess={vi.fn()}
         onUnrevokeAlbumAccess={vi.fn()}
-        onUpdateEncounterTicketStatus={vi.fn()}
-        onConfirmH2Ticket={vi.fn()}
-        onOpenRendezvousSheet={vi.fn()}
-        onCancelRendezvousPin={vi.fn()}
-        onUnlockPhase2Waypoint={vi.fn()}
       />
     );
 
     const messageWrappers = screen.getAllByTestId("chat-message-item-wrapper");
     expect(messageWrappers.length).toBe(2);
-    expect(messageWrappers[0].className).toContain("[content-visibility:auto]");
+    expect(messageWrappers[0].className).not.toContain("[content-visibility:auto]");
     expect(screen.getByText("Hola che, ¿estás cerca?")).toBeInTheDocument();
     expect(screen.getByText("Sí, a 3 cuadras. ¿Tenés lugar?")).toBeInTheDocument();
   });
@@ -85,7 +79,6 @@ describe("ChatMessageStream — Optimización de Renderizado y Virtualización N
         language="es"
         t={TRANSLATIONS.es}
         quickReplies={["¿Dónde estás?", "Cerveza en mano"]}
-        activeRendezvous={null}
         revealedBlurredMediaIds={{}}
         archivedMediaIds={{}}
         messagesEndRef={{ current: null }}
@@ -96,11 +89,6 @@ describe("ChatMessageStream — Optimización de Renderizado y Virtualización N
         onArchivePhoto={vi.fn()}
         onRevokeAlbumAccess={vi.fn()}
         onUnrevokeAlbumAccess={vi.fn()}
-        onUpdateEncounterTicketStatus={vi.fn()}
-        onConfirmH2Ticket={vi.fn()}
-        onOpenRendezvousSheet={vi.fn()}
-        onCancelRendezvousPin={vi.fn()}
-        onUnlockPhase2Waypoint={vi.fn()}
       />
     );
 

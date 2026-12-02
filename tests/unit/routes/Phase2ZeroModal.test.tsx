@@ -88,7 +88,6 @@ describe("Zero-Modal — Fase 2 (Filtros Radar y Noche Viva)", () => {
       immediateHostOnly: false,
       selectedKinks: [],
       energyVibes: [],
-      substanceAtmospheres: [],
       onlyAntiGhost: false,
       onlyVerified: false,
       onlyMutualKinks: false,

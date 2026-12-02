@@ -22,6 +22,7 @@ import {
   subscribeToDemoProfilesStatus,
   DemoDataStatus,
 } from "@/lib/firebase/seedService";
+import { purgeLegacyEphemeralAndPactsCloud } from "@/lib/admin/adminService";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import {
   AdminPageHeader,
@@ -78,9 +79,11 @@ export const SystemVersionTab: React.FC<SystemVersionTabProps> = ({ currentStaff
   const [isConfirmLogoutOpen, setIsConfirmLogoutOpen] = useState(false);
   const [isConfirmSeedOpen, setIsConfirmSeedOpen] = useState(false);
   const [isConfirmPurgeOpen, setIsConfirmPurgeOpen] = useState(false);
+  const [isConfirmResetChatsOpen, setIsConfirmResetChatsOpen] = useState(false);
 
   const [demoStatus, setDemoStatus] = useState<DemoDataStatus>({ count: 0, hasDemoData: false });
   const [isDemoActionLoading, setIsDemoActionLoading] = useState(false);
+  const [isResetChatsLoading, setIsResetChatsLoading] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -641,6 +644,20 @@ export const SystemVersionTab: React.FC<SystemVersionTabProps> = ({ currentStaff
               <span>Purgar Demos</span>
             </BrutalistButton>
           </div>
+
+          <BrutalistButton
+            variant="outline"
+            disabled={!canExecuteCommands || isResetChatsLoading}
+            isLoading={isResetChatsLoading}
+            onClick={() => {
+              audioEngine.playSubBass(50);
+              setIsConfirmResetChatsOpen(true);
+            }}
+            className="w-full"
+          >
+            <Trash2 className="w-4 h-4" />
+            <span>Limpiar efímeros y pactos</span>
+          </BrutalistButton>
         </StealthCard>
       </div>
 
@@ -809,6 +826,30 @@ export const SystemVersionTab: React.FC<SystemVersionTabProps> = ({ currentStaff
         title="¿Purgar Perfiles Demo de Firestore?"
         description="Eliminará todos los documentos con isDemo: true dejando únicamente usuarios reales en el Radar."
         confirmLabel="Confirmar & Purgar BD"
+        cancelLabel="Cancelar"
+      />
+
+      <ConfirmDialog
+        isOpen={isConfirmResetChatsOpen}
+        onClose={() => setIsConfirmResetChatsOpen(false)}
+        onConfirm={async () => {
+          setIsResetChatsLoading(true);
+          try {
+            const res = await purgeLegacyEphemeralAndPactsCloud(currentStaff);
+            setIsConfirmResetChatsOpen(false);
+            notifyFeedback(
+              `Limpieza completada: ${res.deletedMessages} efímeros y ${res.deletedPacts} pactos eliminados en ${res.scannedChats} chats.`,
+              "success"
+            );
+          } finally {
+            setIsResetChatsLoading(false);
+          }
+        }}
+        tone="danger"
+        isLoading={isResetChatsLoading}
+        title="¿Limpiar mensajes efímeros y pactos?"
+        description="Elimina de Firestore y del almacenamiento local los mensajes efímeros antiguos, pins obsoletos y pactos previos sin borrar chats normales."
+        confirmLabel="Confirmar limpieza"
         cancelLabel="Cancelar"
       />
     </div>

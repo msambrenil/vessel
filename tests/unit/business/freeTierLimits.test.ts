@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { FREE_TIER_LIMITS } from "@/lib/business/freeTierLimits";
+import { FREE_TIER_LIMITS, SUBSCRIPTION_PRICING } from "@/lib/business/freeTierLimits";
 
 describe("Reglas de Negocio — FREE_TIER_LIMITS & Cuotas de Usuario", () => {
   describe("Constantes de Límites del Plan Free", () => {
@@ -10,11 +10,16 @@ describe("Reglas de Negocio — FREE_TIER_LIMITS & Cuotas de Usuario", () => {
       expect(FREE_TIER_LIMITS.maxBioLength).toBe(280);
       expect(FREE_TIER_LIMITS.canUseVideo).toBe(false);
       expect(FREE_TIER_LIMITS.maxFreeRadarDistanceMeters).toBe(10000);
-      expect(FREE_TIER_LIMITS.maxFreeProfilesInMatrix).toBe(99);
-      expect(FREE_TIER_LIMITS.isGridQuotaEnforced).toBe(false);
+      expect(FREE_TIER_LIMITS.maxFreeProfilesInMatrix).toBe(50);
+      expect(FREE_TIER_LIMITS.isGridQuotaEnforced).toBe(true);
+      expect(FREE_TIER_LIMITS.freeProFilterPreviewCount).toBe(2);
+      expect(FREE_TIER_LIMITS.maxFreeSavedReplies).toBe(5);
+      expect(FREE_TIER_LIMITS.maxUnlimitedSavedReplies).toBe(20);
+      expect(FREE_TIER_LIMITS.maxFreeFavorites).toBe(10);
       expect(FREE_TIER_LIMITS.partyPassDurationHours).toBe(24);
       expect(FREE_TIER_LIMITS.weekendPassDurationHours).toBe(72);
       expect(FREE_TIER_LIMITS.signalFlashDurationMinutes).toBe(30);
+      expect(SUBSCRIPTION_PRICING.monthlyUsd).toBe(9.99);
     });
   });
 

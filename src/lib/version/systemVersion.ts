@@ -10,11 +10,33 @@ export interface SystemVersionEntry {
   isCurrent?: boolean;
 }
 
-export const CURRENT_SYSTEM_VERSION = "v2.20.0";
-export const SYSTEM_BUILD_TIMESTAMP = "2026-12-01T15:40:00-03:00";
-export const SYSTEM_BUILD_FORMATTED = "01/12/2026, 03:40:00 p. m. ART";
+export const CURRENT_SYSTEM_VERSION = "v2.21.0";
+export const SYSTEM_BUILD_TIMESTAMP = "2026-12-02T01:46:00-03:00";
+export const SYSTEM_BUILD_FORMATTED = "02/12/2026, 01:46:00 a. m. ART";
 
 export const SYSTEM_CHANGELOG: SystemVersionEntry[] = [
+  {
+    version: "v2.21.0",
+    releaseDate: "2026-12-02T01:46:00-03:00",
+    formattedDate: "02/12/2026, 01:46 ART",
+    title: "Pacto Express, Mensajes Efímeros, Testimonios, Vessel Unlimited & Cuotas Admin en Vivo",
+    type: "feature",
+    modules: [
+      "Pacto Express Bidireccional & Testimonios End-to-End (FEAT-265)",
+      "Unificación UX Zero-Modal & Preferidos de Chat (FEAT-266)",
+      "Suite Completa VESSEL UNLIMITED & Visitas/Auditoría en Vivo (FEAT-267)",
+      "Cuotas Admin en Vivo en Firestore, Expiración de Pases & Poda Integral (FEAT-268)",
+    ],
+    description:
+      "Entrega integral que consolida Pacto Express con persistencia bidireccional, mensajería efímera autodestructiva real, testimonios consensuados, librería de mensajes preferidos con persistencia exacta de leídos/scroll, suite completa VESSEL UNLIMITED con bloqueo táctico y visitas/bóvedas en vivo, y remediación completa de auditoría conectando cuotas del Plan Free en tiempo real desde /admin a Firestore junto con expiración real de pases y poda de código legado.",
+    changes: [
+      "Pacto Express y Testimonios (FEAT-265): Flujo único bidireccional en Firestore (vessel_chats/*/pacts) sin fricción manual, mensajería efímera centrada con autodestrucción real en vista/cierre, y WriteTestimonialSheet unificado con suscripción pública en vivo.",
+      "Unificación UX y Chat Fixes (FEAT-266): Una sola forma clara por tarea (poda de subsistemas legados y modales redundantes), scroll siempre al final del hilo, persistencia real de chats leídos (CHAT_READ_IDS) y librería de Mensajes Preferidos.",
+      "Suite VESSEL UNLIMITED y Toques (FEAT-267): Tope dinámico en grilla + bloqueo de tap/chat en fichas bloqueadas, 2 muestras en filtros Pro, Quién te vio + Auditoría de Bóveda en vivo, llaves 2h/24h, Incógnito Pro, Lectura Silenciosa + Visto ✓✓ + anular envío, y corrección de avatares en Toques.",
+      "Cuotas Admin en Vivo y Auditoría (FEAT-268): Sincronización en tiempo real de cuotas Free desde /admin (MembershipsTab) vía vessel_system_control, expiración estricta de Party Pass y Weekend Pass, borrado en cascada completo de cuentas, erradicación de /placeholder-avatar.png con monogramas y Apariencia Dual Claro/Oscuro estricta.",
+    ],
+    isCurrent: true,
+  },
   {
     version: "v2.20.0",
     releaseDate: "2026-12-01T15:40:00-03:00",
@@ -37,7 +59,7 @@ export const SYSTEM_CHANGELOG: SystemVersionEntry[] = [
       "Marco Legal Propietario (es/en/pt): Migración completa de AGPL-3.0 a software propietario con suscripciones pagas en /terminos, /privacidad y pie de página cálido.",
       "Pulido UX y Depuración: Unificación global de cabeceras Liquid Glass (SubrouteGlassHeader), ancho completo desktop (max-w-[2200px]), eliminación de trampas de scroll vertical, corrección de desborde horizontal en la tarjeta principal de /account y remoción de bloques de salud obsoletos.",
     ],
-    isCurrent: true,
+    isCurrent: false,
   },
   {
     version: "v2.19.0",

@@ -4,12 +4,10 @@ import React, { createContext, useContext, useState, useEffect, useMemo, useCall
 import {
   ChatMessage,
   ChatMediaAttachment,
-  RendezvousPin,
   UserBoundarySetting,
-  PreFlightChecklist,
-  SecureWaypoint,
   VesselProfile,
-  EncounterTicket,
+  EncounterPact,
+  SavedQuickReply,
 } from "@/types/vessel";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import {
@@ -17,11 +15,16 @@ import {
   subscribeToUserActiveChats,
   sendCloudMessage,
   burnCloudMessage,
+  purgeLegacyEphemeralMessagesInChat,
   revokeCloudSharedAlbum,
   syncBoundarySetting,
   deleteBoundarySetting,
   markCloudMessagesAsRead,
+  deleteCloudMessage,
+  fetchUserSavedReplies,
+  syncUserSavedReplies,
 } from "@/lib/firebase/chatService";
+import { FREE_TIER_LIMITS, canUnsendMessage } from "@/lib/business/freeTierLimits";
 import {
   loadFromStorage,
   saveToStorage,
@@ -34,6 +37,7 @@ import { fetchPublicProfileById } from "@/lib/firebase/profileService";
 import { formatLocalizedDate, formatLocalizedTime } from "@/lib/i18n";
 import { useAuth } from "./AuthContext";
 import { useOptionalI18n } from "./I18nContext";
+import { useSettingsOptional } from "./SettingsContext";
 
 const INITIAL_MESSAGES: Record<string, ChatMessage[]> = {
   "vessel-01": [
@@ -105,18 +109,73 @@ const persistChatMessages = (next: Record<string, ChatMessage[]>) => {
   scheduleDeferredSave(STORAGE_KEYS.CHAT_MESSAGES, next, 100);
 };
 
+const isExpiredTimedMedia = (msg: ChatMessage): boolean => {
+  if (
+    msg.mediaAttachment?.mode === "timed_expiry" &&
+    msg.mediaAttachment.expiresAt
+  ) {
+    const expMs = Date.parse(msg.mediaAttachment.expiresAt);
+    return !Number.isNaN(expMs) && expMs <= Date.now();
+  }
+  return false;
+};
+
+const CLEANUP_EPHEMERAL_STORAGE_FLAG = "vessel_cleanup_ephemeral_pacts_v2";
+
+const stripLegacyEphemeralMessages = (
+  source: Record<string, ChatMessage[]>
+): Record<string, ChatMessage[]> => {
+  const cleaned: Record<string, ChatMessage[]> = {};
+  for (const [partnerId, thread] of Object.entries(source || {})) {
+    if (!Array.isArray(thread)) continue;
+    cleaned[partnerId] = thread.filter((m) => {
+      const mode = m.mediaAttachment?.mode;
+      return !(
+        m.isBurnOnView ||
+        m.isBurned ||
+        (m as unknown as Record<string, unknown>).isRendezvousPin ||
+        mode === "view_once" ||
+        mode === "timed_expiry"
+      );
+    });
+  }
+  return cleaned;
+};
+
+export const MAX_SAVED_REPLIES = FREE_TIER_LIMITS.maxFreeSavedReplies;
+export const MAX_UNLIMITED_SAVED_REPLIES = FREE_TIER_LIMITS.maxUnlimitedSavedReplies;
+
+export interface SavedReplyMutationResult {
+  ok: boolean;
+  reason?: "empty" | "limit" | "duplicate";
+}
+
+export interface UnsendMessageResult {
+  ok: boolean;
+  reason?: "not_unlimited" | "expired" | "not_owner" | "not_found";
+}
+
 export interface ChatContextType {
   chatMessages: Record<string, ChatMessage[]>;
   unreadMessagesCount: number;
   activeChatProfileId: string | null;
   setActiveChatProfileId: (id: string | null) => void;
   markMessagesAsRead: (profileId: string) => void;
-  sendChatMessage: (profileId: string, text: string, isBurnOnView?: boolean) => void;
+  savedReplies: SavedQuickReply[];
+  maxSavedReplies: number;
+  addSavedReply: (
+    text: string,
+    attachedAlbum?: { id: string; title: string } | null
+  ) => SavedReplyMutationResult;
+  removeSavedReply: (id: string) => void;
+  unsendChatMessage: (profileId: string, messageId: string) => UnsendMessageResult;
+  sendChatMessage: (profileId: string, text: string, isBurnOnView?: boolean, burnDurationSeconds?: number) => void;
   retryChatMessage: (profileId: string, messageId: string) => void;
   sendVoiceMessage: (profileId: string, audioDataUri: string, durationSeconds: number, waveform: number[], isBurnOnView?: boolean) => void;
   sendMediaChatMessage: (profileId: string, media: ChatMediaAttachment, text?: string) => void;
   sendKindClosureMessage: (profileId: string, messageText: string) => void;
-  sendRendezvousPin: (profileId: string, profileCodename?: string, distanceMeters?: number) => void;
+  sendPactMessage: (profileId: string, pact: EncounterPact) => void;
+  sendTestimonialPromptMessage: (profileId: string, partnerCodename: string) => void;
   burnMessage: (profileId: string, messageId: string) => void;
   burnMediaMessage: (profileId: string, messageId: string) => void;
   markMediaMessageAsViewed: (profileId: string, messageId: string) => void;
@@ -129,9 +188,6 @@ export interface ChatContextType {
   perChatRetention: Record<string, "ephemeral" | "persistent">;
   getChatRetentionForProfile: (profileId: string) => "ephemeral" | "persistent";
   toggleChatRetention: (profileId?: string) => void;
-  activeRendezvous: RendezvousPin | null;
-  dismissRendezvous: () => void;
-  cancelRendezvousPin: (profileId: string) => void;
   boundaries: Record<string, UserBoundarySetting>;
   applyBoundaryProtocol: (targetProfileId: string, setting: Partial<UserBoundarySetting>) => void;
   removeBoundaryProtocol: (targetProfileId: string) => void;
@@ -140,30 +196,12 @@ export interface ChatContextType {
   boundaryModalTargetProfileId: string | null;
   openBoundaryModal: (profileId: string) => void;
   closeBoundaryModal: () => void;
-  isPreFlightModalOpen: boolean;
-  preFlightTargetProfile: VesselProfile | null;
-  openPreFlightModal: (profile: VesselProfile) => void;
-  closePreFlightModal: () => void;
-  sendPreFlightChecklist: (
-    profileId: string,
-    checklist: Omit<PreFlightChecklist, "id" | "senderId" | "receiverId" | "createdAt">
-  ) => void;
-  sendEncounterTicketMessage: (profileId: string, ticket: EncounterTicket) => void;
   isSendMediaModalOpen: boolean;
   openSendMediaModal: () => void;
   closeSendMediaModal: () => void;
   activeMediaViewerAttachment: ChatMediaAttachment | null;
   openMediaViewer: (media: ChatMediaAttachment) => void;
   closeMediaViewer: () => void;
-  secureWaypoints: Record<string, SecureWaypoint>;
-  sendSecureWaypoint: (
-    targetProfileId: string,
-    phase1Corner: string,
-    phase2Address: string,
-    accessNotes?: string
-  ) => void;
-  unlockPhase2Waypoint: (waypointId: string, targetProfileId: string) => void;
-  cancelSecureWaypoint: (waypointId: string, targetProfileId: string) => void;
 }
 
 const ChatContext = createContext<ChatContextType | undefined>(undefined);
@@ -181,6 +219,14 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
 }) => {
   const { authUser, currentUserUid, myProfile } = useAuth();
   const i18n = useOptionalI18n();
+  const settings = useSettingsOptional();
+  const isUnlimited = Boolean(settings?.isUnlimited);
+  const silentReadMode = Boolean(settings?.silentReadMode);
+  const freeSavedRepliesLimit =
+    settings?.quotaSettings?.maxFreeSavedReplies ?? MAX_SAVED_REPLIES;
+  const maxSavedReplies = isUnlimited
+    ? MAX_UNLIMITED_SAVED_REPLIES
+    : freeSavedRepliesLimit;
   const activeLanguageRef = useRef(i18n?.language ?? "es");
   activeLanguageRef.current = i18n?.language ?? "es";
 
@@ -190,10 +236,19 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
     chatMessagesRef.current = chatMessages;
   }, [chatMessages]);
   const [activeChatProfileId, setActiveChatProfileId] = useState<string | null>(null);
+  const activeChatProfileIdRef = useRef<string | null>(null);
+  useEffect(() => {
+    activeChatProfileIdRef.current = activeChatProfileId;
+  }, [activeChatProfileId]);
+  const localReadIdsRef = useRef<Set<string>>(
+    new Set(loadFromStorage<string[]>(STORAGE_KEYS.CHAT_READ_IDS, []))
+  );
+  const [savedReplies, setSavedReplies] = useState<SavedQuickReply[]>(() =>
+    loadFromStorage<SavedQuickReply[]>(STORAGE_KEYS.SAVED_REPLIES, []).slice(0, MAX_SAVED_REPLIES)
+  );
   const [discoveredPartnerIds, setDiscoveredPartnerIds] = useState<string[]>([]);
   const [chatRetentionMode, setChatRetentionMode] = useState<"ephemeral" | "persistent">("persistent");
   const [perChatRetention, setPerChatRetention] = useState<Record<string, "ephemeral" | "persistent">>({});
-  const [activeRendezvous, setActiveRendezvous] = useState<RendezvousPin | null>(null);
 
   const [boundaries, setBoundaries] = useState<Record<string, UserBoundarySetting>>(INITIAL_BOUNDARIES);
   const boundariesRef = useRef(boundaries);
@@ -203,13 +258,8 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
   const [isBoundaryModalOpen, setIsBoundaryModalOpen] = useState(false);
   const [boundaryModalTargetProfileId, setBoundaryModalTargetProfileId] = useState<string | null>(null);
 
-  const [isPreFlightModalOpen, setIsPreFlightModalOpen] = useState(false);
-  const [preFlightTargetProfile, setPreFlightTargetProfile] = useState<VesselProfile | null>(null);
-
   const [isSendMediaModalOpen, setIsSendMediaModalOpen] = useState(false);
   const [activeMediaViewerAttachment, setActiveMediaViewerAttachment] = useState<ChatMediaAttachment | null>(null);
-
-  const [secureWaypoints, setSecureWaypoints] = useState<Record<string, SecureWaypoint>>({});
 
   const unreadMessagesCount = useMemo(() => {
     let count = 0;
@@ -226,23 +276,96 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
     return count;
   }, [chatMessages]);
 
-  // Hidratación local-first
+  // Hidratación local-first + limpieza única de mensajes efímeros/pacts legados
   useEffect(() => {
+    const shouldRunCleanup =
+      typeof window !== "undefined" &&
+      !window.localStorage.getItem(CLEANUP_EPHEMERAL_STORAGE_FLAG);
+
+    const normalizeExpired = (
+      source: Record<string, ChatMessage[]>
+    ): Record<string, ChatMessage[]> => {
+      const base = shouldRunCleanup
+        ? stripLegacyEphemeralMessages(source)
+        : source;
+      const result: Record<string, ChatMessage[]> = {};
+      for (const [pid, thread] of Object.entries(base)) {
+        if (!Array.isArray(thread)) continue;
+        result[pid] = thread.map((m) =>
+          !m.isBurned && isExpiredTimedMedia(m)
+            ? {
+                ...m,
+                isBurned: true,
+                text: "",
+                mediaUrl: undefined,
+                mediaAttachment: undefined,
+              }
+            : m
+        );
+      }
+      return result;
+    };
+
+    const localReadSet = localReadIdsRef.current;
+    const applyReadFlags = (
+      source: Record<string, ChatMessage[]>
+    ): Record<string, ChatMessage[]> => {
+      const normalized = normalizeExpired(source);
+      const withRead: Record<string, ChatMessage[]> = {};
+      for (const [pid, thread] of Object.entries(normalized)) {
+        withRead[pid] = thread.map((m) =>
+          m.isRead || localReadSet.has(m.id) ? { ...m, isRead: true } : m
+        );
+      }
+      return withRead;
+    };
+
     const localChatMessages = loadFromStorage<Record<string, ChatMessage[]>>(STORAGE_KEYS.CHAT_MESSAGES, INITIAL_MESSAGES);
     if (localChatMessages && Object.keys(localChatMessages).length > 0) {
-      setChatMessages((prev) => ({ ...INITIAL_MESSAGES, ...localChatMessages }));
+      const merged = applyReadFlags({ ...INITIAL_MESSAGES, ...localChatMessages });
+      chatMessagesRef.current = merged;
+      setChatMessages(merged);
+      if (shouldRunCleanup) {
+        saveToStorage(STORAGE_KEYS.CHAT_MESSAGES, merged);
+      }
     } else {
-      setChatMessages(INITIAL_MESSAGES);
+      const initialWithRead = applyReadFlags(INITIAL_MESSAGES);
+      chatMessagesRef.current = initialWithRead;
+      setChatMessages(initialWithRead);
     }
 
     // Hidratación profunda asíncrona desde IndexedDB para colecciones voluminosas (>5MB)
     loadHeavyCollection<Record<string, ChatMessage[]>>(STORAGE_KEYS.CHAT_MESSAGES, INITIAL_MESSAGES)
       .then((idbMessages) => {
         if (idbMessages && Object.keys(idbMessages).length > 0) {
-          setChatMessages((prev) => ({ ...idbMessages, ...prev }));
+          const normalizedIdb = applyReadFlags(idbMessages);
+          setChatMessages((prev) => {
+            const combined: Record<string, ChatMessage[]> = { ...normalizedIdb };
+            for (const [pid, prevThread] of Object.entries(prev)) {
+              const idbThread = normalizedIdb[pid] || [];
+              const mergedMap = new Map<string, ChatMessage>();
+              idbThread.forEach((m) => mergedMap.set(m.id, m));
+              prevThread.forEach((m) => {
+                const fromIdb = mergedMap.get(m.id);
+                mergedMap.set(m.id, {
+                  ...m,
+                  isRead: Boolean(m.isRead || fromIdb?.isRead || localReadIdsRef.current.has(m.id)),
+                  isBurned: Boolean(m.isBurned || fromIdb?.isBurned),
+                });
+              });
+              combined[pid] = Array.from(mergedMap.values());
+            }
+            chatMessagesRef.current = combined;
+            return combined;
+          });
         }
       })
       .catch(() => {});
+
+    if (shouldRunCleanup && typeof window !== "undefined") {
+      window.localStorage.removeItem(STORAGE_KEYS.CHAT_RETENTION + "_per_chat");
+      window.localStorage.setItem(CLEANUP_EPHEMERAL_STORAGE_FLAG, String(Date.now()));
+    }
 
     const localChatRetention = loadFromStorage<"ephemeral" | "persistent">(STORAGE_KEYS.CHAT_RETENTION, "persistent");
     if (localChatRetention) setChatRetentionMode(localChatRetention);
@@ -252,9 +375,6 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
 
     const localBoundaries = loadFromStorage<Record<string, UserBoundarySetting>>(STORAGE_KEYS.BOUNDARIES, INITIAL_BOUNDARIES);
     if (localBoundaries && Object.keys(localBoundaries).length > 0) setBoundaries(localBoundaries);
-
-    const localWaypoints = loadFromStorage<Record<string, SecureWaypoint>>(STORAGE_KEYS.SECURE_WAYPOINTS, {});
-    if (localWaypoints) setSecureWaypoints(localWaypoints);
 
     // Sincronización reactiva con sembrado o purga de demos
     const handleDemoSync = () => {
@@ -300,6 +420,23 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
     });
   }, [discoveredPartnerIds, authUser]);
 
+  // Limpieza única en Firestore de mensajes efímeros y pins legados en los chats del usuario
+  useEffect(() => {
+    if (!authUser || authUser.uid === "local-user" || discoveredPartnerIds.length === 0) return;
+    if (typeof window === "undefined") return;
+    const cloudFlag = `vessel_cloud_cleanup_ephemeral_v2_${authUser.uid}`;
+    if (window.localStorage.getItem(cloudFlag)) return;
+    window.localStorage.setItem(cloudFlag, String(Date.now()));
+
+    const myUid = authUser.uid;
+    Promise.all(
+      discoveredPartnerIds.map((pid) => {
+        const chatId = [myUid, pid].sort().join("_");
+        return purgeLegacyEphemeralMessagesInChat(chatId);
+      })
+    ).catch(() => {});
+  }, [authUser, discoveredPartnerIds]);
+
   // Suscripción en tiempo real a mensajes para todos los chats activos descubiertos y el chat abierto
   useEffect(() => {
     if (!authUser || authUser.uid === "local-user") return;
@@ -316,14 +453,46 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
       const chatId = [myUid, targetUid].sort().join("_");
       const unsub = subscribeToChatMessages(chatId, (cloudMsgs) => {
         if (!cloudMsgs || cloudMsgs.length === 0) return;
-        const unreadCloudIdsToMark: string[] = [];
 
         const currentLocal = chatMessagesRef.current[targetUid] || [];
-        const existingIds = new Set(currentLocal.map((m) => m.id));
-        const hasNewIncoming = cloudMsgs.some((m) => {
+        const localById = new Map<string, ChatMessage>();
+        currentLocal.forEach((m) => localById.set(m.id, m));
+
+        const unreadCloudIdsToMark: string[] = [];
+        const expiredCloudIdsToBurn: string[] = [];
+        const newReadIdsToPersist: string[] = [];
+        let hasNewIncoming = false;
+
+        const isActiveThread = activeChatProfileIdRef.current === targetUid;
+
+        cloudMsgs.forEach((m) => {
+          const existing = localById.get(m.id);
           const isFromMe = m.senderId === myUid || m.senderId === "me";
-          return !existingIds.has(m.id) && !isFromMe;
+          if (!existing && !isFromMe) {
+            hasNewIncoming = true;
+          }
+          const alreadyLocallyRead = Boolean(
+            existing?.isRead || localReadIdsRef.current.has(m.id)
+          );
+          const expiredTimed = !m.isBurned && isExpiredTimedMedia(m);
+          if (expiredTimed) {
+            expiredCloudIdsToBurn.push(m.id);
+          }
+          if (!isFromMe && !m.isRead && (isActiveThread || alreadyLocallyRead)) {
+            unreadCloudIdsToMark.push(m.id);
+          }
+          if (!isFromMe && (isActiveThread || m.isRead) && !localReadIdsRef.current.has(m.id)) {
+            localReadIdsRef.current.add(m.id);
+            newReadIdsToPersist.push(m.id);
+          }
         });
+
+        if (newReadIdsToPersist.length > 0) {
+          saveToStorage(
+            STORAGE_KEYS.CHAT_READ_IDS,
+            Array.from(localReadIdsRef.current).slice(-500)
+          );
+        }
 
         setChatMessages((prev) => {
           const localList = prev[targetUid] || [];
@@ -333,21 +502,32 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
             const existing = mergedMap.get(m.id);
             const isFromMe = m.senderId === myUid || m.senderId === "me";
             const isRead = Boolean(
-              existing?.isRead || m.isRead || isFromMe || activeChatProfileId === targetUid
+              existing?.isRead ||
+                localReadIdsRef.current.has(m.id) ||
+                m.isRead ||
+                isFromMe ||
+                activeChatProfileIdRef.current === targetUid
             );
-            if (activeChatProfileId === targetUid && !isFromMe && !m.isRead) {
-              unreadCloudIdsToMark.push(m.id);
-            }
+            const expiredTimed = !m.isBurned && isExpiredTimedMedia(m);
             mergedMap.set(m.id, {
               ...m,
               senderId: isFromMe ? "me" : m.senderId,
               isRead,
+              isBurned: Boolean(m.isBurned || existing?.isBurned || expiredTimed),
+              text: m.isBurned || expiredTimed ? "" : m.text,
+              mediaAttachment: m.isBurned || expiredTimed ? undefined : m.mediaAttachment,
+              voiceData: m.isBurned || expiredTimed ? undefined : m.voiceData,
             });
           });
 
           const mergedList = Array.from(mergedMap.values());
           const next = { ...prev, [targetUid]: mergedList };
-          persistChatMessages(next);
+          chatMessagesRef.current = next;
+          if (newReadIdsToPersist.length > 0 || isActiveThread) {
+            saveToStorage(STORAGE_KEYS.CHAT_MESSAGES, next);
+          } else {
+            persistChatMessages(next);
+          }
           return next;
         });
 
@@ -362,6 +542,11 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
         if (unreadCloudIdsToMark.length > 0 && authUser && authUser.uid !== "local-user") {
           markCloudMessagesAsRead(chatId, unreadCloudIdsToMark).catch(() => {});
         }
+        if (expiredCloudIdsToBurn.length > 0 && authUser && authUser.uid !== "local-user") {
+          expiredCloudIdsToBurn.forEach((msgId) => {
+            burnCloudMessage(chatId, msgId).catch(() => {});
+          });
+        }
       });
       unsubscribers.push(unsub);
     });
@@ -371,13 +556,60 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
     };
   }, [activeChatProfileId, discoveredPartnerIds, authUser]);
 
+  // Hidratación de librería de mensajes preferidos (5 Free / 20 Unlimited) desde Firestore
+  useEffect(() => {
+    if (!authUser || authUser.uid === "local-user") return;
+    let cancelled = false;
+    fetchUserSavedReplies(authUser.uid)
+      .then((cloudReplies) => {
+        if (cancelled || cloudReplies.length === 0) return;
+        setSavedReplies((prev) => {
+          const seen = new Set(prev.map((r) => r.text.trim().toLowerCase()));
+          const merged = [...prev];
+          for (const item of cloudReplies) {
+            const norm = item.text.trim().toLowerCase();
+            if (!norm || seen.has(norm) || merged.length >= maxSavedReplies) continue;
+            seen.add(norm);
+            merged.push(item);
+          }
+          const clipped = merged.slice(0, maxSavedReplies);
+          saveToStorage(STORAGE_KEYS.SAVED_REPLIES, clipped);
+          return clipped;
+        });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [authUser, maxSavedReplies]);
+
   const getChatChannelId = useCallback((targetProfileId: string) => {
     const myUid = authUser?.uid || "local-user";
     return [myUid, targetProfileId].sort().join("_");
   }, [authUser]);
 
   const markMessagesAsRead = useCallback((profileId: string) => {
-    let unreadIds: string[] = [];
+    const currentMsgs = chatMessagesRef.current[profileId] || [];
+    if (currentMsgs.length === 0) return;
+
+    const unreadIds = currentMsgs
+      .filter((m) => m.senderId !== "me" && m.senderId !== "system" && !m.isRead)
+      .map((m) => m.id);
+
+    const incomingToRemember = currentMsgs
+      .filter((m) => m.senderId !== "me" && m.senderId !== "system" && !localReadIdsRef.current.has(m.id))
+      .map((m) => m.id);
+
+    if (incomingToRemember.length > 0) {
+      incomingToRemember.forEach((id) => localReadIdsRef.current.add(id));
+      saveToStorage(
+        STORAGE_KEYS.CHAT_READ_IDS,
+        Array.from(localReadIdsRef.current).slice(-500)
+      );
+    }
+
+    if (unreadIds.length === 0) return;
+
     setChatMessages((prev) => {
       const msgs = prev[profileId];
       if (!msgs || msgs.length === 0) return prev;
@@ -385,33 +617,121 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
       const updated = msgs.map((m) => {
         if (m.senderId !== "me" && m.senderId !== "system" && !m.isRead) {
           hasUnread = true;
-          unreadIds.push(m.id);
           return { ...m, isRead: true };
         }
         return m;
       });
       if (!hasUnread) return prev;
       const next = { ...prev, [profileId]: updated };
-      persistChatMessages(next);
+      chatMessagesRef.current = next;
+      saveToStorage(STORAGE_KEYS.CHAT_MESSAGES, next);
       return next;
     });
 
-    if (authUser && authUser.uid !== "local-user" && unreadIds.length > 0) {
+    if (authUser && authUser.uid !== "local-user" && !(isUnlimited && silentReadMode)) {
       const chatId = getChatChannelId(profileId);
       markCloudMessagesAsRead(chatId, unreadIds).catch((err) => {
         console.error("[ChatContext] Failed to mark messages as read in cloud:", err);
       });
     }
-  }, [authUser, getChatChannelId]);
+  }, [authUser, getChatChannelId, isUnlimited, silentReadMode]);
+
+  const addSavedReply = useCallback(
+    (
+      rawText: string,
+      attachedAlbum?: { id: string; title: string } | null
+    ): SavedReplyMutationResult => {
+      const clean = rawText.trim();
+      if (!clean) return { ok: false, reason: "empty" };
+      if (savedReplies.length >= maxSavedReplies) {
+        return { ok: false, reason: "limit" };
+      }
+      const norm = clean.toLowerCase();
+      if (savedReplies.some((r) => r.text.trim().toLowerCase() === norm)) {
+        return { ok: false, reason: "duplicate" };
+      }
+      const canAttachAlbum = Boolean(isUnlimited && attachedAlbum?.id);
+      const entry: SavedQuickReply = {
+        id: `sr-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        text: clean,
+        createdAt: new Date().toISOString(),
+        attachedAlbumId: canAttachAlbum ? attachedAlbum!.id : undefined,
+        attachedAlbumTitle: canAttachAlbum ? attachedAlbum!.title : undefined,
+      };
+      const next = [entry, ...savedReplies].slice(0, maxSavedReplies);
+      setSavedReplies(next);
+      saveToStorage(STORAGE_KEYS.SAVED_REPLIES, next);
+      if (authUser && authUser.uid !== "local-user") {
+        void syncUserSavedReplies(authUser.uid, next, maxSavedReplies);
+      }
+      audioEngine.playSuccess();
+      return { ok: true };
+    },
+    [authUser, savedReplies, maxSavedReplies, isUnlimited]
+  );
+
+  const removeSavedReply = useCallback(
+    (id: string) => {
+      setSavedReplies((prev) => {
+        const next = prev.filter((item) => item.id !== id);
+        saveToStorage(STORAGE_KEYS.SAVED_REPLIES, next);
+        if (authUser && authUser.uid !== "local-user") {
+          void syncUserSavedReplies(authUser.uid, next, maxSavedReplies);
+        }
+        return next;
+      });
+      audioEngine.playPulse();
+    },
+    [authUser, maxSavedReplies]
+  );
+
+  const unsendChatMessage = useCallback(
+    (profileId: string, messageId: string): UnsendMessageResult => {
+      if (!isUnlimited) {
+        settings?.openUnlimitedModal();
+        return { ok: false, reason: "not_unlimited" };
+      }
+      const thread = chatMessagesRef.current[profileId] || [];
+      const target = thread.find((m) => m.id === messageId);
+      if (!target) return { ok: false, reason: "not_found" };
+      if (target.senderId !== "me") return { ok: false, reason: "not_owner" };
+      if (!canUnsendMessage(target.createdAt, true)) {
+        audioEngine.playError();
+        return { ok: false, reason: "expired" };
+      }
+
+      setChatMessages((prev) => {
+        const current = prev[profileId] || [];
+        const next = {
+          ...prev,
+          [profileId]: current.filter((m) => m.id !== messageId),
+        };
+        chatMessagesRef.current = next;
+        saveToStorage(STORAGE_KEYS.CHAT_MESSAGES, next);
+        return next;
+      });
+
+      if (authUser && authUser.uid !== "local-user") {
+        const chatId = getChatChannelId(profileId);
+        void deleteCloudMessage(chatId, messageId);
+      }
+
+      audioEngine.playPulse();
+      return { ok: true };
+    },
+    [isUnlimited, settings, authUser, getChatChannelId]
+  );
 
   const sendChatMessage = useCallback(
-    (profileId: string, text: string, isBurnOnView = false) => {
+    (profileId: string, text: string, isBurnOnView = false, burnDurationSeconds = 15) => {
+      const normalizedDuration = isBurnOnView ? (burnDurationSeconds === 60 ? 60 : 15) : undefined;
       const newMsg: ChatMessage = {
         id: `msg-${Date.now()}`,
         senderId: "me",
         text,
         isBurnOnView,
         isBurned: false,
+        burnDurationSeconds: normalizedDuration,
         isRead: true,
         timestamp: formatLocalizedTime(new Date(), activeLanguageRef.current),
         createdAt: new Date().toISOString(),
@@ -435,8 +755,10 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
             text: text ?? "",
             isBurnOnView: isBurnOnView || false,
             isBurned: false,
+            burnDurationSeconds: normalizedDuration,
             isRead: false,
             timestamp: newMsg.timestamp,
+            createdAt: newMsg.createdAt,
           },
           newMsg.id
         ).catch((err) => {
@@ -618,68 +940,21 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
     [authUser, getChatChannelId, onRespectBoost]
   );
 
-  const sendRendezvousPin = useCallback(
-    (profileId: string, profileCodename?: string, distanceMeters?: number) => {
-      const pin: RendezvousPin = {
-        id: `pin-${Date.now()}`,
-        profileId,
-        profileCodename: profileCodename || "Contacto",
-        locationName: "Zona Oscura // Coordenada Temporal Cifrada",
-        distanceMeters: distanceMeters || 300,
-        expiresInMinutes: 15,
-        instructions: "Ubicación temporal generada. Se autodestruye en 15 minutos.",
-      };
-
-      setActiveRendezvous(pin);
-
-      const newMsg: ChatMessage = {
-        id: `msg-${Date.now()}`,
-        senderId: "me",
-        text: "📍 Punto de Encuentro Seguro Activado",
-        isRendezvousPin: true,
-        rendezvousData: pin,
-        isRead: true,
-        timestamp: formatLocalizedTime(new Date(), activeLanguageRef.current),
-      };
-
-      setChatMessages((prev) => {
-        const next = {
-          ...prev,
-          [profileId]: [...(prev[profileId] || []), newMsg],
-        };
-        persistChatMessages(next);
-        return next;
-      });
-
-      if (authUser && authUser.uid !== "local-user") {
-        const chatId = getChatChannelId(profileId);
-        sendCloudMessage(
-          chatId,
-          {
-            senderId: authUser.uid,
-            text: "📍 Punto de Encuentro Seguro Activado",
-            isRendezvousPin: true,
-            rendezvousData: pin,
-            isBurnOnView: false,
-            isBurned: false,
-            isRead: false,
-            timestamp: newMsg.timestamp,
-          },
-          newMsg.id
-        ).catch((err) => console.warn("Sync rendezvous pin cloud error:", err));
-      }
-
-      audioEngine.playVaultUnlock();
-    },
-    [authUser, getChatChannelId]
-  );
-
   const burnMessage = useCallback(
     (profileId: string, messageId: string) => {
       setChatMessages((prev) => {
         const thread = prev[profileId] || [];
         const updated = thread.map((m) =>
-          m.id === messageId ? { ...m, isBurned: true, text: "[CONTENIDO AUTODESTRUIDO TRAS LECTURA]" } : m
+          m.id === messageId
+            ? {
+                ...m,
+                isBurned: true,
+                text: "",
+                mediaUrl: undefined,
+                mediaAttachment: undefined,
+                voiceData: undefined,
+              }
+            : m
         );
         const next = { ...prev, [profileId]: updated };
         persistChatMessages(next);
@@ -694,6 +969,81 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
       }
     },
     [authUser, getChatChannelId]
+  );
+
+  const sendPactMessage = useCallback(
+    (profileId: string, pact: EncounterPact) => {
+      const msgId = `msg-pact-${pact.id}`;
+      const newMsg: ChatMessage = {
+        id: msgId,
+        senderId: "me",
+        text: `Pacto de encuentro: ${pact.whenLabel || "Hoy"}`,
+        isPactCard: true,
+        pactId: pact.id,
+        pactSnapshot: pact,
+        isRead: true,
+        timestamp: formatLocalizedTime(new Date(), activeLanguageRef.current),
+        createdAt: new Date().toISOString(),
+      };
+
+      setChatMessages((prev) => {
+        const list = prev[profileId] || [];
+        const existsIdx = list.findIndex((m) => m.id === msgId || m.pactId === pact.id);
+        const updatedList =
+          existsIdx >= 0
+            ? list.map((m, idx) =>
+                idx === existsIdx ? { ...m, pactSnapshot: pact, text: newMsg.text } : m
+              )
+            : [...list, newMsg];
+        const next = { ...prev, [profileId]: updatedList };
+        persistChatMessages(next);
+        return next;
+      });
+
+      if (authUser && authUser.uid !== "local-user") {
+        const chatId = getChatChannelId(profileId);
+        sendCloudMessage(
+          chatId,
+          {
+            senderId: authUser.uid,
+            text: newMsg.text,
+            isPactCard: true,
+            pactId: pact.id,
+            pactSnapshot: pact,
+            isBurnOnView: false,
+            isBurned: false,
+            isRead: false,
+            timestamp: newMsg.timestamp,
+            createdAt: newMsg.createdAt,
+          },
+          msgId
+        ).catch((err) => console.warn("Sync pact card cloud error:", err));
+      }
+    },
+    [authUser, getChatChannelId]
+  );
+
+  const sendTestimonialPromptMessage = useCallback(
+    (profileId: string, partnerCodename: string) => {
+      const msgId = `msg-testprompt-${profileId}-${Date.now()}`;
+      const newMsg: ChatMessage = {
+        id: msgId,
+        senderId: "system",
+        text: `Encuentro concretado con ${partnerCodename}. Podés dejarle un testimonio con doble consentimiento.`,
+        isTestimonialPrompt: true,
+        isRead: true,
+        timestamp: formatLocalizedTime(new Date(), activeLanguageRef.current),
+        createdAt: new Date().toISOString(),
+      };
+
+      setChatMessages((prev) => {
+        const list = prev[profileId] || [];
+        const next = { ...prev, [profileId]: [...list, newMsg] };
+        persistChatMessages(next);
+        return next;
+      });
+    },
+    []
   );
 
   const sendMediaChatMessage = useCallback(
@@ -973,29 +1323,16 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
   );
 
   const getChatRetentionForProfile = useCallback(
-    (profileId: string): "ephemeral" | "persistent" => {
-      return perChatRetention[profileId] || chatRetentionMode;
+    (_profileId: string): "ephemeral" | "persistent" => {
+      return "persistent";
     },
-    [perChatRetention, chatRetentionMode]
+    []
   );
 
-  const toggleChatRetention = useCallback((profileId?: string) => {
-    if (profileId) {
-      setPerChatRetention((prev) => {
-        const current = prev[profileId] || "persistent";
-        const nextMode: "ephemeral" | "persistent" = current === "ephemeral" ? "persistent" : "ephemeral";
-        const next: Record<string, "ephemeral" | "persistent"> = { ...prev, [profileId]: nextMode };
-        saveToStorage(STORAGE_KEYS.CHAT_RETENTION + "_per_chat", next);
-        return next;
-      });
-    } else {
-      setChatRetentionMode((prev) => {
-        const nextMode: "ephemeral" | "persistent" = prev === "ephemeral" ? "persistent" : "ephemeral";
-        saveToStorage(STORAGE_KEYS.CHAT_RETENTION, nextMode);
-        return nextMode;
-      });
-    }
-    audioEngine.playStateSwitch("open");
+  const toggleChatRetention = useCallback((_profileId?: string) => {
+    // Legacy per-thread ephemeral toggle deprecated in favor of per-message ephemeral countdowns
+    setPerChatRetention({});
+    setChatRetentionMode("persistent");
   }, []);
 
   const clearChatHistory = useCallback((profileId: string) => {
@@ -1006,63 +1343,6 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
     });
     audioEngine.playError();
   }, []);
-
-  const dismissRendezvous = useCallback(() => {
-    setActiveRendezvous(null);
-  }, []);
-
-  const cancelRendezvousPin = useCallback(
-    (profileId: string) => {
-      setActiveRendezvous(null);
-
-      const cancelMsg: ChatMessage = {
-        id: `msg-cancel-${Date.now()}`,
-        senderId: "system",
-        text: "🚫 Punto de encuentro anulado por el usuario.",
-        isRead: true,
-        timestamp: formatLocalizedTime(new Date(), activeLanguageRef.current),
-      };
-
-      setChatMessages((prev) => {
-        const list = prev[profileId] || [];
-        const updated = list.map((m) => {
-          if (m.isRendezvousPin) {
-            return {
-              ...m,
-              isCancelledRendezvous: true,
-            };
-          }
-          return m;
-        });
-
-        const next = {
-          ...prev,
-          [profileId]: [...updated, cancelMsg],
-        };
-        persistChatMessages(next);
-        return next;
-      });
-
-      if (authUser && authUser.uid !== "local-user") {
-        const chatId = getChatChannelId(profileId);
-        sendCloudMessage(
-          chatId,
-          {
-            senderId: authUser.uid,
-            text: "🚫 Punto de encuentro anulado por el usuario.",
-            isBurnOnView: false,
-            isBurned: false,
-            isRead: false,
-            timestamp: cancelMsg.timestamp,
-          },
-          cancelMsg.id
-        ).catch((err) => console.warn("Sync cancel rendezvous pin cloud error:", err));
-      }
-
-      audioEngine.playSignalSent();
-    },
-    [authUser, getChatChannelId]
-  );
 
   const openBoundaryModal = useCallback((profileId: string) => {
     setBoundaryModalTargetProfileId(profileId);
@@ -1149,80 +1429,6 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
     [boundaries]
   );
 
-  const openPreFlightModal = useCallback((profile: VesselProfile) => {
-    setPreFlightTargetProfile(profile);
-    setIsPreFlightModalOpen(true);
-    audioEngine.playPulse();
-  }, []);
-
-  const closePreFlightModal = useCallback(() => {
-    setIsPreFlightModalOpen(false);
-  }, []);
-
-  const sendPreFlightChecklist = useCallback(
-    (
-      profileId: string,
-      checklist: Omit<PreFlightChecklist, "id" | "senderId" | "receiverId" | "createdAt">
-    ) => {
-      const fullChecklist: PreFlightChecklist = {
-        ...checklist,
-        id: `preflight-${Date.now()}`,
-        senderId: currentUserUid,
-        receiverId: profileId,
-        createdAt: new Date().toISOString(),
-      };
-
-      const msg: ChatMessage = {
-        id: `msg-preflight-${Date.now()}`,
-        senderId: "me",
-        text: "📋 Acuerdo previo de encuentro enviado.",
-        isPreFlightChecklist: true,
-        preFlightData: fullChecklist,
-        timestamp: formatLocalizedTime(new Date(), activeLanguageRef.current),
-        isRead: true,
-      };
-
-      setChatMessages((prev) => {
-        const next = {
-          ...prev,
-          [profileId]: [...(prev[profileId] || []), msg],
-        };
-        persistChatMessages(next);
-        return next;
-      });
-
-      audioEngine.playSignalSent();
-      setIsPreFlightModalOpen(false);
-    },
-    [currentUserUid]
-  );
-
-  const sendEncounterTicketMessage = useCallback(
-    (profileId: string, ticket: EncounterTicket) => {
-      const msg: ChatMessage = {
-        id: `msg-ticket-${Date.now()}`,
-        senderId: "me",
-        text: `🎫 Ticket de Encuentro: ${ticket.scheduledDate} a las ${ticket.scheduledTime} hs en ${ticket.locationName}`,
-        isEncounterTicket: true,
-        encounterTicketData: ticket,
-        timestamp: formatLocalizedTime(new Date(), activeLanguageRef.current),
-        isRead: true,
-      };
-
-      setChatMessages((prev) => {
-        const next = {
-          ...prev,
-          [profileId]: [...(prev[profileId] || []), msg],
-        };
-        persistChatMessages(next);
-        return next;
-      });
-
-      audioEngine.playSignalSent();
-    },
-    []
-  );
-
   const openSendMediaModal = useCallback(() => setIsSendMediaModalOpen(true), []);
   const closeSendMediaModal = useCallback(() => setIsSendMediaModalOpen(false), []);
 
@@ -1235,113 +1441,6 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
     setActiveMediaViewerAttachment(null);
   }, []);
 
-  const sendSecureWaypoint = useCallback(
-    (targetProfileId: string, phase1Corner: string, phase2Address: string, accessNotes?: string) => {
-      const waypoint: SecureWaypoint = {
-        id: `wp-${Date.now()}`,
-        senderId: currentUserUid,
-        senderCodename: myProfile.codename,
-        receiverId: targetProfileId,
-        phase1PublicCorner: phase1Corner,
-        phase2ExactAddress: phase2Address,
-        phase2AccessNotes: accessNotes,
-        isPhase2Unlocked: false,
-        isCancelled: false,
-        createdAt: new Date().toISOString(),
-      };
-
-      setSecureWaypoints((prev) => {
-        const next = { ...prev, [waypoint.id]: waypoint };
-        saveToStorage(STORAGE_KEYS.SECURE_WAYPOINTS, next);
-        return next;
-      });
-
-      const chatMsg: ChatMessage = {
-        id: `msg-wp-${Date.now()}`,
-        senderId: currentUserUid,
-        text: `📍 [Waypoint Seguro] Punto de aproximación: ${phase1Corner}`,
-        isSecureWaypoint: true,
-        waypointData: waypoint,
-        timestamp: formatLocalizedTime(new Date(), activeLanguageRef.current),
-        isRead: true,
-      };
-
-      setChatMessages((prev) => {
-        const existing = prev[targetProfileId] || [];
-        const next = { ...prev, [targetProfileId]: [...existing, chatMsg] };
-        persistChatMessages(next);
-        return next;
-      });
-
-      audioEngine.playSubBass(85);
-    },
-    [currentUserUid, myProfile.codename]
-  );
-
-  const unlockPhase2Waypoint = useCallback((waypointId: string, targetProfileId: string) => {
-    setSecureWaypoints((prev) => {
-      const target = prev[waypointId];
-      if (!target) return prev;
-      const updated = { ...target, isPhase2Unlocked: true, unlockedAt: new Date().toISOString() };
-      const next = { ...prev, [waypointId]: updated };
-      saveToStorage(STORAGE_KEYS.SECURE_WAYPOINTS, next);
-      return next;
-    });
-
-    setChatMessages((prev) => {
-      const chat = prev[targetProfileId] || [];
-      const updatedChat = chat.map((msg) => {
-        if (msg.isSecureWaypoint && msg.waypointData?.id === waypointId) {
-          return {
-            ...msg,
-            waypointData: {
-              ...msg.waypointData,
-              isPhase2Unlocked: true,
-              unlockedAt: new Date().toISOString(),
-            },
-            text: `🔓 [Waypoint Seguro] Fase 2 Desbloqueada: ${msg.waypointData.phase2ExactAddress}`,
-          };
-        }
-        return msg;
-      });
-      const next = { ...prev, [targetProfileId]: updatedChat };
-      persistChatMessages(next);
-      return next;
-    });
-
-    audioEngine.playSuccess();
-  }, []);
-
-  const cancelSecureWaypoint = useCallback((waypointId: string, targetProfileId: string) => {
-    setSecureWaypoints((prev) => {
-      const target = prev[waypointId];
-      if (!target) return prev;
-      const updated = { ...target, isCancelled: true };
-      const next = { ...prev, [waypointId]: updated };
-      saveToStorage(STORAGE_KEYS.SECURE_WAYPOINTS, next);
-      return next;
-    });
-
-    setChatMessages((prev) => {
-      const chat = prev[targetProfileId] || [];
-      const updatedChat = chat.map((msg) => {
-        if (msg.isSecureWaypoint && msg.waypointData?.id === waypointId) {
-          return {
-            ...msg,
-            waypointData: { ...msg.waypointData, isCancelled: true },
-            text: `🚫 [Waypoint Seguro] Punto de encuentro anulado por seguridad.`,
-          };
-        }
-        return msg;
-      });
-      const next = { ...prev, [targetProfileId]: updatedChat };
-      persistChatMessages(next);
-      return next;
-    });
-
-    audioEngine.playError();
-  }, []);
-
   const value = useMemo<ChatContextType>(
     () => ({
       chatMessages,
@@ -1349,12 +1448,18 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
       activeChatProfileId,
       setActiveChatProfileId,
       markMessagesAsRead,
+      savedReplies,
+      maxSavedReplies,
+      addSavedReply,
+      removeSavedReply,
+      unsendChatMessage,
       sendChatMessage,
       retryChatMessage,
       sendVoiceMessage,
       sendMediaChatMessage,
       sendKindClosureMessage,
-      sendRendezvousPin,
+      sendPactMessage,
+      sendTestimonialPromptMessage,
       burnMessage,
       burnMediaMessage,
       markMediaMessageAsViewed,
@@ -1367,9 +1472,6 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
       perChatRetention,
       getChatRetentionForProfile,
       toggleChatRetention,
-      activeRendezvous,
-      dismissRendezvous,
-      cancelRendezvousPin,
       boundaries,
       applyBoundaryProtocol,
       removeBoundaryProtocol,
@@ -1378,34 +1480,30 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
       boundaryModalTargetProfileId,
       openBoundaryModal,
       closeBoundaryModal,
-      isPreFlightModalOpen,
-      preFlightTargetProfile,
-      openPreFlightModal,
-      closePreFlightModal,
-      sendPreFlightChecklist,
       isSendMediaModalOpen,
       openSendMediaModal,
       closeSendMediaModal,
       activeMediaViewerAttachment,
       openMediaViewer,
       closeMediaViewer,
-      secureWaypoints,
-      sendSecureWaypoint,
-      unlockPhase2Waypoint,
-      cancelSecureWaypoint,
-      sendEncounterTicketMessage,
     }),
     [
       chatMessages,
       unreadMessagesCount,
       activeChatProfileId,
       markMessagesAsRead,
+      savedReplies,
+      maxSavedReplies,
+      addSavedReply,
+      removeSavedReply,
+      unsendChatMessage,
       sendChatMessage,
       retryChatMessage,
       sendVoiceMessage,
       sendMediaChatMessage,
       sendKindClosureMessage,
-      sendRendezvousPin,
+      sendPactMessage,
+      sendTestimonialPromptMessage,
       burnMessage,
       burnMediaMessage,
       markMediaMessageAsViewed,
@@ -1418,9 +1516,6 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
       perChatRetention,
       getChatRetentionForProfile,
       toggleChatRetention,
-      activeRendezvous,
-      dismissRendezvous,
-      cancelRendezvousPin,
       boundaries,
       applyBoundaryProtocol,
       removeBoundaryProtocol,
@@ -1429,22 +1524,12 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
       boundaryModalTargetProfileId,
       openBoundaryModal,
       closeBoundaryModal,
-      isPreFlightModalOpen,
-      preFlightTargetProfile,
-      openPreFlightModal,
-      closePreFlightModal,
-      sendPreFlightChecklist,
       isSendMediaModalOpen,
       openSendMediaModal,
       closeSendMediaModal,
       activeMediaViewerAttachment,
       openMediaViewer,
       closeMediaViewer,
-      secureWaypoints,
-      sendSecureWaypoint,
-      unlockPhase2Waypoint,
-      cancelSecureWaypoint,
-      sendEncounterTicketMessage,
     ]
   );
 

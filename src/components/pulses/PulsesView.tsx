@@ -11,7 +11,9 @@ import {
   LayoutGrid,
   Zap,
   Trash2,
+  Eye,
 } from "lucide-react";
+import { ProfileViewsSection } from "./ProfileViewsSection";
 import {
   useRadarMatrix,
   useAuth,
@@ -61,8 +63,8 @@ export const PulsesView: React.FC<PulsesViewProps> = ({
     setActiveView,
     setSelectedProfile,
   } = useRadarMatrix();
-  const { myBodyState, setMyBodyState } = useAuth();
-  const { t, language, formatDist } = useSettings();
+  const { myBodyState, setMyBodyState, currentUserUid } = useAuth();
+  const { t, language, formatDist, isUnlimited, openUnlimitedModal } = useSettings();
   const { openCreateDiaryModal } = useDiary();
   const router = useRouter();
 
@@ -83,7 +85,7 @@ export const PulsesView: React.FC<PulsesViewProps> = ({
     [openCreateDiaryModal, router]
   );
 
-  const [activeTab, setActiveTab] = useState<"received" | "mutual" | "sent">(
+  const [activeTab, setActiveTab] = useState<"received" | "mutual" | "sent" | "views">(
     "received"
   );
   const [showConfirmClearModal, setShowConfirmClearModal] = useState(false);
@@ -136,10 +138,12 @@ export const PulsesView: React.FC<PulsesViewProps> = ({
         if (isGhostOrMockProfile(item.profile)) return false;
         return true;
       })
-      .sort(
-        (a, b) =>
-          new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
-      );
+      .sort((a, b) => {
+        const prioA = a.isPriority ? 1 : 0;
+        const prioB = b.isPriority ? 1 : 0;
+        if (prioB !== prioA) return prioB - prioA;
+        return new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime();
+      });
   }, [receivedPulses, resolveProfile]);
 
   const enrichedSentPulses = useMemo(() => {
@@ -193,7 +197,7 @@ export const PulsesView: React.FC<PulsesViewProps> = ({
     }
   }, [activeTab, unreadPulsesCount, markPulsesAsRead]);
 
-  const tabs: SegmentedTabItem<"received" | "mutual" | "sent">[] = useMemo(
+  const tabs: SegmentedTabItem<"received" | "mutual" | "sent" | "views">[] = useMemo(
     () => [
       {
         id: "received",
@@ -221,6 +225,11 @@ export const PulsesView: React.FC<PulsesViewProps> = ({
             {enrichedMutualPulses.length}
           </TacticalBadge>
         ),
+      },
+      {
+        id: "views",
+        label: pickLang(language, "Visitas", "Views", "Visitas"),
+        icon: <Eye className="w-3.5 h-3.5 text-[var(--vessel-accent-ink)] shrink-0" />,
       },
       {
         id: "sent",
@@ -390,6 +399,8 @@ export const PulsesView: React.FC<PulsesViewProps> = ({
                 timestamp={item.timestamp}
                 isRead={item.isRead}
                 isMutual={hasMutualPulse(item.profile.id)}
+                isPriority={item.isPriority}
+                pulseNote={item.note}
                 pulseId={item.id}
                 language={language}
                 t={t}
@@ -458,6 +469,27 @@ export const PulsesView: React.FC<PulsesViewProps> = ({
               />
             ))
           )}
+        </div>
+      )}
+
+      {/* PANEL 2b: QUIÉN MIRÓ TU PERFIL */}
+      {activeTab === "views" && (
+        <div
+          id="panel-pulses-views"
+          role="tabpanel"
+          aria-labelledby="pulses-tab-views"
+          className="space-y-3"
+        >
+          <ProfileViewsSection
+            currentUserUid={currentUserUid}
+            isUnlimited={isUnlimited}
+            language={language}
+            formatDist={formatDist}
+            resolveProfile={resolveProfile}
+            onSelectProfile={setSelectedProfile}
+            onOpenChat={onOpenChat}
+            onOpenUnlimited={openUnlimitedModal}
+          />
         </div>
       )}
 

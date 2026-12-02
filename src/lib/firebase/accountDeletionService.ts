@@ -82,41 +82,58 @@ async function deleteCollectionDocs(
   }
 }
 
-async function purgeUserFirestoreData(
+export async function purgeUserFirestoreData(
   uid: string,
   codename?: string
 ): Promise<void> {
   if (!db || (!("app" in db) && !("type" in db))) return;
 
-  // 1. Subcolecciones privadas bajo vessel_users/{uid}
+  // 1. Subcolecciones privadas bajo vessel_users/{uid}, vistas de perfil y auditorías de bóveda
   await Promise.allSettled([
     deleteCollectionDocs(["vessel_users", uid, "albums"]),
     deleteCollectionDocs(["vessel_users", uid, "boundaries"]),
     deleteCollectionDocs(["vessel_users", uid, "dossiers"]),
     deleteCollectionDocs(["vessel_users", uid, "group_prefs"]),
+    deleteCollectionDocs(["vessel_profile_views", uid, "viewers"]),
+    deleteCollectionDocs(["vessel_vault_audits", uid, "events"]),
   ]);
 
   // 2. Documentos principales de perfil, usuario e identidad única
   await Promise.allSettled([
     deleteDoc(doc(db, "vessel_users", uid)),
     deleteDoc(doc(db, "vessel_profiles", uid)),
+    deleteDoc(doc(db, "vessel_profile_views", uid)),
+    deleteDoc(doc(db, "vessel_vault_audits", uid)),
     deleteDoc(doc(db, "vessel_unique_identities", `user_${uid}`)),
     codename ? releaseCodename(codename, uid) : Promise.resolve(false),
   ]);
 
-  // 3. Pulsos enviados y recibidos
+  // 3. Pulsos enviados/recibidos y testimonios emitidos/recibidos
   try {
     const pulsesRef = collection(db, "vessel_pulses");
-    const [sentSnap, receivedSnap] = await Promise.all([
+    const testimonialsRef = collection(db, "vessel_testimonials");
+    const [
+      sentSnap,
+      receivedSnap,
+      testimonialsAuthorSnap,
+      testimonialsSenderSnap,
+      testimonialsTargetSnap,
+    ] = await Promise.all([
       getDocs(query(pulsesRef, where("fromUid", "==", uid))),
       getDocs(query(pulsesRef, where("toUid", "==", uid))),
+      getDocs(query(testimonialsRef, where("authorUid", "==", uid))),
+      getDocs(query(testimonialsRef, where("senderId", "==", uid))),
+      getDocs(query(testimonialsRef, where("targetUid", "==", uid))),
     ]);
     await Promise.allSettled([
       ...sentSnap.docs.map((d) => deleteDoc(d.ref)),
       ...receivedSnap.docs.map((d) => deleteDoc(d.ref)),
+      ...testimonialsAuthorSnap.docs.map((d) => deleteDoc(d.ref)),
+      ...testimonialsSenderSnap.docs.map((d) => deleteDoc(d.ref)),
+      ...testimonialsTargetSnap.docs.map((d) => deleteDoc(d.ref)),
     ]);
   } catch (err) {
-    console.warn("[VESSEL AccountDeletion] Error limpiando pulsos:", err);
+    console.warn("[VESSEL AccountDeletion] Error limpiando pulsos y testimonios:", err);
   }
 
   // 4. Salida limpia de grupos comunitarios (cumple isValidGroupLeave en firestore.rules)
@@ -143,7 +160,7 @@ async function purgeUserFirestoreData(
     console.warn("[VESSEL AccountDeletion] Error saliendo de grupos:", err);
   }
 
-  // 5. Mensajes enviados en chats privados
+  // 5. Mensajes enviados y pactos activos en chats privados
   try {
     const chatsRef = collection(db, "vessel_chats");
     const chatsSnap = await getDocs(
@@ -152,14 +169,19 @@ async function purgeUserFirestoreData(
     await Promise.allSettled(
       chatsSnap.docs.map(async (chatDoc) => {
         const msgsRef = collection(db, "vessel_chats", chatDoc.id, "messages");
-        const myMsgsSnap = await getDocs(
-          query(msgsRef, where("senderId", "==", uid))
-        );
-        await Promise.allSettled(myMsgsSnap.docs.map((m) => deleteDoc(m.ref)));
+        const pactsRef = collection(db, "vessel_chats", chatDoc.id, "pacts");
+        const [myMsgsSnap, pactsSnap] = await Promise.all([
+          getDocs(query(msgsRef, where("senderId", "==", uid))),
+          getDocs(pactsRef),
+        ]);
+        await Promise.allSettled([
+          ...myMsgsSnap.docs.map((m) => deleteDoc(m.ref)),
+          ...pactsSnap.docs.map((p) => deleteDoc(p.ref)),
+        ]);
       })
     );
   } catch (err) {
-    console.warn("[VESSEL AccountDeletion] Error limpiando mensajes de chat:", err);
+    console.warn("[VESSEL AccountDeletion] Error limpiando mensajes y pactos de chat:", err);
   }
 }
 

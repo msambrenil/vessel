@@ -53,6 +53,7 @@ export interface ProfileCardProps {
   language?: SupportedLanguage;
   t?: TranslationType;
   isUnlimited?: boolean;
+  maxFreeRadarDistanceMeters?: number;
   openUnlimitedModal?: () => void;
   activeSignal?: UserSignal | null;
   hasMutualPulse?: boolean;
@@ -71,6 +72,7 @@ interface PureProfileCardProps extends ProfileCardProps {
   language: SupportedLanguage;
   t?: TranslationType;
   isUnlimited: boolean;
+  maxFreeRadarDistanceMeters?: number;
   openUnlimitedModal?: () => void;
   activeSignal?: UserSignal | null;
   hasMutualPulse?: boolean;
@@ -105,6 +107,7 @@ const PureProfileCardComponent: React.FC<PureProfileCardProps> = ({
   language = "es",
   t: propsT,
   isUnlimited = false,
+  maxFreeRadarDistanceMeters = FREE_TIER_LIMITS.maxFreeRadarDistanceMeters,
   openUnlimitedModal,
   activeSignal,
   hasMutualPulse = false,
@@ -146,7 +149,7 @@ const PureProfileCardComponent: React.FC<PureProfileCardProps> = ({
     Boolean(profile.isCurrentUser && isUnlimited);
 
   const effectiveDistanceForGate = Math.max(profile.distanceMeters, profile.realDistanceMeters ?? 0);
-  const isDistant = !profile.isCurrentUser && effectiveDistanceForGate > FREE_TIER_LIMITS.maxFreeRadarDistanceMeters;
+  const isDistant = !profile.isCurrentUser && effectiveDistanceForGate > maxFreeRadarDistanceMeters;
   const isLockedByDistance = isDistant && !isUnlimited;
   const isQuotaLocked = Boolean(isLockedByGridLimit && !isUnlimited && !profile.isCurrentUser);
 
@@ -294,8 +297,7 @@ const PureProfileCardComponent: React.FC<PureProfileCardProps> = ({
                 <Lock className="w-4 h-4" />
               </div>
               <TacticalBadge cinema variant="neutral" size="sm">
-                {t.card?.gridLimitLockedBadge ||
-                  pickLang(language, "99+ Membresía", "99+ Unlimited", "99+ Assinatura")}
+                {pickLang(language, "Unlimited", "Unlimited", "Unlimited")}
               </TacticalBadge>
             </div>
           )}
@@ -359,7 +361,7 @@ const PureProfileCardComponent: React.FC<PureProfileCardProps> = ({
               >
                 <span className="text-[10px] font-sans">
                   {t.card?.gridLimitLockedBadge ||
-                    pickLang(language, "99+ Membresía", "99+ Unlimited", "99+ Assinatura")}
+                    pickLang(language, "Solo Unlimited", "Unlimited Only", "Só Unlimited")}
                 </span>
               </TacticalBadge>
             </div>
@@ -494,7 +496,12 @@ const PureProfileCardComponent: React.FC<PureProfileCardProps> = ({
           ========================================================= */}
       <div className="absolute bottom-0 inset-x-0 w-full z-20 pointer-events-none">
         <div
-          onClick={(e) => e.stopPropagation()}
+          onClick={(e) => {
+            e.stopPropagation();
+            if (isQuotaLocked) {
+              handleCardClick();
+            }
+          }}
           className="w-full rounded-b-[20px] pt-10 pb-3 px-3 border-0 pointer-events-auto transition-all duration-300 space-y-1"
         >
           {/* Badge de Doble Avatar para Modo Dúo (solo si duoModeEnabled está activo) */}
@@ -604,79 +611,86 @@ const PureProfileCardComponent: React.FC<PureProfileCardProps> = ({
               </span>
             </div>
 
-            {/* 2 Botones Circulares con gap-2.5 (10px) para cero colisión de hit-slop */}
-            <div className="flex items-center gap-2 shrink-0">
-              <BrutalistButton
-                type="button"
-                variant="ghost"
-                size="compact-icon"
-                data-testid={`quick-toque-btn-${profile.id}`}
-                disabled={profile.isCurrentUser}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (profile.isCurrentUser) return;
-                  audioEngine.playSubBass(65, 0.15);
-                  onTransmitSignal(profile.id);
-                }}
-                title={pickLang(language, "Tirar toque directo", "Send quick tap", "Mandar toque rápido")}
-                aria-label={pickLang(
-                  language,
-                  `Tirar toque a ${profile.codename}`,
-                  `Send tap to ${profile.codename}`,
-                  `Mandar toque para ${profile.codename}`
-                )}
-                className={`relative w-8 h-8 min-w-0 min-h-0 p-0 rounded-full border-0 flex items-center justify-center transition-all shadow-md ${VESSEL_TOKENS.touch.hitSlop} ${
-                  signalCount > 0
-                    ? "bg-electricViolet hover:bg-electricViolet-glow text-white"
-                    : "bg-[#14110F]/86 hover:bg-[#241F1C] text-[#FF8D7A] ring-1 ring-inset ring-white/20"
-                }`}
-              >
-                <Flame
-                  aria-hidden="true"
-                  className={`w-3.5 h-3.5 transition-transform duration-200 ${
-                    signalCount > 0 ? "scale-105 fill-current text-white" : "text-[#FF8D7A]"
+            {/* 2 Botones Circulares con gap-2.5 (10px) — Ocultos si la card está bloqueada por cuota */}
+            {!isQuotaLocked && (
+              <div className="flex items-center gap-2 shrink-0">
+                <BrutalistButton
+                  type="button"
+                  variant="ghost"
+                  size="compact-icon"
+                  data-testid={`quick-toque-btn-${profile.id}`}
+                  disabled={profile.isCurrentUser}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (profile.isCurrentUser) return;
+                    if (isQuotaLocked) {
+                      audioEngine.playSubBass(60);
+                      openUnlimitedModal?.();
+                      return;
+                    }
+                    audioEngine.playSubBass(65, 0.15);
+                    onTransmitSignal(profile.id);
+                  }}
+                  title={pickLang(language, "Tirar toque directo", "Send quick tap", "Mandar toque rápido")}
+                  aria-label={pickLang(
+                    language,
+                    `Tirar toque a ${profile.codename}`,
+                    `Send tap to ${profile.codename}`,
+                    `Mandar toque para ${profile.codename}`
+                  )}
+                  className={`relative w-8 h-8 min-w-0 min-h-0 p-0 rounded-full border-0 flex items-center justify-center transition-all shadow-md ${VESSEL_TOKENS.touch.hitSlop} ${
+                    signalCount > 0
+                      ? "bg-electricViolet hover:bg-electricViolet-glow text-white"
+                      : "bg-[#14110F]/86 hover:bg-[#241F1C] text-[#FF8D7A] ring-1 ring-inset ring-white/20"
                   }`}
-                />
-                {signalCount > 0 && (
-                  <span className="absolute -top-1.5 -right-1.5 px-1 min-w-[16px] h-4 rounded-full bg-[#14110F] text-[#FF9E8C] ring-1 ring-white/15 text-[9px] font-sans font-bold tabular-nums flex items-center justify-center shadow-xs pointer-events-none">
-                    +{signalCount}
-                  </span>
-                )}
-              </BrutalistButton>
+                >
+                  <Flame
+                    aria-hidden="true"
+                    className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                      signalCount > 0 ? "scale-105 fill-current text-white" : "text-[#FF8D7A]"
+                    }`}
+                  />
+                  {signalCount > 0 && (
+                    <span className="absolute -top-1.5 -right-1.5 px-1 min-w-[16px] h-4 rounded-full bg-[#14110F] text-[#FF9E8C] ring-1 ring-white/15 text-[9px] font-sans font-bold tabular-nums flex items-center justify-center shadow-xs pointer-events-none">
+                      +{signalCount}
+                    </span>
+                  )}
+                </BrutalistButton>
 
-              <BrutalistButton
-                type="button"
-                variant="primary"
-                size="compact-icon"
-                data-testid={`quick-chat-btn-${profile.id}`}
-                disabled={profile.isCurrentUser}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (profile.isCurrentUser) return;
-                  if (isLockedByDistance && !isUnlimited && !hasMutualPulse) {
-                    audioEngine.playSubBass(60);
-                    openUnlimitedModal?.();
-                    return;
-                  }
-                  audioEngine.playPulse();
-                  if (onOpenChat) {
-                    onOpenChat(profile.id);
-                  } else {
-                    onSelect(profile);
-                  }
-                }}
-                title={pickLang(language, "Abrir chat directo", "Open direct chat", "Abrir chat direto")}
-                aria-label={pickLang(
-                  language,
-                  `Abrir chat con ${profile.codename}`,
-                  `Open chat with ${profile.codename}`,
-                  `Abrir chat com ${profile.codename}`
-                )}
-                className={`relative w-8 h-8 min-w-0 min-h-0 p-0 rounded-full bg-[#FAF7F2] hover:bg-white text-[#181512] border-0 flex items-center justify-center shadow-md ${VESSEL_TOKENS.touch.hitSlop}`}
-              >
-                <MessageCircle aria-hidden="true" className="w-3.5 h-3.5 text-[#181512]" />
-              </BrutalistButton>
-            </div>
+                <BrutalistButton
+                  type="button"
+                  variant="primary"
+                  size="compact-icon"
+                  data-testid={`quick-chat-btn-${profile.id}`}
+                  disabled={profile.isCurrentUser}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (profile.isCurrentUser) return;
+                    if (isQuotaLocked || (isLockedByDistance && !isUnlimited && !hasMutualPulse)) {
+                      audioEngine.playSubBass(60);
+                      openUnlimitedModal?.();
+                      return;
+                    }
+                    audioEngine.playPulse();
+                    if (onOpenChat) {
+                      onOpenChat(profile.id);
+                    } else {
+                      onSelect(profile);
+                    }
+                  }}
+                  title={pickLang(language, "Abrir chat directo", "Open direct chat", "Abrir chat direto")}
+                  aria-label={pickLang(
+                    language,
+                    `Abrir chat con ${profile.codename}`,
+                    `Open chat with ${profile.codename}`,
+                    `Abrir chat com ${profile.codename}`
+                  )}
+                  className={`relative w-8 h-8 min-w-0 min-h-0 p-0 rounded-full bg-[#FAF7F2] hover:bg-white text-[#181512] border-0 flex items-center justify-center shadow-md ${VESSEL_TOKENS.touch.hitSlop}`}
+                >
+                  <MessageCircle aria-hidden="true" className="w-3.5 h-3.5 text-[#181512]" />
+                </BrutalistButton>
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -697,6 +711,7 @@ const PureProfileCard = React.memo(PureProfileCardComponent, (prevProps, nextPro
     prevProps.language === nextProps.language &&
     prevProps.t === nextProps.t &&
     prevProps.isUnlimited === nextProps.isUnlimited &&
+    prevProps.maxFreeRadarDistanceMeters === nextProps.maxFreeRadarDistanceMeters &&
     prevProps.onSelect === nextProps.onSelect &&
     prevProps.onOpenChat === nextProps.onOpenChat &&
     prevProps.onOpenRendezvous === nextProps.onOpenRendezvous &&
@@ -731,6 +746,8 @@ const ConnectedProfileCardComponent: React.FC<ProfileCardProps> = (props) => {
   const language = props.language ?? settings.language;
   const resolvedT = props.t ?? settings.t;
   const isUnlimited = props.isUnlimited ?? settings.isUnlimited;
+  const maxFreeRadarDistanceMeters =
+    props.maxFreeRadarDistanceMeters ?? settings.quotaSettings?.maxFreeRadarDistanceMeters;
   const openUnlimitedModal = props.openUnlimitedModal ?? settings.openUnlimitedModal;
   const duoModeEnabled = props.duoModeEnabled ?? Boolean(settings.featureFlags?.duoModeEnabled);
 
@@ -749,6 +766,7 @@ const ConnectedProfileCardComponent: React.FC<ProfileCardProps> = (props) => {
       language={language}
       t={resolvedT}
       isUnlimited={isUnlimited}
+      maxFreeRadarDistanceMeters={maxFreeRadarDistanceMeters}
       openUnlimitedModal={openUnlimitedModal}
       duoModeEnabled={duoModeEnabled}
     />

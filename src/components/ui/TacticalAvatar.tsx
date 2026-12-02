@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import { VESSEL_TOKENS } from "./design-system/tokens";
 
@@ -49,6 +49,10 @@ export const TacticalAvatar: React.FC<TacticalAvatarProps> = ({
   testId = "tactical-avatar",
 }) => {
   const [imgError, setImgError] = useState(false);
+
+  useEffect(() => {
+    setImgError(false);
+  }, [src]);
 
   const handleClick = () => {
     if (!onClick) return;

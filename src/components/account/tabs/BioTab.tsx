@@ -12,30 +12,17 @@ import {
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import {
   YO_SOY_OPTIONS,
-  MOBILITY_OPTIONS,
   HIV_STATUS_OPTIONS,
 } from "@/data/mockProfiles";
 import { GENDER_INTEREST_OPTIONS } from "@/data/genderCatalog";
-import {
-  getActiveKinks,
-  KINKS_UPDATED_EVENT,
-  getKinkLocalizedLabel,
-  getYoSoyLocalizedLabel,
-} from "@/lib/kinks/kinkAdminService";
 import { ALL_ROLE_TYPES, getRoleDisplayLabel } from "@/data/roleActionCatalog";
 import { pickLang } from "@/lib/i18n/localize";
 import {
   GENDER_IDENTITY_OPTIONS,
   PRONOUN_OPTIONS,
-  INTENTION_OPTIONS,
-  BOUNDARY_OPTIONS,
-  ENERGY_VIBE_CATALOG,
-  DESIRE_OPTIONS,
-  KinkItemDefinition,
 } from "@/data/energyCatalog";
 import {
   YoSoyType,
-  MobilityType,
   HivStatusType,
   EnergyVibe,
   RoleType,
@@ -47,19 +34,14 @@ import {
 } from "@/data/intentCatalog";
 import {
   User,
-  X,
   Flame,
   Sparkles,
   Zap,
-  ShieldCheck,
   CheckCircle2,
   Sliders,
   Users,
-  Heart,
   RotateCcw,
   Edit3,
-  Search,
-  ChevronRight,
 } from "lucide-react";
 import {
   BrutalistButton,
@@ -75,40 +57,24 @@ export interface BioTabProps {
   children?: React.ReactNode;
 }
 
-const KINK_CATEGORIES = [
-  { id: "all", label: "Todos", emoji: "⚡" },
-  { id: "dynamics", label: "Dinámicas & Cruising", emoji: "😈" },
-  { id: "bdsm", label: "BDSM & Poder", emoji: "⛓️" },
-  { id: "sensual", label: "Sensual & Tacto", emoji: "🕯️" },
-  { id: "roleplay", label: "Roleplay & Fantasías", emoji: "🎭" },
-  { id: "gear", label: "Gear & Indumentaria", emoji: "🥾" },
-  { id: "safety", label: "Salud & Cuidados", emoji: "🛡️" },
-  { id: "bodily", label: "Corporal & Scent", emoji: "👃" },
-];
-
 export const BioTab: React.FC<BioTabProps> = ({ children }) => {
   const router = useRouter();
   const { myProfile, updateMyProfile } = useAuth();
   const { language, t, featureFlags } = useSettings();
   const duoModeEnabled = Boolean(featureFlags?.duoModeEnabled);
-  const { filters, setFilters } = useRadarMatrix();
-  const { openDuoModal, myDuoLink, updateMyHostCard } = useLogistics();
+  const { filters } = useRadarMatrix();
+  const { openDuoModal, myDuoLink } = useLogistics();
 
   const [savedStatus, setSavedStatus] = useState<"idle" | "saving" | "saved">("idle");
   const [isManualSaving, setIsManualSaving] = useState(false);
   const [isManualSuccess, setIsManualSuccess] = useState(false);
 
   // Form states
-  const [myKinks, setMyKinks] = useState<string[]>(() => myProfile.kinks || []);
-  const [kinksCatalog, setKinksCatalog] = useState<KinkItemDefinition[]>(() => getActiveKinks());
-  const [selectedKinkCategory, setSelectedKinkCategory] = useState<string>("all");
-  const [kinkSearchQuery, setKinkSearchQuery] = useState<string>("");
   const [ageInput, setAgeInput] = useState<string>(
     myProfile.age && myProfile.age > 0 ? myProfile.age.toString() : ""
   );
   const [showAge, setShowAge] = useState<boolean>(myProfile.showAge ?? true);
   const [yoSoy, setYoSoy] = useState<YoSoyType>(myProfile.yoSoy || ("" as YoSoyType));
-  const [mobility, setMobility] = useState<MobilityType>(myProfile.mobility || ("" as MobilityType));
   const [hivStatus, setHivStatus] = useState<HivStatusType>(myProfile.hivStatus || ("" as HivStatusType));
   const [myRole, setMyRole] = useState<RoleType>(myProfile.role || ("" as RoleType));
   const [seekingRoles, setSeekingRoles] = useState<RoleType[]>(
@@ -138,7 +104,6 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
     setAgeInput(myProfile.age && myProfile.age > 0 ? myProfile.age.toString() : "");
     setShowAge(myProfile.showAge ?? true);
     setYoSoy(myProfile.yoSoy || ("" as YoSoyType));
-    setMobility(myProfile.mobility || ("" as MobilityType));
     setHivStatus(myProfile.hivStatus || ("" as HivStatusType));
     setMyRole(myProfile.role || ("" as RoleType));
     setSeekingRoles(myProfile.seekingRoles || filters?.roles || []);
@@ -149,39 +114,7 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
     setGenderInterests(myProfile.genderInterests || []);
     setEnergyVibes(myProfile.energyVibes || []);
     setIntentions(myProfile.intentions || []);
-    setMyKinks(myProfile.kinks || []);
   }, [myProfile, filters]);
-
-  useEffect(() => {
-    const handleKinksUpdate = () => {
-      setKinksCatalog(getActiveKinks());
-    };
-    window.addEventListener(KINKS_UPDATED_EVENT, handleKinksUpdate);
-    return () => window.removeEventListener(KINKS_UPDATED_EVENT, handleKinksUpdate);
-  }, []);
-
-  const filteredKinksCatalog = useMemo(() => {
-    return kinksCatalog.filter((kink) => {
-      if (selectedKinkCategory !== "all" && kink.category !== selectedKinkCategory) {
-        return false;
-      }
-      if (kinkSearchQuery.trim()) {
-        const q = kinkSearchQuery.toLowerCase().trim();
-        const localized = getKinkLocalizedLabel(kink.id, t, kink.name).toLowerCase();
-        const name = (kink.name || "").toLowerCase();
-        const desc = (kink.description || "").toLowerCase();
-        return localized.includes(q) || name.includes(q) || desc.includes(q);
-      }
-      return true;
-    });
-  }, [kinksCatalog, selectedKinkCategory, kinkSearchQuery, t]);
-
-  const toggleKink = (kinkId: string) => {
-    audioEngine.playPulse();
-    setMyKinks((prev) =>
-      prev.includes(kinkId) ? prev.filter((id) => id !== kinkId) : [...prev, kinkId]
-    );
-  };
 
   const toggleGenderInterest = (interest: GenderInterest) => {
     audioEngine.playPulse();
@@ -190,19 +123,11 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
     );
   };
 
-  const toggleEnergyVibe = (vibe: EnergyVibe) => {
-    audioEngine.playPulse();
-    setEnergyVibes((prev) =>
-      prev.includes(vibe) ? prev.filter((v) => v !== vibe) : [...prev, vibe]
-    );
-  };
-
   const buildProfilePayload = useCallback(() => {
     return {
       age: parseInt(ageInput) || 0,
       showAge,
       yoSoy,
-      mobility,
       hivStatus,
       role: myRole,
       seekingRoles,
@@ -215,14 +140,12 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
       intentions,
       boundaries: myProfile.boundaries || [],
       energyVibes,
-      kinks: myKinks,
       isProfileCustomized: true,
     };
   }, [
     ageInput,
     showAge,
     yoSoy,
-    mobility,
     hivStatus,
     myRole,
     seekingRoles,
@@ -235,7 +158,6 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
     intentions,
     myProfile.boundaries,
     energyVibes,
-    myKinks,
   ]);
 
   const isDirty = useMemo(() => {
@@ -243,7 +165,6 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
     if (ageInput !== origAgeStr) return true;
     if (showAge !== (myProfile.showAge ?? true)) return true;
     if ((yoSoy || "") !== (myProfile.yoSoy || "")) return true;
-    if ((mobility || "") !== (myProfile.mobility || "")) return true;
     if ((hivStatus || "") !== (myProfile.hivStatus || "")) return true;
     if ((myRole || "") !== (myProfile.role || "")) return true;
 
@@ -268,16 +189,11 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
     const origVibes = (myProfile.energyVibes || []).toSorted().join(",");
     if (currentVibes !== origVibes) return true;
 
-    const currentKinks = myKinks.toSorted().join(",");
-    const origKinks = (myProfile.kinks || []).toSorted().join(",");
-    if (currentKinks !== origKinks) return true;
-
     return false;
   }, [
     ageInput,
     showAge,
     yoSoy,
-    mobility,
     hivStatus,
     myRole,
     seekingRoles,
@@ -288,7 +204,6 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
     genderInterests,
     intentions,
     energyVibes,
-    myKinks,
     myProfile,
   ]);
 
@@ -336,7 +251,6 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
     setAgeInput(myProfile.age && myProfile.age > 0 ? myProfile.age.toString() : "");
     setShowAge(myProfile.showAge ?? true);
     setYoSoy(myProfile.yoSoy || ("" as YoSoyType));
-    setMobility(myProfile.mobility || ("" as MobilityType));
     setHivStatus(myProfile.hivStatus || ("" as HivStatusType));
     setMyRole(myProfile.role || ("" as RoleType));
     setSeekingRoles(myProfile.seekingRoles || filters?.roles || []);
@@ -347,19 +261,6 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
     setGenderInterests(myProfile.genderInterests || []);
     setEnergyVibes(myProfile.energyVibes || []);
     setIntentions(myProfile.intentions || []);
-    setMyKinks(myProfile.kinks || []);
-  };
-
-  const handleMobilityChange = (val: MobilityType) => {
-    setMobility(val);
-    if (updateMyHostCard) {
-      const isHosting =
-        val.toLowerCase().includes("casa") ||
-        val.toLowerCase().includes("lugar") ||
-        val.toLowerCase().includes("depto") ||
-        val.toLowerCase().includes("sitio");
-      updateMyHostCard({ hasPlace: isHosting });
-    }
   };
 
   return (
@@ -383,7 +284,10 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
           variant="secondary"
           size="compact"
           onClick={() => {
-            window.dispatchEvent(new CustomEvent("vessel:edit-codename"));
+            audioEngine.playPulse();
+            safeStartViewTransition(() => {
+              router.push("/account?edit=codename");
+            });
           }}
           className="text-glass-primary text-xs font-sans font-medium flex items-center gap-1.5 flex-shrink-0 border-0"
         >
@@ -554,8 +458,8 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
           />
         </div>
 
-        {/* 2. Tu Rol, Lugar & Salud Sexual */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1 border-t border-glass-rim">
+        {/* 2. Tu Rol & Salud Sexual (Lugar/Movilidad se gestiona unificado en LogisticsTab) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-glass-rim">
           <BrutalistSelect
             label={t.account?.roleLabel || pickLang(language, "Tu Rol", "Your Role", "Sua Posição")}
             value={myRole}
@@ -564,17 +468,6 @@ export const BioTab: React.FC<BioTabProps> = ({ children }) => {
             options={ALL_ROLE_TYPES.map((r) => ({
               value: r,
               label: getRoleDisplayLabel(r, language, t),
-            }))}
-          />
-
-          <BrutalistSelect
-            label={t.account?.mobilityLabel || pickLang(language, "Lugar / Movilidad", "Hosting / Mobility", "Local / Mobilidade")}
-            value={mobility}
-            onChange={(val) => handleMobilityChange(val as MobilityType)}
-            placeholder={pickLang(language, "Tengo depto / voy yo...", "Hosting / mobile...", "Tenho local / vou até você...")}
-            options={MOBILITY_OPTIONS.map((m) => ({
-              value: m,
-              label: m,
             }))}
           />
 

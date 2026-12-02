@@ -21,7 +21,6 @@ import {
   DiaryEntry,
   KinkMatrixMap,
   AmbientSoundVibeType,
-  SubstanceAtmosphere,
   HostCardInfo,
   ExitProtocol,
 } from "@/types/vessel";
@@ -39,7 +38,6 @@ export interface FullUserDataPayload {
   diaryEntries?: DiaryEntry[];
   kinkMatrix?: KinkMatrixMap;
   ambientVibe?: AmbientSoundVibeType;
-  substanceAtmosphere?: SubstanceAtmosphere;
   hostCard?: HostCardInfo;
   exitProtocol?: ExitProtocol;
   favoriteProfileIds?: string[];
@@ -74,7 +72,6 @@ export const subscribeToFullUserData = (
           diaryEntries: cloudData.diaryEntries,
           kinkMatrix: cloudData.kinkMatrix,
           ambientVibe: cloudData.ambientVibe,
-          substanceAtmosphere: cloudData.substanceAtmosphere,
           hostCard: cloudData.hostCard,
           exitProtocol: cloudData.exitProtocol,
           favoriteProfileIds: cloudData.favoriteProfileIds,

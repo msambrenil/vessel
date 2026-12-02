@@ -182,7 +182,6 @@ export const BASE_MOCK_PROFILES: VesselProfile[] = [
       boots: "love",
     },
     ambientVibe: "subbass_50hz",
-    substanceAtmosphere: "social_drinks",
   },
   {
     id: "vessel-02",
@@ -289,7 +288,6 @@ export const BASE_MOCK_PROFILES: VesselProfile[] = [
       darkroom: "love",
     },
     ambientVibe: "dark_techno",
-    substanceAtmosphere: "sober",
   },
   {
     id: "vessel-03",
@@ -438,7 +436,6 @@ export const BASE_MOCK_PROFILES: VesselProfile[] = [
     },
     exitProtocol: "fast_encounter",
     ambientVibe: "berlin_industrial",
-    substanceAtmosphere: "party_play",
   },
   {
     id: "vessel-04",
@@ -565,7 +562,6 @@ export const BASE_MOCK_PROFILES: VesselProfile[] = [
       lng: -64.3420,
     },
     exitProtocol: "chill_cuddle",
-    substanceAtmosphere: "green_420",
   },
   {
     id: "vessel-05",

@@ -25,6 +25,7 @@ import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import { FREE_TIER_LIMITS } from "@/lib/business/freeTierLimits";
 import { useAuth } from "./AuthContext";
 import { useRadarMatrix } from "./RadarMatrixContext";
+import { useSettingsOptional } from "./SettingsContext";
 
 export interface EnrichedTideCard {
   profile: VesselProfile;
@@ -53,6 +54,7 @@ export interface SignalContextType {
   }) => void;
   quickEmitSignal: (timeframe: SignalTimeframe, intent?: SignalIntent) => void;
   activateSignalFlash: () => void;
+  claimWeeklyFreeFlash: () => boolean;
   deactivateSignal: () => void;
   tideCards: EnrichedTideCard[];
   activeTideIndex: number;
@@ -74,6 +76,7 @@ export const SignalProvider: React.FC<{
 }> = ({ children, initialViewMode = "tide" }) => {
   const { myProfile, currentUserUid, isAuthenticated } = useAuth();
   const { profiles, filteredProfiles } = useRadarMatrix();
+  const settings = useSettingsOptional();
 
   const [mySignal, setMySignal] = useState<UserSignal | null>(null);
   const [viewMode, setViewModeState] = useState<"tide" | "grid">(initialViewMode);
@@ -252,6 +255,20 @@ export const SignalProvider: React.FC<{
     }
   }, [mySignal, currentUserUid, myProfile]);
 
+  const claimWeeklyFreeFlash = useCallback((): boolean => {
+    if (!settings?.isUnlimited) {
+      settings?.openUnlimitedModal();
+      return false;
+    }
+    if (!settings.canClaimWeeklyFlash) {
+      audioEngine.playError();
+      return false;
+    }
+    activateSignalFlash();
+    settings.markWeeklyFlashClaimed();
+    return true;
+  }, [settings, activateSignalFlash]);
+
   // Generación de tarjetas para la Marea a partir de los perfiles cercanos
   const tideCards = useMemo<EnrichedTideCard[]>(() => {
     const sourceProfiles = filteredProfiles !== undefined ? filteredProfiles : profiles;
@@ -333,6 +350,7 @@ export const SignalProvider: React.FC<{
       emitSignal,
       quickEmitSignal,
       activateSignalFlash,
+      claimWeeklyFreeFlash,
       deactivateSignal,
       tideCards,
       activeTideIndex,
@@ -350,6 +368,7 @@ export const SignalProvider: React.FC<{
       emitSignal,
       quickEmitSignal,
       activateSignalFlash,
+      claimWeeklyFreeFlash,
       deactivateSignal,
       tideCards,
       activeTideIndex,

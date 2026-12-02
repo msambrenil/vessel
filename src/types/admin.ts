@@ -80,6 +80,7 @@ export type AuditActionType =
   | "SYSTEM_FORCE_RELOAD"
   | "SYSTEM_FORCE_LOGOUT"
   | "SYSTEM_FEATURE_FLAGS_UPDATED"
+  | "SYSTEM_CACHE_PURGE"
   | "ANNOUNCEMENT_CREATED"
   | "ANNOUNCEMENT_UPDATED"
   | "ANNOUNCEMENT_TOGGLED"
@@ -166,6 +167,10 @@ export interface GlobalQuotaSettings {
   maxPrivateAlbumsFree: number;
   maxPhotosPerAlbumFree: number;
   maxFreeRadarDistanceMeters: number;
+  maxFreeProfilesInMatrix?: number;
+  freeProFilterPreviewCount?: number;
+  maxFreeSavedReplies?: number;
+  maxFreeFavorites?: number;
   maxBioLengthFree: number;
   canUseVideoFree: boolean;
   respectKarmaBoostThreshold: number;

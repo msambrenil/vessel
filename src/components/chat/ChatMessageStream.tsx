@@ -6,8 +6,8 @@ import {
   ChatMessage,
   ChatMediaAttachment,
   VesselProfile,
-  RendezvousPin,
   SupportedLanguage,
+  EncounterPact,
 } from "@/types/vessel";
 import { pickLang } from "@/lib/i18n/localize";
 import type { TranslationType } from "@/lib/i18n/types";
@@ -20,11 +20,11 @@ interface ChatMessageStreamProps {
   language: SupportedLanguage;
   t: TranslationType;
   quickReplies: string[];
-  activeRendezvous: RendezvousPin | null;
   revealedBlurredMediaIds: Record<string, boolean>;
   archivedMediaIds: Record<string, boolean>;
   messagesEndRef: RefObject<HTMLDivElement | null>;
   scrollContainerRef?: RefObject<HTMLDivElement | null>;
+  contentContainerRef?: RefObject<HTMLDivElement | null>;
   onQuickReply: (text: string) => void;
   onBurn: (msgId: string) => void;
   onRevealBlurredMedia: (msgId: string) => void;
@@ -36,15 +36,18 @@ interface ChatMessageStreamProps {
   onArchivePhoto: (url: string, msgId: string) => void;
   onRevokeAlbumAccess: (albumId: string, msgId: string) => void;
   onUnrevokeAlbumAccess: (albumId: string, msgId: string) => void;
-  onUpdateEncounterTicketStatus: (
-    ticketId: string,
-    status: "confirmed" | "declined"
-  ) => void;
-  onConfirmH2Ticket: (ticketId: string, isMe: boolean) => void;
-  onOpenRendezvousSheet: () => void;
-  onCancelRendezvousPin: (profileId: string) => void;
-  onUnlockPhase2Waypoint: (waypointId: string) => void;
   onRetryMessage?: (msgId: string) => void;
+  activePact?: EncounterPact | null;
+  pactsById?: Record<string, EncounterPact>;
+  currentUserId?: string;
+  onConfirmPact?: (pactId: string) => void;
+  onCancelPact?: (pactId: string) => void;
+  onRevealPactAddress?: (pactId: string) => void;
+  onCompletePact?: (pactId: string) => void;
+  onOpenEnRoute?: () => void;
+  onOpenTestimonial?: () => void;
+  isUnlimited?: boolean;
+  onUnsendMessage?: (msgId: string) => void;
 }
 
 export const ChatMessageStream: React.FC<ChatMessageStreamProps> = ({
@@ -53,11 +56,11 @@ export const ChatMessageStream: React.FC<ChatMessageStreamProps> = ({
   language,
   t,
   quickReplies,
-  activeRendezvous,
   revealedBlurredMediaIds,
   archivedMediaIds,
   messagesEndRef,
   scrollContainerRef,
+  contentContainerRef,
   onQuickReply,
   onBurn,
   onRevealBlurredMedia,
@@ -65,12 +68,18 @@ export const ChatMessageStream: React.FC<ChatMessageStreamProps> = ({
   onArchivePhoto,
   onRevokeAlbumAccess,
   onUnrevokeAlbumAccess,
-  onUpdateEncounterTicketStatus,
-  onConfirmH2Ticket,
-  onOpenRendezvousSheet,
-  onCancelRendezvousPin,
-  onUnlockPhase2Waypoint,
   onRetryMessage,
+  activePact,
+  pactsById,
+  currentUserId,
+  onConfirmPact,
+  onCancelPact,
+  onRevealPactAddress,
+  onCompletePact,
+  onOpenEnRoute,
+  onOpenTestimonial,
+  isUnlimited = false,
+  onUnsendMessage,
 }) => {
   const [showScrollBottom, setShowScrollBottom] = useState(false);
   const bottomSentinelRef = useRef<HTMLDivElement | null>(null);
@@ -140,7 +149,10 @@ export const ChatMessageStream: React.FC<ChatMessageStreamProps> = ({
       data-testid="chat-message-stream-scroller"
       className="relative flex-1 min-h-0 p-3.5 sm:p-4 overflow-y-auto space-y-3.5 bg-transparent overscroll-contain focus:outline-none"
     >
-      <div className="w-full max-w-4xl lg:max-w-5xl mx-auto space-y-3.5">
+      <div
+        ref={contentContainerRef}
+        className="w-full max-w-4xl lg:max-w-5xl mx-auto space-y-3.5"
+      >
         {/* OPENING ENCRYPTED EMPTY STATE */}
         {messages.length === 0 && (
           <EmptyState
@@ -183,19 +195,17 @@ export const ChatMessageStream: React.FC<ChatMessageStreamProps> = ({
           </EmptyState>
         )}
 
-        {/* NATIVE CONTENT-VISIBILITY VIRTUALIZED STREAM */}
+        {/* STREAM DE MENSAJES SIN ALTURA SINTÉTICA PARA SCROLL EXACTO AL FINAL */}
         {messages.map((msg) => (
           <div
             key={msg.id}
             data-testid="chat-message-item-wrapper"
-            className="[content-visibility:auto] [contain-intrinsic-size:0_72px]"
           >
             <ChatMessageItem
               msg={msg}
               profile={profile}
               language={language}
               t={t}
-              activeRendezvous={activeRendezvous}
               revealedBlurredMediaIds={revealedBlurredMediaIds}
               archivedMediaIds={archivedMediaIds}
               onBurn={onBurn}
@@ -204,12 +214,18 @@ export const ChatMessageStream: React.FC<ChatMessageStreamProps> = ({
               onArchivePhoto={onArchivePhoto}
               onRevokeAlbumAccess={onRevokeAlbumAccess}
               onUnrevokeAlbumAccess={onUnrevokeAlbumAccess}
-              onUpdateEncounterTicketStatus={onUpdateEncounterTicketStatus}
-              onConfirmH2Ticket={onConfirmH2Ticket}
-              onOpenRendezvousSheet={onOpenRendezvousSheet}
-              onCancelRendezvousPin={onCancelRendezvousPin}
-              onUnlockPhase2Waypoint={onUnlockPhase2Waypoint}
               onRetryMessage={onRetryMessage}
+              activePact={activePact}
+              pactsById={pactsById}
+              currentUserId={currentUserId}
+              onConfirmPact={onConfirmPact}
+              onCancelPact={onCancelPact}
+              onRevealPactAddress={onRevealPactAddress}
+              onCompletePact={onCompletePact}
+              onOpenEnRoute={onOpenEnRoute}
+              onOpenTestimonial={onOpenTestimonial}
+              isUnlimited={isUnlimited}
+              onUnsendMessage={onUnsendMessage}
             />
           </div>
         ))}

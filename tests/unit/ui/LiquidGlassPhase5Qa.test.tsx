@@ -84,7 +84,6 @@ vi.mock("@/context/VesselContext", () => ({
     },
   }),
   useChat: () => ({
-    activeRendezvous: null,
     totalUnreadCount: 2,
     unreadMessagesCount: 2,
     setActiveChatProfileId: vi.fn(),

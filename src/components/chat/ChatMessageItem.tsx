@@ -4,9 +4,7 @@ import React from "react";
 import {
   Flame,
   Zap,
-  Calendar,
   Clock,
-  Navigation,
   MapPin,
   Lock,
   Unlock,
@@ -21,23 +19,24 @@ import {
   Eye,
   Film,
   HeartHandshake,
-  Moon,
   X,
   Check,
   CheckCheck,
+  MessageSquareHeart,
+  ShieldCheck,
+  Undo2,
 } from "lucide-react";
+import { canUnsendMessage } from "@/lib/business/freeTierLimits";
 import {
   ChatMessage,
   ChatMediaAttachment,
   VesselProfile,
-  RendezvousPin,
   SupportedLanguage,
+  EncounterPact,
 } from "@/types/vessel";
 import { pickLang } from "@/lib/i18n/localize";
 import type { TranslationType } from "@/lib/i18n/types";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
-import { formatDiaryDateDisplay } from "@/lib/calendar/dateLocale";
-import { PreFlightCard } from "./PreFlightCard";
 import { ChatVoiceMessageBubble } from "./ChatVoiceMessageBubble";
 import {
   BrutalistButton,
@@ -107,7 +106,6 @@ export interface ChatMessageItemProps {
   profile: VesselProfile;
   language: SupportedLanguage;
   t: TranslationType;
-  activeRendezvous: RendezvousPin | null;
   revealedBlurredMediaIds: Record<string, boolean>;
   archivedMediaIds: Record<string, boolean>;
   onBurn: (msgId: string) => void;
@@ -120,15 +118,18 @@ export interface ChatMessageItemProps {
   onArchivePhoto: (url: string, msgId: string) => void;
   onRevokeAlbumAccess: (albumId: string, msgId: string) => void;
   onUnrevokeAlbumAccess: (albumId: string, msgId: string) => void;
-  onUpdateEncounterTicketStatus: (
-    ticketId: string,
-    status: "confirmed" | "declined"
-  ) => void;
-  onConfirmH2Ticket: (ticketId: string, isMe: boolean) => void;
-  onOpenRendezvousSheet: () => void;
-  onCancelRendezvousPin: (profileId: string) => void;
-  onUnlockPhase2Waypoint: (waypointId: string) => void;
   onRetryMessage?: (msgId: string) => void;
+  activePact?: EncounterPact | null;
+  pactsById?: Record<string, EncounterPact>;
+  currentUserId?: string;
+  onConfirmPact?: (pactId: string) => void;
+  onCancelPact?: (pactId: string) => void;
+  onRevealPactAddress?: (pactId: string) => void;
+  onCompletePact?: (pactId: string) => void;
+  onOpenEnRoute?: () => void;
+  onOpenTestimonial?: () => void;
+  isUnlimited?: boolean;
+  onUnsendMessage?: (msgId: string) => void;
 }
 
 const ChatMessageItemComponent: React.FC<ChatMessageItemProps> = ({
@@ -136,7 +137,6 @@ const ChatMessageItemComponent: React.FC<ChatMessageItemProps> = ({
   profile,
   language,
   t,
-  activeRendezvous,
   revealedBlurredMediaIds,
   archivedMediaIds,
   onBurn,
@@ -145,17 +145,413 @@ const ChatMessageItemComponent: React.FC<ChatMessageItemProps> = ({
   onArchivePhoto,
   onRevokeAlbumAccess,
   onUnrevokeAlbumAccess,
-  onUpdateEncounterTicketStatus,
-  onConfirmH2Ticket,
-  onOpenRendezvousSheet,
-  onCancelRendezvousPin,
-  onUnlockPhase2Waypoint,
   onRetryMessage,
+  activePact,
+  pactsById,
+  currentUserId,
+  onConfirmPact,
+  onCancelPact,
+  onRevealPactAddress,
+  onCompletePact,
+  onOpenEnRoute: _onOpenEnRoute,
+  onOpenTestimonial,
+  isUnlimited = false,
+  onUnsendMessage,
 }) => {
   const isMe = msg.senderId === "me";
   const isSystem = msg.senderId === "system";
   const [isHoldingBlurredMedia, setIsHoldingBlurredMedia] =
     React.useState(false);
+
+  // Ephemeral text message state: hidden by default for receiver, countdown once opened
+  const totalBurnSeconds = msg.burnDurationSeconds === 60 ? 60 : 15;
+  const [isEphemeralRevealed, setIsEphemeralRevealed] = React.useState(false);
+  const [burnSecondsLeft, setBurnSecondsLeft] = React.useState(totalBurnSeconds);
+  const hasBurnedRef = React.useRef(false);
+  const onBurnRef = React.useRef(onBurn);
+  onBurnRef.current = onBurn;
+
+  const isEphemeralText = Boolean(
+    msg.isBurnOnView && !msg.isBurned && !msg.mediaAttachment && !msg.isVoiceMessage
+  );
+
+  const isTimedMediaExpired = Boolean(
+    msg.mediaAttachment?.mode === "timed_expiry" &&
+      msg.mediaAttachment.expiresAt &&
+      !Number.isNaN(Date.parse(msg.mediaAttachment.expiresAt)) &&
+      Date.parse(msg.mediaAttachment.expiresAt) <= Date.now()
+  );
+
+  const triggerBurnOnce = React.useCallback(() => {
+    if (hasBurnedRef.current) return;
+    hasBurnedRef.current = true;
+    onBurnRef.current(msg.id);
+  }, [msg.id]);
+
+  React.useEffect(() => {
+    if (isTimedMediaExpired && !msg.isBurned) {
+      triggerBurnOnce();
+    }
+  }, [isTimedMediaExpired, msg.isBurned, triggerBurnOnce]);
+
+  React.useEffect(() => {
+    if (!isEphemeralText || isMe || !isEphemeralRevealed || msg.isBurned) return;
+
+    setBurnSecondsLeft(totalBurnSeconds);
+    const interval = setInterval(() => {
+      setBurnSecondsLeft((prev) => {
+        if (prev <= 1) {
+          clearInterval(interval);
+          triggerBurnOnce();
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+
+    const handleVisibility = () => {
+      if (document.hidden) {
+        triggerBurnOnce();
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibility);
+
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", handleVisibility);
+      triggerBurnOnce();
+    };
+  }, [isEphemeralText, isMe, isEphemeralRevealed, msg.isBurned, totalBurnSeconds, triggerBurnOnce]);
+
+  if (msg.isBurned || isTimedMediaExpired) {
+    return (
+      <div className={`flex flex-col ${isMe ? "items-end" : "items-start"} my-1`}>
+        <div
+          data-testid={`burned-message-pill-${msg.id}`}
+          className="satin-well-input rounded-full px-3 py-1.5 inline-flex items-center gap-1.5 text-[11px] font-sans text-glass-muted"
+        >
+          <Flame className="w-3.5 h-3.5 opacity-60 shrink-0" aria-hidden="true" />
+          <span>
+            {pickLang(
+              language,
+              "Mensaje efímero eliminado",
+              "Ephemeral message deleted",
+              "Mensagem efêmera apagada"
+            )}
+          </span>
+        </div>
+      </div>
+    );
+  }
+
+  /* 0. POST-ENCOUNTER TESTIMONIAL PROMPT CARD */
+  if (msg.isTestimonialPrompt) {
+    return (
+      <div className="w-full my-2.5 flex justify-center">
+        <StealthCard
+          tone="card"
+          padding="sm"
+          radius="lg"
+          elevated={false}
+          data-testid={`testimonial-prompt-card-${msg.id}`}
+          className="w-full max-w-md flex items-center justify-between gap-3 bg-electricViolet/10 ring-1 ring-inset ring-electricViolet/25"
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-xl bg-electricViolet/18 text-[var(--vessel-accent-ink)] flex items-center justify-center shrink-0">
+              <MessageSquareHeart className="w-4 h-4" aria-hidden="true" />
+            </div>
+            <div className="min-w-0 font-sans">
+              <p className="text-xs font-bold text-glass-primary truncate">
+                {pickLang(
+                  language,
+                  `¿Cómo estuvo el encuentro con ${profile.codename}?`,
+                  `How was meeting ${profile.codename}?`,
+                  `Como foi o encontro com ${profile.codename}?`
+                )}
+              </p>
+              <p className="text-[11px] text-glass-secondary truncate">
+                {pickLang(
+                  language,
+                  "Solo se publica si lo aprueba.",
+                  "Only published if approved.",
+                  "Só fica público se aprovar."
+                )}
+              </p>
+            </div>
+          </div>
+          {onOpenTestimonial && (
+            <BrutalistButton
+              type="button"
+              variant="primary"
+              size="compact"
+              onClick={onOpenTestimonial}
+              className="shrink-0 text-xs"
+            >
+              {pickLang(language, "Opinar", "Review", "Avaliar")}
+            </BrutalistButton>
+          )}
+        </StealthCard>
+      </div>
+    );
+  }
+
+  /* 0B. LIVE PACT EXPRESS CARD */
+  if (msg.isPactCard && ((msg.pactId && pactsById?.[msg.pactId]) || activePact || msg.pactSnapshot)) {
+    const livePact =
+      (msg.pactId && pactsById?.[msg.pactId]) ||
+      (activePact && (!msg.pactId || activePact.id === msg.pactId)
+        ? activePact
+        : msg.pactSnapshot!);
+    const status = livePact.status;
+    const isProposed = status === "proposed" || status === "draft";
+    const isConfirmed =
+      status === "confirmed" || status === "accepted" || status === "in_progress";
+    const isCompleted = status === "completed";
+    const isCancelled = status === "cancelled" || status === "expired";
+    const isProposer = Boolean(
+      (currentUserId && livePact.proposerUid === currentUserId) ||
+        (!livePact.proposerUid && isMe)
+    );
+    const isHost = Boolean(
+      (currentUserId && livePact.hostLocation?.hostUserId === currentUserId) ||
+        livePact.placeType === "host_me"
+    );
+    const zoneLabel =
+      livePact.publicZone ||
+      livePact.hostLocation?.addressPhase1 ||
+      pickLang(language, "A coordinar", "To be agreed", "A combinar");
+    const privateAddr =
+      livePact.privateAddress || livePact.hostLocation?.addressPhase2;
+    const hasPrivateAddr = Boolean(
+      privateAddr &&
+        privateAddr !== "Piso, Depto & Timbre" &&
+        privateAddr.trim().length > 0
+    );
+    const whenText =
+      livePact.whenLabel || pickLang(language, "Hoy", "Today", "Hoje");
+    const exitText =
+      livePact.exitProtocol === "chill_cuddle"
+        ? pickLang(language, "Tranquilo / charla", "Chill & chat", "De boa / papo")
+        : livePact.exitProtocol === "sleepover"
+        ? pickLang(language, "Pasar la noche", "Sleepover", "Passar a noite")
+        : pickLang(language, "Directo", "Direct", "Direto");
+
+    return (
+      <div className="w-full my-3">
+        <StealthCard
+          tone="card"
+          padding="md"
+          radius="lg"
+          data-testid={`chat-pact-card-${livePact.id}`}
+          className={`space-y-3 relative overflow-hidden ${
+            isCancelled ? "opacity-65" : ""
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 font-sans font-bold text-xs text-glass-primary min-w-0">
+              <ShieldCheck
+                className="w-4 h-4 text-[var(--vessel-accent-ink)] shrink-0"
+                aria-hidden="true"
+              />
+              <span className="truncate">
+                {pickLang(
+                  language,
+                  "Pacto de Encuentro",
+                  "Encounter Pact",
+                  "Pacto de Encontro"
+                )}
+              </span>
+            </div>
+            <TacticalBadge
+              variant={
+                isCompleted || isConfirmed
+                  ? "emerald"
+                  : isCancelled
+                  ? "neutral"
+                  : "amber"
+              }
+              size="xs"
+              pulse={isProposed}
+            >
+              {isCompleted
+                ? pickLang(language, "Concretado", "Completed", "Concluído")
+                : isConfirmed
+                ? pickLang(language, "Confirmado", "Confirmed", "Confirmado")
+                : isCancelled
+                ? pickLang(language, "Cancelado", "Cancelled", "Cancelado")
+                : pickLang(language, "Propuesto", "Proposed", "Proposto")}
+            </TacticalBadge>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 text-xs font-sans">
+            <div className="p-2.5 rounded-xl satin-well-input space-y-0.5">
+              <span className="text-[11px] text-glass-muted block">
+                {pickLang(language, "Cuándo", "When", "Quando")}
+              </span>
+              <span className="font-semibold text-glass-primary flex items-center gap-1.5">
+                <Clock className="w-3.5 h-3.5 text-glass-muted shrink-0" aria-hidden="true" />
+                <span className="truncate">{whenText}</span>
+              </span>
+            </div>
+            <div className="p-2.5 rounded-xl satin-well-input space-y-0.5">
+              <span className="text-[11px] text-glass-muted block">
+                {pickLang(language, "Zona / Lugar", "Area / Place", "Local / Região")}
+              </span>
+              <span className="font-semibold text-[var(--vessel-accent-ink)] flex items-center gap-1.5">
+                <MapPin className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span className="truncate">{zoneLabel}</span>
+              </span>
+            </div>
+          </div>
+
+          <div className="text-xs font-sans text-glass-secondary flex items-center gap-1.5">
+            <Zap className="w-3.5 h-3.5 text-glass-muted shrink-0" aria-hidden="true" />
+            <span className="text-glass-muted">
+              {pickLang(language, "Onda:", "Vibe:", "Clima:")}
+            </span>
+            <span className="font-semibold text-glass-primary">{exitText}</span>
+          </div>
+
+          {hasPrivateAddr && (
+            <div
+              className={`p-2.5 rounded-xl text-xs font-sans ${
+                livePact.isPrivateAddressRevealed
+                  ? "bg-emerald-500/12 text-glass-primary"
+                  : "satin-well-input text-glass-secondary"
+              }`}
+            >
+              {livePact.isPrivateAddressRevealed ? (
+                <div className="flex items-center gap-2">
+                  <Unlock className="w-3.5 h-3.5 text-[var(--vessel-sage-ink)] shrink-0" aria-hidden="true" />
+                  <span className="font-semibold">{privateAddr}</span>
+                </div>
+              ) : (
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] text-glass-muted">
+                    <Lock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span>
+                      {isHost
+                        ? pickLang(
+                            language,
+                            "Dirección exacta guardada (oculta)",
+                            "Exact address saved (hidden)",
+                            "Endereço exato salvo (oculto)"
+                          )
+                        : pickLang(
+                            language,
+                            "Dirección exacta oculta hasta que te la compartan",
+                            "Exact address hidden until shared",
+                            "Endereço exato oculto até ser liberado"
+                          )}
+                    </span>
+                  </span>
+                  {isHost && isConfirmed && onRevealPactAddress && (
+                    <BrutalistButton
+                      type="button"
+                      variant="mint"
+                      size="compact"
+                      onClick={() => onRevealPactAddress(livePact.id)}
+                      className="text-[11px] shrink-0"
+                    >
+                      {pickLang(language, "Revelar dirección", "Reveal address", "Revelar endereço")}
+                    </BrutalistButton>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          {isProposed && !isProposer && (
+            <div className="grid grid-cols-2 gap-2 pt-1">
+              <BrutalistButton
+                type="button"
+                variant="primary"
+                size="sm"
+                onClick={() => {
+                  audioEngine.playSuccess();
+                  onConfirmPact?.(livePact.id);
+                }}
+                className="w-full text-xs"
+              >
+                {pickLang(language, "Aceptar encuentro", "Accept meetup", "Aceitar encontro")}
+              </BrutalistButton>
+              <BrutalistButton
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => onCancelPact?.(livePact.id)}
+                className="w-full text-xs"
+              >
+                {pickLang(language, "Rechazar", "Decline", "Recusar")}
+              </BrutalistButton>
+            </div>
+          )}
+
+          {isProposed && isProposer && (
+            <div className="flex items-center justify-between gap-2 pt-1 text-xs font-sans">
+              <span className="text-glass-muted">
+                {pickLang(
+                  language,
+                  `Esperando confirmación de ${profile.codename}`,
+                  `Waiting for ${profile.codename} to accept`,
+                  `Aguardando confirmação de ${profile.codename}`
+                )}
+              </span>
+              {onCancelPact && (
+                <BrutalistButton
+                  type="button"
+                  variant="ghost"
+                  size="compact"
+                  onClick={() => onCancelPact(livePact.id)}
+                  className="text-xs text-glass-muted hover:text-bloodNeon shrink-0"
+                >
+                  {pickLang(language, "Cancelar", "Cancel", "Cancelar")}
+                </BrutalistButton>
+              )}
+            </div>
+          )}
+
+          {isConfirmed && onCompletePact && (
+            <div className="flex items-center gap-2 pt-1">
+              <BrutalistButton
+                type="button"
+                variant="mint"
+                size="sm"
+                onClick={() => {
+                  audioEngine.playSuccess();
+                  onCompletePact(livePact.id);
+                }}
+                className="w-full text-xs gap-1.5"
+              >
+                <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{pickLang(language, "Ya nos vimos", "We met", "Já nos vimos")}</span>
+              </BrutalistButton>
+            </div>
+          )}
+
+          {isCompleted && onOpenTestimonial && (
+            <BrutalistButton
+              type="button"
+              variant="glass"
+              size="sm"
+              onClick={onOpenTestimonial}
+              className="w-full text-xs text-[var(--vessel-accent-ink)] gap-1.5"
+            >
+              <MessageSquareHeart className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>
+                {pickLang(
+                  language,
+                  `Dejar testimonio a ${profile.codename}`,
+                  `Leave testimonial for ${profile.codename}`,
+                  `Deixar depoimento para ${profile.codename}`
+                )}
+              </span>
+            </BrutalistButton>
+          )}
+        </StealthCard>
+      </div>
+    );
+  }
 
   if (isSystem) {
     return (
@@ -165,576 +561,6 @@ const ChatMessageItemComponent: React.FC<ChatMessageItemProps> = ({
             {msg.text}
           </span>
         </div>
-      </div>
-    );
-  }
-
-  /* 1. ENCOUNTER TICKET CARD */
-  if (msg.isEncounterTicket && msg.encounterTicketData) {
-    const ticket = msg.encounterTicketData;
-    const isConfirmed = ticket.status === "confirmed";
-    const isDeclined =
-      ticket.status === "declined" || ticket.status === "cancelled";
-    const formattedDate = formatDiaryDateDisplay(ticket.scheduledDate, language);
-    const myH2Confirmed = ticket.h2ConfirmedByUser;
-    const theirH2Confirmed = ticket.h2ConfirmedByPartner;
-    const ExitIcon =
-      ticket.exitProtocol === "fast_encounter"
-        ? Clock
-        : ticket.exitProtocol === "sleepover"
-        ? Moon
-        : HeartHandshake;
-
-    return (
-      <div className="w-full my-3">
-        <StealthCard
-          tone="card"
-          padding="md"
-          radius="lg"
-          className={`space-y-3 relative overflow-hidden ${
-            isConfirmed
-              ? "shadow-violet-soft"
-              : isDeclined
-              ? "opacity-65"
-              : "ring-1 ring-inset ring-amber-500/35"
-          }`}
-        >
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 font-sans font-bold text-xs text-glass-primary">
-              <Calendar
-                className="w-4 h-4 text-[var(--vessel-accent-ink)] shrink-0"
-                aria-hidden="true"
-              />
-              <span>
-                {t.diary?.encounterTicketTitle ||
-                  pickLang(
-                    language,
-                    "Ticket de Encuentro",
-                    "Encounter Ticket",
-                    "Bilhete de Encontro"
-                  )}
-              </span>
-            </div>
-            <TacticalBadge
-              variant={isConfirmed ? "emerald" : isDeclined ? "neutral" : "amber"}
-              size="xs"
-              pulse={!isConfirmed && !isDeclined}
-            >
-              {isConfirmed
-                ? t.diary?.encounterTicketAccepted ||
-                  pickLang(language, "Confirmada", "Confirmed", "Confirmado")
-                : isDeclined
-                ? t.diary?.encounterTicketDeclined ||
-                  pickLang(language, "Cancelada", "Declined", "Cancelado")
-                : pickLang(language, "Pendiente", "Pending", "Pendente")}
-            </TacticalBadge>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2 text-xs font-sans">
-            <div className="p-2.5 rounded-xl satin-well-input space-y-0.5">
-              <span className="text-[11px] text-glass-muted block">
-                {pickLang(language, "Fecha & hora", "Date & time", "Data e hora")}
-              </span>
-              <span className="font-semibold text-glass-primary tabular-nums inline-flex items-center gap-1.5">
-                <Calendar className="w-3.5 h-3.5 text-glass-muted shrink-0" aria-hidden="true" />
-                <span>
-                  {formattedDate} · {ticket.scheduledTime} hs
-                </span>
-              </span>
-            </div>
-            <div className="p-2.5 rounded-xl satin-well-input space-y-0.5">
-              <span className="text-[11px] text-glass-muted block">
-                {pickLang(language, "Lugar", "Location", "Local")}
-              </span>
-              <span className="font-semibold text-[var(--vessel-accent-ink)] truncate flex items-center gap-1.5">
-                <MapPin className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                <span className="truncate">{ticket.locationName}</span>
-              </span>
-            </div>
-          </div>
-
-          {ticket.exitProtocol && (
-            <div className="text-xs font-sans text-glass-secondary flex items-center gap-1.5">
-              <ExitIcon className="w-3.5 h-3.5 text-glass-muted shrink-0" aria-hidden="true" />
-              <span className="text-glass-muted">
-                {pickLang(language, "Salida:", "Exit:", "Saída:")}
-              </span>
-              <span className="font-semibold text-glass-primary">
-                {ticket.exitProtocol === "fast_encounter"
-                  ? pickLang(
-                      language,
-                      "Puntual (sin sobremesa)",
-                      "Fast encounter",
-                      "Rápido e pontual"
-                    )
-                  : ticket.exitProtocol === "chill_cuddle"
-                  ? pickLang(
-                      language,
-                      "Mimos (ducha y charla)",
-                      "Shower & cuddle",
-                      "Ducha e chamego"
-                    )
-                  : pickLang(
-                      language,
-                      "Pasar la noche",
-                      "Sleepover",
-                      "Passar a noite"
-                    )}
-              </span>
-            </div>
-          )}
-
-          {ticket.notes && (
-            <p className="text-xs font-sans text-glass-secondary pl-2.5 border-l-2 border-electricViolet/60 leading-relaxed">
-              {ticket.notes}
-            </p>
-          )}
-
-          {ticket.status === "proposed" && !isMe && (
-            <div className="grid grid-cols-2 gap-2 pt-1">
-              <BrutalistButton
-                variant="primary"
-                size="sm"
-                soundEffect="none"
-                onClick={() => {
-                  audioEngine.playSubBass(70);
-                  onUpdateEncounterTicketStatus(ticket.id, "confirmed");
-                }}
-                className="w-full text-xs"
-              >
-                {t.diary?.encounterTicketAccept ||
-                  pickLang(language, "Aceptar Cita", "Accept Date", "Aceitar")}
-              </BrutalistButton>
-              <BrutalistButton
-                variant="secondary"
-                size="sm"
-                soundEffect="pulse"
-                onClick={() =>
-                  onUpdateEncounterTicketStatus(ticket.id, "declined")
-                }
-                className="w-full text-xs"
-              >
-                {t.diary?.encounterTicketDecline ||
-                  pickLang(language, "Declinar", "Decline", "Recusar")}
-              </BrutalistButton>
-            </div>
-          )}
-
-          {ticket.status === "proposed" && isMe && (
-            <div className="flex items-center justify-between gap-2 pt-1">
-              <BrutalistButton
-                variant="secondary"
-                size="compact"
-                soundEffect="pulse"
-                onClick={onOpenRendezvousSheet}
-                className="flex-1 text-xs"
-              >
-                {pickLang(
-                  language,
-                  "Reprogramar hora",
-                  "Reschedule",
-                  "Remarcar horário"
-                )}
-              </BrutalistButton>
-              <BrutalistButton
-                variant="danger"
-                size="compact"
-                soundEffect="pulse"
-                onClick={() =>
-                  onUpdateEncounterTicketStatus(ticket.id, "declined")
-                }
-                className="text-xs"
-              >
-                {pickLang(
-                  language,
-                  "Cancelar propuesta",
-                  "Cancel",
-                  "Cancelar convite"
-                )}
-              </BrutalistButton>
-            </div>
-          )}
-
-          {isConfirmed && (
-            <div className="space-y-2 pt-1">
-              <div className="flex items-center justify-between text-[11px] font-sans px-1">
-                <span
-                  className={
-                    myH2Confirmed
-                      ? "text-[var(--vessel-sage-ink)] font-semibold"
-                      : "text-glass-muted"
-                  }
-                >
-                  {pickLang(language, "Vos:", "You:", "Você:")}{" "}
-                  {myH2Confirmed
-                    ? pickLang(language, "Confirmado", "Confirmed", "Confirmado")
-                    : pickLang(language, "Pendiente", "Pending", "Pendente")}
-                </span>
-                <span
-                  className={
-                    theirH2Confirmed
-                      ? "text-[var(--vessel-sage-ink)] font-semibold"
-                      : "text-glass-muted"
-                  }
-                >
-                  {profile.codename}:{" "}
-                  {theirH2Confirmed
-                    ? pickLang(language, "Confirmado", "Confirmed", "Confirmado")
-                    : pickLang(language, "Pendiente", "Pending", "Pendente")}
-                </span>
-              </div>
-
-              <div className="flex items-center justify-between gap-2">
-                <BrutalistButton
-                  variant="mint"
-                  size="sm"
-                  soundEffect="none"
-                  onClick={() => {
-                    audioEngine.playSuccess();
-                    onConfirmH2Ticket(ticket.id, isMe);
-                  }}
-                  disabled={Boolean(myH2Confirmed)}
-                  className="flex-1 text-xs gap-1.5"
-                >
-                  <Zap className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>
-                    {myH2Confirmed
-                      ? pickLang(
-                          language,
-                          "Asistencia confirmada",
-                          "Arrival confirmed",
-                          "Presença confirmada"
-                        )
-                      : pickLang(
-                          language,
-                          "Confirmar que voy (H-2)",
-                          "Confirm arrival (H-2)",
-                          "Confirmar que eu vou (H-2)"
-                        )}
-                  </span>
-                </BrutalistButton>
-
-                <BrutalistButton
-                  variant="outline"
-                  size="sm"
-                  soundEffect="pulse"
-                  onClick={() =>
-                    onUpdateEncounterTicketStatus(ticket.id, "declined")
-                  }
-                  className="text-xs hover:text-bloodNeon"
-                  title={pickLang(
-                    language,
-                    "Cancelar cita",
-                    "Cancel date",
-                    "Cancelar encontro"
-                  )}
-                >
-                  {pickLang(language, "Cancelar", "Cancel", "Cancelar")}
-                </BrutalistButton>
-              </div>
-            </div>
-          )}
-        </StealthCard>
-      </div>
-    );
-  }
-
-  /* 2. PRE-FLIGHT CHECKLIST CARD */
-  if (msg.isPreFlightChecklist && msg.preFlightData) {
-    return (
-      <div
-        className={`w-full my-3 flex ${isMe ? "justify-end" : "justify-start"}`}
-      >
-        <PreFlightCard data={msg.preFlightData} isCurrentUser={isMe} />
-      </div>
-    );
-  }
-
-  /* 3. RENDEZVOUS PIN CARD */
-  if (msg.isRendezvousPin && msg.rendezvousData) {
-    const isCancelled =
-      msg.isCancelledRendezvous ||
-      !activeRendezvous ||
-      activeRendezvous.id !== msg.rendezvousData.id;
-
-    return (
-      <div className="w-full my-3">
-        <StealthCard
-          tone="card"
-          padding="md"
-          radius="lg"
-          className={`space-y-2.5 relative overflow-hidden ${
-            isCancelled ? "opacity-70" : "ring-1 ring-inset ring-bloodNeon/35"
-          }`}
-        >
-          <div className="flex items-center justify-between gap-2">
-            <div
-              className={`flex items-center gap-2 font-sans font-bold text-xs ${
-                isCancelled ? "text-glass-muted" : "text-bloodNeon"
-              }`}
-            >
-              <Navigation
-                className={`w-4 h-4 ${!isCancelled ? "animate-pulse" : ""}`}
-                aria-hidden="true"
-              />
-              <span>
-                {isCancelled
-                  ? pickLang(
-                      language,
-                      "Punto de Encuentro Anulado",
-                      "Meeting Point Cancelled",
-                      "Ponto de Encontro Cancelado"
-                    )
-                  : t.chat.rendezvousTitle}
-              </span>
-            </div>
-            <TacticalBadge
-              variant={isCancelled ? "neutral" : "blood"}
-              size="xs"
-              icon={<Clock className="w-3 h-3" />}
-            >
-              {isCancelled
-                ? pickLang(language, "Anulado", "Cancelled", "Cancelado")
-                : t.chat.expiresIn15}
-            </TacticalBadge>
-          </div>
-
-          <p
-            className={`text-xs leading-relaxed font-sans ${
-              isCancelled ? "text-glass-muted line-through" : "text-glass-primary"
-            }`}
-          >
-            {msg.rendezvousData.instructions}
-          </p>
-
-          <div className="flex items-center justify-between gap-2 pt-0.5">
-            <span
-              className={`text-xs font-sans font-semibold tabular-nums ${
-                isCancelled
-                  ? "text-glass-muted"
-                  : "text-[var(--vessel-accent-ink)]"
-              }`}
-            >
-              {t.chat.estimatedDist}: {msg.rendezvousData.distanceMeters} m
-            </span>
-            <TacticalBadge variant={isCancelled ? "neutral" : "blood"} size="xs">
-              {isCancelled
-                ? pickLang(language, "Anulado", "Cancelled", "Cancelado")
-                : pickLang(
-                    language,
-                    "Doble consentimiento",
-                    "Double consent",
-                    "Consentimento mútuo"
-                  )}
-            </TacticalBadge>
-          </div>
-
-          {!isCancelled && (
-            <BrutalistButton
-              variant="danger"
-              size="sm"
-              soundEffect="pulse"
-              onClick={() => onCancelRendezvousPin(profile.id)}
-              className="w-full mt-1 text-xs"
-            >
-              <X className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>
-                {pickLang(
-                  language,
-                  "Anular Punto de Encuentro",
-                  "Cancel Meeting Point",
-                  "Cancelar Ponto de Encontro"
-                )}
-              </span>
-            </BrutalistButton>
-          )}
-        </StealthCard>
-      </div>
-    );
-  }
-
-  /* 4. TWO-PHASE SECURE WAYPOINT */
-  if (msg.isSecureWaypoint && msg.waypointData) {
-    const waypoint = msg.waypointData;
-    const isReceiver = !isMe;
-
-    return (
-      <div
-        className={`flex flex-col ${
-          isMe ? "items-end" : "items-start"
-        } my-2 w-full`}
-      >
-        <StealthCard
-          tone="card"
-          padding="md"
-          radius="lg"
-          className="w-full max-w-sm space-y-3"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-[var(--vessel-accent-ink)] font-sans font-bold text-xs">
-              <MapPin
-                className="w-4 h-4 text-electricViolet shrink-0"
-                aria-hidden="true"
-              />
-              <span>
-                {pickLang(
-                  language,
-                  "Punto Seguro · 2 Fases",
-                  "Safe Waypoint · 2 Phases",
-                  "Ponto Seguro · 2 Fases"
-                )}
-              </span>
-            </div>
-            <TacticalBadge
-              variant={waypoint.isPhase2Unlocked ? "emerald" : "violet"}
-              size="xs"
-              icon={
-                waypoint.isPhase2Unlocked ? (
-                  <Unlock className="w-3 h-3" />
-                ) : (
-                  <Lock className="w-3 h-3" />
-                )
-              }
-            >
-              {waypoint.isPhase2Unlocked
-                ? pickLang(
-                    language,
-                    "Fase 2 liberada",
-                    "Phase 2 unlocked",
-                    "Fase 2 liberada"
-                  )
-                : pickLang(
-                    language,
-                    "Fase 1 activa",
-                    "Phase 1 active",
-                    "Fase 1 ativa"
-                  )}
-            </TacticalBadge>
-          </div>
-
-          {/* Phase 1 */}
-          <div className="p-2.5 rounded-xl satin-well-input space-y-1">
-            <div className="text-[11px] font-sans text-[var(--vessel-accent-ink)] font-semibold flex items-center gap-1.5">
-              <MapPin className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span>
-                {pickLang(
-                  language,
-                  "Fase 1: Esquina pública",
-                  "Phase 1: Public corner",
-                  "Fase 1: Esquina pública"
-                )}
-              </span>
-            </div>
-            <p className="text-xs font-sans text-glass-primary font-semibold">
-              {waypoint.phase1PublicCorner}
-            </p>
-          </div>
-
-          {/* Phase 2 */}
-          <div
-            className={`p-2.5 rounded-xl transition-all ${
-              waypoint.isPhase2Unlocked
-                ? "bg-emerald-500/12 space-y-1 text-glass-primary"
-                : "satin-well-input text-glass-muted space-y-2"
-            }`}
-          >
-            <div className="text-[11px] font-sans font-semibold flex items-center gap-1.5">
-              {waypoint.isPhase2Unlocked ? (
-                <>
-                  <Unlock
-                    className="w-3.5 h-3.5 text-[var(--vessel-sage-ink)]"
-                    aria-hidden="true"
-                  />
-                  <span className="text-[var(--vessel-sage-ink)]">
-                    {pickLang(
-                      language,
-                      "Fase 2: Piso, depto y timbre",
-                      "Phase 2: Exact address",
-                      "Fase 2: Endereço completo"
-                    )}
-                  </span>
-                </>
-              ) : (
-                <>
-                  <Lock className="w-3.5 h-3.5 text-glass-muted" aria-hidden="true" />
-                  <span>
-                    {pickLang(
-                      language,
-                      "Fase 2: Domicilio protegido",
-                      "Phase 2: Locked address",
-                      "Fase 2: Endereço protegido"
-                    )}
-                  </span>
-                </>
-              )}
-            </div>
-
-            {waypoint.isPhase2Unlocked ? (
-              <div className="space-y-1">
-                <p className="text-xs font-sans font-bold text-glass-primary">
-                  {waypoint.phase2ExactAddress}
-                </p>
-                {waypoint.phase2AccessNotes && (
-                  <p className="text-xs text-glass-secondary font-sans">
-                    {pickLang(language, "Nota:", "Note:", "Obs:")} {waypoint.phase2AccessNotes}
-                  </p>
-                )}
-              </div>
-            ) : (
-              <div className="space-y-2">
-                <p className="text-[11px] text-glass-secondary font-sans leading-snug">
-                  {isReceiver
-                    ? pickLang(
-                        language,
-                        "El piso y timbre se desbloquearán cuando confirmes que estás en la esquina o a menos de 100m.",
-                        "Floor and intercom unlock once you confirm you are at the corner or within 100m.",
-                        "O andar e interfone são liberados assim que você confirmar que chegou na esquina (<100m)."
-                      )
-                    : pickLang(
-                        language,
-                        "Tu dirección exacta se revelará automáticamente cuando la otra persona arribe a la esquina (<100m).",
-                        "Your exact address will unlock automatically when your match arrives at the corner (<100m).",
-                        "Seu endereço exato será liberado automaticamente quando ele chegar na esquina (<100m)."
-                      )}
-                </p>
-                <div className="flex items-start gap-1.5 text-[11px] font-sans text-[var(--vessel-accent-ink)] bg-electricViolet/12 p-2 rounded-lg">
-                  <ShieldAlert
-                    className="w-3.5 h-3.5 shrink-0 mt-0.5"
-                    aria-hidden="true"
-                  />
-                  <span className="leading-snug">
-                    {pickLang(
-                      language,
-                      "Protocolo anti-doxxing: El piso y timbre están encriptados. Se liberan recién al llegar al radio <100m.",
-                      "Anti-doxxing protocol: Exact floor and buzzer unlock only within <100m or on corner arrival.",
-                      "Protocolo anti-doxxing: Andar e interfone criptografados. Só liberam no raio <100m."
-                    )}
-                  </span>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {isReceiver && !waypoint.isPhase2Unlocked && (
-            <BrutalistButton
-              variant="primary"
-              size="default"
-              soundEffect="pulse"
-              onClick={() => onUnlockPhase2Waypoint(waypoint.id)}
-              className="w-full text-xs shadow-violet-soft"
-            >
-              <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
-              <span>
-                {pickLang(
-                  language,
-                  "Ya estoy en la esquina (ver piso)",
-                  "I'm at the corner (reveal unit)",
-                  "Já tô na esquina (ver apê)"
-                )}
-              </span>
-            </BrutalistButton>
-          )}
-        </StealthCard>
       </div>
     );
   }
@@ -842,11 +668,32 @@ const ChatMessageItemComponent: React.FC<ChatMessageItemProps> = ({
           <div className="flex items-center justify-between gap-2 text-[11px] font-sans font-semibold mb-1.5">
             <span className="inline-flex items-center gap-1 text-bloodNeon">
               <Flame className="w-3.5 h-3.5 animate-pulse" aria-hidden="true" />
-              <span>{t.chat.burnTitle}</span>
+              <span>
+                {isEphemeralText && !isMe && isEphemeralRevealed
+                  ? pickLang(
+                      language,
+                      `Se borra en ${burnSecondsLeft}s`,
+                      `Deletes in ${burnSecondsLeft}s`,
+                      `Apaga em ${burnSecondsLeft}s`
+                    )
+                  : pickLang(
+                      language,
+                      `Efímero · ${totalBurnSeconds}s`,
+                      `Ephemeral · ${totalBurnSeconds}s`,
+                      `Efêmero · ${totalBurnSeconds}s`
+                    )}
+              </span>
             </span>
-            <span className="text-[10px] text-glass-secondary">
-              {t.chat.burnNotice}
-            </span>
+            {isMe && (
+              <span className="text-[10px] text-glass-secondary">
+                {pickLang(
+                  language,
+                  "Se borra al abrirse",
+                  "Deletes when opened",
+                  "Apaga ao abrir"
+                )}
+              </span>
+            )}
           </div>
         )}
 
@@ -1034,9 +881,21 @@ const ChatMessageItemComponent: React.FC<ChatMessageItemProps> = ({
             <div className="space-y-2 my-1" data-cinema-surface="true">
               {msg.mediaAttachment.mode === "view_once" ? (
                 msg.isBurned ? (
-                  <div className="py-2 px-3 rounded-xl bg-bloodNeon/15 text-white font-sans text-xs flex items-center gap-2">
+                  <div className="py-2 px-3 rounded-xl bg-bloodNeon/15 text-glass-primary font-sans text-xs flex items-center gap-2">
                     <Flame className="w-4 h-4 text-bloodNeon shrink-0" aria-hidden="true" />
                     <span>{t.chat.viewOnceBurned}</span>
+                  </div>
+                ) : isMe ? (
+                  <div className="py-2 px-3 rounded-xl bg-black/25 text-white font-sans text-xs flex items-center gap-2">
+                    <Flame className="w-4 h-4 text-bloodNeon shrink-0" aria-hidden="true" />
+                    <span>
+                      {pickLang(
+                        language,
+                        "Foto de 1 vista enviada",
+                        "View-once photo sent",
+                        "Foto de 1 visualização enviada"
+                      )}
+                    </span>
                   </div>
                 ) : (
                   <BrutalistButton
@@ -1227,6 +1086,31 @@ const ChatMessageItemComponent: React.FC<ChatMessageItemProps> = ({
                     </BrutalistButton>
                   )}
 
+                  {msg.mediaAttachment.mode === "timed_expiry" && msg.mediaAttachment.expiresAt && (
+                    <TacticalBadge
+                      variant="amber"
+                      size="xs"
+                      icon={<Clock className="w-3 h-3" />}
+                      className="absolute top-2 right-2 pointer-events-none !bg-black/80 !text-amber-300"
+                    >
+                      {(() => {
+                        const minsLeft = Math.max(
+                          1,
+                          Math.ceil(
+                            (Date.parse(msg.mediaAttachment.expiresAt) - Date.now()) /
+                              60000
+                          )
+                        );
+                        return pickLang(
+                          language,
+                          `Expira en ${minsLeft}m`,
+                          `Expires in ${minsLeft}m`,
+                          `Expira em ${minsLeft}m`
+                        );
+                      })()}
+                    </TacticalBadge>
+                  )}
+
                   <div className="absolute bottom-2 right-2 p-1.5 rounded-lg bg-black/75 text-white">
                     <Maximize2 className="w-3.5 h-3.5" aria-hidden="true" />
                   </div>
@@ -1236,24 +1120,56 @@ const ChatMessageItemComponent: React.FC<ChatMessageItemProps> = ({
           )
           : null}
 
-        {msg.text && (
-          <p className="leading-relaxed whitespace-pre-wrap break-words">
-            {msg.text}
-          </p>
+        {msg.text && isEphemeralText && !isMe && !isEphemeralRevealed ? (
+          <BrutalistButton
+            type="button"
+            variant="ghost"
+            size="sm"
+            data-testid={`reveal-ephemeral-btn-${msg.id}`}
+            onClick={() => {
+              audioEngine.playVaultUnlock();
+              setIsEphemeralRevealed(true);
+            }}
+            className="w-full justify-start !px-2.5 !py-2 rounded-xl bg-bloodNeon/12 hover:bg-bloodNeon/20 text-glass-primary text-xs font-sans font-semibold gap-2"
+          >
+            <Eye className="w-4 h-4 text-bloodNeon shrink-0" aria-hidden="true" />
+            <span className="text-left">
+              {pickLang(
+                language,
+                `Tocá para ver (${totalBurnSeconds}s)`,
+                `Tap to reveal (${totalBurnSeconds}s)`,
+                `Toque para ver (${totalBurnSeconds}s)`
+              )}
+            </span>
+          </BrutalistButton>
+        ) : (
+          msg.text && (
+            <p className="leading-relaxed whitespace-pre-wrap break-words">
+              {msg.text}
+            </p>
+          )
         )}
 
-        {msg.isBurnOnView && !msg.isBurned && !isMe && (
-          <div className="mt-2.5 pt-1 flex justify-end">
-            <BrutalistButton
-              variant="danger"
-              size="sm"
-              onClick={() => onBurn(msg.id)}
-              soundEffect="none"
-              className="!py-1 !px-3 !text-xs !rounded-full"
-            >
-              <Flame className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>{t.chat.destroyNow || "Borrar ya"}</span>
-            </BrutalistButton>
+        {isEphemeralText && !isMe && isEphemeralRevealed && (
+          <div className="mt-2 space-y-2">
+            <div className="w-full h-1 rounded-full bg-bloodNeon/15 overflow-hidden">
+              <div
+                className="h-full bg-bloodNeon transition-all duration-1000 ease-linear"
+                style={{ width: `${(burnSecondsLeft / totalBurnSeconds) * 100}%` }}
+              />
+            </div>
+            <div className="flex justify-end">
+              <BrutalistButton
+                variant="danger"
+                size="sm"
+                onClick={triggerBurnOnce}
+                soundEffect="none"
+                className="!py-1 !px-3 !text-xs !rounded-full"
+              >
+                <Flame className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{t.chat.destroyNow || "Borrar ya"}</span>
+              </BrutalistButton>
+            </div>
           </div>
         )}
       </div>
@@ -1300,28 +1216,55 @@ const ChatMessageItemComponent: React.FC<ChatMessageItemProps> = ({
             {isMe && (
               <span
                 className={
-                  msg.isRead
+                  isUnlimited && msg.isRead
                     ? "text-[var(--vessel-accent-ink)]"
                     : "text-glass-muted"
                 }
                 aria-label={
-                  msg.isRead
+                  isUnlimited && msg.isRead
                     ? pickLang(language, "Leído", "Read", "Lida")
                     : pickLang(language, "Enviado", "Sent", "Enviada")
                 }
                 title={
-                  msg.isRead
+                  isUnlimited && msg.isRead
                     ? pickLang(language, "Leído", "Read", "Lida")
                     : pickLang(language, "Enviado", "Sent", "Enviada")
                 }
               >
-                {msg.isRead ? (
+                {isUnlimited && msg.isRead ? (
                   <CheckCheck className="w-3.5 h-3.5" aria-hidden="true" />
                 ) : (
                   <Check className="w-3.5 h-3.5" aria-hidden="true" />
                 )}
               </span>
             )}
+            {isMe &&
+              isUnlimited &&
+              onUnsendMessage &&
+              !msg.isPactCard &&
+              !msg.isTestimonialPrompt &&
+              canUnsendMessage(msg.createdAt, true) && (
+                <button
+                  type="button"
+                  onClick={() => onUnsendMessage(msg.id)}
+                  aria-label={pickLang(
+                    language,
+                    "Anular envío para ambos",
+                    "Unsend for both",
+                    "Cancelar envio para ambos"
+                  )}
+                  title={pickLang(
+                    language,
+                    "Anular envío (15 min)",
+                    "Unsend message (15m)",
+                    "Apagar para ambos (15m)"
+                  )}
+                  className="inline-flex items-center gap-0.5 text-[10px] font-sans text-glass-muted hover:text-bloodNeon transition-colors cursor-pointer bg-transparent border-0 px-1 py-0.5 rounded"
+                >
+                  <Undo2 className="w-3 h-3" aria-hidden="true" />
+                  <span>{pickLang(language, "Anular", "Unsend", "Anular")}</span>
+                </button>
+              )}
           </>
         )}
       </div>
@@ -1336,11 +1279,14 @@ export const ChatMessageItem = React.memo(
       prev.msg === next.msg &&
       prev.language === next.language &&
       prev.profile.id === next.profile.id &&
+      prev.activePact === next.activePact &&
+      prev.pactsById?.[prev.msg.pactId || ""] === next.pactsById?.[next.msg.pactId || ""] &&
+      prev.currentUserId === next.currentUserId &&
+      Boolean(prev.isUnlimited) === Boolean(next.isUnlimited) &&
       Boolean(prev.revealedBlurredMediaIds?.[prev.msg.id]) ===
         Boolean(next.revealedBlurredMediaIds?.[next.msg.id]) &&
       Boolean(prev.archivedMediaIds?.[prev.msg.id]) ===
-        Boolean(next.archivedMediaIds?.[next.msg.id]) &&
-      prev.activeRendezvous === next.activeRendezvous
+        Boolean(next.archivedMediaIds?.[next.msg.id])
     );
   }
 );

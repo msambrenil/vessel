@@ -102,19 +102,6 @@ export const getDemoLinkedChats = (): Record<string, ChatMessage[]> => {
         timestamp: "22:00",
         isRead: false,
         deliveryStatus: "delivered",
-        isSecureWaypoint: true,
-        waypointData: {
-          id: "wp-mateo-1",
-          senderId: DEMO_PARTNER_IDS.MATEO,
-          senderCodename: "MATEO_PALERMO",
-          receiverId: "my_profile_user",
-          phase1PublicCorner: "Honduras y Thames (Palermo Soho)",
-          phase2ExactAddress: "Honduras 4820, Piso 3 Depto B",
-          phase2AccessNotes: "Timbre 3B, ascensor al fondo.",
-          isPhase2Unlocked: true,
-          isCancelled: false,
-          createdAt: new Date().toISOString(),
-        },
       },
     ],
     [DEMO_PARTNER_IDS.KLAUS]: [
@@ -646,14 +633,14 @@ export const applyDemoEcosystemToLocalStorage = (currentUserId: string): void =>
 export const purgeDemoEcosystemFromLocalStorage = (): void => {
   if (typeof window === "undefined") return;
 
-  const demoProfileIdSet = new Set(Object.values(DEMO_PARTNER_IDS));
+  const demoProfileIdSet = new Set<string>(Object.values(DEMO_PARTNER_IDS));
 
   // 1. Limpiar chats con perfiles demo
   const currentChats =
     loadFromStorage<Record<string, ChatMessage[]>>(STORAGE_KEYS.CHAT_MESSAGES, {}) || {};
   const cleanedChats: Record<string, ChatMessage[]> = {};
   Object.entries(currentChats).forEach(([k, v]) => {
-    if (!demoProfileIdSet.has(k as any) && !k.startsWith("vessel-")) {
+    if (!demoProfileIdSet.has(k) && !k.startsWith("vessel-")) {
       cleanedChats[k] = v;
     }
   });
@@ -662,7 +649,9 @@ export const purgeDemoEcosystemFromLocalStorage = (): void => {
   // 2. Limpiar agenda demo
   const currentDiary = loadFromStorage<DiaryEntry[]>(STORAGE_KEYS.DIARY, []) || [];
   const cleanedDiary = currentDiary.filter(
-    (e) => !e.id.startsWith("diary-demo-") && !demoProfileIdSet.has(e.person.profileId as any)
+    (e) =>
+      !e.id.startsWith("diary-demo-") &&
+      !(e.person.profileId && demoProfileIdSet.has(e.person.profileId))
   );
   saveToStorage(STORAGE_KEYS.DIARY, cleanedDiary);
 
@@ -671,7 +660,7 @@ export const purgeDemoEcosystemFromLocalStorage = (): void => {
     loadFromStorage<Record<string, ProfileDossier>>(STORAGE_KEYS.DOSSIERS, {}) || {};
   const cleanedDossiers: Record<string, ProfileDossier> = {};
   Object.entries(currentDossiers).forEach(([k, v]) => {
-    if (!demoProfileIdSet.has(k as any) && !k.startsWith("vessel-")) {
+    if (!demoProfileIdSet.has(k) && !k.startsWith("vessel-")) {
       cleanedDossiers[k] = v;
     }
   });
@@ -681,7 +670,7 @@ export const purgeDemoEcosystemFromLocalStorage = (): void => {
   const currentPulses =
     loadFromStorage<ReceivedPulse[]>(STORAGE_KEYS.RECEIVED_PULSES, []) || [];
   const cleanedPulses = currentPulses.filter(
-    (p) => !p.id.startsWith("pulse-demo-") && !demoProfileIdSet.has(p.fromProfileId as any)
+    (p) => !p.id.startsWith("pulse-demo-") && !demoProfileIdSet.has(p.fromProfileId)
   );
   saveToStorage(STORAGE_KEYS.RECEIVED_PULSES, cleanedPulses);
 

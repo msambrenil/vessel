@@ -48,8 +48,9 @@ describe("Fase 7: Monetización Redefinida (Pases 24h/72h, Destello de Señal & 
   });
 
   describe("Constantes de Negocio y Cuotas (FREE_TIER_LIMITS)", () => {
-    it("debe tener la cuota de grilla desactivada para permitir libre exploración local", () => {
-      expect(FREE_TIER_LIMITS.isGridQuotaEnforced).toBe(false);
+    it("debe activar el tope inteligente por densidad en el radar (50+ perfiles)", () => {
+      expect(FREE_TIER_LIMITS.isGridQuotaEnforced).toBe(true);
+      expect(FREE_TIER_LIMITS.maxFreeProfilesInMatrix).toBe(50);
     });
 
     it("debe definir la duración del Pase Noche en 24 horas", () => {

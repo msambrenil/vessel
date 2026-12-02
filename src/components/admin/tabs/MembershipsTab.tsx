@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { GlobalQuotaSettings, ManagedUserProfile, StaffMember } from "@/types/admin";
 import {
   AdminPageHeader,
@@ -15,7 +15,7 @@ import {
   StealthCard,
   useToast,
 } from "@/components/ui";
-import { SUBSCRIPTION_PRICING } from "@/lib/business/freeTierLimits";
+import { FREE_TIER_LIMITS, SUBSCRIPTION_PRICING } from "@/lib/business/freeTierLimits";
 import {
   CreditCard,
   Sliders,
@@ -24,13 +24,14 @@ import {
   Radio,
   Layers,
   UserPlus,
+  CloudLightning,
 } from "lucide-react";
 
 interface MembershipsTabProps {
   users: ManagedUserProfile[];
   currentStaff: StaffMember;
   quotaSettings: GlobalQuotaSettings;
-  onSaveQuotaSettings: (settings: GlobalQuotaSettings) => void;
+  onSaveQuotaSettings: (settings: GlobalQuotaSettings) => void | Promise<void>;
   onChangePlan: (userId: string, tier: "free" | "unlimited", reason: string) => void;
 }
 
@@ -46,12 +47,19 @@ export const MembershipsTab: React.FC<MembershipsTabProps> = ({
   const [grantReason, setGrantReason] = useState<string>("");
   const { showToast } = useToast();
 
+  useEffect(() => {
+    setQuotas(quotaSettings);
+  }, [quotaSettings]);
+
   const unlimitedUsers = users.filter((u) => u.isUnlimited || u.userPlan === "unlimited");
   const freeUsers = users.filter((u) => !u.isUnlimited && u.userPlan !== "unlimited");
 
-  const handleSaveQuotas = () => {
-    onSaveQuotaSettings(quotas);
-    showToast({ message: "Límites del Plan Free guardados con éxito.", tone: "success" });
+  const handleSaveQuotas = async () => {
+    await Promise.resolve(onSaveQuotaSettings(quotas));
+    showToast({
+      message: "Límites del Plan Free sincronizados en vivo con Firestore.",
+      tone: "success",
+    });
   };
 
   const handleGrantPlan = () => {
@@ -176,14 +184,20 @@ export const MembershipsTab: React.FC<MembershipsTabProps> = ({
       {/* Límites del Plan Free en Full-Width */}
       <StealthCard tone="card" padding="md" radius="lg" className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <Sliders className="w-4 h-4 text-[var(--vessel-accent-ink)]" />
             <div>
-              <h3 className="text-sm font-bold text-glass-primary">
-                Límites de uso del Plan Free
-              </h3>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="text-sm font-bold text-glass-primary">
+                  Límites de uso del Plan Free
+                </h3>
+                <Badge variant="emerald" size="xs" className="inline-flex items-center gap-1">
+                  <CloudLightning className="w-3 h-3" />
+                  <span>Sincronizado en vivo con Firestore</span>
+                </Badge>
+              </div>
               <p className="text-xs text-glass-secondary">
-                Reglas de cuotas para usuarios gratuitos.
+                Reglas de cuotas aplicadas en tiempo real para usuarios gratuitos.
               </p>
             </div>
           </div>
@@ -291,6 +305,74 @@ export const MembershipsTab: React.FC<MembershipsTabProps> = ({
                 setQuotas({
                   ...quotas,
                   respectKarmaBoostThreshold: Number(e.target.value),
+                })
+              }
+            />
+          </div>
+
+          <div className="p-3.5 rounded-xl satin-well-input">
+            <Input
+              label="Perfiles en Radar Free"
+              hint="Tope de perfiles visibles sin Unlimited."
+              hintPosition="top"
+              type="number"
+              value={
+                quotas.maxFreeProfilesInMatrix ?? FREE_TIER_LIMITS.maxFreeProfilesInMatrix
+              }
+              onChange={(e) =>
+                setQuotas({
+                  ...quotas,
+                  maxFreeProfilesInMatrix: Number(e.target.value),
+                })
+              }
+            />
+          </div>
+
+          <div className="p-3.5 rounded-xl satin-well-input">
+            <Input
+              label="Muestras filtro Pro"
+              hint="Cantidad visible usando filtros Pro."
+              hintPosition="top"
+              type="number"
+              value={
+                quotas.freeProFilterPreviewCount ?? FREE_TIER_LIMITS.freeProFilterPreviewCount
+              }
+              onChange={(e) =>
+                setQuotas({
+                  ...quotas,
+                  freeProFilterPreviewCount: Number(e.target.value),
+                })
+              }
+            />
+          </div>
+
+          <div className="p-3.5 rounded-xl satin-well-input">
+            <Input
+              label="Mensajes preferidos Free"
+              hint="Límite de respuestas rápidas guardadas."
+              hintPosition="top"
+              type="number"
+              value={quotas.maxFreeSavedReplies ?? FREE_TIER_LIMITS.maxFreeSavedReplies}
+              onChange={(e) =>
+                setQuotas({
+                  ...quotas,
+                  maxFreeSavedReplies: Number(e.target.value),
+                })
+              }
+            />
+          </div>
+
+          <div className="p-3.5 rounded-xl satin-well-input">
+            <Input
+              label="Favoritos Free"
+              hint="Cantidad máxima de perfiles favoritos."
+              hintPosition="top"
+              type="number"
+              value={quotas.maxFreeFavorites ?? FREE_TIER_LIMITS.maxFreeFavorites}
+              onChange={(e) =>
+                setQuotas({
+                  ...quotas,
+                  maxFreeFavorites: Number(e.target.value),
                 })
               }
             />

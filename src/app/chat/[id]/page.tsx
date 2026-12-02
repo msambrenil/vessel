@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback } from "react";
+import React, { useCallback, useEffect } from "react";
 import { lazyComponent } from "@/lib/ui/lazyComponent";
 import { useRouter, useParams } from "@/lib/navigation/router";
 import { useChat } from "@/context/VesselContext";
@@ -33,6 +33,15 @@ export default function ChatRoomPage({
   const { setActiveChatProfileId } = useChat();
 
   const profileId = (routeParams?.id as string) || "unknown";
+
+  useEffect(() => {
+    if (profileId && profileId !== "unknown") {
+      setActiveChatProfileId(profileId);
+    }
+    return () => {
+      setActiveChatProfileId(null);
+    };
+  }, [profileId, setActiveChatProfileId]);
 
   const handleClose = useCallback(() => {
     setActiveChatProfileId(null);

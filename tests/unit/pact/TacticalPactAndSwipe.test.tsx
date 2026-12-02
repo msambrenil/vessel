@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import React from "react";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
-import { SwipeToAcceptButton } from "@/components/pact/SwipeToAcceptButton";
 import { PactProvider, usePact } from "@/context/domains/PactContext";
 import { PactBannerHeader } from "@/components/pact/PactBannerHeader";
 
@@ -10,6 +9,9 @@ vi.mock("@/lib/audio/SubBassAudioEngine", () => ({
   audioEngine: {
     playSubBass: vi.fn(),
     playPulse: vi.fn(),
+    playSignalSent: vi.fn(),
+    playMilestoneConfirm: vi.fn(),
+    playVaultUnlock: vi.fn(),
     triggerTacticalPulse: vi.fn(),
   },
 }));
@@ -49,42 +51,6 @@ describe("Fase 4 — El Pacto: Deslizador y Gestión Táctica", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
-  });
-
-  describe("SwipeToAcceptButton", () => {
-    it("debe renderizar con el texto explícito 'Deslizá para Aceptar'", () => {
-      const onAccept = vi.fn();
-      render(<SwipeToAcceptButton onAccept={onAccept} label="Deslizá para Aceptar" />);
-
-      expect(screen.getByText("Deslizá para Aceptar")).toBeInTheDocument();
-    });
-
-    it("debe permitir aceptar mediante teclado (Enter o Espacio) para accesibilidad", () => {
-      const onAccept = vi.fn();
-      render(<SwipeToAcceptButton onAccept={onAccept} label="Deslizá para Aceptar" />);
-
-      const button = screen.getByRole("button", { name: "Deslizá para Aceptar" });
-      fireEvent.keyDown(button, { key: "Enter" });
-
-      expect(onAccept).toHaveBeenCalledTimes(1);
-      expect(screen.getByText("PACTO ACEPTADO")).toBeInTheDocument();
-    });
-
-    it("no debe aceptar si está deshabilitado", () => {
-      const onAccept = vi.fn();
-      render(
-        <SwipeToAcceptButton
-          onAccept={onAccept}
-          label="Deslizá para Aceptar"
-          disabled={true}
-        />
-      );
-
-      const button = screen.getByRole("button", { name: "Deslizá para Aceptar" });
-      fireEvent.keyDown(button, { key: "Enter" });
-
-      expect(onAccept).not.toHaveBeenCalled();
-    });
   });
 
   describe("PactContext y Ciclo de Vida del Pacto", () => {
@@ -180,15 +146,18 @@ describe("Fase 4 — El Pacto: Deslizador y Gestión Táctica", () => {
       const CleanExitConsumer: React.FC = () => {
         const { createOrUpdatePact, acceptPact, checkInCleanExit, pacts } = usePact();
         const firstPact = Object.values(pacts)[0];
+        const initializedRef = React.useRef(false);
 
         React.useEffect(() => {
+          if (initializedRef.current) return;
+          initializedRef.current = true;
           const p = createOrUpdatePact({
             chatId: "chat_clean_exit",
             partnerId: "partner_clean_exit",
             exitProtocol: "chill_cuddle",
           });
           acceptPact(p.id);
-        }, []);
+        }, [acceptPact, createOrUpdatePact]);
 
         return (
           <div>
@@ -220,14 +189,74 @@ describe("Fase 4 — El Pacto: Deslizador y Gestión Táctica", () => {
         expect(screen.getByTestId("clean-exit-answer")).toHaveTextContent("safe");
       });
     });
+
+    it("debe ejecutar el ciclo Pacto Express: proponer -> confirmar -> revelar dirección -> completar", async () => {
+      const ExpressTester: React.FC = () => {
+        const {
+          proposePact,
+          confirmPact,
+          revealPrivateAddress,
+          completePact,
+          getPactByChatId,
+        } = usePact();
+        const pact = getPactByChatId("partner_exp");
+
+        return (
+          <div>
+            <span data-testid="exp-status">{pact?.status || "none"}</span>
+            <span data-testid="exp-revealed">{pact?.isPrivateAddressRevealed ? "yes" : "no"}</span>
+            <button
+              onClick={() =>
+                proposePact({
+                  chatId: "partner_exp",
+                  partnerId: "partner_exp",
+                  whenLabel: "Ahora",
+                  placeType: "host_me",
+                  publicZone: "Palermo",
+                  privateAddress: "Thames 1200",
+                })
+              }
+            >
+              Proponer
+            </button>
+            <button onClick={() => pact && confirmPact(pact.id)}>Confirmar</button>
+            <button onClick={() => pact && revealPrivateAddress(pact.id)}>Revelar</button>
+            <button onClick={() => pact && completePact(pact.id)}>Completar</button>
+          </div>
+        );
+      };
+
+      render(
+        <PactProvider>
+          <ExpressTester />
+        </PactProvider>
+      );
+
+      fireEvent.click(screen.getByText("Proponer"));
+      expect(screen.getByTestId("exp-status")).toHaveTextContent("proposed");
+
+      fireEvent.click(screen.getByText("Confirmar"));
+      await waitFor(() => {
+        expect(screen.getByTestId("exp-status")).toHaveTextContent("confirmed");
+      });
+
+      fireEvent.click(screen.getByText("Revelar"));
+      expect(screen.getByTestId("exp-revealed")).toHaveTextContent("yes");
+
+      fireEvent.click(screen.getByText("Completar"));
+      expect(screen.getByTestId("exp-status")).toHaveTextContent("completed");
+    });
   });
 
   describe("PactBannerHeader", () => {
     const renderBanner = (initialPactStatus?: "accepted" | "draft") => {
       const TestWrapper: React.FC = () => {
         const { createOrUpdatePact, acceptPact } = usePact();
+        const initializedRef = React.useRef(false);
 
         React.useEffect(() => {
+          if (initializedRef.current) return;
+          initializedRef.current = true;
           if (initialPactStatus) {
             const pact = createOrUpdatePact({
               chatId: "chat_banner",
@@ -238,7 +267,7 @@ describe("Fase 4 — El Pacto: Deslizador y Gestión Táctica", () => {
               acceptPact(pact.id);
             }
           }
-        }, []);
+        }, [acceptPact, createOrUpdatePact]);
 
 
         return <PactBannerHeader chatId="chat_banner" partnerId="partner_banner" />;
@@ -261,21 +290,18 @@ describe("Fase 4 — El Pacto: Deslizador y Gestión Táctica", () => {
       expect(container.firstChild).toBeNull();
     });
 
-    it("debe renderizar 'Encuentro confirmado' y permitir revelar PIN al estar aceptado", async () => {
+    it("debe renderizar 'Encuentro confirmado' con acciones tácticas al estar aceptado", async () => {
       renderBanner("accepted");
 
       const banner = await screen.findByTestId("pact-banner-header");
       expect(banner).toBeInTheDocument();
       expect(screen.getByText("Encuentro confirmado")).toBeInTheDocument();
-      expect(screen.getByText("Sin sobremesa")).toBeInTheDocument();
+      expect(screen.getByText("Directo")).toBeInTheDocument();
+      expect(screen.getByText("En camino")).toBeInTheDocument();
 
-      // Botón PIN
-      const pinBtn = screen.getByText("PIN:");
-      expect(screen.getByText("••••")).toBeInTheDocument();
-
-      // Revelar PIN al clickear
-      fireEvent.click(pinBtn);
-      expect(screen.queryByText("••••")).not.toBeInTheDocument();
+      const finishBtn = screen.getByRole("button", { name: /Ya nos vimos/i });
+      fireEvent.click(finishBtn);
+      expect(screen.getByRole("button", { name: /Sí, ya nos vimos/i })).toBeInTheDocument();
     });
   });
 });

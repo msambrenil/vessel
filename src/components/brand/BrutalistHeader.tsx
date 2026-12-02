@@ -3,7 +3,6 @@
 import React, { useCallback, useState, useEffect, useMemo } from "react";
 import { useRouter, usePathname } from "@/lib/navigation/router";
 import {
-  Navigation,
   WifiOff,
   CloudUpload,
   ArrowUpDown,
@@ -26,7 +25,6 @@ import {
 } from "@/components/ui";
 import {
   useSettings,
-  useChat,
   useRadarMatrix,
   useLogistics,
 } from "@/context/VesselContext";
@@ -50,14 +48,16 @@ export const BrutalistHeader: React.FC<BrutalistHeaderProps> = ({
   const { language, t } = settings;
   const isUnlimited = Boolean(settings?.isUnlimited);
   const travelModeEnabled = settings?.featureFlags?.travelModeEnabled !== false;
-  const { activeRendezvous, setActiveChatProfileId } = useChat();
   const radarCtx = useRadarMatrix();
   const logisticsCtx = useLogistics();
   const signalContext = useSignalOptional();
 
   const sortBy = radarCtx?.radarSortBy ?? "distance";
   const setSortBy = radarCtx?.setRadarSortBy;
-  const filteredProfiles = radarCtx?.filteredProfiles ?? [];
+  const filteredProfiles = useMemo(
+    () => radarCtx?.filteredProfiles ?? [],
+    [radarCtx?.filteredProfiles]
+  );
   const travelMode = logisticsCtx?.travelMode;
   const isSignalActive = signalContext?.isSignalActive ?? false;
   const remainingMinutes = signalContext?.remainingMinutes ?? 0;
@@ -119,8 +119,7 @@ export const BrutalistHeader: React.FC<BrutalistHeaderProps> = ({
   }, [router]);
 
   const hasLiveStatusPills =
-    (isMounted && (isOffline || pendingQueueCount > 0)) ||
-    Boolean(activeRendezvous);
+    isMounted && (isOffline || pendingQueueCount > 0);
   const hideEntireHeaderOnDesktop = !isRadarRoute && !hasLiveStatusPills;
 
   return (
@@ -288,48 +287,6 @@ export const BrutalistHeader: React.FC<BrutalistHeaderProps> = ({
                 </span>
                 {pendingQueueCount > 0 && <span>({pendingQueueCount})</span>}
               </div>
-            )}
-
-            {activeRendezvous && (
-              <LiquidMorphTransition
-                morphId="header-pin-pill"
-                springPreset="droplet"
-              >
-                <BrutalistButton
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onPointerMove={updateInteractiveSpecularPointer}
-                  onClick={() => {
-                    audioEngine.playPulse();
-                    if (activeRendezvous.profileId) {
-                      setActiveChatProfileId(activeRendezvous.profileId);
-                      safeStartViewTransition(() => {
-                        router.push(`/chat/${activeRendezvous.profileId}`);
-                      });
-                    }
-                  }}
-                  className={`relative flex items-center gap-1.5 !bg-bloodNeon/18 hover:!bg-bloodNeon/26 !text-bloodNeon !px-2.5 sm:!px-3 !py-1 !min-h-[34px] !rounded-full border-0 ring-1 ring-inset ring-bloodNeon/40 shadow-[inset_0_1px_0_0_var(--vessel-specular-top),0_4px_16px_rgba(244,63,94,0.22)] liquid-glass-interactive shrink-0 ${VESSEL_TOKENS.touch.hitSlopY} focus-visible:ring-bloodNeon`}
-                  title={pickLang(
-                    language,
-                    `Punto de Encuentro Activo con ${activeRendezvous.profileCodename || "usuario"}`,
-                    `Active Meetup with ${activeRendezvous.profileCodename || "user"}`,
-                    `Encontro ativo com ${activeRendezvous.profileCodename || "usuário"}`
-                  )}
-                >
-                  <span className="w-2 h-2 rounded-full bg-bloodNeon shadow-[0_0_8px_rgba(244,63,94,0.95)] shrink-0" />
-                  <span className="text-xs text-bloodNeon font-semibold font-sans tracking-[-0.01em] truncate max-w-[100px] sm:max-w-none">
-                    {t.header?.pinActive ||
-                      pickLang(
-                        language,
-                        "Ubicación activa",
-                        "Location active",
-                        "Localização ativa"
-                      )}
-                  </span>
-                  <Navigation className="w-3 h-3 text-bloodNeon shrink-0" />
-                </BrutalistButton>
-              </LiquidMorphTransition>
             )}
 
             {isRadarRoute && (

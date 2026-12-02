@@ -176,4 +176,152 @@ describe("PulseCard — Doble Consentimiento y Tarjeta de Sintonía (Fase 4 & Re
     expect(screen.getByRole("button", { name: /(Agendar Encuentro|Coordinar cita|Pegar encuentro)/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Abrir (Conversación|Chat)/i })).toBeInTheDocument();
   });
+
+  it("renderiza ResponsiveImage con referrerPolicy='no-referrer' y mejora resolución de Google OAuth", () => {
+    const googleProfile: VesselProfile = {
+      ...mockProfile,
+      codename: "MAYCO",
+      avatarUrl: "https://lh3.googleusercontent.com/a/avatar=s96-c",
+    };
+
+    render(
+      <PulseCard
+        profile={googleProfile}
+        mode="received"
+        isMutual={false}
+        pulseId="pulse-google"
+        language="es"
+        t={TRANSLATIONS.es}
+        formatDist={(m) => `${m}m`}
+        onSelectProfile={onSelectProfile}
+        onReturnPulse={onReturnPulse}
+        onOpenChat={onOpenChat}
+        onScheduleEncounter={onScheduleEncounter}
+        onDismissPulse={onDismissPulse}
+      />
+    );
+
+    const img = screen.getByRole("img", { name: "MAYCO" });
+    expect(img).toHaveAttribute("referrerpolicy", "no-referrer");
+    expect(img).toHaveAttribute("src", "https://lh3.googleusercontent.com/a/avatar=s400-c");
+  });
+
+  it("muestra monograma limpio en lugar de /placeholder-avatar.png cuando avatarUrl está vacío", () => {
+    const emptyAvatarProfile: VesselProfile = {
+      ...mockProfile,
+      codename: "MAYCO",
+      avatarUrl: "",
+      galleryUrls: [],
+    };
+
+    render(
+      <PulseCard
+        profile={emptyAvatarProfile}
+        mode="received"
+        isMutual={false}
+        pulseId="pulse-empty"
+        language="es"
+        t={TRANSLATIONS.es}
+        formatDist={(m) => `${m}m`}
+        onSelectProfile={onSelectProfile}
+        onReturnPulse={onReturnPulse}
+        onOpenChat={onOpenChat}
+        onScheduleEncounter={onScheduleEncounter}
+        onDismissPulse={onDismissPulse}
+      />
+    );
+
+    expect(screen.queryByRole("img", { name: "MAYCO" })).not.toBeInTheDocument();
+    const fallback = screen.getByTestId("pulse-card-avatar-fallback");
+    expect(fallback).toHaveTextContent("MA");
+  });
+
+  it("hace fallback a galleryUrls ante error de imagen y luego al monograma si todas fallan", () => {
+    const fallbackProfile: VesselProfile = {
+      ...mockProfile,
+      codename: "MAYCO",
+      avatarUrl: "https://broken.example/avatar.jpg",
+      galleryUrls: ["https://cdn.example/backup.jpg"],
+    };
+
+    render(
+      <PulseCard
+        profile={fallbackProfile}
+        mode="received"
+        isMutual={false}
+        pulseId="pulse-fallback"
+        language="es"
+        t={TRANSLATIONS.es}
+        formatDist={(m) => `${m}m`}
+        onSelectProfile={onSelectProfile}
+        onReturnPulse={onReturnPulse}
+        onOpenChat={onOpenChat}
+        onScheduleEncounter={onScheduleEncounter}
+        onDismissPulse={onDismissPulse}
+      />
+    );
+
+    const primaryImg = screen.getByRole("img", { name: "MAYCO" });
+    expect(primaryImg).toHaveAttribute("src", "https://broken.example/avatar.jpg");
+    fireEvent.error(primaryImg);
+
+    const galleryImg = screen.getByRole("img", { name: "MAYCO" });
+    expect(galleryImg).toHaveAttribute("src", "https://cdn.example/backup.jpg");
+    fireEvent.error(galleryImg);
+
+    expect(screen.queryByRole("img", { name: "MAYCO" })).not.toBeInTheDocument();
+    expect(screen.getByTestId("pulse-card-avatar-fallback")).toHaveTextContent("MA");
+  });
+
+  it("resetea el estado de error y renderiza la nueva foto cuando el perfil se hidrata con otra URL", () => {
+    const brokenProfile: VesselProfile = {
+      ...mockProfile,
+      codename: "MAYCO",
+      avatarUrl: "https://broken.example/stale.jpg",
+      galleryUrls: [],
+    };
+
+    const { rerender } = render(
+      <PulseCard
+        profile={brokenProfile}
+        mode="received"
+        isMutual={false}
+        pulseId="pulse-hydrate"
+        language="es"
+        t={TRANSLATIONS.es}
+        formatDist={(m) => `${m}m`}
+        onSelectProfile={onSelectProfile}
+        onReturnPulse={onReturnPulse}
+        onOpenChat={onOpenChat}
+        onScheduleEncounter={onScheduleEncounter}
+        onDismissPulse={onDismissPulse}
+      />
+    );
+
+    fireEvent.error(screen.getByRole("img", { name: "MAYCO" }));
+    expect(screen.getByTestId("pulse-card-avatar-fallback")).toBeInTheDocument();
+
+    rerender(
+      <PulseCard
+        profile={{
+          ...brokenProfile,
+          avatarUrl: "https://cdn.example/hydrated.jpg",
+        }}
+        mode="received"
+        isMutual={false}
+        pulseId="pulse-hydrate"
+        language="es"
+        t={TRANSLATIONS.es}
+        formatDist={(m) => `${m}m`}
+        onSelectProfile={onSelectProfile}
+        onReturnPulse={onReturnPulse}
+        onOpenChat={onOpenChat}
+        onScheduleEncounter={onScheduleEncounter}
+        onDismissPulse={onDismissPulse}
+      />
+    );
+
+    const hydratedImg = screen.getByRole("img", { name: "MAYCO" });
+    expect(hydratedImg).toHaveAttribute("src", "https://cdn.example/hydrated.jpg");
+  });
 });

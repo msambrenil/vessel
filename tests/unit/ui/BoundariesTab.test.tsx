@@ -5,7 +5,18 @@ import { BoundariesTab } from "@/components/account/tabs/BoundariesTab";
 import { TRANSLATIONS } from "@/lib/i18n/translations";
 
 const mockRemoveBoundaryProtocol = vi.fn();
+const mockRouterPush = vi.fn();
 const mockUseVessel = vi.fn();
+
+vi.mock("@/lib/navigation/router", () => ({
+  useRouter: () => ({
+    push: mockRouterPush,
+    back: vi.fn(),
+    replace: vi.fn(),
+    prefetch: vi.fn(),
+  }),
+  usePathname: () => "/account/security",
+}));
 
 vi.mock("@/context/VesselContext", () => {
   const mockFn = () => mockUseVessel();
@@ -93,13 +104,13 @@ describe("BoundariesTab — Bento Hub (Separación de Identidad vs Ajustes)", ()
     expect(mockRemoveBoundaryProtocol).toHaveBeenCalledWith("user-1");
   });
 
-  it("permite abrir el modal de edición de límites granulares", () => {
+  it("navega a /chat/[id]/boundaries al pulsar editar límites (Zero-Modal)", () => {
     render(<BoundariesTab />);
 
     const editBtn = screen.getByRole("button", { name: /editar límites de esta conexión/i });
     fireEvent.click(editBtn);
 
-    expect(screen.getByTestId("boundary-modal")).toBeInTheDocument();
+    expect(mockRouterPush).toHaveBeenCalledWith("/chat/user-1/boundaries");
   });
 
   it("muestra estado vacío amigable cuando no hay límites configurados", () => {

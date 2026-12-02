@@ -12,7 +12,6 @@ import {
   KinkPreferenceLevel,
   KinkMutualMatch,
   AmbientSoundVibeType,
-  SubstanceAtmosphere,
   UserBoundarySetting,
   ProfileDossier,
   EncounterTestimonial,
@@ -33,6 +32,7 @@ import {
 } from "@/lib/geo/GeospatialEngine";
 import { calculateBatchProximityOffMainThread } from "@/lib/geo/proximityWorkerClient";
 import { hasHostingCapability, canTravel, isInClubOrCruising } from "@/lib/geo/mobility";
+import { FREE_TIER_LIMITS } from "@/lib/business/freeTierLimits";
 import {
   subscribeToMatrixProfiles,
   updateMyMatrixPresence,
@@ -126,6 +126,12 @@ export const DEFAULT_FILTERS: FilterState = {
   onlyVerified: false,
   onlyMutualKinks: false,
   genderInterests: undefined,
+  onlyFavorites: false,
+  clearPhotoOnly: false,
+  hasPrivateVaultOnly: false,
+  prepOnly: false,
+  minAge: null,
+  maxAge: null,
 };
 
 const INITIAL_ON_THE_CLOCK: OnTheClockState = {
@@ -140,7 +146,7 @@ const INITIAL_MY_KINK_MATRIX: KinkMatrixMap = {
   "raw-carnal": "curious",
 };
 
-export type RadarSortOption = "distance" | "recent" | "affinity";
+export type RadarSortOption = "distance" | "recent" | "affinity" | "respect";
 
 export interface RadarMatrixContextType {
   profiles: VesselProfile[];
@@ -158,7 +164,7 @@ export interface RadarMatrixContextType {
   setSelectedProfile: (profile: VesselProfile | null) => void;
   transmissions: Record<string, number>;
   sentPulsesMeta: Record<string, { lastSentAt: string; syncStatus?: "synced" | "queued_offline" }>;
-  transmitSignal: (profileId: string) => void;
+  transmitSignal: (profileId: string, options?: { isPriority?: boolean; note?: string }) => void;
   receivedPulses: ReceivedPulse[];
   returnPulse: (profileId: string) => void;
   markPulsesAsRead: () => void;
@@ -180,8 +186,6 @@ export interface RadarMatrixContextType {
   isPlayingAmbientTone: boolean;
   playAmbientTonePreview: (vibe: AmbientSoundVibeType) => void;
   stopAmbientTonePreview: () => void;
-  mySubstanceAtmosphere: SubstanceAtmosphere;
-  setMySubstanceAtmosphere: (atmosphere: SubstanceAtmosphere) => void;
   myFullProfile: VesselProfile;
   hasMutualPulse: (profileId: string) => boolean;
   matrixTab: "people" | "places";
@@ -250,8 +254,14 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
     // standalone fallback
   }
 
-  const profileDossiers = propProfileDossiers ?? diaryDossiers ?? {};
-  const myReceivedTestimonials = propTestimonials ?? diaryTestimonials ?? [];
+  const profileDossiers = useMemo(
+    () => propProfileDossiers ?? diaryDossiers ?? {},
+    [propProfileDossiers, diaryDossiers]
+  );
+  const myReceivedTestimonials = useMemo(
+    () => propTestimonials ?? diaryTestimonials ?? [],
+    [propTestimonials, diaryTestimonials]
+  );
 
   const { myProfile, myBodyState, updateMyProfile, currentUserUid, authUser } = useAuth();
   const {
@@ -268,8 +278,11 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
     lastGpsPingAt,
     travelMode,
   } = useLogistics();
-  const { language, userAlbums, isUnlimited } = useSettings();
+  const { language, userAlbums, isUnlimited, incognitoMode, openUnlimitedModal, quotaSettings } = useSettings();
+  const maxFreeFavorites =
+    quotaSettings?.maxFreeFavorites ?? FREE_TIER_LIMITS.maxFreeFavorites;
   const { stealthMode } = useSafety();
+  const effectiveStealthMode = stealthMode || Boolean(isUnlimited && incognitoMode);
 
   const travelVirtualLat = travelMode?.virtualCoords?.lat;
   const travelVirtualLng = travelMode?.virtualCoords?.lng;
@@ -452,6 +465,13 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
   const toggleFavoriteProfile = useCallback(
     (profileId: string) => {
       if (!profileId || profileId === "me") return;
+      const alreadyExists = favoriteProfileIds.includes(profileId);
+      if (!alreadyExists && !isUnlimited && favoriteProfileIds.length >= maxFreeFavorites) {
+        audioEngine.playSubBass(60);
+        openUnlimitedModal();
+        return;
+      }
+
       setFavoriteProfileIds((prev) => {
         const exists = prev.includes(profileId);
         const next = exists ? prev.filter((id) => id !== profileId) : [...prev, profileId];
@@ -463,7 +483,7 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
       });
       audioEngine.playPulse();
     },
-    [currentUserUid]
+    [currentUserUid, favoriteProfileIds, isUnlimited, maxFreeFavorites, openUnlimitedModal]
   );
 
   const isFavoriteProfile = useCallback(
@@ -496,7 +516,6 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
   const [myKinkMatrix, setMyKinkMatrix] = useState<KinkMatrixMap>(() => ({}));
   const [myAmbientVibe, setMyAmbientVibeState] = useState<AmbientSoundVibeType>("subbass_50hz");
   const [isPlayingAmbientTone, setIsPlayingAmbientTone] = useState(false);
-  const [mySubstanceAtmosphere, setMySubstanceAtmosphereState] = useState<SubstanceAtmosphere>("sober");
 
   // Hidratación local-first unificada
   useEffect(() => {
@@ -532,9 +551,6 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
 
     const localAmbientVibe = loadFromStorage<AmbientSoundVibeType>(STORAGE_KEYS.AMBIENT_VIBE, "subbass_50hz");
     if (localAmbientVibe) setMyAmbientVibeState(localAmbientVibe);
-
-    const localAtmosphere = loadFromStorage<SubstanceAtmosphere>(STORAGE_KEYS.SUBSTANCE_ATMOSPHERE, "sober");
-    setMySubstanceAtmosphereState(localAtmosphere);
 
     const localFavorites = loadFromStorage<string[]>(STORAGE_KEYS.FAVORITES, []);
     setFavoriteProfileIds(localFavorites || []);
@@ -582,11 +598,6 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
       if (cloudData.ambientVibe) {
         setMyAmbientVibeState(cloudData.ambientVibe);
         saveToStorage(STORAGE_KEYS.AMBIENT_VIBE, cloudData.ambientVibe);
-      }
-
-      if (cloudData.substanceAtmosphere) {
-        setMySubstanceAtmosphereState(cloudData.substanceAtmosphere);
-        saveToStorage(STORAGE_KEYS.SUBSTANCE_ATMOSPHERE, cloudData.substanceAtmosphere);
       }
 
       if (cloudData.favoriteProfileIds) {
@@ -658,7 +669,7 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
       window.removeEventListener("vessel:user-switched", handleUserSwitched);
       window.removeEventListener("vessel:offline-queue-flushed", handleOfflineQueueFlushed);
     };
-  }, []);
+  }, [setFilters]);
 
   const [rawBaseProfiles, setRawBaseProfiles] = useState<VesselProfile[]>([]);
 
@@ -809,6 +820,14 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
     };
   }, [currentUserUid, authUser]);
 
+  const presenceSnapshotRef = useRef({
+    activeCheckin,
+    myCoordinates,
+    myHostCard,
+    myProfile,
+    galleryUrls: [] as string[],
+  });
+
   // Publicar presencia en la nube cuando el usuario abre la app o confirma Modo Fiesta (Debounceado para evitar saturación de Firestore)
   useEffect(() => {
     if (!currentUserUid || currentUserUid === "local-user" || currentUserUid === "unauthenticated" || !authUser) return;
@@ -817,36 +836,37 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
     if (!cleanCodename || cleanCodename === "VESSEL_USER") return;
     if (myProfile.avatarUrl?.includes("images.unsplash.com")) return;
 
-    const isPartyAnchored = Boolean(activeCheckin) || isGpsHibernating;
+    const isPartyAnchored = Boolean(activeCheckin?.venueName) || isGpsHibernating;
     const nowMs = lastGpsPingAt || Date.now();
 
     const timer = setTimeout(() => {
+      const snap = presenceSnapshotRef.current;
       updateMyMatrixPresence(currentUserUid, {
         id: currentUserUid,
-        codename: myProfile.codename,
-        age: myProfile.age || 28,
-        role: myProfile.role || "Versátil",
-        yoSoy: myProfile.yoSoy || "tranqui",
-        mobility: myProfile.mobility || "se_desplaza",
-        avatarUrl: myProfile.avatarUrl || "",
-        isStylizedAvatar: !!myProfile.isStylizedAvatar,
-        isFogMode: !!myProfile.isFogMode,
+        codename: snap.myProfile.codename,
+        age: snap.myProfile.age || 28,
+        role: snap.myProfile.role || "Versátil",
+        yoSoy: snap.myProfile.yoSoy || "tranqui",
+        mobility: snap.myProfile.mobility || "se_desplaza",
+        avatarUrl: snap.myProfile.avatarUrl || "",
+        isStylizedAvatar: !!snap.myProfile.isStylizedAvatar,
+        isFogMode: !!snap.myProfile.isFogMode,
         bodyState: myBodyState,
-        coordinates: myCoordinates,
+        coordinates: snap.myCoordinates,
         intensity: 3,
-        statement: myProfile.intentions?.join(" · ") || "Disponible",
-        verification: myProfile.verification,
-        isAntiGhost: !!myProfile.isAntiGhost,
-        hostCard: myHostCard,
-        energyVibes: myProfile.energyVibes || [],
-        desires: myProfile.desires || [],
-        intentions: myProfile.intentions || [],
-        boundaries: myProfile.boundaries || [],
-        galleryUrls: myFullProfile.galleryUrls || [],
+        statement: snap.myProfile.intentions?.join(" · ") || "Disponible",
+        verification: snap.myProfile.verification,
+        isAntiGhost: !!snap.myProfile.isAntiGhost,
+        hostCard: snap.myHostCard,
+        energyVibes: snap.myProfile.energyVibes || [],
+        desires: snap.myProfile.desires || [],
+        intentions: snap.myProfile.intentions || [],
+        boundaries: snap.myProfile.boundaries || [],
+        galleryUrls: snap.galleryUrls || [],
         lastActiveAt: nowMs,
         presenceExpiresAt: computePresenceExpiry(isPartyAnchored, nowMs),
         isPartyAnchored,
-        partyVenueName: activeCheckin?.venueName,
+        partyVenueName: snap.activeCheckin?.venueName,
         travelPlan: activeTravelPlan,
       });
     }, 1200);
@@ -893,8 +913,11 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
   }, [setFilters]);
 
   const transmitSignal = useCallback(
-    (profileId: string) => {
+    (profileId: string, options?: { isPriority?: boolean; note?: string }) => {
       const nowIso = new Date().toISOString();
+      const canUsePriority = Boolean(isUnlimited && options?.isPriority);
+      const cleanNote = isUnlimited ? options?.note?.trim().slice(0, 80) : undefined;
+
       setTransmissions((prev) => ({
         ...prev,
         [profileId]: (prev[profileId] || 0) + 1,
@@ -911,7 +934,10 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
           currentUserUid,
           senderId,
           profileId,
-          myProfile.codename || "VESSEL_USER"
+          myProfile.codename || "VESSEL_USER",
+          canUsePriority || cleanNote
+            ? { isPriority: canUsePriority, note: cleanNote }
+            : undefined
         ).catch((err) => {
           console.warn("Error enviando pulso a la nube:", err);
           enqueueOfflineMutation("SEND_PULSE", {
@@ -927,7 +953,7 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
         });
       }
     },
-    [currentUserUid, myProfile.codename]
+    [currentUserUid, myProfile.codename, isUnlimited]
   );
 
   const returnPulse = useCallback(
@@ -1189,18 +1215,6 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
     audioEngine.stopAmbientPreview();
   }, []);
 
-  const setMySubstanceAtmosphere = useCallback(
-    (vibe: SubstanceAtmosphere) => {
-      setMySubstanceAtmosphereState(vibe);
-      saveToStorage(STORAGE_KEYS.SUBSTANCE_ATMOSPHERE, vibe);
-      updateMyProfile({ substanceAtmosphere: vibe });
-      if (currentUserUid && currentUserUid !== "local-user" && currentUserUid !== "unauthenticated") {
-        saveFullUserDataToCloud(currentUserUid, { substanceAtmosphere: vibe });
-      }
-    },
-    [updateMyProfile, currentUserUid]
-  );
-
   const processedProfiles = useMemo(() => {
     return profiles.map((p) => {
       const lat = p.coordinates?.lat ?? effectiveRadarCoords.lat;
@@ -1297,15 +1311,13 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
       onTheClock: myOnTheClock,
       kinkMatrix: myKinkMatrix,
       ambientVibe: myAmbientVibe,
-      substanceAtmosphere: mySubstanceAtmosphere,
-      isStealth: stealthMode,
+      isStealth: effectiveStealthMode,
       travelPlan: activeTravelPlan,
     };
   }, [
     myProfile,
     myBodyState,
     userAlbums,
-    mySubstanceAtmosphere,
     myReceivedTestimonials,
     myCoordinates,
     language,
@@ -1316,9 +1328,17 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
     myOnTheClock,
     myKinkMatrix,
     myAmbientVibe,
-    stealthMode,
+    effectiveStealthMode,
     activeTravelPlan,
   ]);
+
+  presenceSnapshotRef.current = {
+    activeCheckin,
+    myCoordinates,
+    myHostCard,
+    myProfile,
+    galleryUrls: myFullProfile.galleryUrls || [],
+  };
 
   const filteredProfiles = useMemo(() => {
     const otherFilteredProfiles = processedProfiles.filter((p) => {
@@ -1363,11 +1383,6 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
         }
         if (!hasMutual) return false;
       }
-      if (filters.substanceAtmospheres && filters.substanceAtmospheres.length > 0) {
-        if (!p.substanceAtmosphere || !filters.substanceAtmospheres.includes(p.substanceAtmosphere)) {
-          return false;
-        }
-      }
       
       // Gender interest filtering
       const activeGenderInterests = filters.genderInterests ?? myProfile.genderInterests;
@@ -1409,6 +1424,26 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
       }
 
       if (filters.onlyFavorites && !favoriteProfileIds.includes(p.id) && !p.isCurrentUser) {
+        return false;
+      }
+
+      if (filters.clearPhotoOnly && (p.isFogMode || p.isStylizedAvatar)) {
+        return false;
+      }
+
+      if (filters.hasPrivateVaultOnly && (!p.privateVault || p.privateVault.length === 0)) {
+        return false;
+      }
+
+      if (filters.prepOnly && !p.healthStatus?.prep) {
+        return false;
+      }
+
+      if (typeof filters.minAge === "number" && (p.age ?? 0) < filters.minAge) {
+        return false;
+      }
+
+      if (typeof filters.maxAge === "number" && (p.age ?? 99) > filters.maxAge) {
         return false;
       }
 
@@ -1734,8 +1769,6 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
       isPlayingAmbientTone,
       playAmbientTonePreview,
       stopAmbientTonePreview,
-      mySubstanceAtmosphere,
-      setMySubstanceAtmosphere,
       myFullProfile,
       hasMutualPulse,
       matrixTab,
@@ -1759,9 +1792,11 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
       resetProfilesToDefault,
       filteredProfiles,
       filters,
+      setFilters,
       resetFilters,
       radarSortBy,
       activeView,
+      setActiveView,
       selectedProfile,
       transmissions,
       sentPulsesMeta,
@@ -1785,8 +1820,6 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
       isPlayingAmbientTone,
       playAmbientTonePreview,
       stopAmbientTonePreview,
-      mySubstanceAtmosphere,
-      setMySubstanceAtmosphere,
       myFullProfile,
       hasMutualPulse,
       matrixTab,

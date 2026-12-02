@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useState, useRef, useEffect, useMemo, useCallback } from "react";
+import React, { useState, useRef, useEffect, useLayoutEffect, useMemo, useCallback } from "react";
 import { useRouter } from "@/lib/navigation/router";
 import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
 import {
+  useAuth,
   useChat,
   useRadarMatrix,
   useDiary,
@@ -13,10 +14,8 @@ import {
   createFallbackProfile,
 } from "@/context/VesselContext";
 import {
-  Zap,
   Trash2,
   ShieldCheck,
-  HeartHandshake,
   RotateCcw,
   StickyNote,
   Eye,
@@ -24,15 +23,10 @@ import {
 } from "lucide-react";
 import { SendMediaModal } from "./SendMediaModal";
 import { ChatMediaViewerModal } from "./ChatMediaViewerModal";
-import { BoundaryManagerModal } from "./BoundaryManagerModal";
-import { KIND_CLOSURE_MESSAGES } from "@/data/energyCatalog";
+import { SavedRepliesSheet } from "./SavedRepliesSheet";
 import { pickLang } from "@/lib/i18n/localize";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
-import { isProfileAvailableNow } from "@/lib/presence/availability";
-import { getLocalTodayIso } from "@/lib/calendar/dateLocale";
 import { ChatMediaAttachment } from "@/types/vessel";
-import { EncounterContextBar } from "./EncounterContextBar";
-import { ProfileDetailModal } from "@/components/profile/ProfileDetailModal";
 import { QuickPrivateNoteSheet } from "@/components/profile/QuickPrivateNoteSheet";
 import { ChatHeader } from "./ChatHeader";
 import { ChatTacticalMenu } from "./ChatTacticalMenu";
@@ -41,15 +35,14 @@ import { ChatQuickActionBar } from "./ChatQuickActionBar";
 import { ChatInputBar } from "./ChatInputBar";
 import {
   BrutalistButton,
-  BrutalistInput,
   StealthButton,
-  StealthCard,
-  TacticalBadge,
   AlertBanner,
   ScrollEdgeGlassMask,
   TacticalBottomSheet,
 } from "@/components/ui";
 import { PactBannerHeader } from "@/components/pact/PactBannerHeader";
+import { WriteTestimonialSheet } from "@/components/testimonials/WriteTestimonialSheet";
+import { canLeaveTestimonialForUser } from "@/lib/testimonials/eligibility";
 
 interface DarkroomChatModalProps {
   profileId: string;
@@ -67,10 +60,12 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
     sendChatMessage,
     retryChatMessage,
     sendVoiceMessage,
-    sendKindClosureMessage,
-    activeRendezvous,
-    cancelRendezvousPin,
-    unlockPhase2Waypoint,
+    savedReplies = [],
+    maxSavedReplies,
+    addSavedReply,
+    removeSavedReply,
+    unsendChatMessage,
+    sendMediaChatMessage,
     burnMessage,
     revokeAlbumAccessInChat,
     unrevokeAlbumAccessInChat,
@@ -84,42 +79,49 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
     profiles,
     getProfileById,
     setSelectedProfile,
-    hasMutualPulse,
   } = useRadarMatrix();
   const {
     validatedEncounters,
-    validateEncounter,
     openCreateDiaryModal,
     getProfileDossier,
     archivePhotosToDossier,
-    updateEncounterTicketStatus,
-    confirmH2Ticket,
-    diaryEntries,
   } = useDiary();
   const { openEnRouteModal } = useLogistics();
-  const { t, language } = useSettings();
-  const { closePactSheet, getPactByChatId, verifyPactPin } = usePact();
+  const { currentUserUid } = useAuth();
+  const {
+    t,
+    language,
+    isUnlimited,
+    silentReadMode,
+    userAlbums,
+    registerAlbumSharedWith,
+    openUnlimitedModal,
+  } = useSettings();
+  const {
+    closePactSheet,
+    getPactByChatId,
+    pacts,
+    confirmPact,
+    cancelPact,
+    revealPrivateAddress,
+    completePact,
+  } = usePact();
   const activePactForChat = getPactByChatId(profileId);
 
   const [archivedMediaIds, setArchivedMediaIds] = useState<Record<string, boolean>>({});
   const [inputMessage, setInputMessage] = useState("");
   const [isVoiceRecording, setIsVoiceRecording] = useState(false);
   const [isBurnMode, setIsBurnMode] = useState(false);
+  const [burnDurationSeconds, setBurnDurationSeconds] = useState<number>(15);
   const [isSendingMessage, setIsSendingMessage] = useState(false);
   const [isTogglingRetention, setIsTogglingRetention] = useState(false);
-  const [isKindClosureOpen, setIsKindClosureOpen] = useState(false);
-  const [showRespectToast, setShowRespectToast] = useState(false);
   const [isTacticalMenuOpen, setIsTacticalMenuOpen] = useState(false);
-  const [quickBarMode, setQuickBarMode] = useState<"quick" | "antiGhost">("quick");
-  const [isFullProfileOpen, setIsFullProfileOpen] = useState(false);
-  const [isBoundaryModalOpen, setIsBoundaryModalOpen] = useState(false);
   const [isClearConfirmOpen, setIsClearConfirmOpen] = useState(false);
   const [isPrivateNoteSheetOpen, setIsPrivateNoteSheetOpen] = useState(false);
   const [isPrivateNoteRevealed, setIsPrivateNoteRevealed] = useState(false);
   const [isInputFocused, setIsInputFocused] = useState(false);
-  const [isPinVerifyModalOpen, setIsPinVerifyModalOpen] = useState(false);
-  const [pinInput, setPinInput] = useState("");
-  const [pinError, setPinError] = useState<string | null>(null);
+  const [isTestimonialSheetOpen, setIsTestimonialSheetOpen] = useState(false);
+  const [isSavedRepliesOpen, setIsSavedRepliesOpen] = useState(false);
 
   // Estados de Multimedia y Álbumes
   const [isSendMediaModalOpen, setIsSendMediaModalOpen] = useState<boolean>(false);
@@ -132,7 +134,11 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
 
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const streamContainerRef = useRef<HTMLDivElement | null>(null);
+  const contentContainerRef = useRef<HTMLDivElement | null>(null);
   const chatShellRef = useRef<HTMLDivElement | null>(null);
+  const shouldStickToBottomRef = useRef(true);
+  const prevProfileIdRef = useRef<string | null>(null);
+  const prevMessageCountRef = useRef<number>(0);
 
   const isEncounterValidated = !!validatedEncounters[profileId];
   const activeBoundary = getBoundaryForProfile(profileId);
@@ -143,66 +149,84 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
 
   const profile = (getProfileById ? getProfileById(profileId) : undefined) || profiles.find((p) => p.id === profileId) || createFallbackProfile(profileId);
   const currentRetention = profile ? getChatRetentionForProfile(profile.id) : "persistent";
-  const messages = chatMessages[profileId] || [];
-  const isMutual = profile ? hasMutualPulse(profile.id) : false;
-
-  const tempoLabels: Record<string, string> = {
-    fast_carnal: pickLang(language, "Rápido & Carnal", "Fast & Carnal", "Rápido e Carnal"),
-    sensual_slow: pickLang(language, "Sensual & Pausado", "Sensual & Slow", "Sensual e Sem Pressa"),
-    rough_dom: pickLang(language, "Dominación & Fuerte", "Dom & Intense", "Dominação e Intenso"),
-    chill: pickLang(language, "Tranqui / Mimos", "Chill / Cuddle", "De boa / Chamego"),
-  };
-
-  const protectionLabels: Record<string, string> = {
-    bareback_prep: pickLang(language, "PrEP e I=I", "PrEP + U=U", "PrEP e I=I"),
-    prep_doxypep: pickLang(language, "PrEP + Doxy-PEP", "PrEP + Doxy-PEP", "PrEP + DoxyPEP"),
-    condoms: pickLang(language, "Preservativo estricto", "Strict Condoms", "Camisinha sempre"),
-    discuss: pickLang(language, "Conversar en persona", "Discuss in person", "Combinar na hora"),
-  };
-
-  const pinnedPreFlight = useMemo(() => {
-    const latestPreFlightMsg = [...messages].reverse().find((m) => m.isPreFlightChecklist && m.preFlightData);
-    if (latestPreFlightMsg?.preFlightData) {
-      return {
-        source: "explicit" as const,
-        tempo: latestPreFlightMsg.preFlightData.tempo,
-        protection: latestPreFlightMsg.preFlightData.protection,
-        dynamics: latestPreFlightMsg.preFlightData.dynamics || [],
-        vibe: latestPreFlightMsg.preFlightData.vibe,
-        hosting: profile?.hosting || profile?.mobility,
-        exitProtocol: profile?.exitProtocol,
-      };
-    }
-
-    if (isMutual && profile) {
-      return {
-        source: "mutual" as const,
-        tempo: isProfileAvailableNow(profile) ? "fast_carnal" : "sensual_slow",
-        protection: profile.healthStatus?.prep ? "bareback_prep" : "condoms",
-        dynamics: profile.kinks || [],
-        hosting: profile.hosting || profile.mobility,
-        exitProtocol: profile.exitProtocol,
-      };
-    }
-
-    return null;
-  }, [messages, isMutual, profile]);
+  const messages = useMemo(
+    () => chatMessages[profileId] || [],
+    [chatMessages, profileId]
+  );
 
   // Marcar mensajes como leídos
   useEffect(() => {
     markMessagesAsRead(profileId);
   }, [profileId, messages.length, markMessagesAsRead]);
 
-  // Auto-scroll confinado al contenedor del stream (nunca desplaza window ni oculta ChatHeader)
-  useEffect(() => {
+  const scrollStreamToBottom = useCallback((behavior: "instant" | "smooth") => {
     const scroller = streamContainerRef.current;
     if (!scroller) return;
+    if (behavior === "instant") {
+      scroller.scrollTop = scroller.scrollHeight;
+      return;
+    }
     if (typeof scroller.scrollTo === "function") {
       scroller.scrollTo({ top: scroller.scrollHeight, behavior: "smooth" });
     } else {
       scroller.scrollTop = scroller.scrollHeight;
     }
-  }, [messages.length]);
+  }, []);
+
+  // Track user scroll position so opening/async growth sticks cleanly to bottom unless user scrolled up
+  useEffect(() => {
+    const scroller = streamContainerRef.current;
+    if (!scroller) return;
+    const handleScroll = () => {
+      const distanceFromBottom =
+        scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight;
+      shouldStickToBottomRef.current = distanceFromBottom < 120;
+    };
+    scroller.addEventListener("scroll", handleScroll, { passive: true });
+    return () => scroller.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  // Al cambiar de chat o montar: ir inmediatamente al final del hilo (incluso tras cargas async)
+  useLayoutEffect(() => {
+    const isNewThread = prevProfileIdRef.current !== profileId;
+    if (isNewThread) {
+      prevProfileIdRef.current = profileId;
+      prevMessageCountRef.current = messages.length;
+      shouldStickToBottomRef.current = true;
+      scrollStreamToBottom("instant");
+      let raf2 = 0;
+      const raf1 = requestAnimationFrame(() => {
+        scrollStreamToBottom("instant");
+        raf2 = requestAnimationFrame(() => scrollStreamToBottom("instant"));
+      });
+      return () => {
+        cancelAnimationFrame(raf1);
+        cancelAnimationFrame(raf2);
+      };
+    }
+
+    const prevCount = prevMessageCountRef.current;
+    prevMessageCountRef.current = messages.length;
+    if (messages.length > prevCount) {
+      const lastMsg = messages[messages.length - 1];
+      if (lastMsg?.senderId === "me" || shouldStickToBottomRef.current) {
+        scrollStreamToBottom(prevCount === 0 ? "instant" : "smooth");
+      }
+    }
+  }, [profileId, messages, scrollStreamToBottom]);
+
+  // Keep pinned at bottom when images/pact cards resize the inner stream after open
+  useEffect(() => {
+    const contentEl = contentContainerRef.current;
+    if (!contentEl || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      if (shouldStickToBottomRef.current) {
+        scrollStreamToBottom("instant");
+      }
+    });
+    observer.observe(contentEl);
+    return () => observer.disconnect();
+  }, [profileId, scrollStreamToBottom]);
 
   const resolvedProfileId = profile?.id ?? profileId;
 
@@ -211,32 +235,39 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
     if (!profile || !inputMessage.trim() || activeBoundary?.chatStatus === "readonly" || activeBoundary?.chatStatus === "disconnected") return;
 
     setIsSendingMessage(true);
-    sendChatMessage(profileId, inputMessage.trim(), isBurnMode);
+    sendChatMessage(profileId, inputMessage.trim(), isBurnMode, burnDurationSeconds);
     setInputMessage("");
+    if (isBurnMode) {
+      setIsBurnMode(false);
+    }
     setTimeout(() => {
       setIsSendingMessage(false);
     }, 450);
   };
 
+  const testimonialEligibility = useMemo(
+    () =>
+      canLeaveTestimonialForUser({
+        profileId: resolvedProfileId,
+        currentUserId: currentUserUid,
+        messages,
+        pacts,
+        validatedEncounters,
+      }),
+    [resolvedProfileId, currentUserUid, messages, pacts, validatedEncounters]
+  );
+
   const handleQuickReply = React.useCallback((text: string) => {
     if (activeBoundary?.chatStatus === "readonly" || activeBoundary?.chatStatus === "disconnected") return;
-    sendChatMessage(profileId, text, isBurnMode);
+    sendChatMessage(profileId, text, isBurnMode, burnDurationSeconds);
     setIsBurnMode(false);
-  }, [activeBoundary?.chatStatus, sendChatMessage, profileId, isBurnMode]);
+  }, [activeBoundary?.chatStatus, sendChatMessage, profileId, isBurnMode, burnDurationSeconds]);
 
   const handleSendVoiceMessage = React.useCallback((audioDataUri: string, durationSeconds: number, waveform: number[]) => {
     sendVoiceMessage(profileId, audioDataUri, durationSeconds, waveform, isBurnMode);
     setIsVoiceRecording(false);
     setIsBurnMode(false);
   }, [sendVoiceMessage, profileId, isBurnMode]);
-
-  const handleSendKindClosure = React.useCallback((text: string) => {
-    audioEngine.playSuccess();
-    sendKindClosureMessage(profileId, text);
-    setIsKindClosureOpen(false);
-    setShowRespectToast(true);
-    setTimeout(() => setShowRespectToast(false), 4000);
-  }, [sendKindClosureMessage, profileId]);
 
   const handleBurn = React.useCallback((messageId: string) => {
     audioEngine.playError();
@@ -267,14 +298,6 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
     unrevokeAlbumAccessInChat(resolvedProfileId, albumId, msgId);
   }, [unrevokeAlbumAccessInChat, resolvedProfileId]);
 
-  const handleUpdateEncounterTicketStatus = React.useCallback((ticketId: string, status: "confirmed" | "declined") => {
-    updateEncounterTicketStatus(ticketId, status);
-  }, [updateEncounterTicketStatus]);
-
-  const handleConfirmH2Ticket = React.useCallback((ticketId: string, isMeSender: boolean) => {
-    confirmH2Ticket(ticketId, isMeSender);
-  }, [confirmH2Ticket]);
-
   const handleOpenRendezvousSheet = React.useCallback(() => {
     closePactSheet?.();
     safeStartViewTransition(() => {
@@ -289,22 +312,25 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
     });
   }, [openEnRouteModal, profile, profileId, router]);
 
+  const handleOpenProfile = React.useCallback(() => {
+    if (profile) {
+      setSelectedProfile?.(profile);
+    }
+    safeStartViewTransition(() => {
+      router.push(`/radar/${profileId}`);
+    });
+  }, [profile, profileId, router, setSelectedProfile]);
+
   const handleOpenBoundaries = React.useCallback(() => {
-    setIsBoundaryModalOpen(true);
-  }, []);
+    safeStartViewTransition(() => {
+      router.push(`/chat/${profileId}/boundaries`);
+    });
+  }, [profileId, router]);
 
   const handleReactivateUser = React.useCallback(() => {
     audioEngine.playPulse();
     removeBoundaryProtocol(resolvedProfileId);
   }, [removeBoundaryProtocol, resolvedProfileId]);
-
-  const handleCancelRendezvousPin = React.useCallback((pId: string) => {
-    cancelRendezvousPin(pId);
-  }, [cancelRendezvousPin]);
-
-  const handleUnlockPhase2Waypoint = React.useCallback((wpId: string) => {
-    unlockPhase2Waypoint(wpId, resolvedProfileId);
-  }, [unlockPhase2Waypoint, resolvedProfileId]);
 
   const handleToggleRetention = React.useCallback(() => {
     setIsTogglingRetention(true);
@@ -339,19 +365,8 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
   );
 
   const handleClose = React.useCallback(() => {
-    if (currentRetention === "ephemeral") {
-      clearChatHistory(resolvedProfileId);
-    }
     onClose();
-  }, [currentRetention, resolvedProfileId, clearChatHistory, onClose]);
-
-  useEffect(() => {
-    return () => {
-      if (getChatRetentionForProfile(profileId) === "ephemeral") {
-        clearChatHistory(profileId);
-      }
-    };
-  }, [profileId, getChatRetentionForProfile, clearChatHistory]);
+  }, [onClose]);
 
   // Desktop Escape shortcut to close active chat cleanly when no sub-modal is open
   useEffect(() => {
@@ -360,11 +375,10 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
       if (e.key !== "Escape") return;
       if (
         isTacticalMenuOpen ||
-        isFullProfileOpen ||
-        isBoundaryModalOpen ||
+        isSavedRepliesOpen ||
         isClearConfirmOpen ||
         isPrivateNoteSheetOpen ||
-        isPinVerifyModalOpen ||
+        isTestimonialSheetOpen ||
         isSendMediaModalOpen ||
         Boolean(activeViewerMedia)
       ) {
@@ -387,11 +401,10 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
   }, [
     handleClose,
     isTacticalMenuOpen,
-    isFullProfileOpen,
-    isBoundaryModalOpen,
+    isSavedRepliesOpen,
     isClearConfirmOpen,
     isPrivateNoteSheetOpen,
-    isPinVerifyModalOpen,
+    isTestimonialSheetOpen,
     isSendMediaModalOpen,
     activeViewerMedia,
   ]);
@@ -422,14 +435,12 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
             isTogglingRetention={isTogglingRetention}
             onToggleRetention={handleToggleRetention}
             onClose={handleClose}
-            onOpenProfile={() => setIsFullProfileOpen(true)}
-            hasPrivateNote={hasPrivateNote}
-            onOpenPrivateNote={() => setIsPrivateNoteSheetOpen(true)}
+            onOpenProfile={handleOpenProfile}
             onOpenRendezvous={handleOpenRendezvousSheet}
             onToggleTacticalMenu={() => setIsTacticalMenuOpen(!isTacticalMenuOpen)}
             isTacticalMenuOpen={isTacticalMenuOpen}
             hasActiveRendezvous={
-              activeRendezvous?.profileId === profile.id ||
+              activePactForChat?.status === "confirmed" ||
               activePactForChat?.status === "accepted" ||
               activePactForChat?.status === "in_progress"
             }
@@ -529,12 +540,10 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
             profile={profile}
             dossierAlias={dossier?.customAlias}
             language={language}
-            onOpenKindClosure={() => setIsKindClosureOpen(true)}
             onOpenBoundaryModal={handleOpenBoundaries}
             activeBoundary={activeBoundary}
             currentRetention={currentRetention}
             onToggleRetention={handleToggleRetention}
-            onOpenFullProfile={() => setIsFullProfileOpen(true)}
             hasPrivateNote={hasPrivateNote}
             onOpenPrivateNote={() => setIsPrivateNoteSheetOpen(true)}
             onOpenCreateDiary={() => {
@@ -543,157 +552,56 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
                 router.push("/diary/new");
               });
             }}
-            onOpenEnRoute={handleOpenEnRouteRoute}
             onReactivateUser={handleReactivateUser}
             isEncounterValidated={isEncounterValidated}
-            onValidateEncounter={() => {
-              setIsTacticalMenuOpen(false);
-              if (activePactForChat) {
-                setPinInput("");
-                setPinError(null);
-                setIsPinVerifyModalOpen(true);
-              } else {
-                handleOpenRendezvousSheet();
-              }
-            }}
+            canLeaveTestimonial={testimonialEligibility.eligible}
+            testimonialFromPact={testimonialEligibility.reason === "pact_completed"}
+            onOpenTestimonial={() => setIsTestimonialSheetOpen(true)}
             hasMessages={messages.length > 0}
             onClearMessages={() => setIsClearConfirmOpen(true)}
           />
 
-          {/* 3 + 6. FRANJA CONTEXTUAL ÚNICA PRIORIZADA (Pacto > PIN/Cita Hoy > Sintonía Previa) */}
+          {/* 3. FRANJA CONTEXTUAL ÚNICA DE PACTO */}
           {(() => {
             const hasActivePact =
               activePactForChat &&
               activePactForChat.status !== "completed" &&
+              activePactForChat.status !== "cancelled" &&
               activePactForChat.status !== "expired";
-            const todayIso = getLocalTodayIso();
-            const hasEncounterBar =
-              activeRendezvous?.profileId === profile.id ||
-              (diaryEntries || []).some(
-                (entry) =>
-                  entry?.isUpcoming &&
-                  entry?.date === todayIso &&
-                  entry?.person?.profileId === profile.id
-              );
 
             if (hasActivePact) {
               return <PactBannerHeader chatId={profileId} partnerId={profileId} />;
             }
 
-            if (hasEncounterBar) {
-              return (
-                <div className={isInputFocused ? "hidden sm:block shrink-0" : "shrink-0"}>
-                  <EncounterContextBar
-                    profile={profile}
-                    onOpenRendezvousSheet={handleOpenRendezvousSheet}
-                    onOpenEnRoute={handleOpenEnRouteRoute}
-                    onCancelRendezvousPin={
-                      activeRendezvous?.profileId === profile.id
-                        ? () => cancelRendezvousPin(profile.id)
-                        : undefined
-                    }
-                    onOpenDossier={() => setIsFullProfileOpen(true)}
-                  />
-                </div>
-              );
-            }
-
             return null;
           })()}
 
-          {/* 4. TOAST DE RECOMPENSA DE RESPETO */}
-          {showRespectToast && (
-            <div className="absolute top-16 left-3 right-3 z-30 satin-surface-card bg-emerald-500/18 ring-1 ring-inset ring-emerald-500/35 text-glass-primary px-4 py-3 rounded-2xl shadow-card-elevation flex items-center justify-between gap-3 animate-in slide-in-from-top duration-300">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-9 h-9 rounded-xl bg-emerald-500/20 text-[var(--vessel-sage-ink)] flex items-center justify-center shrink-0">
-                  <HeartHandshake className="w-5 h-5" aria-hidden="true" />
-                </div>
-                <div className="min-w-0 font-sans">
-                  <span className="text-xs font-bold block leading-tight text-glass-primary">
-                    {t.chat.karmaToast}
-                  </span>
-                  <span className="text-[11px] text-glass-secondary block">
-                    {pickLang(
-                      language,
-                      "Tu puntuación de Karma y visibilidad en el radar aumentaron.",
-                      "Your Respect Karma and radar visibility increased.",
-                      "Sua pontuação de Karma e visibilidade no radar aumentaram."
-                    )}
-                  </span>
-                </div>
-              </div>
-              <TacticalBadge variant="emerald" size="xs">
-                +5 Karma
-              </TacticalBadge>
+          {isUnlimited && silentReadMode && (
+            <div className="px-3 py-1 bg-electricViolet/8 flex items-center justify-center gap-1.5 text-[11px] font-sans text-[var(--vessel-accent-ink)] shrink-0">
+              <EyeOff className="w-3 h-3 shrink-0" aria-hidden="true" />
+              <span>
+                {pickLang(
+                  language,
+                  "Lectura silenciosa activa · no envías confirmación de lectura",
+                  "Silent read active · read receipts paused",
+                  "Leitura silenciosa ativa"
+                )}
+              </span>
             </div>
           )}
 
-          {/* 5. SHEET INFERIOR DE SALIDAS CON ONDA ANTI-GHOST (ZONA DEL PULGAR, DUAL-THEME) */}
-          <TacticalBottomSheet
-            isExpanded={isKindClosureOpen}
-            onExpandedChange={setIsKindClosureOpen}
-            fullscreen={false}
-            hidePeekBar={true}
-            testId="kind-closure-sheet"
-            title={pickLang(
-              language,
-              "Salida con onda · Cero ghosting",
-              "Kind exit · Anti-ghost",
-              "Sair na boa · Sem ghosting"
-            )}
-          >
-            <div className="space-y-3.5 text-glass-primary">
-              <p className="text-xs text-glass-secondary leading-relaxed font-sans">
-                {pickLang(
-                  language,
-                  "¿No hay chispa o preferís cortar acá? Elegí un cierre con la mejor onda en 1 toque. Sumás +5 Puntos de Respeto y cuidás la comunidad.",
-                  "No mutual spark? Choose a kind sign-off in 1 tap. Earn +5 Respect Karma and build a ghost-free community.",
-                  "Não rolou química ou prefere encerrar por aqui? Escolha uma resposta de boa em 1 toque. Você ganha +5 de Respeito."
-                )}
-              </p>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                {KIND_CLOSURE_MESSAGES.map((msg) => (
-                  <StealthCard
-                    key={msg.id}
-                    as="button"
-                    type="button"
-                    interactive
-                    tone="card"
-                    padding="sm"
-                    radius="md"
-                    onClick={() => handleSendKindClosure(msg.text)}
-                    className="w-full text-left flex items-start gap-2.5 hover:bg-emerald-500/12 ring-1 ring-inset ring-emerald-500/20 min-h-[56px]"
-                  >
-                    <div className="w-8 h-8 rounded-xl bg-emerald-500/15 text-[var(--vessel-sage-ink)] flex items-center justify-center shrink-0 mt-0.5">
-                      <HeartHandshake className="w-4 h-4" aria-hidden="true" />
-                    </div>
-                    <div className="min-w-0 space-y-0.5 font-sans">
-                      <span className="font-bold text-[var(--vessel-sage-ink)] block text-xs">
-                        {msg.title}
-                      </span>
-                      <span className="text-glass-secondary text-xs leading-snug block">
-                        &quot;{msg.text}&quot;
-                      </span>
-                    </div>
-                  </StealthCard>
-                ))}
-              </div>
-            </div>
-          </TacticalBottomSheet>
-
-          {/* 7. STREAM MODULAR DE MENSAJES (ÚNICA ÁREA CON SCROLL VERTICAL) */}
+          {/* 4. STREAM MODULAR DE MENSAJES (ÚNICA ÁREA CON SCROLL VERTICAL) */}
           <ChatMessageStream
             messages={messages}
             profile={profile}
             language={language}
             t={t}
             quickReplies={quickReplies}
-            activeRendezvous={activeRendezvous}
             revealedBlurredMediaIds={revealedBlurredMediaIds}
             archivedMediaIds={archivedMediaIds}
             messagesEndRef={messagesEndRef}
             scrollContainerRef={streamContainerRef}
+            contentContainerRef={contentContainerRef}
             onQuickReply={handleQuickReply}
             onBurn={handleBurn}
             onRevealBlurredMedia={handleRevealBlurredMedia}
@@ -701,15 +609,23 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
             onArchivePhoto={handleArchivePhoto}
             onRevokeAlbumAccess={handleRevokeAlbumAccess}
             onUnrevokeAlbumAccess={handleUnrevokeAlbumAccess}
-            onUpdateEncounterTicketStatus={handleUpdateEncounterTicketStatus}
-            onConfirmH2Ticket={handleConfirmH2Ticket}
-            onOpenRendezvousSheet={handleOpenRendezvousSheet}
-            onCancelRendezvousPin={handleCancelRendezvousPin}
-            onUnlockPhase2Waypoint={handleUnlockPhase2Waypoint}
             onRetryMessage={handleRetryMessage}
+            activePact={activePactForChat}
+            pactsById={pacts}
+            currentUserId={currentUserUid}
+            onConfirmPact={confirmPact}
+            onCancelPact={cancelPact}
+            onRevealPactAddress={revealPrivateAddress}
+            onCompletePact={completePact}
+            onOpenEnRoute={handleOpenEnRouteRoute}
+            onOpenTestimonial={() => setIsTestimonialSheetOpen(true)}
+            isUnlimited={isUnlimited}
+            onUnsendMessage={(msgId) => {
+              unsendChatMessage(profile.id, msgId);
+            }}
           />
 
-          {/* 8 + 9. PIE SATINADO LIMPIO (EVITA DOBLE DOCK GLASS SOBRE BRUTALISTNAV) */}
+          {/* 5. PIE SATINADO LIMPIO (EVITA DOBLE DOCK GLASS SOBRE BRUTALISTNAV) */}
           <footer
             data-testid="chat-sticky-footer"
             className="sticky bottom-0 shrink-0 z-20 flex flex-col satin-surface-card bg-obsidian-surface/95 lg:liquid-glass-sticky-bar shadow-card-elevation text-glass-primary"
@@ -723,17 +639,12 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
 
             {activeBoundary?.chatStatus !== "readonly" &&
               activeBoundary?.chatStatus !== "disconnected" &&
-              (messages.length === 0 || quickBarMode === "antiGhost") && (
+              messages.length === 0 && (
                 <ChatQuickActionBar
-                  quickBarMode={quickBarMode}
-                  onChangeQuickBarMode={setQuickBarMode}
                   quickReplies={quickReplies}
-                  kindClosureMessages={KIND_CLOSURE_MESSAGES}
                   isInputFocused={isInputFocused}
                   language={language}
                   onQuickReply={handleQuickReply}
-                  onSendKindClosure={handleSendKindClosure}
-                  onOpenKindClosureInfo={() => setIsKindClosureOpen(!isKindClosureOpen)}
                   embeddedInFooter={true}
                 />
               )}
@@ -744,6 +655,8 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
               setIsVoiceRecording={setIsVoiceRecording}
               isBurnMode={isBurnMode}
               setIsBurnMode={setIsBurnMode}
+              burnDurationSeconds={burnDurationSeconds}
+              onChangeBurnDuration={setBurnDurationSeconds}
               inputMessage={inputMessage}
               setInputMessage={setInputMessage}
               isInputFocused={isInputFocused}
@@ -755,17 +668,21 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
               onSendVoiceMessage={handleSendVoiceMessage}
               onOpenSendMedia={() => setIsSendMediaModalOpen(true)}
               onOpenBoundaryModal={handleOpenBoundaries}
+              onOpenSavedReplies={() => setIsSavedRepliesOpen(true)}
+              savedRepliesCount={savedReplies.length}
               onReactivateUser={handleReactivateUser}
               embeddedInFooter={true}
             />
           </footer>
 
-          {/* 10. MODALES ADJUNTOS */}
+          {/* 6. MODALES ADJUNTOS */}
           <SendMediaModal
             isOpen={isSendMediaModalOpen}
             onClose={() => setIsSendMediaModalOpen(false)}
             targetProfileId={profile.id}
             targetCodename={profile.codename}
+            defaultEphemeral={isBurnMode}
+            onSent={() => setIsBurnMode(false)}
           />
 
           {activeViewerMedia && (
@@ -776,33 +693,50 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
               messageId={activeViewerMedia.messageId}
               senderCodename={activeViewerMedia.senderCodename}
               targetProfileId={profile.id}
-            />
-          )}
-
-          {/* Modal de Límites y Bloqueo */}
-          {isBoundaryModalOpen && (
-            <BoundaryManagerModal
-              profileId={profile.id}
-              onClose={() => setIsBoundaryModalOpen(false)}
+              isMine={
+                messages.find((m) => m.id === activeViewerMedia.messageId)
+                  ?.senderId === "me"
+              }
             />
           )}
         </div>
       </div>
 
-      {/* OVERLAY DEL DETALLE DE PERFIL COMPLETO (RADAR) */}
-      {isFullProfileOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-[90] bg-glass-canvas text-glass-primary animate-in fade-in duration-200"
-        >
-          <ProfileDetailModal
-            profile={profile}
-            onClose={() => setIsFullProfileOpen(false)}
-            onOpenChat={() => setIsFullProfileOpen(false)}
-          />
-        </div>
-      )}
+      {/* SHEET DE MENSAJES PREFERIDOS (5 FREE / 20 UNLIMITED) */}
+      <SavedRepliesSheet
+        isOpen={isSavedRepliesOpen}
+        onClose={() => setIsSavedRepliesOpen(false)}
+        savedReplies={savedReplies}
+        maxReplies={maxSavedReplies}
+        isUnlimited={isUnlimited}
+        privateAlbums={userAlbums.filter((a) => a.privacy === "private")}
+        onUpgrade={openUnlimitedModal}
+        initialDraft={inputMessage}
+        language={language}
+        onSelectReply={(reply) => {
+          handleQuickReply(reply.text);
+          if (isUnlimited && reply.attachedAlbumId) {
+            const album = userAlbums.find((a) => a.id === reply.attachedAlbumId);
+            if (album) {
+              const attachment: ChatMediaAttachment = {
+                url: album.coverUrl || album.photos[0]?.url || "",
+                mediaType: "photo",
+                mode: "permanent",
+                sharedAlbumId: album.id,
+                albumTitle: album.title,
+                albumPhotoCount: album.photos.length,
+                albumPrivacy: album.privacy,
+                albumPhotosPreview: album.photos.slice(0, 4).map((p) => p.url),
+              };
+              sendMediaChatMessage(profile.id, attachment);
+              registerAlbumSharedWith(album.id, profile.id);
+            }
+          }
+          setIsSavedRepliesOpen(false);
+        }}
+        onAddReply={addSavedReply}
+        onRemoveReply={removeSavedReply}
+      />
 
       {/* SHEET INFERIOR DE CONFIRMACIÓN PARA LIMPIAR CHAT */}
       <TacticalBottomSheet
@@ -858,97 +792,13 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
         </div>
       </TacticalBottomSheet>
 
-      {/* SHEET INFERIOR DE VALIDACIÓN DE RENDEZVOUS PIN (DOBLE CONSENTIMIENTO §2) */}
-      <TacticalBottomSheet
-        isExpanded={isPinVerifyModalOpen}
-        onExpandedChange={(open) => {
-          setIsPinVerifyModalOpen(open);
-          if (!open) setPinError(null);
-        }}
-        fullscreen={false}
-        hidePeekBar={true}
-        testId="verify-pin-sheet"
-        title={pickLang(
-          language,
-          "Validar PIN de encuentro",
-          "Verify meeting PIN",
-          "Validar PIN do encontro"
-        )}
-        footer={
-          <div className="grid grid-cols-2 gap-2.5 font-sans text-xs">
-            <BrutalistButton
-              variant="outline"
-              size="default"
-              onClick={() => {
-                setIsPinVerifyModalOpen(false);
-                setPinError(null);
-              }}
-              aria-label={pickLang(language, "Cancelar", "Cancel", "Cancelar")}
-            >
-              {pickLang(language, "Cancelar", "Cancel", "Cancelar")}
-            </BrutalistButton>
-            <BrutalistButton
-              variant="primary"
-              size="default"
-              onClick={() => {
-                const targetPact = activePactForChat;
-                const isValid =
-                  Boolean(targetPact && verifyPactPin(targetPact.id, pinInput)) ||
-                  (targetPact?.rendezvousPin && pinInput === targetPact.rendezvousPin);
-                if (isValid) {
-                  validateEncounter(profile.id, "rendezvous_pin");
-                  audioEngine.playVaultUnlock();
-                  setIsPinVerifyModalOpen(false);
-                } else {
-                  audioEngine.playSubBass(45, 0.2);
-                  setPinError(
-                    pickLang(
-                      language,
-                      "PIN incorrecto. Solicitá el PIN de 4 dígitos a tu contacto.",
-                      "Invalid PIN. Request the 4-digit PIN from your contact.",
-                      "PIN incorreto. Peça o PIN de 4 dígitos ao seu contato."
-                    )
-                  );
-                }
-              }}
-              disabled={pinInput.length !== 4}
-              aria-label={pickLang(language, "Validar", "Verify", "Validar")}
-            >
-              {pickLang(language, "Validar", "Verify", "Validar")}
-            </BrutalistButton>
-          </div>
-        }
-      >
-        <div className="space-y-4 text-center py-1 text-glass-primary">
-          <div className="w-12 h-12 rounded-2xl bg-electricViolet/20 border-0 text-electricViolet-glow flex items-center justify-center mx-auto">
-            <ShieldCheck className="w-6 h-6 stroke-[2.2]" />
-          </div>
-          <p className="text-xs text-glass-secondary font-sans leading-relaxed max-w-sm mx-auto">
-            {pickLang(
-              language,
-              "Ingresá el PIN de 4 dígitos acordado con tu contacto para validar el encuentro bilateral.",
-              "Enter the 4-digit PIN agreed upon with your contact to verify the bilateral encounter.",
-              "Digite o PIN de 4 dígitos combinado com seu contato para validar o encontro bilateral."
-            )}
-          </p>
-          <div className="space-y-2 max-w-xs mx-auto">
-            <BrutalistInput
-              type="password"
-              inputMode="numeric"
-              maxLength={4}
-              value={pinInput}
-              onChange={(e) => {
-                setPinInput(e.target.value.replace(/\D/g, ""));
-                setPinError(null);
-              }}
-              placeholder="••••"
-              aria-label={pickLang(language, "PIN de 4 dígitos", "4-digit PIN", "PIN de 4 dígitos")}
-              error={pinError || undefined}
-              className="!min-h-[48px] text-lg font-sans tabular-nums text-center tracking-[0.35em]"
-            />
-          </div>
-        </div>
-      </TacticalBottomSheet>
+      <WriteTestimonialSheet
+        isOpen={isTestimonialSheetOpen}
+        onClose={() => setIsTestimonialSheetOpen(false)}
+        targetProfile={{ id: resolvedProfileId, codename: profile.codename }}
+        validationMethod={testimonialEligibility.method}
+        language={language}
+      />
 
       <QuickPrivateNoteSheet
         isOpen={isPrivateNoteSheetOpen}

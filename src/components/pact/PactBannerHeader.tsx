@@ -3,14 +3,15 @@
 import React, { useState } from "react";
 import { useRouter } from "@/lib/navigation/router";
 import {
-  Eye,
-  EyeOff,
   Navigation,
   Clock,
   HeartHandshake,
   Moon,
+  Lock,
+  CheckCircle2,
+  X,
 } from "lucide-react";
-import { usePact, useSettings } from "@/context/VesselContext";
+import { usePact, useSettings, useAuth } from "@/context/VesselContext";
 import { useLogisticsOptional } from "@/context/domains/LogisticsContext";
 import { useRadarMatrixOptional } from "@/context/domains/RadarMatrixContext";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
@@ -32,21 +33,46 @@ export const PactBannerHeader: React.FC<PactBannerHeaderProps> = ({
   partnerId,
 }) => {
   const router = useRouter();
-  const { getPactByChatId, closePactSheet, completePact } = usePact();
+  const { currentUserUid } = useAuth();
+  const {
+    getPactByChatId,
+    closePactSheet,
+    confirmPact,
+    revealPrivateAddress,
+    completePact,
+    cancelPact,
+  } = usePact();
   const logistics = useLogisticsOptional();
   const radar = useRadarMatrixOptional();
   const { language } = useSettings();
-  const [showPin, setShowPin] = useState(false);
   const [isFinishing, setIsFinishing] = useState(false);
 
-  const pact = getPactByChatId(chatId);
+  const pact = getPactByChatId(partnerId || chatId);
 
-  if (!pact || pact.status === "completed" || pact.status === "expired") {
+  if (
+    !pact ||
+    pact.status === "completed" ||
+    pact.status === "cancelled" ||
+    pact.status === "expired"
+  ) {
     return null;
   }
 
-  const isAccepted =
-    pact.status === "accepted" || pact.status === "in_progress";
+  const currentUserId = currentUserUid || "my_profile_user";
+  const isProposed = pact.status === "proposed" || pact.status === "draft";
+  const isConfirmed =
+    pact.status === "confirmed" ||
+    pact.status === "accepted" ||
+    pact.status === "in_progress";
+  const isProposer = Boolean(
+    pact.proposerUid ? pact.proposerUid === currentUserId : pact.partyA?.userId === currentUserId
+  );
+  const isHost = Boolean(
+    pact.hostLocation?.hostUserId === currentUserId || pact.placeType === "host_me"
+  );
+  const hasPrivateAddr = Boolean(
+    (pact.privateAddress || pact.hostLocation?.addressPhase2)?.trim()
+  );
 
   const partnerProfile =
     radar?.profiles?.find((p) => p.id === partnerId) ||
@@ -61,8 +87,8 @@ export const PactBannerHeader: React.FC<PactBannerHeaderProps> = ({
   };
 
   const exitLabels: Record<string, string> = {
-    fast_encounter: pickLang(language, "Sin sobremesa", "Fast Exit", "Rápido e direto"),
-    chill_cuddle: pickLang(language, "Ducha & charla", "Chill Cuddle", "Banho & papo"),
+    fast_encounter: pickLang(language, "Directo", "Direct", "Direto"),
+    chill_cuddle: pickLang(language, "Tranquilo / charla", "Chill & chat", "De boa / papo"),
     sleepover: pickLang(language, "Pasar la noche", "Sleepover", "Passar a noite"),
   };
 
@@ -80,9 +106,9 @@ export const PactBannerHeader: React.FC<PactBannerHeaderProps> = ({
       pact.id,
       pickLang(
         language,
-        "Encuentro concluido con respeto mutuo.",
-        "Encounter concluded with mutual respect.",
-        "Encontro encerrado com respeito mútuo."
+        "Encuentro concretado con respeto mutuo.",
+        "Encounter completed with mutual respect.",
+        "Encontro concluído com respeito mútuo."
       )
     );
     setIsFinishing(false);
@@ -94,17 +120,29 @@ export const PactBannerHeader: React.FC<PactBannerHeaderProps> = ({
       className="w-full px-3 py-2 liquid-glass-sheet border-0 shadow-card shrink-0 text-glass-primary z-10"
     >
       <HorizontalScrollRail className="items-center justify-between gap-2.5 text-xs">
-        {/* Left: Status, Exit Protocol & Rendezvous PIN */}
         <div className="flex items-center gap-2 shrink-0">
           <StealthBadge
-            variant={isAccepted ? "emerald" : "violet"}
+            variant={isConfirmed ? "emerald" : "amber"}
             size="xs"
             pulse
           >
-            {isAccepted
-              ? pickLang(language, "Encuentro confirmado", "Encounter confirmed", "Encontro confirmado")
-              : pickLang(language, "Encuentro pendiente", "Encounter pending", "Encontro pendente")}
+            {isConfirmed
+              ? pickLang(language, "Encuentro confirmado", "Meetup confirmed", "Encontro confirmado")
+              : isProposer
+              ? pickLang(language, "Propuesta enviada", "Proposal sent", "Proposta enviada")
+              : pickLang(language, "Te propusieron encuentro", "Meetup proposed", "Proposta recebida")}
           </StealthBadge>
+
+          {pact.whenLabel && (
+            <>
+              <span className="text-glass-muted text-xs" aria-hidden="true">
+                ·
+              </span>
+              <span className="text-xs font-sans font-semibold text-glass-primary">
+                {pact.whenLabel}
+              </span>
+            </>
+          )}
 
           <span className="text-glass-muted text-xs" aria-hidden="true">
             ·
@@ -114,40 +152,34 @@ export const PactBannerHeader: React.FC<PactBannerHeaderProps> = ({
             <ExitIcon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>{exitLabels[pact.exitProtocol] || pact.exitProtocol}</span>
           </span>
-
-          {isAccepted && pact.rendezvousPin && (
-            <>
-              <span className="text-glass-muted text-xs" aria-hidden="true">
-                ·
-              </span>
-              <StealthButton
-                type="button"
-                variant="subtle"
-                size="compact"
-                soundEffect="none"
-                onClick={() => {
-                  audioEngine.playSubBass(70, 0.1);
-                  setShowPin(!showPin);
-                }}
-                className="px-2.5 py-0.5 min-h-[34px] rounded-full bg-emerald-500/14 hover:bg-emerald-500/22 text-[var(--vessel-sage-ink)] text-xs"
-              >
-                <span className="font-sans font-semibold">PIN:</span>
-                <span className="font-sans font-bold tabular-nums tracking-[0.2em]">
-                  {showPin ? pact.rendezvousPin : "••••"}
-                </span>
-                {showPin ? (
-                  <EyeOff className="w-3.5 h-3.5 opacity-80" aria-hidden="true" />
-                ) : (
-                  <Eye className="w-3.5 h-3.5 opacity-80" aria-hidden="true" />
-                )}
-              </StealthButton>
-            </>
-          )}
         </div>
 
-        {/* Right: Actions */}
         <div className="flex items-center gap-1.5 shrink-0">
-          {isFinishing ? (
+          {isProposed && !isProposer ? (
+            <>
+              <StealthButton
+                type="button"
+                variant="primary"
+                size="compact"
+                onClick={() => {
+                  audioEngine.playSuccess();
+                  confirmPact(pact.id);
+                }}
+              >
+                {pickLang(language, "Aceptar", "Accept", "Aceitar")}
+              </StealthButton>
+              <StealthButton
+                type="button"
+                variant="ghost"
+                size="compact"
+                onClick={() => cancelPact(pact.id)}
+                className="text-glass-muted hover:text-bloodNeon"
+              >
+                <X className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{pickLang(language, "Rechazar", "Decline", "Recusar")}</span>
+              </StealthButton>
+            </>
+          ) : isFinishing ? (
             <div className="flex items-center gap-1.5 satin-well-input rounded-2xl p-1">
               <StealthButton
                 type="button"
@@ -157,7 +189,7 @@ export const PactBannerHeader: React.FC<PactBannerHeaderProps> = ({
                 onClick={handleFinish}
                 className="px-2.5 text-xs"
               >
-                {pickLang(language, "Confirmar fin", "Finish", "Confirmar fim")}
+                {pickLang(language, "Sí, ya nos vimos", "Yes, we met", "Sim, já nos vimos")}
               </StealthButton>
               <StealthButton
                 type="button"
@@ -186,13 +218,26 @@ export const PactBannerHeader: React.FC<PactBannerHeaderProps> = ({
                 }}
                 className="bg-electricViolet/15 hover:bg-electricViolet/24 text-[var(--vessel-accent-ink)]"
               >
-                {isAccepted
-                  ? pickLang(language, "Ver pacto", "View pact", "Ver pacto")
+                {isConfirmed
+                  ? pickLang(language, "Editar", "Edit", "Editar")
                   : pickLang(language, "Revisar", "Review", "Revisar")}
               </StealthButton>
 
-              {isAccepted && (
+              {isConfirmed && (
                 <>
+                  {isHost && hasPrivateAddr && !pact.isPrivateAddressRevealed && (
+                    <StealthButton
+                      type="button"
+                      variant="mint"
+                      size="compact"
+                      onClick={() => revealPrivateAddress(pact.id)}
+                      className="text-xs"
+                    >
+                      <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>{pickLang(language, "Revelar dir.", "Reveal addr.", "Revelar end.")}</span>
+                    </StealthButton>
+                  )}
+
                   <StealthButton
                     type="button"
                     variant="subtle"
@@ -200,12 +245,6 @@ export const PactBannerHeader: React.FC<PactBannerHeaderProps> = ({
                     soundEffect="none"
                     onClick={handleOpenEnRoute}
                     className="bg-emerald-500/14 hover:bg-emerald-500/22 text-[var(--vessel-sage-ink)]"
-                    title={pickLang(
-                      language,
-                      "Compartir ruta segura o estimar llegada",
-                      "Share safe route or estimate arrival",
-                      "Compartilhar rota segura ou tempo estimado"
-                    )}
                   >
                     <Navigation className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>{pickLang(language, "En camino", "En route", "A caminho")}</span>
@@ -217,9 +256,10 @@ export const PactBannerHeader: React.FC<PactBannerHeaderProps> = ({
                     size="compact"
                     soundEffect="none"
                     onClick={() => setIsFinishing(true)}
-                    className="text-glass-muted hover:text-bloodNeon"
+                    className="text-[var(--vessel-sage-ink)] hover:bg-emerald-500/14"
                   >
-                    {pickLang(language, "Terminar", "End", "Encerrar")}
+                    <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>{pickLang(language, "Ya nos vimos", "We met", "Já nos vimos")}</span>
                   </StealthButton>
                 </>
               )}
