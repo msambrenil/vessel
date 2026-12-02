@@ -7,6 +7,7 @@ import type { ChatMessage, SavedQuickReply } from "@/types/vessel";
 
 const {
   mockMarkCloudMessagesAsRead,
+  mockSendCloudMessage,
   mockSyncUserSavedReplies,
   mockFetchUserSavedReplies,
   mockSubscribeCallbacks,
@@ -14,6 +15,7 @@ const {
   mockI18nState,
 } = vi.hoisted(() => ({
   mockMarkCloudMessagesAsRead: vi.fn().mockResolvedValue(undefined),
+  mockSendCloudMessage: vi.fn().mockResolvedValue("cloud-msg-id"),
   mockSyncUserSavedReplies: vi.fn().mockResolvedValue(true),
   mockFetchUserSavedReplies: vi.fn().mockResolvedValue([]),
   mockSubscribeCallbacks: {} as Record<string, (msgs: ChatMessage[]) => void>,
@@ -62,7 +64,7 @@ vi.mock("@/lib/firebase/chatService", () => ({
       delete mockSubscribeCallbacks[chatId];
     };
   },
-  sendCloudMessage: vi.fn().mockResolvedValue("cloud-msg-id"),
+  sendCloudMessage: mockSendCloudMessage,
   burnCloudMessage: vi.fn().mockResolvedValue(true),
   purgeLegacyEphemeralMessagesInChat: vi.fn().mockResolvedValue(0),
   revokeCloudSharedAlbum: vi.fn().mockResolvedValue(true),
@@ -75,20 +77,41 @@ vi.mock("@/lib/firebase/chatService", () => ({
 
 const ReadSyncHarness: React.FC = () => {
   const {
+    chatMessages,
     unreadMessagesCount,
     markMessagesAsRead,
+    sendChatMessage,
     savedReplies,
     addSavedReply,
     removeSavedReply,
   } = useChat();
 
   const [lastResult, setLastResult] = React.useState<string>("");
+  const underscoreThread = chatMessages["partner_with_underscore"] || [];
+  const lastUnderscoreMsg = underscoreThread[underscoreThread.length - 1];
+  const partnerThread = chatMessages["partner-uid-1"] || [];
 
   return (
     <div>
       <span data-testid="unread-count">{unreadMessagesCount}</span>
       <span data-testid="saved-count">{savedReplies.length}</span>
       <span data-testid="last-result">{lastResult}</span>
+      <span data-testid="underscore-failed">{String(Boolean(lastUnderscoreMsg?.isFailed))}</span>
+      <span data-testid="partner-count">{partnerThread.length}</span>
+      <span data-testid="partner-first-id">{partnerThread[0]?.id || ""}</span>
+      <span data-testid="partner-last-id">{partnerThread[partnerThread.length - 1]?.id || ""}</span>
+      <button
+        type="button"
+        onClick={() => sendChatMessage("partner-uid-1", "Mensaje local intercalado")}
+      >
+        SendPartnerLocal
+      </button>
+      <button
+        type="button"
+        onClick={() => sendChatMessage("partner_with_underscore", "Mensaje con guion bajo")}
+      >
+        SendUnderscore
+      </button>
       <button
         type="button"
         onClick={() => markMessagesAsRead("partner-uid-1")}
@@ -205,6 +228,86 @@ describe("ChatContext — Persistencia de Leídos & Librería de 5 Mensajes", ()
       fireEvent.click(screen.getByRole("button", { name: "AddDup" }));
     });
     expect(screen.getByTestId("last-result")).toHaveTextContent("duplicate");
+  });
+
+  it("pasa participants explícitos ordenados a sendCloudMessage (incluso con '_' en UID) y marca fallo si retorna null", async () => {
+    mockSendCloudMessage.mockResolvedValueOnce(null);
+
+    render(
+      <ChatProvider>
+        <ReadSyncHarness />
+      </ChatProvider>
+    );
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "SendUnderscore" }));
+      await Promise.resolve();
+    });
+
+    const expectedChatId = ["me-uid-1", "partner_with_underscore"].sort().join("_");
+    expect(mockSendCloudMessage).toHaveBeenCalledWith(
+      expectedChatId,
+      expect.objectContaining({
+        senderId: "me-uid-1",
+        text: "Mensaje con guion bajo",
+        isRead: false,
+      }),
+      expect.stringMatching(/^msg-/),
+      ["me-uid-1", "partner_with_underscore"].sort()
+    );
+    expect(screen.getByTestId("underscore-failed")).toHaveTextContent("true");
+  });
+
+  it("conserva >100 mensajes sin truncar y fusiona mensajes locales y cloud en orden cronológico sin perder ninguno", async () => {
+    render(
+      <ChatProvider>
+        <ReadSyncHarness />
+      </ChatProvider>
+    );
+
+    const sortedChatId = ["me-uid-1", "partner-uid-1"].sort().join("_");
+    const baseMs = Date.parse("2026-12-01T10:00:00.000Z");
+
+    const manyCloudMsgs: ChatMessage[] = Array.from({ length: 125 }, (_, i) => ({
+      id: `cloud-bulk-${i + 1}`,
+      senderId: i % 2 === 0 ? "partner-uid-1" : "me-uid-1",
+      text: `Mensaje ${i + 1}`,
+      timestamp: "10:00",
+      createdAt: new Date(baseMs + i * 60_000).toISOString(),
+      isRead: true,
+    }));
+
+    act(() => {
+      mockSubscribeCallbacks[sortedChatId]?.(manyCloudMsgs);
+    });
+
+    expect(screen.getByTestId("partner-count")).toHaveTextContent("125");
+    expect(screen.getByTestId("partner-first-id")).toHaveTextContent("cloud-bulk-1");
+    expect(screen.getByTestId("partner-last-id")).toHaveTextContent("cloud-bulk-125");
+
+    // Envía un mensaje local más nuevo y luego re-emite la nube con un mensaje nuevo #126 (ordenado por createdAt)
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "SendPartnerLocal" }));
+      await Promise.resolve();
+    });
+    expect(screen.getByTestId("partner-count")).toHaveTextContent("126");
+
+    const newestCloudMsg: ChatMessage = {
+      id: "cloud-bulk-126",
+      senderId: "partner-uid-1",
+      text: "Mensaje más reciente",
+      timestamp: "23:59",
+      createdAt: new Date(Date.now() + 60_000).toISOString(),
+      isRead: false,
+    };
+
+    act(() => {
+      mockSubscribeCallbacks[sortedChatId]?.([...manyCloudMsgs, newestCloudMsg]);
+    });
+
+    expect(screen.getByTestId("partner-count")).toHaveTextContent("127");
+    expect(screen.getByTestId("partner-first-id")).toHaveTextContent("cloud-bulk-1");
+    expect(screen.getByTestId("partner-last-id")).toHaveTextContent("cloud-bulk-126");
   });
 });
 

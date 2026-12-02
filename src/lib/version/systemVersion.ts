@@ -10,11 +10,32 @@ export interface SystemVersionEntry {
   isCurrent?: boolean;
 }
 
-export const CURRENT_SYSTEM_VERSION = "v2.22.0";
-export const SYSTEM_BUILD_TIMESTAMP = "2026-12-02T12:43:00-03:00";
-export const SYSTEM_BUILD_FORMATTED = "02/12/2026, 12:43:00 ART";
+export const CURRENT_SYSTEM_VERSION = "v2.23.0";
+export const SYSTEM_BUILD_TIMESTAMP = "2026-12-02T13:41:00-03:00";
+export const SYSTEM_BUILD_FORMATTED = "02/12/2026, 13:41:00 ART";
 
 export const SYSTEM_CHANGELOG: SystemVersionEntry[] = [
+  {
+    version: "v2.23.0",
+    releaseDate: "2026-12-02T13:41:00-03:00",
+    formattedDate: "02/12/2026, 13:41 ART",
+    title: "Píldora Unificada de Radar, Entrega & Orden Real de Chats y TTL de 1 Hora",
+    type: "feature",
+    modules: [
+      "Píldora Unificada de Disponibilidad y Distancia en Radar",
+      "Entrega en Tiempo Real, Historial Completo & Orden Cronológico de Chats",
+      "Etiquetas Unificadas 'Chats' & Presencia de Radar Extendida a 1 Hora",
+    ],
+    description:
+      "Unificación de las píldoras superiores de las tarjetas del radar en una sola cápsula coherente con distancias discretizadas consistentes y etiquetas temporales humanas ('Listo', 'En un rato', 'Esta noche', 'Este finde', 'Hoy' en lugar de 'En vivo'). Remediación integral de entrega y descubrimiento de chats en Firestore (reglas allow get/allow list explícitas en vessel_chats, participantes explícitos, historial sin recorte de 100 mensajes, conservación e hidratación de chats aunque el usuario expire del radar y orden estricto por fecha más reciente). Unificación de 'Conversaciones' e 'Hilos' a 'Chats' y extensión del TTL normal del radar de 30 minutos a 1 hora.",
+    changes: [
+      "Píldora Unificada y Distancia Coherente: TelemetryPill combina estado y distancia en una sola cápsula (ej. 'Listo · < 150 m', 'En un rato · ~1 km', 'Esta noche · ~1 km') con ícono Clock en estados programados, reemplazando el confuso 'En vivo' y clarificando 'min' vs 'm' junto al redondeo >= 2.5 km.",
+      "Entrega en Tiempo Real de Chats: Separación de allow get y allow list en firestore.rules para vessel_chats (desplegada), envío con participants explícitos sin romper UIDs con '_', corrección de fallback mock en createFallbackProfile y lectura bidireccional sin errores silenciosos.",
+      "Historial Completo & Orden por Fecha en Chats: Eliminación de limit(100) y orderBy excluyente en subscribeToChatMessages, conservación e hidratación automática aunque la otra persona expire del radar y ordenamiento estricto del más nuevo al más viejo con fecha legible (formatChatInboxDate).",
+      "Consistencia 'Chats' & Presencia Radar 1h: Submenú lateral en BrutalistNav y pestaña principal de /chat unificados a 'Chats'; PRESENCE_TTL_MS ampliado a 60 minutos (1 hora) en GeospatialEngine manteniendo 4 horas en Modo Fiesta.",
+    ],
+    isCurrent: true,
+  },
   {
     version: "v2.22.0",
     releaseDate: "2026-12-02T12:43:00-03:00",
@@ -36,7 +57,6 @@ export const SYSTEM_CHANGELOG: SystemVersionEntry[] = [
       "Sesión Persistente Real: Persistencia explícita indexedDBLocalPersistence + browserLocalPersistence en Firebase Auth, splash de espera durante isAuthLoading en AppShell, eliminación del requisito local de VIP en localStorage para usuarios autenticados, apertura de modal post-Google solo en isNewUser, y blindaje de forceLogoutTimestamp frente a timestamps faltantes.",
       "Última Versión Siempre Garantizada: Headers no-store/no-cache en vercel.json para HTML y rutas SPA (con assets inmutables), Service Worker con fetch no-store en navegación y detección de MIME text/html o 404 en chunks, y PwaRegister con updateViaCache: 'none', polling cada 3m, commitSha check, recuperación ante vite:preloadError y window.location.replace cache-busted sin cerrar sesión.",
     ],
-    isCurrent: true,
   },
   {
     version: "v2.21.0",

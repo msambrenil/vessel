@@ -76,7 +76,7 @@ export const createFallbackProfile = (id: string): VesselProfile => {
     genderIdentity: "Hombre Cis",
     pronouns: "Él",
     orientation: "Gay",
-    avatarUrl: "https://images.unsplash.com/photo-1509114397022-ed747cca3f65?w=800&auto=format&fit=crop&q=80",
+    avatarUrl: "",
     isStylizedAvatar: true,
     bodyState: "dormant",
     coordinates: { lat: -33.1325, lng: -64.3470 },
@@ -355,6 +355,21 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
       return changed ? next : prev;
     });
   }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const handleKnownProfileHydrated = (event: Event) => {
+      const customEvent = event as CustomEvent<VesselProfile | undefined>;
+      const profile = customEvent.detail;
+      if (profile && profile.id) {
+        registerKnownProfiles([profile]);
+      }
+    };
+    window.addEventListener("vessel:known-profile-hydrated", handleKnownProfileHydrated);
+    return () => {
+      window.removeEventListener("vessel:known-profile-hydrated", handleKnownProfileHydrated);
+    };
+  }, [registerKnownProfiles]);
 
   const getKnownProfile = useCallback(
     (id: string): VesselProfile | undefined => {
@@ -706,7 +721,7 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
       });
     });
 
-    // Barrido periódico cada 30s para expulsar de la Matrix radar perfiles cuyo TTL de 30 minutos haya expirado o hayan sido eliminados
+    // Barrido periódico cada 30s para expulsar de la Matrix radar perfiles cuyo TTL de 1 hora haya expirado o hayan sido eliminados
     const ttlSweepInterval = setInterval(() => {
       if (typeof document !== "undefined" && document.hidden) return;
       const now = Date.now();

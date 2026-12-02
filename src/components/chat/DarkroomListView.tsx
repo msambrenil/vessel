@@ -29,11 +29,11 @@ import { VerificationBadge } from "@/components/auth/VerificationBadge";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import { pickLang } from "@/lib/i18n/localize";
 import {
-  formatLocaleTime24h,
+  formatChatInboxDate,
   hasHostingCapability,
   getLocalTodayIso,
 } from "@/lib/calendar/dateLocale";
-import { VesselProfile } from "@/types/vessel";
+import { ChatMessage, VesselProfile } from "@/types/vessel";
 import {
   isGhostOrMockProfile,
   isGhostOrMockProfileId,
@@ -62,6 +62,36 @@ interface DarkroomListViewProps {
   compactPane?: boolean;
 }
 
+const getMessageSortTimestamp = (msg?: ChatMessage): number => {
+  if (!msg) return 0;
+  if (msg.createdAt) {
+    const parsed = Date.parse(msg.createdAt);
+    if (!Number.isNaN(parsed)) return parsed;
+  }
+  if (msg.timestamp) {
+    const parsed = Date.parse(msg.timestamp);
+    if (!Number.isNaN(parsed)) return parsed;
+  }
+  const match = msg.id?.match(/(?:^|-)(\d{13})(?:$|-)/);
+  if (match) {
+    const ms = Number(match[1]);
+    if (Number.isFinite(ms)) return ms;
+  }
+  return 0;
+};
+
+const getThreadLatestTimestamp = (
+  msgs: ChatMessage[],
+  fallbackActivityMs: number = 0
+): number => {
+  let latest = Number.isFinite(fallbackActivityMs) && fallbackActivityMs > 0 ? fallbackActivityMs : 0;
+  for (let i = 0; i < msgs.length; i++) {
+    const ms = getMessageSortTimestamp(msgs[i]);
+    if (ms > latest) latest = ms;
+  }
+  return latest;
+};
+
 export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
   onOpenChat,
   initialSection,
@@ -82,7 +112,7 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
     setSelectedProfile,
   } = useRadarMatrix();
 
-  const { chatMessages } = useChat();
+  const { chatMessages, chatLastActivityAt } = useChat();
   const { diaryEntries, getProfileDossier } = useDiary();
   const { t, language, featureFlags } = useSettings();
   const groupsCtx = useGroupsOptional();
@@ -175,8 +205,9 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
     return Array.from(ids);
   }, [chatMessages, transmissions, enrichedReceivedPulses, hasMutualPulse]);
 
-  // Priority sorting: unread threads first, then most recent interaction
+  // Priority sorting: newest interaction date first, tie-breaking by unread
   const profilesWithInteractions = useMemo(() => {
+    const activityMap = chatLastActivityAt || {};
     return conversationPartnerIds
       .map(
         (id) =>
@@ -186,12 +217,18 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
       )
       .filter((p): p is VesselProfile => {
         if (!p || !p.id) return false;
-        if (isGhostOrMockProfile(p)) return false;
+        if (isGhostOrMockProfileId(p.id)) return false;
+        const hasRealMessages = (chatMessages[p.id]?.length ?? 0) > 0;
+        if (!hasRealMessages && isGhostOrMockProfile(p)) return false;
         return true;
       })
       .sort((a, b) => {
         const msgsA = chatMessages[a.id] || [];
         const msgsB = chatMessages[b.id] || [];
+        const timeA = getThreadLatestTimestamp(msgsA, activityMap[a.id] || 0);
+        const timeB = getThreadLatestTimestamp(msgsB, activityMap[b.id] || 0);
+        if (timeB !== timeA) return timeB - timeA;
+
         const unreadA = msgsA.some(
           (m) => m.senderId !== "me" && m.senderId !== "system" && !m.isRead
         );
@@ -200,13 +237,9 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
         );
         if (unreadA !== unreadB) return unreadA ? -1 : 1;
 
-        const lastA = msgsA[msgsA.length - 1];
-        const lastB = msgsB[msgsB.length - 1];
-        const timeA = lastA?.timestamp ? new Date(lastA.timestamp).getTime() : 0;
-        const timeB = lastB?.timestamp ? new Date(lastB.timestamp).getTime() : 0;
-        return timeB - timeA;
+        return (a.codename || "").localeCompare(b.codename || "");
       });
-  }, [conversationPartnerIds, profilesMap, getProfileById, chatMessages]);
+  }, [conversationPartnerIds, profilesMap, getProfileById, chatMessages, chatLastActivityAt]);
 
   const hostingChatProfiles = useMemo(
     () =>
@@ -276,7 +309,7 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
     const items: SegmentedTabItem<"chats" | "groups" | "pulses">[] = [
       {
         id: "chats",
-        label: pickLang(language, "Hilos", "Threads", "Conversas"),
+        label: "Chats",
         badge:
           unreadChatProfiles.length > 0 ? (
             <TacticalBadge variant="danger" size="xs" pulse>
@@ -450,9 +483,9 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
           title={pickLang(language, "Mensajes", "Messages", "Mensagens")}
           subtitle={pickLang(
             language,
-            "Chats privados, grupos y toques en vivo",
-            "Private chats, groups & live taps",
-            "Conversas privadas, grupos e toques ao vivo"
+            "Chats privados, grupos y toques",
+            "Private chats, groups & taps",
+            "Conversas privadas, grupos e toques"
           )}
           bottomSlot={commandControls}
         />
@@ -718,7 +751,10 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
 
               const displayName = dossier?.customAlias || profile.codename;
               const timestamp = lastMsg
-                ? formatLocaleTime24h(lastMsg.timestamp, language) ?? undefined
+                ? formatChatInboxDate(
+                    lastMsg.createdAt || lastMsg.timestamp,
+                    language
+                  ) ?? undefined
                 : undefined;
 
               const badgesContent = (
@@ -812,8 +848,8 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
                 normalizedQuery
                   ? pickLang(
                       language,
-                      "Sin coincidencias en tus hilos",
-                      "No matching threads",
+                      "Sin coincidencias en tus chats",
+                      "No matching chats",
                       "Nenhuma conversa encontrada"
                     )
                   : chatSubFilter === "hosting"
@@ -868,16 +904,16 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
                     }}
                     aria-label={pickLang(
                       language,
-                      "Ver todos los hilos",
-                      "View all threads",
+                      "Ver todos los chats",
+                      "View all chats",
                       "Ver todas as conversas"
                     )}
                   >
                     <span>
                       {pickLang(
                         language,
-                        "Ver todos los hilos",
-                        "View all threads",
+                        "Ver todos los chats",
+                        "View all chats",
                         "Ver todas as conversas"
                       )}
                     </span>

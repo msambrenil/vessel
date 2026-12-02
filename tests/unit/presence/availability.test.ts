@@ -4,6 +4,7 @@ import {
   isProfileLiveInTide,
   getAvailableNowRemainingMinutes,
   getUnifiedPresence,
+  getActiveSignalPillLabel,
 } from "@/lib/presence/availability";
 
 describe("availability — Presencia Unificada (bodyState + onTheClock + Signal)", () => {
@@ -76,5 +77,21 @@ describe("availability — Presencia Unificada (bodyState + onTheClock + Signal)
       )
     ).toBe("today");
     expect(getUnifiedPresence({ bodyState: "occupied" }, null)).toBe("quiet");
+  });
+
+  it("traduce ventanas de señal activa a etiquetas humanas amigables ('En un rato', 'Esta noche', 'Este finde', 'Hoy')", () => {
+    expect(getActiveSignalPillLabel("later_2h", "es")).toBe("En un rato");
+    expect(getActiveSignalPillLabel("tonight", "es")).toBe("Esta noche");
+    expect(getActiveSignalPillLabel("weekend", "es")).toBe("Este finde");
+    expect(getActiveSignalPillLabel("now_30m", "es")).toBe("Hoy");
+    expect(getActiveSignalPillLabel(undefined, "es")).toBe("Hoy");
+
+    expect(getActiveSignalPillLabel("later_2h", "en")).toBe("Soon");
+    expect(getActiveSignalPillLabel("tonight", "en")).toBe("Tonight");
+    expect(getActiveSignalPillLabel("weekend", "en")).toBe("Weekend");
+
+    expect(getActiveSignalPillLabel("later_2h", "pt")).toBe("Logo mais");
+    expect(getActiveSignalPillLabel("tonight", "pt")).toBe("Hoje à noite");
+    expect(getActiveSignalPillLabel("weekend", "pt")).toBe("No finde");
   });
 });

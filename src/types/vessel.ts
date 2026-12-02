@@ -282,7 +282,7 @@ export interface VesselProfile {
   userPlan?: UserSubscriptionTier; // Plan de suscripción ('free' | 'unlimited' | 'pro')
   isUnlimited?: boolean; // Flag de membresía activa VESSEL UNLIMITED
   lastActiveAt?: number; // Timestamp UNIX (ms) de última apertura de la app / ping GPS
-  presenceExpiresAt?: number; // Timestamp UNIX (ms) en que el perfil expira de la Matrix (30m normal o 4h en fiesta)
+  presenceExpiresAt?: number; // Timestamp UNIX (ms) en que el perfil expira de la Matrix (1h normal o 4h en fiesta)
   isPartyAnchored?: boolean; // Indica si el usuario confirmó "Llegué" en una fiesta (GPS en hibernación y posición anclada)
   partyVenueName?: string; // Nombre del club o fiesta donde está anclado
   isBetaTester?: boolean; // Flag de usuario tester con acceso a herramientas de diagnóstico y reporte

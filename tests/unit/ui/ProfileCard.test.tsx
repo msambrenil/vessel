@@ -274,8 +274,15 @@ describe("ProfileCard — Píldora de Telemetría Táctica & Ausencia de Colisi�
       expect(healthBadge).toBeNull();
     });
 
-    it("renderiza el contador de minutos restantes en el badge superior cuando Listo YA está activo", () => {
+    it("unifica el estado Listo y la distancia en una sola píldora sin confundir minutos con metros", () => {
       const readyProfile = createMockProfile({
+        distanceMeters: 120,
+        discretizedDistance: {
+          rawMeters: 120,
+          displayLabel: "< 150 m",
+          rangeCategory: "50-150m",
+          isObfuscated: true,
+        },
         onTheClock: {
           isActive: true,
           durationMinutes: 60,
@@ -292,7 +299,11 @@ describe("ProfileCard — Píldora de Telemetría Táctica & Ausencia de Colisi�
         />
       );
 
-      expect(screen.getByText(/Listo \d+m/i)).toBeInTheDocument();
+      const pill = screen.getByTestId("distance-telemetry-pill");
+      expect(pill).toHaveTextContent("Listo");
+      expect(pill).toHaveTextContent("< 150 m");
+      expect(pill).not.toHaveTextContent(/\d+m/);
+      expect(pill).toHaveAttribute("title", expect.stringMatching(/Listo ahora \(\d+ min\) · < 150 m/i));
     });
 
     it("mantiene la tarjeta limpia en Bento Puro: no renderiza la barra pesada de botones y delega las acciones al Quick Peek", () => {
@@ -396,6 +407,59 @@ describe("ProfileCard — Píldora de Telemetría Táctica & Ausencia de Colisi�
       const affinityBadge = screen.getByTestId(`mutual-affinity-badge-${targetProfile.id}`);
       expect(affinityBadge).toBeInTheDocument();
       expect(affinityBadge).toHaveTextContent("2");
+    });
+
+    it("muestra la etiqueta amigable de disponibilidad ('En un rato' / 'Esta noche') junto a la distancia en lugar de 'En vivo'", () => {
+      const targetProfile = createMockProfile({
+        distanceMeters: 980,
+        bodyState: "open",
+        onTheClock: undefined,
+      });
+
+      const { rerender } = render(
+        <ProfileCard
+          profile={targetProfile}
+          onSelect={mockOnSelect}
+          onOpenChat={mockOnOpenChat}
+          activeSignal={{
+            id: "sig-later",
+            userId: targetProfile.id,
+            intent: "encounter",
+            timeframe: "later_2h",
+            locationType: "mobile",
+            vibeTone: "chill",
+            createdAt: Date.now(),
+            expiresAt: Date.now() + 2 * 60 * 60 * 1000,
+            isActive: true,
+          }}
+        />
+      );
+
+      expect(screen.queryByText(/En vivo/i)).toBeNull();
+      expect(screen.getByText("En un rato")).toBeInTheDocument();
+      expect(screen.getByText("~1.4km")).toBeInTheDocument();
+
+      rerender(
+        <ProfileCard
+          profile={targetProfile}
+          onSelect={mockOnSelect}
+          onOpenChat={mockOnOpenChat}
+          activeSignal={{
+            id: "sig-tonight",
+            userId: targetProfile.id,
+            intent: "encounter",
+            timeframe: "tonight",
+            locationType: "mobile",
+            vibeTone: "chill",
+            createdAt: Date.now(),
+            expiresAt: Date.now() + 6 * 60 * 60 * 1000,
+            isActive: true,
+          }}
+        />
+      );
+
+      expect(screen.queryByText(/En vivo/i)).toBeNull();
+      expect(screen.getByText("Esta noche")).toBeInTheDocument();
     });
   });
 });

@@ -8,30 +8,30 @@ import {
 } from "@/lib/geo/GeospatialEngine";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 
-describe("Geolocalización Efímera 30m (Estilo Grindr/Blowers), Modo Fiesta & Vibración Crescendo VESSEL", () => {
-  it("debe calcular 30 minutos de TTL en modo normal y 4 horas de TTL cuando está anclado en una fiesta", () => {
+describe("Geolocalización Efímera 1h (60m), Modo Fiesta & Vibración Crescendo VESSEL", () => {
+  it("debe calcular 1 hora (60 minutos) de TTL en modo normal y 4 horas de TTL cuando está anclado en una fiesta", () => {
     const now = 1_700_000_000_000;
-    expect(PRESENCE_TTL_MS).toBe(30 * 60 * 1000);
+    expect(PRESENCE_TTL_MS).toBe(60 * 60 * 1000);
     expect(PARTY_ANCHOR_TTL_MS).toBe(4 * 60 * 60 * 1000);
 
-    expect(computePresenceExpiry(false, now)).toBe(now + 30 * 60 * 1000);
+    expect(computePresenceExpiry(false, now)).toBe(now + 60 * 60 * 1000);
     expect(computePresenceExpiry(true, now)).toBe(now + 4 * 60 * 60 * 1000);
   });
 
-  it("debe mantener visible a un usuario activo (<30m) y ocultarlo de la Matrix tras 30 minutos sin abrir la app", () => {
+  it("debe mantener visible a un usuario activo (<1h) y ocultarlo de la Matrix tras 1 hora sin abrir la app", () => {
     const now = 1_700_000_000_000;
 
-    // Abrió la app hace 15 minutos -> sigue visible
+    // Abrió la app hace 45 minutos -> sigue visible
     const activeUser = {
-      lastActiveAt: now - 15 * 60 * 1000,
-      presenceExpiresAt: computePresenceExpiry(false, now - 15 * 60 * 1000),
+      lastActiveAt: now - 45 * 60 * 1000,
+      presenceExpiresAt: computePresenceExpiry(false, now - 45 * 60 * 1000),
     };
     expect(isProfileActiveInMatrix(activeUser, now)).toBe(true);
 
-    // No abrió la app hace 31 minutos -> desaparece de la Matrix
+    // No abrió la app hace 61 minutos -> desaparece de la Matrix
     const expiredUser = {
-      lastActiveAt: now - 31 * 60 * 1000,
-      presenceExpiresAt: computePresenceExpiry(false, now - 31 * 60 * 1000),
+      lastActiveAt: now - 61 * 60 * 1000,
+      presenceExpiresAt: computePresenceExpiry(false, now - 61 * 60 * 1000),
     };
     expect(isProfileActiveInMatrix(expiredUser, now)).toBe(false);
   });

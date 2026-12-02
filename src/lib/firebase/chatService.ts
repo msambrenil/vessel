@@ -12,8 +12,6 @@ import {
   where,
   onSnapshot,
   query,
-  orderBy,
-  limit,
   serverTimestamp,
   Unsubscribe,
 } from "firebase/firestore";
@@ -22,52 +20,103 @@ import { ChatMessage, SavedQuickReply, UserBoundarySetting } from "@/types/vesse
 
 const CHATS_COLLECTION = "vessel_chats";
 
+const extractTimestampMsFromId = (id?: string): number => {
+  if (!id) return 0;
+  const match = id.match(/(?:^|-)(\d{13})(?:$|-)/);
+  if (!match) return 0;
+  const parsed = Number(match[1]);
+  return Number.isFinite(parsed) ? parsed : 0;
+};
+
+const getCloudMessageOrderMs = (
+  data: Record<string, unknown>,
+  docId: string
+): number => {
+  const rawTs = data.timestampRaw as
+    | { toMillis?: () => number; toDate?: () => Date }
+    | number
+    | undefined;
+  if (rawTs && typeof rawTs === "object" && typeof rawTs.toMillis === "function") {
+    const ms = rawTs.toMillis();
+    if (Number.isFinite(ms)) return ms;
+  }
+  if (typeof rawTs === "number" && Number.isFinite(rawTs)) {
+    return rawTs;
+  }
+  if (typeof data.createdAt === "string") {
+    const parsed = Date.parse(data.createdAt);
+    if (!Number.isNaN(parsed)) return parsed;
+  }
+  if (typeof data.timestamp === "string") {
+    const parsed = Date.parse(data.timestamp);
+    if (!Number.isNaN(parsed)) return parsed;
+  }
+  return extractTimestampMsFromId(docId);
+};
+
 /**
- * Escucha los mensajes en tiempo real de una conversación
+ * Escucha los mensajes en tiempo real de una conversación sin truncar mensajes antiguos ni excluir docs sin `timestampRaw`
  */
 export const subscribeToChatMessages = (
   chatId: string,
   onUpdate: (messages: ChatMessage[]) => void
 ): Unsubscribe => {
   const messagesRef = collection(db, CHATS_COLLECTION, chatId, "messages");
-  const q = query(messagesRef, orderBy("timestampRaw", "asc"), limit(100));
 
   return onSnapshot(
-    q,
+    messagesRef,
     (snapshot) => {
-      const messages: ChatMessage[] = snapshot.docs.map((docSnap) => {
-        const data = docSnap.data();
-        return {
-          id: docSnap.id,
-          senderId: data.senderId,
-          text: data.text,
-          mediaUrl: data.mediaUrl,
-          mediaAttachment: data.mediaAttachment,
-          isBurnOnView: data.isBurnOnView || false,
-          isBurned: data.isBurned || false,
-          burnDurationSeconds:
-            typeof data.burnDurationSeconds === "number" ? data.burnDurationSeconds : undefined,
-          burnOpenedAt:
-            typeof data.burnOpenedAt === "number" ? data.burnOpenedAt : undefined,
-          isRead: Boolean(data.isRead),
-          isRevoked: data.isRevoked || false,
-          revokedAt: data.revokedAt,
-          isKindClosure: data.isKindClosure || false,
-          timestamp: data.timestamp || "Ahora",
-          createdAt: data.createdAt,
-          isPactCard: data.isPactCard || false,
-          pactId: data.pactId,
-          pactSnapshot: data.pactSnapshot,
-          isTestimonialPrompt: data.isTestimonialPrompt || false,
-          isVoiceMessage: data.isVoiceMessage || false,
-          voiceData: data.voiceData,
-          isEnRouteAlert: data.isEnRouteAlert || false,
-          enRouteData: data.enRouteData,
-          isItsExposureAlert: data.isItsExposureAlert || false,
-          itsExposureData: data.itsExposureData,
-        };
-      });
-      onUpdate(messages);
+      const sortedEntries = snapshot.docs
+        .map((docSnap) => {
+          const data = docSnap.data() as Record<string, unknown>;
+          const orderMs = getCloudMessageOrderMs(data, docSnap.id);
+          const rawTsObj = data.timestampRaw as { toDate?: () => Date } | undefined;
+          const rawTimestampIso =
+            typeof rawTsObj?.toDate === "function"
+              ? rawTsObj.toDate().toISOString()
+              : orderMs > 0
+              ? new Date(orderMs).toISOString()
+              : undefined;
+          const message: ChatMessage = {
+            id: docSnap.id,
+            senderId: String(data.senderId || ""),
+            text: typeof data.text === "string" ? data.text : undefined,
+            mediaUrl: typeof data.mediaUrl === "string" ? data.mediaUrl : undefined,
+            mediaAttachment: data.mediaAttachment as ChatMessage["mediaAttachment"],
+            isBurnOnView: Boolean(data.isBurnOnView),
+            isBurned: Boolean(data.isBurned),
+            burnDurationSeconds:
+              typeof data.burnDurationSeconds === "number"
+                ? data.burnDurationSeconds
+                : undefined,
+            burnOpenedAt:
+              typeof data.burnOpenedAt === "number" ? data.burnOpenedAt : undefined,
+            isRead: Boolean(data.isRead),
+            isRevoked: Boolean(data.isRevoked),
+            revokedAt: data.revokedAt as ChatMessage["revokedAt"],
+            isKindClosure: Boolean(data.isKindClosure),
+            timestamp: typeof data.timestamp === "string" ? data.timestamp : "Ahora",
+            createdAt:
+              typeof data.createdAt === "string" ? data.createdAt : rawTimestampIso,
+            isPactCard: Boolean(data.isPactCard),
+            pactId: typeof data.pactId === "string" ? data.pactId : undefined,
+            pactSnapshot: data.pactSnapshot as ChatMessage["pactSnapshot"],
+            isTestimonialPrompt: Boolean(data.isTestimonialPrompt),
+            isVoiceMessage: Boolean(data.isVoiceMessage),
+            voiceData: data.voiceData as ChatMessage["voiceData"],
+            isEnRouteAlert: Boolean(data.isEnRouteAlert),
+            enRouteData: data.enRouteData as ChatMessage["enRouteData"],
+            isItsExposureAlert: Boolean(data.isItsExposureAlert),
+            itsExposureData: data.itsExposureData as ChatMessage["itsExposureData"],
+          };
+          return { message, orderMs };
+        })
+        .sort((a, b) => {
+          if (a.orderMs !== b.orderMs) return a.orderMs - b.orderMs;
+          return a.message.id.localeCompare(b.message.id);
+        });
+
+      onUpdate(sortedEntries.map((entry) => entry.message));
     },
     (error) => {
       console.warn("Error escuchando mensajes de chat en Firestore:", error);
@@ -86,29 +135,45 @@ export { sanitizeForFirestore };
  */
 export const subscribeToUserActiveChats = (
   myUid: string,
-  onPartnersUpdate: (partnerUids: string[]) => void
+  onPartnersUpdate: (
+    partnerUids: string[],
+    partnerUpdatedAt?: Record<string, number>
+  ) => void
 ): Unsubscribe => {
   if (!myUid || myUid === "local-user" || myUid === "unauthenticated") {
     return () => {};
   }
 
   const chatsRef = collection(db, CHATS_COLLECTION);
-  const q = query(chatsRef, where("participants", "array-contains", myUid), limit(50));
+  const q = query(chatsRef, where("participants", "array-contains", myUid));
 
   return onSnapshot(
     q,
     (snapshot) => {
       const partners = new Set<string>();
+      const partnerUpdatedAt: Record<string, number> = {};
       snapshot.docs.forEach((docSnap) => {
         const data = docSnap.data();
+        const rawUpdated = data.updatedAtRaw;
+        const updatedMs =
+          rawUpdated && typeof rawUpdated === "object" && typeof rawUpdated.toMillis === "function"
+            ? rawUpdated.toMillis()
+            : typeof rawUpdated === "number" && Number.isFinite(rawUpdated)
+            ? rawUpdated
+            : 0;
         const list: string[] = Array.isArray(data.participants)
           ? data.participants
           : docSnap.id.split("_");
         list.forEach((uid) => {
-          if (uid && uid !== myUid) partners.add(uid);
+          if (uid && uid !== myUid) {
+            partners.add(uid);
+            if (updatedMs > (partnerUpdatedAt[uid] || 0)) {
+              partnerUpdatedAt[uid] = updatedMs;
+            }
+          }
         });
       });
-      onPartnersUpdate(Array.from(partners));
+      onPartnersUpdate(Array.from(partners), partnerUpdatedAt);
     },
     (error) => {
       console.warn("Aviso en suscripción de bandeja de chats activos:", error);
@@ -122,10 +187,15 @@ export const subscribeToUserActiveChats = (
 export const sendCloudMessage = async (
   chatId: string,
   message: Omit<ChatMessage, "id">,
-  customMessageId?: string
+  customMessageId?: string,
+  explicitParticipants?: string[]
 ): Promise<string | null> => {
   try {
-    const participants = chatId.split("_").filter(Boolean);
+    const rawParticipants =
+      explicitParticipants && explicitParticipants.length > 0
+        ? explicitParticipants
+        : chatId.split("_");
+    const participants = Array.from(new Set(rawParticipants.filter(Boolean)));
     const chatDocRef = doc(db, CHATS_COLLECTION, chatId);
 
     const safePreview =
@@ -136,17 +206,34 @@ export const sendCloudMessage = async (
         : (message.text ?? "").slice(0, 80);
 
     // Registrar metadatos del canal padre para que aparezca en la bandeja del destinatario en tiempo real
-    await setDoc(
-      chatDocRef,
-      sanitizeForFirestore({
-        chatId,
-        participants,
-        lastSenderId: message.senderId,
-        lastMessagePreview: safePreview,
-        updatedAtRaw: serverTimestamp(),
-      }),
-      { merge: true }
-    ).catch(() => {});
+    try {
+      await setDoc(
+        chatDocRef,
+        sanitizeForFirestore({
+          chatId,
+          participants,
+          lastSenderId: message.senderId,
+          lastMessagePreview: safePreview,
+          updatedAtRaw: serverTimestamp(),
+        }),
+        { merge: true }
+      );
+    } catch (parentErr) {
+      console.warn("[VESSEL Chat] Error actualizando canal padre con participants, reintentando metadata:", parentErr);
+      try {
+        await setDoc(
+          chatDocRef,
+          sanitizeForFirestore({
+            lastSenderId: message.senderId,
+            lastMessagePreview: safePreview,
+            updatedAtRaw: serverTimestamp(),
+          }),
+          { merge: true }
+        );
+      } catch (fallbackErr) {
+        console.warn("[VESSEL Chat] Error actualizando metadata del canal padre:", fallbackErr);
+      }
+    }
 
     // Asegurar que text no sea undefined y sanitizar recursivamente para Firestore
     const payload = sanitizeForFirestore({

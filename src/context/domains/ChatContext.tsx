@@ -34,6 +34,7 @@ import {
 } from "@/lib/storage/localStorageSync";
 import { BOUNDARY_PROTOCOLS_CATALOG } from "@/data/energyCatalog";
 import { fetchPublicProfileById } from "@/lib/firebase/profileService";
+import { isGhostOrMockProfileId } from "@/lib/firebase/matrixService";
 import { formatLocalizedDate, formatLocalizedTime } from "@/lib/i18n";
 import { useAuth } from "./AuthContext";
 import { useOptionalI18n } from "./I18nContext";
@@ -120,6 +121,36 @@ const isExpiredTimedMedia = (msg: ChatMessage): boolean => {
   return false;
 };
 
+const getMessageChronologicalMs = (msg: ChatMessage): number => {
+  if (msg.createdAt) {
+    const parsed = Date.parse(msg.createdAt);
+    if (!Number.isNaN(parsed)) return parsed;
+  }
+  if (msg.timestamp) {
+    const parsed = Date.parse(msg.timestamp);
+    if (!Number.isNaN(parsed)) return parsed;
+  }
+  const match = msg.id?.match(/(?:^|-)(\d{13})(?:$|-)/);
+  if (match) {
+    const ms = Number(match[1]);
+    if (Number.isFinite(ms)) return ms;
+  }
+  return 0;
+};
+
+const sortMessagesChronologically = (list: ChatMessage[]): ChatMessage[] => {
+  if (list.length <= 1) return list;
+  return list
+    .map((msg, idx) => ({ msg, idx, ms: getMessageChronologicalMs(msg) }))
+    .sort((a, b) => {
+      if (a.ms > 0 && b.ms > 0 && a.ms !== b.ms) {
+        return a.ms - b.ms;
+      }
+      return a.idx - b.idx;
+    })
+    .map((entry) => entry.msg);
+};
+
 const CLEANUP_EPHEMERAL_STORAGE_FLAG = "vessel_cleanup_ephemeral_pacts_v2";
 
 const stripLegacyEphemeralMessages = (
@@ -157,6 +188,7 @@ export interface UnsendMessageResult {
 
 export interface ChatContextType {
   chatMessages: Record<string, ChatMessage[]>;
+  chatLastActivityAt?: Record<string, number>;
   unreadMessagesCount: number;
   activeChatProfileId: string | null;
   setActiveChatProfileId: (id: string | null) => void;
@@ -247,6 +279,21 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
     loadFromStorage<SavedQuickReply[]>(STORAGE_KEYS.SAVED_REPLIES, []).slice(0, MAX_SAVED_REPLIES)
   );
   const [discoveredPartnerIds, setDiscoveredPartnerIds] = useState<string[]>([]);
+  const [chatLastActivityAt, setChatLastActivityAt] = useState<Record<string, number>>({});
+  const markThreadActivityNow = useCallback((partnerId: string, timestampMs: number = Date.now()) => {
+    if (!partnerId || !Number.isFinite(timestampMs) || timestampMs <= 0) return;
+    setChatLastActivityAt((prev) => {
+      if ((prev[partnerId] || 0) >= timestampMs) return prev;
+      return { ...prev, [partnerId]: timestampMs };
+    });
+  }, []);
+  const localRealThreadKeysKey = useMemo(() => {
+    const mockSeeds = new Set(["vessel-01", "vessel-02", "vessel-03", "me", "system"]);
+    return Object.keys(chatMessages)
+      .filter((id) => Boolean(id) && !mockSeeds.has(id) && !isGhostOrMockProfileId(id))
+      .sort()
+      .join("|");
+  }, [chatMessages]);
   const [chatRetentionMode, setChatRetentionMode] = useState<"ephemeral" | "persistent">("persistent");
   const [perChatRetention, setPerChatRetention] = useState<Record<string, "ephemeral" | "persistent">>({});
 
@@ -353,7 +400,7 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
                   isBurned: Boolean(m.isBurned || fromIdb?.isBurned),
                 });
               });
-              combined[pid] = Array.from(mergedMap.values());
+              combined[pid] = sortMessagesChronologically(Array.from(mergedMap.values()));
             }
             chatMessagesRef.current = combined;
             return combined;
@@ -390,18 +437,39 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
   // Descubrimiento en tiempo real de todos los canales de chat donde participa el usuario
   useEffect(() => {
     if (!authUser || authUser.uid === "local-user") return;
-    const unsubActiveChats = subscribeToUserActiveChats(authUser.uid, (partnerUids) => {
+    const unsubActiveChats = subscribeToUserActiveChats(authUser.uid, (partnerUids, partnerUpdatedAt) => {
       setDiscoveredPartnerIds(partnerUids);
+      if (partnerUpdatedAt && Object.keys(partnerUpdatedAt).length > 0) {
+        setChatLastActivityAt((prev) => {
+          let changed = false;
+          const next = { ...prev };
+          for (const [pid, ts] of Object.entries(partnerUpdatedAt)) {
+            if (ts > (next[pid] || 0)) {
+              next[pid] = ts;
+              changed = true;
+            }
+          }
+          return changed ? next : prev;
+        });
+      }
     });
     return () => {
       unsubActiveChats();
     };
   }, [authUser]);
 
-  // Hidratar perfiles públicos de interlocutores descubiertos en almacenamiento conocido
+  // Hidratar perfiles públicos de interlocutores descubiertos y con historial local (incluso si ya expiraron del radar)
   useEffect(() => {
-    if (!authUser || authUser.uid === "local-user" || discoveredPartnerIds.length === 0) return;
-    discoveredPartnerIds.forEach((pid) => {
+    if (!authUser || authUser.uid === "local-user") return;
+    const idsToHydrate = new Set<string>(discoveredPartnerIds);
+    if (localRealThreadKeysKey) {
+      localRealThreadKeysKey.split("|").forEach((id) => {
+        if (id) idsToHydrate.add(id);
+      });
+    }
+    if (idsToHydrate.size === 0) return;
+
+    idsToHydrate.forEach((pid) => {
       if (pid === "me" || pid === "system") return;
       fetchPublicProfileById(pid)
         .then((fetched) => {
@@ -414,11 +482,14 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
             ) {
               saveToStorage(STORAGE_KEYS.KNOWN_PROFILES, { ...current, [pid]: fetched });
             }
+            if (typeof window !== "undefined") {
+              window.dispatchEvent(new CustomEvent("vessel:known-profile-hydrated", { detail: fetched }));
+            }
           }
         })
         .catch(() => {});
     });
-  }, [discoveredPartnerIds, authUser]);
+  }, [discoveredPartnerIds, localRealThreadKeysKey, authUser]);
 
   // Limpieza única en Firestore de mensajes efímeros y pins legados en los chats del usuario
   useEffect(() => {
@@ -443,6 +514,11 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
 
     const myUid = authUser.uid;
     const allTargets = new Set<string>(discoveredPartnerIds);
+    if (localRealThreadKeysKey) {
+      localRealThreadKeysKey.split("|").forEach((id) => {
+        if (id) allTargets.add(id);
+      });
+    }
     if (activeChatProfileId) allTargets.add(activeChatProfileId);
 
     if (allTargets.size === 0) return;
@@ -520,7 +596,7 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
             });
           });
 
-          const mergedList = Array.from(mergedMap.values());
+          const mergedList = sortMessagesChronologically(Array.from(mergedMap.values()));
           const next = { ...prev, [targetUid]: mergedList };
           chatMessagesRef.current = next;
           if (newReadIdsToPersist.length > 0 || isActiveThread) {
@@ -530,6 +606,15 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
           }
           return next;
         });
+
+        let newestCloudMs = 0;
+        cloudMsgs.forEach((m) => {
+          const ms = getMessageChronologicalMs(m);
+          if (ms > newestCloudMs) newestCloudMs = ms;
+        });
+        if (newestCloudMs > 0) {
+          markThreadActivityNow(targetUid, newestCloudMs);
+        }
 
         const threadBoundary = boundariesRef.current[targetUid];
         const isThreadMuted =
@@ -554,7 +639,7 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
     return () => {
       unsubscribers.forEach((fn) => fn());
     };
-  }, [activeChatProfileId, discoveredPartnerIds, authUser]);
+  }, [activeChatProfileId, discoveredPartnerIds, localRealThreadKeysKey, authUser, markThreadActivityNow]);
 
   // Hidratación de librería de mensajes preferidos (5 Free / 20 Unlimited) desde Firestore
   useEffect(() => {
@@ -745,9 +830,22 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
         persistChatMessages(next);
         return next;
       });
+      markThreadActivityNow(profileId);
 
       if (authUser && authUser.uid !== "local-user") {
         const chatId = getChatChannelId(profileId);
+        const participants = [authUser.uid, profileId].sort();
+        const markFailed = () => {
+          setChatMessages((prev) => {
+            const list = prev[profileId] || [];
+            const updated = list.map((m) =>
+              m.id === newMsg.id ? { ...m, isFailed: true, deliveryStatus: "failed" as const } : m
+            );
+            const next = { ...prev, [profileId]: updated };
+            persistChatMessages(next);
+            return next;
+          });
+        };
         sendCloudMessage(
           chatId,
           {
@@ -760,22 +858,21 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
             timestamp: newMsg.timestamp,
             createdAt: newMsg.createdAt,
           },
-          newMsg.id
-        ).catch((err) => {
-          console.warn("[ChatContext] Sync cloud message error, marking failed:", err);
-          setChatMessages((prev) => {
-            const list = prev[profileId] || [];
-            const updated = list.map((m) => (m.id === newMsg.id ? { ...m, isFailed: true, deliveryStatus: "failed" as const } : m));
-            const next = { ...prev, [profileId]: updated };
-            persistChatMessages(next);
-            return next;
+          newMsg.id,
+          participants
+        )
+          .then((sentId) => {
+            if (!sentId) markFailed();
+          })
+          .catch((err) => {
+            console.warn("[ChatContext] Sync cloud message error, marking failed:", err);
+            markFailed();
           });
-        });
       }
 
       audioEngine.playMessageSent();
     },
-    [authUser, getChatChannelId]
+    [authUser, getChatChannelId, markThreadActivityNow]
   );
 
   const retryChatMessage = useCallback(
@@ -799,9 +896,22 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
         persistChatMessages(next);
         return next;
       });
+      markThreadActivityNow(profileId);
 
       if (authUser && authUser.uid !== "local-user") {
         const chatId = getChatChannelId(profileId);
+        const participants = [authUser.uid, profileId].sort();
+        const markRetryFailed = () => {
+          setChatMessages((prev) => {
+            const list = prev[profileId] || [];
+            const updated = list.map((m) =>
+              m.id === messageId ? { ...m, isFailed: true, deliveryStatus: "failed" as const } : m
+            );
+            const next = { ...prev, [profileId]: updated };
+            persistChatMessages(next);
+            return next;
+          });
+        };
         sendCloudMessage(
           chatId,
           {
@@ -811,10 +921,16 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
             isBurned: false,
             isRead: false,
             timestamp: msg.timestamp,
+            createdAt: msg.createdAt || new Date().toISOString(),
           },
-          msg.id
+          msg.id,
+          participants
         )
-          .then(() => {
+          .then((sentId) => {
+            if (!sentId) {
+              markRetryFailed();
+              return;
+            }
             setChatMessages((prev) => {
               const list = prev[profileId] || [];
               const updated = list.map((m) => (m.id === messageId ? { ...m, isFailed: false, deliveryStatus: "sent" as const } : m));
@@ -825,23 +941,18 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
           })
           .catch((err) => {
             console.warn("[ChatContext] Retry cloud message error:", err);
-            setChatMessages((prev) => {
-              const list = prev[profileId] || [];
-              const updated = list.map((m) => (m.id === messageId ? { ...m, isFailed: true, deliveryStatus: "failed" as const } : m));
-              const next = { ...prev, [profileId]: updated };
-              persistChatMessages(next);
-              return next;
-            });
+            markRetryFailed();
           });
       } else {
         audioEngine.playMessageSent();
       }
     },
-    [chatMessages, authUser, getChatChannelId]
+    [chatMessages, authUser, getChatChannelId, markThreadActivityNow]
   );
 
   const sendVoiceMessage = useCallback(
     (profileId: string, audioDataUri: string, durationSeconds: number, waveform: number[], isBurnOnView = false) => {
+      const createdAt = new Date().toISOString();
       const newMsg: ChatMessage = {
         id: `msg-voice-${Date.now()}`,
         senderId: "me",
@@ -851,6 +962,7 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
         isBurned: false,
         isRead: true,
         timestamp: formatLocalizedTime(new Date(), activeLanguageRef.current),
+        createdAt,
       };
 
       setChatMessages((prev) => {
@@ -861,9 +973,11 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
         persistChatMessages(next);
         return next;
       });
+      markThreadActivityNow(profileId);
 
       if (authUser && authUser.uid !== "local-user") {
         const chatId = getChatChannelId(profileId);
+        const participants = [authUser.uid, profileId].sort();
         sendCloudMessage(
           chatId,
           {
@@ -874,18 +988,21 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
             isBurned: false,
             isRead: false,
             timestamp: newMsg.timestamp,
+            createdAt,
           },
-          newMsg.id
+          newMsg.id,
+          participants
         ).catch((err) => console.warn("Sync cloud message error:", err));
       }
 
       audioEngine.playMessageSent();
     },
-    [authUser, getChatChannelId]
+    [authUser, getChatChannelId, markThreadActivityNow]
   );
 
   const sendKindClosureMessage = useCallback(
     (profileId: string, messageText: string) => {
+      const createdAt = new Date().toISOString();
       const newMsg: ChatMessage = {
         id: `msg-kc-${Date.now()}`,
         senderId: "me",
@@ -895,6 +1012,7 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
         isBurned: false,
         isRead: true,
         timestamp: formatLocalizedTime(new Date(), activeLanguageRef.current),
+        createdAt,
       };
 
       const sysMsg: ChatMessage = {
@@ -913,9 +1031,11 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
         persistChatMessages(next);
         return next;
       });
+      markThreadActivityNow(profileId);
 
       if (authUser && authUser.uid !== "local-user") {
         const chatId = getChatChannelId(profileId);
+        const participants = [authUser.uid, profileId].sort();
         sendCloudMessage(
           chatId,
           {
@@ -926,8 +1046,10 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
             isBurned: false,
             isRead: false,
             timestamp: newMsg.timestamp,
+            createdAt,
           },
-          newMsg.id
+          newMsg.id,
+          participants
         ).catch((err) => console.warn("Sync kind closure cloud error:", err));
       }
 
@@ -937,7 +1059,7 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
 
       audioEngine.playVaultUnlock();
     },
-    [authUser, getChatChannelId, onRespectBoost]
+    [authUser, getChatChannelId, onRespectBoost, markThreadActivityNow]
   );
 
   const burnMessage = useCallback(
@@ -999,9 +1121,11 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
         persistChatMessages(next);
         return next;
       });
+      markThreadActivityNow(profileId);
 
       if (authUser && authUser.uid !== "local-user") {
         const chatId = getChatChannelId(profileId);
+        const participants = [authUser.uid, profileId].sort();
         sendCloudMessage(
           chatId,
           {
@@ -1016,11 +1140,12 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
             timestamp: newMsg.timestamp,
             createdAt: newMsg.createdAt,
           },
-          msgId
+          msgId,
+          participants
         ).catch((err) => console.warn("Sync pact card cloud error:", err));
       }
     },
-    [authUser, getChatChannelId]
+    [authUser, getChatChannelId, markThreadActivityNow]
   );
 
   const sendTestimonialPromptMessage = useCallback(
@@ -1049,6 +1174,7 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
   const sendMediaChatMessage = useCallback(
     (profileId: string, media: ChatMediaAttachment, text?: string) => {
       const cleanText = text?.trim() || media.caption?.trim() || "";
+      const createdAt = new Date().toISOString();
       const newMsg: ChatMessage = {
         id: `msg-media-${Date.now()}`,
         senderId: "me",
@@ -1058,6 +1184,7 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
         isBurned: false,
         isRead: true,
         timestamp: formatLocalizedTime(new Date(), activeLanguageRef.current),
+        createdAt,
       };
 
       setChatMessages((prev) => {
@@ -1068,9 +1195,11 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
         persistChatMessages(next);
         return next;
       });
+      markThreadActivityNow(profileId);
 
       if (authUser && authUser.uid !== "local-user") {
         const chatId = getChatChannelId(profileId);
+        const participants = [authUser.uid, profileId].sort();
         sendCloudMessage(
           chatId,
           {
@@ -1081,14 +1210,16 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
             isBurned: false,
             isRead: false,
             timestamp: newMsg.timestamp,
+            createdAt,
           },
-          newMsg.id
+          newMsg.id,
+          participants
         ).catch((err) => console.warn("Sync cloud media message error:", err));
       }
 
       audioEngine.playMessageSent();
     },
-    [authUser, getChatChannelId]
+    [authUser, getChatChannelId, markThreadActivityNow]
   );
 
   const burnMediaMessage = useCallback(
@@ -1444,6 +1575,7 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
   const value = useMemo<ChatContextType>(
     () => ({
       chatMessages,
+      chatLastActivityAt,
       unreadMessagesCount,
       activeChatProfileId,
       setActiveChatProfileId,
@@ -1489,6 +1621,7 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
     }),
     [
       chatMessages,
+      chatLastActivityAt,
       unreadMessagesCount,
       activeChatProfileId,
       markMessagesAsRead,

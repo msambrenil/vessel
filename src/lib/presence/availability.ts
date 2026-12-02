@@ -1,4 +1,5 @@
-import type { UserSignal, VesselProfile } from "@/types/vessel";
+import type { SignalTimeframe, SupportedLanguage, UserSignal, VesselProfile } from "@/types/vessel";
+import { pickLang } from "@/lib/i18n/localize";
 
 export type UnifiedPresenceState = "now" | "today" | "quiet";
 
@@ -105,4 +106,24 @@ export function getUnifiedPresence(
     return "today";
   }
   return "quiet";
+}
+
+/**
+ * Etiqueta humana y amigable para señales activas no inmediatas en tarjetas del radar,
+ * alineada 1-a-1 con los plazos de SignalCreatorSheet ("En un rato", "Esta noche", etc.).
+ */
+export function getActiveSignalPillLabel(
+  timeframe?: SignalTimeframe | null,
+  language: SupportedLanguage = "es"
+): string {
+  switch (timeframe) {
+    case "later_2h":
+      return pickLang(language, "En un rato", "Soon", "Logo mais");
+    case "tonight":
+      return pickLang(language, "Esta noche", "Tonight", "Hoje à noite");
+    case "weekend":
+      return pickLang(language, "Este finde", "Weekend", "No finde");
+    default:
+      return pickLang(language, "Hoy", "Today", "Hoje");
+  }
 }

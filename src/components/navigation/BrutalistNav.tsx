@@ -173,7 +173,7 @@ export const BrutalistNav: React.FC<BrutalistNavProps> = ({
           {
             id: "chat-messages",
             href: "/chat",
-            label: pickLang(language, "Conversaciones", "Chats", "Conversas"),
+            label: "Chats",
             isActive:
               (pathname === "/chat" &&
                 urlQueryTab !== "groups" &&

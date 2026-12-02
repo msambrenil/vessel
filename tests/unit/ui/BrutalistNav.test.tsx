@@ -264,14 +264,14 @@ describe("BrutalistNav — Navegación Principal Shell 3.0", () => {
     expect(screen.queryByTestId("desktop-submenu-diary")).toBeNull();
     expect(screen.queryByTestId("desktop-submenu-account")).toBeNull();
 
-    // En /chat solo despliega el submenú de Mensajes (Conversaciones, Grupos, Toques)
+    // En /chat solo despliega el submenú de Mensajes (Chats, Grupos, Toques)
     mockPathname = "/chat";
     mockSearchParams = new URLSearchParams("tab=pulses");
     rerender(<BrutalistNav />);
     expect(screen.getByTestId("desktop-submenu-chat")).toBeInTheDocument();
     expect(screen.queryByTestId("desktop-submenu-diary")).toBeNull();
     expect(screen.queryByTestId("desktop-submenu-account")).toBeNull();
-    expect(screen.getByRole("link", { name: "Conversaciones" })).toHaveAttribute("href", "/chat");
+    expect(screen.getByRole("link", { name: "Chats" })).toHaveAttribute("href", "/chat");
     expect(screen.getByRole("link", { name: "Grupos" })).toHaveAttribute("href", "/chat?tab=groups");
     const pulsesLink = screen.getByRole("link", { name: "Toques" });
     expect(pulsesLink).toHaveAttribute("href", "/chat?tab=pulses");

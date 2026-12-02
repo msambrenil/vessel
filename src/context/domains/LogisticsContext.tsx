@@ -681,7 +681,7 @@ export const LogisticsProvider: React.FC<LogisticsProviderProps> = ({
   }, [refreshRealGeolocation]);
 
   // Protocolo Wake-on-Open (Estilo Grindr / The Blowers):
-  // Cada vez que el usuario abre la app o vuelve a ponerla en primer plano, renueva el TTL de 30m y refresca el GPS (salvo hibernación en fiesta o ubicación simulada)
+  // Cada vez que el usuario abre la app o vuelve a ponerla en primer plano, renueva el TTL de 1 hora y refresca el GPS (salvo hibernación en fiesta o ubicación simulada)
   useEffect(() => {
     if (typeof window === "undefined") return;
 

@@ -289,7 +289,7 @@ export default function NightlifeEventDetailPage() {
           <span>
             {isCheckedInHere
               ? pickLang(language, "Salir del check-in", "Check out", "Sair do check-in")
-              : pickLang(language, "Hacer check-in en vivo", "Live check-in", "Fazer check-in ao vivo")}
+              : pickLang(language, "Estoy acá", "I'm here", "Estou aqui")}
           </span>
         </BrutalistButton>
 

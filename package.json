@@ -1,6 +1,6 @@
 {
   "name": "vessel-app",
-  "version": "2.22.0",
+  "version": "2.23.0",
   "private": true,
   "scripts": {
     "dev": "vite --port 3001 --host",

@@ -294,7 +294,7 @@ export const PulseCard: React.FC<PulseCardProps> = ({
                 icon={<Zap className="w-3 h-3 fill-current" />}
               >
                 {pickLang(language, "Ya", "Now", "Agora")} (
-                {getAvailableNowRemainingMinutes(profile) || 45}m)
+                {getAvailableNowRemainingMinutes(profile) || 45} min)
               </TacticalBadge>
             )}
 

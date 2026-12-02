@@ -4,6 +4,7 @@ import {
   decodeGeohash,
   calculateDistanceMeters,
   discretizeDistance,
+  formatCompactCardDistance,
   getGeohashCell,
 } from "@/lib/geo/GeospatialEngine";
 
@@ -106,6 +107,48 @@ describe("GeospatialEngine — Suite Geoespacial & Google S2 / Geohash", () => {
 
       const adjacentCell = discretizeDistance(220, "geohash_cell_150m");
       expect(adjacentCell.displayLabel).toContain("Celda adyacente (~300m)");
+    });
+
+    it("debe redondear distancias >= 2.5 km con precisión aproximada (~2.5 km, ~12 km) sin exagerar", () => {
+      expect(discretizeDistance(2600, "exact_discretized").displayLabel).toBe("~2.5 km");
+      expect(discretizeDistance(12400, "exact_discretized").displayLabel).toBe("~12 km");
+    });
+
+    it("formatCompactCardDistance normaliza etiquetas largas y usa bandas S2 en fallback", () => {
+      expect(
+        formatCompactCardDistance({ isCurrentUser: true }, "es")
+      ).toBe("Vos");
+      expect(
+        formatCompactCardDistance({
+          discretizedDistance: {
+            rawMeters: 20,
+            displayLabel: "Ubicación Oculta // Sigilo",
+            rangeCategory: ">2.5km",
+            isObfuscated: true,
+          },
+        })
+      ).toBe("Sigilo");
+      expect(
+        formatCompactCardDistance({
+          discretizedDistance: {
+            rawMeters: 80,
+            displayLabel: "En tu misma celda (~150m)",
+            rangeCategory: "<50m",
+            isObfuscated: true,
+          },
+        })
+      ).toBe("~150 m");
+      expect(
+        formatCompactCardDistance({
+          discretizedDistance: {
+            rawMeters: 220,
+            displayLabel: "Celda adyacente (~300m)",
+            rangeCategory: "150-300m",
+            isObfuscated: true,
+          },
+        })
+      ).toBe("~300 m");
+      expect(formatCompactCardDistance({ distanceMeters: 420 })).toBe("~500 m");
     });
   });
 

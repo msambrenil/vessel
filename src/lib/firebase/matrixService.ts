@@ -223,7 +223,10 @@ export const subscribeToMatrixProfiles = (
     (snapshot) => {
       if (!snapshot.empty) {
         const validProfiles = snapshot.docs
-          .map((d) => normalizeMatrixProfile(d.data() as VesselProfile))
+          .map((d) => {
+            const raw = d.data() as Partial<VesselProfile>;
+            return normalizeMatrixProfile({ ...raw, id: raw?.id || d.id });
+          })
           .filter((p) => !isGhostOrMockProfile(p));
         onUpdate(validProfiles);
       } else {

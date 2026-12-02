@@ -3,7 +3,9 @@ import {
   DiscretizedDistanceRange,
   GeohashCell,
   GeoPrivacyLevel,
+  SupportedLanguage,
 } from "@/types/vessel";
+import { pickLang } from "@/lib/i18n/localize";
 
 // Tabla Base32 estándar para codificación Geohash
 const BASE32 = "0123456789bcdefghjkmnpqrstuvwxyz";
@@ -243,9 +245,14 @@ export function discretizeDistance(
   } else if (rawMeters < 2500) {
     displayLabel = "~2 km";
     rangeCategory = "1.2-2.5km";
+  } else if (rawMeters < 10000) {
+    const halfKm = Math.round((rawMeters / 1000) * 2) / 2;
+    const kmLabel = Number.isInteger(halfKm) ? String(halfKm) : halfKm.toFixed(1);
+    displayLabel = `~${kmLabel} km`;
+    rangeCategory = ">2.5km";
   } else {
-    const km = (rawMeters / 1000).toFixed(0);
-    displayLabel = `> ${km} km`;
+    const km = Math.round(rawMeters / 1000);
+    displayLabel = `~${km} km`;
     rangeCategory = ">2.5km";
   }
 
@@ -258,10 +265,44 @@ export function discretizeDistance(
 }
 
 /**
- * Tiempo de vida (TTL) en la Matrix tras abrir la app (Estilo Grindr / The Blowers): 30 minutos.
- * Si el usuario no vuelve a abrir la app en 30 minutos, desaparece del radar de los demás.
+ * Formatea una distancia compacta y consistente para tarjetas del radar,
+ * evitando textos largos que desbordan la grilla móvil y preservando la privacidad S2.
  */
-export const PRESENCE_TTL_MS = 30 * 60 * 1000;
+export function formatCompactCardDistance(
+  profile: {
+    isCurrentUser?: boolean;
+    isStealth?: boolean;
+    distanceMeters?: number;
+    discretizedDistance?: DiscretizedDistance;
+  },
+  language: SupportedLanguage = "es"
+): string {
+  if (profile.isCurrentUser) {
+    return pickLang(language, "Vos", "You", "Você");
+  }
+
+  const label = profile.discretizedDistance?.displayLabel;
+  if (profile.isStealth || (label && /sigilo|oculta/i.test(label))) {
+    return pickLang(language, "Sigilo", "Stealth", "Sigilo");
+  }
+
+  if (label) {
+    if (/misma celda/i.test(label)) return "~150 m";
+    if (/celda adyacente/i.test(label)) return "~300 m";
+    return label;
+  }
+
+  return discretizeDistance(
+    Math.max(0, profile.distanceMeters ?? 0),
+    "exact_discretized"
+  ).displayLabel;
+}
+
+/**
+ * Tiempo de vida (TTL) en la Matrix tras abrir la app (Estilo Grindr / The Blowers): 1 hora (60 minutos).
+ * Si el usuario no vuelve a abrir la app en 1 hora, desaparece del radar de los demás.
+ */
+export const PRESENCE_TTL_MS = 60 * 60 * 1000;
 
 /**
  * Tiempo de vida anclado (Party Anchor Lock) cuando el usuario confirma "Llegué" en una fiesta: 4 horas.
@@ -270,14 +311,14 @@ export const PRESENCE_TTL_MS = 30 * 60 * 1000;
 export const PARTY_ANCHOR_TTL_MS = 4 * 60 * 60 * 1000;
 
 /**
- * Calcula el timestamp UNIX (ms) de expiración de presencia según si está anclado en una fiesta o en modo normal (30m)
+ * Calcula el timestamp UNIX (ms) de expiración de presencia según si está anclado en una fiesta o en modo normal (1h / 60m)
  */
 export function computePresenceExpiry(isPartyAnchored: boolean, nowMs: number = Date.now()): number {
   return nowMs + (isPartyAnchored ? PARTY_ANCHOR_TTL_MS : PRESENCE_TTL_MS);
 }
 
 /**
- * Verifica si un perfil sigue dentro de la ventana activa de la Matrix (<= 30m desde su último ping o anclado en fiesta).
+ * Verifica si un perfil sigue dentro de la ventana activa de la Matrix (<= 1h desde su último ping o anclado en fiesta).
  * Si no posee `presenceExpiresAt` pero tiene `lastActiveAt`, evalúa contra `PRESENCE_TTL_MS`.
  */
 export function isProfileActiveInMatrix(

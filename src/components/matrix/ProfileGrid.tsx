@@ -894,7 +894,7 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
             )}
             badge={
               <TacticalBadge variant="emerald" size="xs" pulse>
-                {pickLang(language, "En vivo", "Live", "Ao vivo")}
+                {pickLang(language, "Radar activo", "Radar active", "Radar ativo")}
               </TacticalBadge>
             }
             description={pickLang(

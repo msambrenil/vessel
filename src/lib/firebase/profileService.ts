@@ -21,7 +21,8 @@ export const fetchPublicProfileById = async (uid: string): Promise<VesselProfile
     const publicRef = doc(db, PROFILES_COLLECTION, uid);
     const snap = await getDoc(publicRef);
     if (snap.exists()) {
-      return normalizeMatrixProfile(snap.data() as Partial<VesselProfile>);
+      const raw = snap.data() as Partial<VesselProfile>;
+      return normalizeMatrixProfile({ ...raw, id: raw?.id || snap.id });
     }
   } catch (error) {
     console.warn(`[ProfileService] Error al obtener perfil público ${uid}:`, error);

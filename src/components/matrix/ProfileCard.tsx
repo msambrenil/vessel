@@ -9,7 +9,6 @@ import {
 import {
   Lock,
   Star,
-  Zap,
   Flame,
   MessageCircle,
   Home,
@@ -18,7 +17,6 @@ import {
   Sparkles,
   Users,
   ShieldCheck,
-  Radio,
   Plane,
 } from "lucide-react";
 import { ResponsiveImage } from "@/components/ui";
@@ -26,6 +24,7 @@ import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import { getRoleDisplayLabel, getRoleActionMeta } from "@/data/roleActionCatalog";
 import { FREE_TIER_LIMITS } from "@/lib/business/freeTierLimits";
 import {
+  getActiveSignalPillLabel,
   getAvailableNowRemainingMinutes,
   isProfileAvailableNow,
   isProfileLiveInTide,
@@ -88,6 +87,7 @@ import { getCachedTranslations } from "@/lib/i18n/loader";
 import type { TranslationType } from "@/lib/i18n/types";
 import { hasHostingCapability, canTravel } from "@/lib/geo/mobility";
 import { formatTripDateRange } from "@/lib/geo/argentinaDestinations";
+import { formatCompactCardDistance } from "@/lib/geo/GeospatialEngine";
 
 const PureProfileCardComponent: React.FC<PureProfileCardProps> = ({
   profile,
@@ -206,11 +206,44 @@ const PureProfileCardComponent: React.FC<PureProfileCardProps> = ({
     onSelect(profile);
   };
 
-  const distanceLabel =
-    profile.discretizedDistance?.displayLabel ||
-    (profile.distanceMeters < 1000
-      ? `${profile.distanceMeters}m`
-      : `${(profile.distanceMeters / 1000).toFixed(1)}km`);
+  const distanceLabel = formatCompactCardDistance(profile, language);
+
+  const pillStatusMode: "default" | "ready" | "live" =
+    !profile.isCurrentUser && !isQuotaLocked && isAvailableNow
+      ? "ready"
+      : !profile.isCurrentUser && !isQuotaLocked && activeSignal?.isActive
+      ? "live"
+      : "default";
+
+  const pillStatusLabel =
+    pillStatusMode === "ready"
+      ? pickLang(language, "Listo", "Ready", "Pronto")
+      : pillStatusMode === "live"
+      ? getActiveSignalPillLabel(activeSignal?.timeframe, language)
+      : undefined;
+
+  const pillTitle = React.useMemo(() => {
+    const parts: string[] = [];
+    if (pillStatusMode === "ready") {
+      parts.push(
+        readinessMinutes
+          ? pickLang(
+              language,
+              `Listo ahora (${readinessMinutes} min)`,
+              `Ready now (${readinessMinutes} min)`,
+              `Pronto agora (${readinessMinutes} min)`
+            )
+          : pickLang(language, "Listo ahora", "Ready now", "Pronto agora")
+      );
+    } else if (pillStatusMode === "live") {
+      parts.push(getActiveSignalPillLabel(activeSignal?.timeframe, language));
+    }
+    parts.push(distanceLabel);
+    if (isLockedByDistance) {
+      parts.push(t.card?.remoteSignal || pickLang(language, "Señal Remota", "Remote Signal", "Sinal Remoto"));
+    }
+    return parts.join(" · ");
+  }, [pillStatusMode, readinessMinutes, language, activeSignal?.timeframe, distanceLabel, isLockedByDistance, t.card?.remoteSignal]);
 
   return (
     <article
@@ -400,40 +433,8 @@ const PureProfileCardComponent: React.FC<PureProfileCardProps> = ({
             </BrutalistButton>
           )}
 
-          {/* Badge Listo YA / Señal Activa / Afinidad mutua */}
-          {!profile.isCurrentUser && !isQuotaLocked && isAvailableNow ? (
-            <TacticalBadge
-              cinema
-              variant="danger"
-              size="xs"
-              pulse
-              icon={<Zap className="w-2.5 h-2.5 fill-current" />}
-              className="px-2 py-0.5 text-[10px] font-sans font-bold tabular-nums bg-electricViolet text-white whitespace-nowrap flex-shrink-0"
-            >
-              <span className="hidden sm:inline">
-                {pickLang(
-                  language,
-                  readinessMinutes ? `Listo ${readinessMinutes}m` : "Listo ya",
-                  readinessMinutes ? `Ready ${readinessMinutes}m` : "Ready now",
-                  readinessMinutes ? `Pronto ${readinessMinutes}m` : "Agora"
-                )}
-              </span>
-              <span className="sm:hidden">
-                {readinessMinutes ? `${readinessMinutes}m` : pickLang(language, "Ya", "Now", "Já")}
-              </span>
-            </TacticalBadge>
-          ) : !profile.isCurrentUser && !isQuotaLocked && activeSignal && activeSignal.isActive ? (
-            <TacticalBadge
-              cinema
-              variant="violet"
-              size="xs"
-              pulse
-              icon={<Radio className="w-2.5 h-2.5" />}
-              className="px-2 py-0.5"
-            >
-              {pickLang(language, "En vivo", "Live", "Ao vivo")}
-            </TacticalBadge>
-          ) : !profile.isCurrentUser && !isQuotaLocked && mutualMatches.length > 0 ? (
+          {/* Badge de afinidad mutua cuando corresponde */}
+          {!profile.isCurrentUser && !isQuotaLocked && mutualMatches.length > 0 ? (
             <TacticalBadge
               cinema
               variant="violet"
@@ -479,14 +480,17 @@ const PureProfileCardComponent: React.FC<PureProfileCardProps> = ({
           )}
         </div>
 
-        {/* Esquina Superior Derecha: Distancia & Estado */}
+        {/* Esquina Superior Derecha: Píldora Unificada (Disponibilidad + Distancia & Estado) */}
         <div className="flex items-center gap-1 flex-shrink-0 pointer-events-auto">
           <TelemetryPill
             bodyState={profile.bodyState}
+            statusMode={pillStatusMode}
+            statusLabel={pillStatusLabel}
             distanceLabel={distanceLabel}
             isRemote={isLockedByDistance}
             noBlur
-            title={isLockedByDistance ? (t.card?.remoteSignal || "Señal Remota") : undefined}
+            title={pillTitle}
+            ariaLabel={pillTitle}
           />
         </div>
       </div>
@@ -717,6 +721,7 @@ const PureProfileCard = React.memo(PureProfileCardComponent, (prevProps, nextPro
     prevProps.onOpenRendezvous === nextProps.onOpenRendezvous &&
     prevProps.activeSignal?.id === nextProps.activeSignal?.id &&
     prevProps.activeSignal?.isActive === nextProps.activeSignal?.isActive &&
+    prevProps.activeSignal?.timeframe === nextProps.activeSignal?.timeframe &&
     prevProps.hasMutualPulse === nextProps.hasMutualPulse &&
     prevProps.duoModeEnabled === nextProps.duoModeEnabled &&
     (prevProps.mutualMatches?.length ?? 0) === (nextProps.mutualMatches?.length ?? 0)

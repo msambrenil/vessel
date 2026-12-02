@@ -101,9 +101,8 @@ describe("DarkroomListView — Bandeja de Conversaciones (Refactor & Estandariza
     render(<DarkroomListView onOpenChat={onOpenChat} />);
     
     // SegmentedTabGroup renders role="tablist"
-    const tablist = screen.getByRole("tablist");
-    expect(tablist).toBeInTheDocument();
-    expect(screen.getByText("Hilos")).toBeInTheDocument();
+    expect(screen.getByRole("tablist")).toBeInTheDocument();
+    expect(screen.getByText("Chats")).toBeInTheDocument();
     expect(screen.getByText("Toques")).toBeInTheDocument();
   });
 
@@ -148,9 +147,9 @@ describe("DarkroomListView — Bandeja de Conversaciones (Refactor & Estandariza
 
     fireEvent.change(searchInput, { target: { value: "inexistente-xyz" } });
     expect(screen.queryByText("MATEO_PALERMO")).not.toBeInTheDocument();
-    expect(screen.getByText("Sin coincidencias en tus hilos")).toBeInTheDocument();
+    expect(screen.getByText("Sin coincidencias en tus chats")).toBeInTheDocument();
 
-    const clearBtn = screen.getByRole("button", { name: /Ver todos los hilos/i });
+    const clearBtn = screen.getByRole("button", { name: /Ver todos los chats/i });
     fireEvent.click(clearBtn);
     expect(screen.getByText("MATEO_PALERMO")).toBeInTheDocument();
   });
@@ -177,5 +176,204 @@ describe("DarkroomListView — Bandeja de Conversaciones (Refactor & Estandariza
     expect(screen.queryByText("Depto")).toBeNull();
     expect(screen.queryByText("24h")).toBeNull();
     expect(screen.queryByText("Ya")).toBeNull();
+  });
+
+  it("muestra conversaciones entrantes reales aunque el remitente no esté en el radar ni en knownProfiles y ordena por createdAt", () => {
+    const prevMessages = mockVesselState.chatMessages;
+    const prevKnown = mockVesselState.knownProfiles;
+    const prevProfiles = mockVesselState.profiles;
+    const prevGetProfileById = mockVesselState.getProfileById;
+    const prevTransmissions = mockVesselState.transmissions;
+    const prevHasMutualPulse = mockVesselState.hasMutualPulse;
+
+    const oldPartner = {
+      id: "uid-old-partner",
+      codename: "SANTI_CENTRO",
+      avatarUrl: "",
+      bodyState: "open",
+    } as unknown as VesselProfile;
+
+    const missingRadarPartner = {
+      id: "uid-off-radar-99",
+      codename: "USUARIO_UID-OF",
+      avatarUrl: "https://images.unsplash.com/photo-1509114397022-ed747cca3f65?w=800&auto=format&fit=crop&q=80",
+      bodyState: "dormant",
+    } as unknown as VesselProfile;
+
+    mockVesselState.profiles = [oldPartner];
+    mockVesselState.knownProfiles = { [oldPartner.id]: oldPartner } as unknown as typeof prevKnown;
+    mockVesselState.transmissions = {} as typeof prevTransmissions;
+    mockVesselState.hasMutualPulse = vi.fn(() => false) as unknown as typeof prevHasMutualPulse;
+    mockVesselState.getProfileById = vi.fn((id: string) =>
+      id === oldPartner.id ? oldPartner : missingRadarPartner
+    );
+    mockVesselState.chatMessages = {
+      [oldPartner.id]: [
+        {
+          id: "m-old",
+          senderId: "me",
+          text: "Mensaje viejo",
+          timestamp: "10:15",
+          createdAt: "2026-12-01T10:15:00.000Z",
+          isRead: true,
+        },
+      ],
+      [missingRadarPartner.id]: [
+        {
+          id: "m-new",
+          senderId: "me",
+          text: "Hola desde otra app",
+          timestamp: "15:40",
+          createdAt: "2026-12-02T15:40:00.000Z",
+          isRead: true,
+        },
+      ],
+    } as any;
+
+    try {
+      render(<DarkroomListView onOpenChat={onOpenChat} />);
+      expect(screen.getByText("USUARIO_UID-OF")).toBeInTheDocument();
+      expect(screen.getByText("Hola desde otra app")).toBeInTheDocument();
+      const buttons = screen.getAllByRole("button", { name: /Abrir chat con /i });
+      expect(buttons[0]).toHaveAccessibleName(/Abrir chat con USUARIO_UID-OF/i);
+      expect(buttons[1]).toHaveAccessibleName(/Abrir chat con SANTI_CENTRO/i);
+    } finally {
+      mockVesselState.chatMessages = prevMessages;
+      mockVesselState.knownProfiles = prevKnown;
+      mockVesselState.profiles = prevProfiles;
+      mockVesselState.getProfileById = prevGetProfileById;
+      mockVesselState.transmissions = prevTransmissions;
+      mockVesselState.hasMutualPulse = prevHasMutualPulse;
+    }
+  });
+
+  it("ordena estrictamente por fecha más nueva primero aunque un chat más viejo tenga mensajes no leídos", () => {
+    const prevMessages = mockVesselState.chatMessages;
+    const prevKnown = mockVesselState.knownProfiles;
+    const prevProfiles = mockVesselState.profiles;
+    const prevGetProfileById = mockVesselState.getProfileById;
+    const prevTransmissions = mockVesselState.transmissions;
+    const prevHasMutualPulse = mockVesselState.hasMutualPulse;
+
+    const olderUnreadPartner = {
+      id: "uid-unread-older",
+      codename: "VIEJO_SIN_LEER",
+      avatarUrl: "",
+      bodyState: "open",
+    } as unknown as VesselProfile;
+
+    const newerReadPartner = {
+      id: "uid-read-newer",
+      codename: "NUEVO_LEIDO",
+      avatarUrl: "",
+      bodyState: "open",
+    } as unknown as VesselProfile;
+
+    mockVesselState.profiles = [olderUnreadPartner, newerReadPartner];
+    mockVesselState.knownProfiles = {
+      [olderUnreadPartner.id]: olderUnreadPartner,
+      [newerReadPartner.id]: newerReadPartner,
+    } as unknown as typeof prevKnown;
+    mockVesselState.transmissions = {} as typeof prevTransmissions;
+    mockVesselState.hasMutualPulse = vi.fn(() => false) as unknown as typeof prevHasMutualPulse;
+    mockVesselState.getProfileById = vi.fn((id: string) =>
+      id === olderUnreadPartner.id ? olderUnreadPartner : newerReadPartner
+    );
+    mockVesselState.chatMessages = {
+      [olderUnreadPartner.id]: [
+        {
+          id: "m-unread-old",
+          senderId: olderUnreadPartner.id,
+          text: "Mensaje de ayer sin leer",
+          timestamp: "10:15",
+          createdAt: "2026-12-01T10:15:00.000Z",
+          isRead: false,
+        },
+      ],
+      [newerReadPartner.id]: [
+        {
+          id: "m-read-new",
+          senderId: "me",
+          text: "Mensaje de recién leído",
+          timestamp: "15:40",
+          createdAt: "2026-12-02T15:40:00.000Z",
+          isRead: true,
+        },
+      ],
+    } as any;
+
+    try {
+      render(<DarkroomListView onOpenChat={onOpenChat} />);
+      const buttons = screen.getAllByRole("button", { name: /Abrir chat con /i });
+      expect(buttons[0]).toHaveAccessibleName(/Abrir chat con NUEVO_LEIDO/i);
+      expect(buttons[1]).toHaveAccessibleName(/Abrir chat con VIEJO_SIN_LEER/i);
+    } finally {
+      mockVesselState.chatMessages = prevMessages;
+      mockVesselState.knownProfiles = prevKnown;
+      mockVesselState.profiles = prevProfiles;
+      mockVesselState.getProfileById = prevGetProfileById;
+      mockVesselState.transmissions = prevTransmissions;
+      mockVesselState.hasMutualPulse = prevHasMutualPulse;
+    }
+  });
+
+  it("conserva el chat y todos sus mensajes cuando el usuario ya expiró del radar (>1h)", () => {
+    const prevMessages = mockVesselState.chatMessages;
+    const prevKnown = mockVesselState.knownProfiles;
+    const prevProfiles = mockVesselState.profiles;
+    const prevGetProfileById = mockVesselState.getProfileById;
+    const prevTransmissions = mockVesselState.transmissions;
+    const prevHasMutualPulse = mockVesselState.hasMutualPulse;
+
+    const expiredRadarPartner = {
+      id: "uid-expired-radar",
+      codename: "EXPIRADO_RADAR",
+      avatarUrl: "",
+      bodyState: "dormant",
+      lastActiveAt: Date.now() - 2 * 60 * 60 * 1000,
+      presenceExpiresAt: Date.now() - 60 * 60 * 1000,
+    } as unknown as VesselProfile;
+
+    // Ya no está en `profiles` (el radar activo), solo quedó en `knownProfiles`
+    mockVesselState.profiles = [];
+    mockVesselState.knownProfiles = {
+      [expiredRadarPartner.id]: expiredRadarPartner,
+    } as unknown as typeof prevKnown;
+    mockVesselState.transmissions = {} as typeof prevTransmissions;
+    mockVesselState.hasMutualPulse = vi.fn(() => false) as unknown as typeof prevHasMutualPulse;
+    mockVesselState.getProfileById = vi.fn(() => expiredRadarPartner);
+    mockVesselState.chatMessages = {
+      [expiredRadarPartner.id]: [
+        {
+          id: "m-exp-1",
+          senderId: expiredRadarPartner.id,
+          text: "Primer mensaje guardado",
+          timestamp: "12:00",
+          createdAt: "2026-12-01T12:00:00.000Z",
+          isRead: true,
+        },
+        {
+          id: "m-exp-2",
+          senderId: "me",
+          text: "Seguimos hablando por acá",
+          timestamp: "12:05",
+          createdAt: "2026-12-02T12:05:00.000Z",
+          isRead: true,
+        },
+      ],
+    } as any;
+
+    try {
+      render(<DarkroomListView onOpenChat={onOpenChat} />);
+      expect(screen.getByText("EXPIRADO_RADAR")).toBeInTheDocument();
+      expect(screen.getByText("Seguimos hablando por acá")).toBeInTheDocument();
+    } finally {
+      mockVesselState.chatMessages = prevMessages;
+      mockVesselState.knownProfiles = prevKnown;
+      mockVesselState.profiles = prevProfiles;
+      mockVesselState.getProfileById = prevGetProfileById;
+      mockVesselState.transmissions = prevTransmissions;
+      mockVesselState.hasMutualPulse = prevHasMutualPulse;
+    }
   });
 });

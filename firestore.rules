@@ -131,12 +131,13 @@ service cloud.firestore {
 
     // Chats efímeros en tiempo real y darkroom (Acceso exclusivo para los participantes legítimos)
     match /vessel_chats/{chatId} {
-      allow read: if isAdmin() || (
+      allow get: if isAdmin() || (
         isAuthenticated() && (
           (resource != null && 'participants' in resource.data && resource.data.participants is list && request.auth.uid in resource.data.participants) ||
           ((resource == null || !('participants' in resource.data)) && chatId.matches('(^|.*_)' + request.auth.uid + '(_.*|$)'))
         )
       );
+      allow list: if isAdmin() || (isAuthenticated() && request.auth.uid in resource.data.participants);
       allow create: if isAdmin() || (
         isAuthenticated() &&
         'participants' in request.resource.data &&

@@ -90,6 +90,22 @@ describe("Atomic UI Primitives — Biblioteca de Componentes UX (Obsidian Stealt
       expect(screen.queryByText("REMOTO")).toBeNull();
       expect(container.querySelector("svg")).toBeNull();
     });
+
+    it("unifica statusMode='ready' con statusLabel y distancia en una sola píldora", () => {
+      const { container } = render(
+        <TelemetryPill
+          statusMode="ready"
+          statusLabel="Listo"
+          distanceLabel="< 150 m"
+          title="Listo ahora (45 min) · < 150 m"
+        />
+      );
+
+      const pill = screen.getByTestId("distance-telemetry-pill");
+      expect(pill).toHaveTextContent("Listo");
+      expect(pill).toHaveTextContent("< 150 m");
+      expect(container.querySelector("svg")).toBeInTheDocument();
+    });
   });
 
   describe("TacticalSearchInput", () => {

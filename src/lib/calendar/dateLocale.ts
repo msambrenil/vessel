@@ -132,6 +132,51 @@ export function formatLocaleTime24h(
   }
 }
 
+export function formatChatInboxDate(
+  rawTimestamp?: string | number,
+  language: SupportedLanguage = "es"
+): string | null {
+  if (!rawTimestamp) return null;
+
+  if (typeof rawTimestamp === "number") {
+    const d = new Date(rawTimestamp);
+    if (!isNaN(d.getTime())) {
+      const now = new Date();
+      const todayKey = getLocalTodayIso(now);
+      const yesterdayKey = getLocalDaysOffsetIso(-1, now);
+      const targetKey = getLocalTodayIso(d);
+      if (targetKey === todayKey) return formatLocaleTime24h(d.getTime(), language);
+      if (targetKey === yesterdayKey) {
+        return pickLang(language, "Ayer", "Yesterday", "Ontem");
+      }
+      try {
+        return new Intl.DateTimeFormat(getBcp47Locale(language), {
+          day: "numeric",
+          month: "short",
+        })
+          .format(d)
+          .replace(/\./g, "");
+      } catch {
+        return targetKey;
+      }
+    }
+  }
+
+  if (typeof rawTimestamp === "string") {
+    const trimmed = rawTimestamp.trim();
+    if (!trimmed) return null;
+    // Si ya es solo hora HH:mm o palabra corta ("Ahora"), mantener comportamiento actual
+    if (!/^\d{1,2}:\d{2}(?:\s*[AaPp][Mm])?$/.test(trimmed)) {
+      const d = new Date(trimmed);
+      if (!isNaN(d.getTime())) {
+        return formatChatInboxDate(d.getTime(), language);
+      }
+    }
+  }
+
+  return formatLocaleTime24h(rawTimestamp, language);
+}
+
 export function formatLocalizedPreFlightSummary(
   params: {
     tempo?: string;
