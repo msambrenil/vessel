@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useAuth, useSettings, useRadarMatrix } from "@/context/VesselContext";
 import { VesselLogo } from "@/components/brand/VesselLogo";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
@@ -10,6 +10,12 @@ import {
   checkCodenameAvailability,
   claimCodename,
 } from "@/lib/firebase/identityDeduplicationService";
+import {
+  validateAndRedeemVipCode,
+  getPendingUrlVipCode,
+  VIP_PENDING_CODE_STORAGE_KEY,
+} from "@/lib/firebase/inviteService";
+import { InlinePromoCodeField } from "./InlinePromoCodeField";
 import {
   X,
   Mail,
@@ -178,10 +184,75 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
+  const [promoCodeInput, setPromoCodeInput] = useState("");
+  const [appliedPromoCode, setAppliedPromoCode] = useState("");
+  const [isValidatingPromo, setIsValidatingPromo] = useState(false);
+  const [isPromoExpanded, setIsPromoExpanded] = useState(false);
+
+  const promoInputRef = useRef(promoCodeInput);
+  promoInputRef.current = promoCodeInput;
+
   const clearMessages = () => {
     setErrorMessage(null);
     setSuccessMessage(null);
   };
+
+  const handleApplyPromoCode = useCallback(
+    async (overrideCode?: string): Promise<{ ok: boolean; code: string }> => {
+      const targetCode = (overrideCode ?? promoInputRef.current).trim().toUpperCase();
+      if (!targetCode) {
+        return { ok: true, code: "" };
+      }
+
+      setErrorMessage(null);
+      setIsValidatingPromo(true);
+      audioEngine.playPulse();
+
+      const res = await validateAndRedeemVipCode(targetCode, authUser?.uid);
+      setIsValidatingPromo(false);
+
+      if (!res.isValid) {
+        setAppliedPromoCode("");
+        setErrorMessage(
+          res.error ||
+            pickLang(
+              language,
+              "Código promocional o VIP inválido.",
+              "Invalid promo or VIP code.",
+              "Código promocional ou VIP inválido."
+            )
+        );
+        return { ok: false, code: "" };
+      }
+
+      setAppliedPromoCode(res.code);
+      setPromoCodeInput(res.code);
+      setIsPromoExpanded(true);
+      audioEngine.playNudgeReceived();
+      return { ok: true, code: res.code };
+    },
+    [authUser?.uid, language]
+  );
+
+  const handleClearPromoCode = useCallback(() => {
+    setAppliedPromoCode("");
+    setPromoCodeInput("");
+    setErrorMessage(null);
+    if (typeof window !== "undefined") {
+      try {
+        window.localStorage.removeItem(VIP_PENDING_CODE_STORAGE_KEY);
+      } catch {}
+    }
+  }, []);
+
+  useEffect(() => {
+    const pendingCode = getPendingUrlVipCode();
+    if (pendingCode) {
+      setPromoCodeInput(pendingCode);
+      setIsPromoExpanded(true);
+      void handleApplyPromoCode(pendingCode);
+    }
+  }, [handleApplyPromoCode]);
 
   const handleSaveAuthenticatedProfile = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -244,6 +315,15 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
   const handleGoogleAuth = async () => {
     clearMessages();
+
+    const pendingTypedCode = promoCodeInput.trim().toUpperCase();
+    let codeToRedeem = appliedPromoCode;
+    if (pendingTypedCode && !appliedPromoCode) {
+      const check = await handleApplyPromoCode(pendingTypedCode);
+      if (!check.ok) return;
+      codeToRedeem = check.code;
+    }
+
     setIsLoading(true);
     audioEngine.playPulse();
 
@@ -254,6 +334,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           : await loginWithGoogle();
 
       if (result.success) {
+        if (codeToRedeem && result.user?.uid) {
+          await validateAndRedeemVipCode(codeToRedeem, result.user.uid);
+        }
         audioEngine.playVaultUnlock();
         if (result.user?.email) {
           setEmail(result.user.email);
@@ -261,10 +344,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         if (!codename && result.user?.displayName) {
           setCodename(result.user.displayName.split(" ")[0].toUpperCase());
         }
-        setMode("session");
-        setSuccessMessage(
-          "¡Conectado con Google! Confirmá tu alias, tu posición corporal y qué buscás para entrar a la Matrix."
-        );
+        setSuccessMessage("¡Bienvenido a VESSEL!");
+        setTimeout(() => onClose(), 350);
       } else if (result.error) {
         setErrorMessage(result.error);
         audioEngine.playSubBass(35, 0.4);
@@ -291,6 +372,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       return;
     }
 
+    const pendingTypedCode = promoCodeInput.trim().toUpperCase();
+    let codeToRedeem = appliedPromoCode;
+    if (mode !== "forgot_password" && pendingTypedCode && !appliedPromoCode) {
+      const check = await handleApplyPromoCode(pendingTypedCode);
+      if (!check.ok) return;
+      codeToRedeem = check.code;
+    }
+
     setIsLoading(true);
     audioEngine.playPulse();
 
@@ -298,6 +387,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       if (mode === "login") {
         const result = await loginWithEmail(email, password);
         if (result.success) {
+          if (codeToRedeem && result.user?.uid) {
+            await validateAndRedeemVipCode(codeToRedeem, result.user.uid);
+          }
           audioEngine.playVaultUnlock();
           setSuccessMessage("¡Bienvenido a VESSEL!");
           setTimeout(() => onClose(), 600);
@@ -329,6 +421,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         );
 
         if (result.success) {
+          if (codeToRedeem && result.user?.uid) {
+            await validateAndRedeemVipCode(codeToRedeem, result.user.uid);
+          }
           updateMyProfile({
             codename: codename.trim().toUpperCase(),
             role: selectedRole,
@@ -360,6 +455,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       } else if (mode === "link") {
         const result = await linkAccountWithEmail(email, password);
         if (result.success) {
+          if (codeToRedeem && result.user?.uid) {
+            await validateAndRedeemVipCode(codeToRedeem, result.user.uid);
+          }
           audioEngine.playVaultUnlock();
           setSuccessMessage(t.auth.linkSuccess);
           setTimeout(() => onClose(), 600);
@@ -994,12 +1092,34 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               </div>
             )}
 
+            {/* Código promocional o VIP opcional en la misma pantalla */}
+            {mode !== "forgot_password" && (
+              <InlinePromoCodeField
+                idPrefix="modal"
+                language={language}
+                codeInput={promoCodeInput}
+                appliedCode={appliedPromoCode}
+                isValidating={isValidatingPromo}
+                collapsible={mode === "login" || mode === "link"}
+                isExpanded={mode === "register" || isPromoExpanded || Boolean(appliedPromoCode)}
+                onToggleExpand={() => setIsPromoExpanded((prev) => !prev)}
+                onChangeCode={(val) => {
+                  setPromoCodeInput(val);
+                  setErrorMessage(null);
+                }}
+                onApply={() => {
+                  void handleApplyPromoCode();
+                }}
+                onClear={handleClearPromoCode}
+              />
+            )}
+
             {/* Botón de Acción Principal */}
             <BrutalistButton
               type="submit"
               variant="primary"
               size="lg"
-              disabled={isLoading}
+              disabled={isLoading || isValidatingPromo}
               isLoading={isLoading}
               className="w-full mt-2 rounded-[14px]"
             >

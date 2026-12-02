@@ -10,11 +10,34 @@ export interface SystemVersionEntry {
   isCurrent?: boolean;
 }
 
-export const CURRENT_SYSTEM_VERSION = "v2.21.0";
-export const SYSTEM_BUILD_TIMESTAMP = "2026-12-02T01:46:00-03:00";
-export const SYSTEM_BUILD_FORMATTED = "02/12/2026, 01:46:00 a. m. ART";
+export const CURRENT_SYSTEM_VERSION = "v2.22.0";
+export const SYSTEM_BUILD_TIMESTAMP = "2026-12-02T12:43:00-03:00";
+export const SYSTEM_BUILD_FORMATTED = "02/12/2026, 12:43:00 ART";
 
 export const SYSTEM_CHANGELOG: SystemVersionEntry[] = [
+  {
+    version: "v2.22.0",
+    releaseDate: "2026-12-02T12:43:00-03:00",
+    formattedDate: "02/12/2026, 12:43 ART",
+    title: "Login Directo, Entrada en Radar, Control PrEP Interactivo, Sesión Persistente & Auto-Actualización Total",
+    type: "core",
+    modules: [
+      "Login Directo por Defecto & Códigos Promocionales Inline (FEAT-269)",
+      "Entrada Directa al Radar & Control PrEP Interactivo Multi-Dispositivo",
+      "Persistencia Estricta de Sesión Firebase Auth (IndexedDB + localStorage)",
+      "Garantía Estricta de Última Versión (CDN, Service Worker & Chunk Recovery)",
+    ],
+    description:
+      "Eliminación de la barrera previa de invitación VIP para nuevos clientes: la app abre directamente en Iniciar sesión con acceso opcional a Crear cuenta y recuperación de contraseña, manteniendo los códigos promocionales/VIP en la misma pantalla sin bloquear el ingreso y llevando siempre primero al Radar al entrar. Se suma además registro interactivo completo de PrEP en /account/security sincronizado con Firestore, persistencia de sesión en el dispositivo y entrega automática garantizada de la última versión en todos los navegadores y PWAs.",
+    changes: [
+      "Acceso Directo por Defecto & Radar Primero: BetaVipGateScreen inicia directamente en 'Iniciar sesión' con Google 1-Click, email/contraseña, recuperación inline y redirección automática a /radar al ingresar o abrir la PWA (start_url: /radar).",
+      "Códigos Promocionales en la Misma Pantalla: InlinePromoCodeField integrado en Registro y colapsable en Login (BetaVipGateScreen y AuthModal), con detección automática de ?promo=, ?vip=, ?invite= y ?code= sin impedir el acceso si se deja vacío.",
+      "Control & Calendario PrEP Interactivo (/account/security): Nuevo formulario inline responsive (Desktop y Mobile) en DiaryHealthSection para registrar pauta (diaria / a demanda / sin PrEP), próximo chequeo, cobertura y stock de comprimidos, con botón 'Marcar chequeo realizado' (+90d) y sincronización real en Firestore (vessel_users).",
+      "Sesión Persistente Real: Persistencia explícita indexedDBLocalPersistence + browserLocalPersistence en Firebase Auth, splash de espera durante isAuthLoading en AppShell, eliminación del requisito local de VIP en localStorage para usuarios autenticados, apertura de modal post-Google solo en isNewUser, y blindaje de forceLogoutTimestamp frente a timestamps faltantes.",
+      "Última Versión Siempre Garantizada: Headers no-store/no-cache en vercel.json para HTML y rutas SPA (con assets inmutables), Service Worker con fetch no-store en navegación y detección de MIME text/html o 404 en chunks, y PwaRegister con updateViaCache: 'none', polling cada 3m, commitSha check, recuperación ante vite:preloadError y window.location.replace cache-busted sin cerrar sesión.",
+    ],
+    isCurrent: true,
+  },
   {
     version: "v2.21.0",
     releaseDate: "2026-12-02T01:46:00-03:00",
@@ -35,7 +58,7 @@ export const SYSTEM_CHANGELOG: SystemVersionEntry[] = [
       "Suite VESSEL UNLIMITED y Toques (FEAT-267): Tope dinámico en grilla + bloqueo de tap/chat en fichas bloqueadas, 2 muestras en filtros Pro, Quién te vio + Auditoría de Bóveda en vivo, llaves 2h/24h, Incógnito Pro, Lectura Silenciosa + Visto ✓✓ + anular envío, y corrección de avatares en Toques.",
       "Cuotas Admin en Vivo y Auditoría (FEAT-268): Sincronización en tiempo real de cuotas Free desde /admin (MembershipsTab) vía vessel_system_control, expiración estricta de Party Pass y Weekend Pass, borrado en cascada completo de cuentas, erradicación de /placeholder-avatar.png con monogramas y Apariencia Dual Claro/Oscuro estricta.",
     ],
-    isCurrent: true,
+    isCurrent: false,
   },
   {
     version: "v2.20.0",

@@ -19,6 +19,8 @@ import {
   UserBoundarySetting,
   ProfileDossier,
   DiaryEntry,
+  DoxyPepTracker,
+  PrepControlState,
   KinkMatrixMap,
   AmbientSoundVibeType,
   HostCardInfo,
@@ -36,6 +38,8 @@ export interface FullUserDataPayload {
   boundaries?: Record<string, UserBoundarySetting>;
   dossiers?: Record<string, ProfileDossier>;
   diaryEntries?: DiaryEntry[];
+  doxyPepTrackers?: DoxyPepTracker[];
+  prepControl?: PrepControlState;
   kinkMatrix?: KinkMatrixMap;
   ambientVibe?: AmbientSoundVibeType;
   hostCard?: HostCardInfo;
@@ -70,6 +74,8 @@ export const subscribeToFullUserData = (
           boundaries: cloudData.boundaries,
           dossiers: cloudData.dossiers,
           diaryEntries: cloudData.diaryEntries,
+          doxyPepTrackers: cloudData.doxyPepTrackers,
+          prepControl: cloudData.prepControl,
           kinkMatrix: cloudData.kinkMatrix,
           ambientVibe: cloudData.ambientVibe,
           hostCard: cloudData.hostCard,

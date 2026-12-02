@@ -1,6 +1,13 @@
 import React from "react";
 import { AlertTriangle, RefreshCw, Radio } from "lucide-react";
 import { StealthBadge, StealthButton, StealthCard } from "@/components/ui";
+import {
+  buildCacheBustedUrl,
+  canTriggerReload,
+  isChunkLoadErrorMessage,
+  isDevEnvironment,
+  purgeBrowserCacheStorage,
+} from "@/components/pwa/PwaRegister";
 
 interface GlobalErrorBoundaryProps {
   children: React.ReactNode;
@@ -29,6 +36,16 @@ export class GlobalErrorBoundary extends React.Component<
 
   componentDidCatch(error: Error, info: React.ErrorInfo): void {
     console.error("[VESSEL Recovery Engine] Error capturado por GlobalErrorBoundary:", error, info);
+    if (
+      typeof window !== "undefined" &&
+      !isDevEnvironment() &&
+      isChunkLoadErrorMessage(error?.message || "") &&
+      canTriggerReload("ErrorBoundary chunk mismatch")
+    ) {
+      void purgeBrowserCacheStorage().finally(() => {
+        window.location.replace(buildCacheBustedUrl(window.location.href, String(Date.now())));
+      });
+    }
   }
 
   private handleReset = () => {

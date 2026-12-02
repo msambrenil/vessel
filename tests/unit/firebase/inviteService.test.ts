@@ -3,6 +3,7 @@ import {
   normalizeVipCode,
   validateAndRedeemVipCode,
   getLocalVipVerification,
+  getPendingUrlVipCode,
   saveLocalVipVerification,
   VIP_VERIFIED_STORAGE_KEY,
 } from "@/lib/firebase/inviteService";
@@ -43,5 +44,15 @@ describe("inviteService — Sistema de Pases VIP Beta Cerrada", () => {
     expect(check.verified).toBe(true);
     expect(check.code).toBe("VESSEL-VIP-07");
     expect(window.localStorage.getItem(VIP_VERIFIED_STORAGE_KEY)).toBeTruthy();
+  });
+
+  it("debe detectar códigos promocionales en la URL con ?promo=, ?code=, ?vip= e ?invite=", () => {
+    window.history.replaceState(null, "", "/?promo=vessel-vip");
+    expect(getPendingUrlVipCode()).toBe("VESSEL-VIP");
+
+    window.localStorage.clear();
+    window.history.replaceState(null, "", "/?code=vessel-beta");
+    expect(getPendingUrlVipCode()).toBe("VESSEL-BETA");
+    window.history.replaceState(null, "", "/");
   });
 });

@@ -103,13 +103,17 @@ export function saveLocalVipVerification(code: string, uid: string = "pending_au
 }
 
 /**
- * Obtiene cualquier código VIP recibido por parámetro URL (?vip=CODIGO) pendiente de canje
+ * Obtiene cualquier código promocional / VIP recibido por parámetro URL (?vip=, ?invite=, ?promo=, ?code=) pendiente de canje
  */
 export function getPendingUrlVipCode(): string | null {
   if (typeof window === "undefined") return null;
   try {
     const params = new URLSearchParams(window.location.search);
-    const urlVip = params.get("vip") || params.get("invite");
+    const urlVip =
+      params.get("vip") ||
+      params.get("invite") ||
+      params.get("promo") ||
+      params.get("code");
     if (urlVip) {
       const clean = normalizeVipCode(urlVip);
       window.localStorage.setItem(VIP_PENDING_CODE_STORAGE_KEY, clean);

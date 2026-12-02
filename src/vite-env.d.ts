@@ -10,6 +10,7 @@ interface ImportMetaEnv {
   readonly VITE_FIREBASE_DATABASE_ID?: string;
   readonly VITE_ADMIN_EMAILS?: string;
   readonly VITE_VAULT_SECRET?: string;
+  readonly VITE_VERCEL_COMMIT_SHA?: string;
 
   readonly NEXT_PUBLIC_FIREBASE_API_KEY?: string;
   readonly NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN?: string;

@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Building2,
   CalendarCheck,
   CheckCircle2,
+  Edit3,
   Lock,
   Pill,
   Plus,
@@ -16,16 +17,21 @@ import {
   VesselProfile,
   DiaryEntry,
   SupportedLanguage,
+  PrepControlState,
+  PrepRegimenType,
+  HivStatusType,
 } from "@/types/vessel";
 import { MyProfileState } from "@/context/VesselContext";
 import { DoxyPepTrackerCard } from "./DoxyPepTrackerCard";
 import {
   AlertBanner,
   BrutalistButton,
+  BrutalistInput,
   EmptyState,
   InfoMetricTile,
   SectionHeroHeader,
   StealthCard,
+  StealthChoiceChip,
   TacticalBadge,
 } from "@/components/ui";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
@@ -52,8 +58,21 @@ interface DiaryHealthSectionProps {
   myProfile: MyProfileState | VesselProfile;
   diaryEntries?: DiaryEntry[];
   toggleHealthReminderResolved?: (id: string) => void;
+  prepControl?: PrepControlState | null;
+  onSavePrepControl?: (updates: Partial<PrepControlState>) => void;
+  onMarkPrepCheckupCompleted?: () => void;
+  onUpdateHivStatus?: (hivStatus: HivStatusType) => void;
   language: SupportedLanguage;
   t: TranslationType;
+}
+
+function addDaysToTodayIso(days: number): string {
+  const todayIso = getLocalTodayIso();
+  const d = new Date(`${todayIso}T12:00:00`);
+  d.setDate(d.getDate() + days);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
+    d.getDate()
+  ).padStart(2, "0")}`;
 }
 
 /**
@@ -68,13 +87,60 @@ export const DiaryHealthSection: React.FC<DiaryHealthSectionProps> = ({
   myProfile,
   diaryEntries = [],
   toggleHealthReminderResolved,
+  prepControl,
+  onSavePrepControl,
+  onMarkPrepCheckupCompleted,
+  onUpdateHivStatus,
   language,
   t,
 }) => {
-  const [isAlertFeatureEnabled, setIsAlertFeatureEnabled] =
-    React.useState(false);
+  const [isAlertFeatureEnabled, setIsAlertFeatureEnabled] = useState(false);
 
-  React.useEffect(() => {
+  // Estado local de fallback para renders aislados sin DiaryContext
+  const [localPrepControl, setLocalPrepControl] = useState<PrepControlState | null>(
+    prepControl ?? null
+  );
+  useEffect(() => {
+    if (prepControl !== undefined) {
+      setLocalPrepControl(prepControl);
+    }
+  }, [prepControl]);
+
+  const effectivePrepControl = prepControl !== undefined ? prepControl : localPrepControl;
+  const profileHasPrep = Boolean(myProfile.hivStatus?.includes("PrEP"));
+
+  const [isPrepFormOpen, setIsPrepFormOpen] = useState(false);
+  const [prepRegimenInput, setPrepRegimenInput] = useState<PrepRegimenType>(
+    effectivePrepControl?.regimen ?? (profileHasPrep ? "daily" : "daily")
+  );
+  const [prepDateInput, setPrepDateInput] = useState<string>(
+    effectivePrepControl?.nextCheckupDate || addDaysToTodayIso(90)
+  );
+  const [prepCoverageInput, setPrepCoverageInput] = useState<string>(
+    effectivePrepControl?.coverageSource || "Hospital / Centro público"
+  );
+  const [prepPillsInput, setPrepPillsInput] = useState<string>(
+    effectivePrepControl?.pillsRemaining !== undefined
+      ? String(effectivePrepControl.pillsRemaining)
+      : ""
+  );
+  const [prepSavedNotice, setPrepSavedNotice] = useState<string | null>(null);
+
+  const openPrepForm = () => {
+    setPrepSavedNotice(null);
+    setPrepRegimenInput(effectivePrepControl?.regimen ?? (profileHasPrep ? "daily" : "daily"));
+    setPrepDateInput(effectivePrepControl?.nextCheckupDate || addDaysToTodayIso(90));
+    setPrepCoverageInput(effectivePrepControl?.coverageSource || "Hospital / Centro público");
+    setPrepPillsInput(
+      effectivePrepControl?.pillsRemaining !== undefined
+        ? String(effectivePrepControl.pillsRemaining)
+        : ""
+    );
+    setIsPrepFormOpen(true);
+    audioEngine.playPulse();
+  };
+
+  useEffect(() => {
     let active = true;
     getSystemControlState().then((state) => {
       if (active) {
@@ -112,11 +178,21 @@ export const DiaryHealthSection: React.FC<DiaryHealthSectionProps> = ({
     return activeReminders[0] || null;
   }, [diaryEntries]);
 
+  const effectiveDueDate =
+    effectivePrepControl?.nextCheckupDate ||
+    nextHealthReminder?.healthRoutineReminder?.dueDate ||
+    "";
+
   const nextCheckupLabel = useMemo(() => {
-    if (!nextHealthReminder?.healthRoutineReminder?.dueDate) {
-      return pickLang(language, "En 45 días", "In 45 days", "Em 45 dias");
+    if (!effectiveDueDate) {
+      return pickLang(
+        language,
+        "Sin fecha registrada",
+        "No date scheduled",
+        "Sem data registrada"
+      );
     }
-    const days = getDaysUntilDate(nextHealthReminder.healthRoutineReminder.dueDate);
+    const days = getDaysUntilDate(effectiveDueDate);
     if (days < 0) {
       return pickLang(
         language,
@@ -126,17 +202,14 @@ export const DiaryHealthSection: React.FC<DiaryHealthSectionProps> = ({
       );
     }
     if (days === 0) return pickLang(language, "Hoy", "Today", "Hoje");
-    const dateStr = formatDiaryDateDisplay(
-      nextHealthReminder.healthRoutineReminder.dueDate,
-      language
-    );
+    const dateStr = formatDiaryDateDisplay(effectiveDueDate, language);
     return pickLang(
       language,
       `En ${days} días (${dateStr})`,
       `In ${days} days (${dateStr})`,
       `Em ${days} dias (${dateStr})`
     );
-  }, [nextHealthReminder, language]);
+  }, [effectiveDueDate, language]);
 
   const handleCreateDoxyPep = () => {
     addDoxyPepTracker({
@@ -152,7 +225,126 @@ export const DiaryHealthSection: React.FC<DiaryHealthSectionProps> = ({
     audioEngine.playPulse();
   };
 
-  const isPrepActive = Boolean(myProfile.hivStatus?.includes("PrEP"));
+  const handleSavePrepSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const parsedPills = prepPillsInput.trim() ? Number(prepPillsInput.trim()) : undefined;
+    const cleanPills =
+      parsedPills !== undefined && Number.isFinite(parsedPills) && parsedPills >= 0
+        ? Math.floor(parsedPills)
+        : undefined;
+
+    const payload: PrepControlState = {
+      regimen: prepRegimenInput,
+      nextCheckupDate: prepDateInput || addDaysToTodayIso(90),
+      lastCheckupDate: effectivePrepControl?.lastCheckupDate,
+      coverageSource:
+        prepCoverageInput.trim() ||
+        pickLang(
+          language,
+          "Hospital / Centro público",
+          "Public Health Center",
+          "Rede Pública / SUS"
+        ),
+      pillsRemaining: cleanPills,
+      updatedAt: new Date().toISOString(),
+    };
+
+    if (onSavePrepControl) {
+      onSavePrepControl(payload);
+    } else {
+      setLocalPrepControl(payload);
+    }
+
+    if (onUpdateHivStatus) {
+      if (prepRegimenInput === "daily" || prepRegimenInput === "on_demand") {
+        onUpdateHivStatus("Negativo en PrEP");
+      } else if (myProfile.hivStatus === "Negativo en PrEP") {
+        onUpdateHivStatus("VIH Negativo");
+      }
+    }
+
+    setIsPrepFormOpen(false);
+    setPrepSavedNotice(
+      pickLang(
+        language,
+        "Registro PrEP guardado",
+        "PrEP record saved",
+        "Registro PrEP salvo"
+      )
+    );
+    audioEngine.playPulse();
+  };
+
+  const handleCompletePrepCheckup = () => {
+    if (nextHealthReminder && toggleHealthReminderResolved) {
+      toggleHealthReminderResolved(nextHealthReminder.id);
+    }
+    if (onMarkPrepCheckupCompleted) {
+      onMarkPrepCheckupCompleted();
+    } else {
+      const todayIso = getLocalTodayIso();
+      setLocalPrepControl((prev) => ({
+        regimen: prev?.regimen ?? (profileHasPrep ? "daily" : "daily"),
+        nextCheckupDate: addDaysToTodayIso(90),
+        lastCheckupDate: todayIso,
+        coverageSource: prev?.coverageSource ?? "Hospital / Centro público",
+        pillsRemaining: prev?.pillsRemaining,
+        updatedAt: new Date().toISOString(),
+      }));
+    }
+    setPrepSavedNotice(
+      pickLang(
+        language,
+        "Chequeo marcado como realizado (+90 días)",
+        "Checkup marked completed (+90 days)",
+        "Exame marcado como realizado (+90 dias)"
+      )
+    );
+    audioEngine.playPulse();
+  };
+
+  const resolvedRegimen: PrepRegimenType = effectivePrepControl
+    ? effectivePrepControl.regimen
+    : profileHasPrep
+    ? "daily"
+    : "none";
+
+  const isPrepRegistered = Boolean(effectivePrepControl || profileHasPrep);
+  const isPrepActive = resolvedRegimen !== "none";
+
+  const regimenTitle =
+    resolvedRegimen === "daily"
+      ? pickLang(language, "PrEP diaria activa", "Daily PrEP active", "PrEP diária ativa")
+      : resolvedRegimen === "on_demand"
+      ? pickLang(language, "PrEP a demanda (2-1-1)", "On-demand PrEP (2-1-1)", "PrEP sob demanda (2-1-1)")
+      : pickLang(language, "PrEP no registrada", "No PrEP registered", "PrEP não registrada");
+
+  const coverageDisplay =
+    effectivePrepControl?.coverageSource ||
+    (profileHasPrep
+      ? pickLang(language, "Vigente (Hospital / Centro)", "Valid (Public Health)", "Ativo (Rede Pública / SUS)")
+      : pickLang(language, "Sin configurar", "Not configured", "Não configurado"));
+
+  const coverageSublabel =
+    effectivePrepControl?.pillsRemaining !== undefined && effectivePrepControl.pillsRemaining > 0
+      ? pickLang(
+          language,
+          `${effectivePrepControl.pillsRemaining} comprimidos en stock`,
+          `${effectivePrepControl.pillsRemaining} pills in stock`,
+          `${effectivePrepControl.pillsRemaining} comprimidos em estoque`
+        )
+      : pickLang(
+          language,
+          "Acceso gratuito Ley Nacional",
+          "Free national coverage",
+          "Acesso gratuito na rede pública"
+        );
+
+  const coverageOptions = [
+    pickLang(language, "Hospital / Centro público", "Public Health Center", "Rede Pública / SUS"),
+    pickLang(language, "Obra social / Prepaga", "Health Insurance", "Plano de saúde"),
+    pickLang(language, "Particular", "Private / Out of pocket", "Particular"),
+  ];
 
   return (
     <div className="space-y-4 animate-fade-in text-glass-primary">
@@ -290,7 +482,220 @@ export const DiaryHealthSection: React.FC<DiaryHealthSectionProps> = ({
             "Quarterly preventive monitoring, adherence, and lab reminders",
             "Acompanhamento preventivo trimestral, adesão e lembrete de exames"
           )}
+          actions={
+            <BrutalistButton
+              type="button"
+              variant={isPrepFormOpen ? "secondary" : "primary"}
+              size="sm"
+              data-testid="prep-register-toggle-btn"
+              onClick={() => {
+                if (isPrepFormOpen) {
+                  setIsPrepFormOpen(false);
+                } else {
+                  openPrepForm();
+                }
+              }}
+              className="min-h-[44px]"
+            >
+              {isPrepRegistered ? (
+                <Edit3 className="w-4 h-4" aria-hidden="true" />
+              ) : (
+                <Plus className="w-4 h-4" aria-hidden="true" />
+              )}
+              <span>
+                {isPrepFormOpen
+                  ? pickLang(language, "Cerrar", "Close", "Fechar")
+                  : isPrepRegistered
+                  ? pickLang(language, "Editar registro", "Edit record", "Editar registro")
+                  : pickLang(language, "Registrar PrEP", "Register PrEP", "Registrar PrEP")}
+              </span>
+            </BrutalistButton>
+          }
         />
+
+        {prepSavedNotice && (
+          <div
+            role="status"
+            data-testid="prep-saved-notice"
+            className="p-3 rounded-[14px] bg-emerald-500/12 ring-1 ring-emerald-500/25 flex items-center gap-2 text-xs text-[var(--vessel-sage-ink)] font-semibold"
+          >
+            <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>{prepSavedNotice}</span>
+          </div>
+        )}
+
+        {isPrepFormOpen && (
+          <form
+            onSubmit={handleSavePrepSubmit}
+            data-testid="prep-register-form"
+            className="p-4 rounded-[18px] satin-well-input space-y-4 animate-in fade-in"
+          >
+            <div className="space-y-2">
+              <span className="block text-xs font-semibold text-glass-primary">
+                {pickLang(language, "Pauta PrEP", "PrEP Regimen", "Esquema PrEP")}
+              </span>
+              <div className="flex flex-wrap gap-2">
+                {(
+                  [
+                    {
+                      id: "daily",
+                      label: pickLang(language, "PrEP diaria", "Daily PrEP", "PrEP diária"),
+                    },
+                    {
+                      id: "on_demand",
+                      label: pickLang(language, "A demanda (2-1-1)", "On-demand (2-1-1)", "Sob demanda (2-1-1)"),
+                    },
+                    {
+                      id: "none",
+                      label: pickLang(language, "No tomo PrEP", "Not on PrEP", "Não tomo PrEP"),
+                    },
+                  ] as const
+                ).map((opt) => (
+                  <StealthChoiceChip
+                    key={opt.id}
+                    selected={prepRegimenInput === opt.id}
+                    variant={opt.id === "none" ? "neutral" : "emerald"}
+                    size="sm"
+                    onClick={() => {
+                      audioEngine.playPulse();
+                      setPrepRegimenInput(opt.id);
+                    }}
+                    data-testid={`prep-regimen-${opt.id}`}
+                    className="min-h-[44px]"
+                  >
+                    {opt.label}
+                  </StealthChoiceChip>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div className="space-y-2">
+                <BrutalistInput
+                  id="prep-next-checkup-input"
+                  data-testid="prep-next-checkup-input"
+                  label={pickLang(
+                    language,
+                    "Próximo chequeo de laboratorio",
+                    "Next lab checkup",
+                    "Próximo exame de laboratório"
+                  )}
+                  type="date"
+                  value={prepDateInput}
+                  onChange={(e) => setPrepDateInput(e.target.value)}
+                />
+                <div className="flex flex-wrap gap-2">
+                  <BrutalistButton
+                    type="button"
+                    variant="secondary"
+                    size="xs"
+                    onClick={() => setPrepDateInput(addDaysToTodayIso(30))}
+                    className="min-h-[36px] px-3"
+                  >
+                    +30 {pickLang(language, "días", "days", "dias")}
+                  </BrutalistButton>
+                  <BrutalistButton
+                    type="button"
+                    variant="secondary"
+                    size="xs"
+                    onClick={() => setPrepDateInput(addDaysToTodayIso(90))}
+                    className="min-h-[36px] px-3"
+                  >
+                    +90 {pickLang(language, "días", "days", "dias")}
+                  </BrutalistButton>
+                </div>
+              </div>
+
+              <BrutalistInput
+                id="prep-pills-input"
+                data-testid="prep-pills-input"
+                label={pickLang(
+                  language,
+                  "Stock actual (comprimidos, opcional)",
+                  "Current stock (pills, optional)",
+                  "Estoque atual (comprimidos, opcional)"
+                )}
+                type="number"
+                inputMode="numeric"
+                min={0}
+                max={365}
+                value={prepPillsInput}
+                onChange={(e) => setPrepPillsInput(e.target.value)}
+                placeholder="30"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <span className="block text-xs font-semibold text-glass-primary">
+                {pickLang(
+                  language,
+                  "Cobertura / lugar de retiro",
+                  "Coverage / pickup source",
+                  "Cobertura / local de retirada"
+                )}
+              </span>
+              <div className="flex flex-wrap gap-2">
+                {coverageOptions.map((option) => (
+                  <StealthChoiceChip
+                    key={option}
+                    selected={prepCoverageInput === option}
+                    variant="violet"
+                    size="sm"
+                    onClick={() => {
+                      audioEngine.playPulse();
+                      setPrepCoverageInput(option);
+                    }}
+                    className="min-h-[40px]"
+                  >
+                    {option}
+                  </StealthChoiceChip>
+                ))}
+              </div>
+              <BrutalistInput
+                id="prep-coverage-input"
+                data-testid="prep-coverage-input"
+                type="text"
+                value={prepCoverageInput}
+                onChange={(e) => setPrepCoverageInput(e.target.value)}
+                placeholder={pickLang(
+                  language,
+                  "Ej: Hospital / Centro público",
+                  "E.g. Public Health Center",
+                  "Ex: Rede Pública / SUS"
+                )}
+              />
+            </div>
+
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2 pt-1">
+              <BrutalistButton
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setIsPrepFormOpen(false)}
+                className="min-h-[44px]"
+              >
+                {pickLang(language, "Cancelar", "Cancel", "Cancelar")}
+              </BrutalistButton>
+              <BrutalistButton
+                type="submit"
+                variant="primary"
+                size="sm"
+                data-testid="prep-save-btn"
+                className="min-h-[44px]"
+              >
+                <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+                <span>
+                  {pickLang(
+                    language,
+                    "Guardar registro PrEP",
+                    "Save PrEP record",
+                    "Salvar registro PrEP"
+                  )}
+                </span>
+              </BrutalistButton>
+            </div>
+          </form>
+        )}
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           <InfoMetricTile
@@ -301,21 +706,7 @@ export const DiaryHealthSection: React.FC<DiaryHealthSectionProps> = ({
               "Regimen",
               "Esquema atual"
             )}
-            value={
-              isPrepActive
-                ? pickLang(
-                    language,
-                    "PrEP diaria activa",
-                    "Daily PrEP active",
-                    "PrEP diária ativa"
-                  )
-                : pickLang(
-                    language,
-                    "PrEP no registrada",
-                    "No PrEP registered",
-                    "PrEP não registrada"
-                  )
-            }
+            value={regimenTitle}
             sublabel={pickLang(
               language,
               "Protección comprobada >99%",
@@ -344,16 +735,14 @@ export const DiaryHealthSection: React.FC<DiaryHealthSectionProps> = ({
               tone="amber"
               className="flex-1"
             />
-            {nextHealthReminder && toggleHealthReminderResolved && (
+            {effectiveDueDate ? (
               <BrutalistButton
                 type="button"
                 variant="mint"
                 size="xs"
-                onClick={() => {
-                  toggleHealthReminderResolved(nextHealthReminder.id);
-                  audioEngine.playPulse();
-                }}
-                className="w-full min-h-[38px]"
+                data-testid="prep-complete-checkup-btn"
+                onClick={handleCompletePrepCheckup}
+                className="w-full min-h-[44px]"
               >
                 <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>
@@ -362,6 +751,25 @@ export const DiaryHealthSection: React.FC<DiaryHealthSectionProps> = ({
                     "Marcar chequeo realizado",
                     "Mark lab completed",
                     "Marcar exame realizado"
+                  )}
+                </span>
+              </BrutalistButton>
+            ) : (
+              <BrutalistButton
+                type="button"
+                variant="secondary"
+                size="xs"
+                data-testid="prep-schedule-checkup-btn"
+                onClick={openPrepForm}
+                className="w-full min-h-[44px]"
+              >
+                <CalendarCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>
+                  {pickLang(
+                    language,
+                    "Programar chequeo",
+                    "Schedule checkup",
+                    "Agendar exame"
                   )}
                 </span>
               </BrutalistButton>
@@ -376,18 +784,8 @@ export const DiaryHealthSection: React.FC<DiaryHealthSectionProps> = ({
               "Prescription & stock",
               "Estoque e cobertura"
             )}
-            value={pickLang(
-              language,
-              "Vigente (Hospital / Centro)",
-              "Valid (Public Health)",
-              "Ativo (Rede Pública / SUS)"
-            )}
-            sublabel={pickLang(
-              language,
-              "Acceso gratuito Ley Nacional",
-              "Free national coverage",
-              "Acesso gratuito na rede pública"
-            )}
+            value={coverageDisplay}
+            sublabel={coverageSublabel}
             tone="violet"
           />
         </div>

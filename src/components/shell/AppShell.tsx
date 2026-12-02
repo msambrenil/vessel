@@ -12,11 +12,11 @@ import { BrutalistHeader } from "@/components/brand/BrutalistHeader";
 import { BrutalistNav } from "@/components/navigation/BrutalistNav";
 import { ModalHost } from "@/components/modals/ModalHost";
 import { BetaVipGateScreen } from "@/components/auth/BetaVipGateScreen";
+import { VesselLogo } from "@/components/brand/VesselLogo";
 import { LiquidGlassFilters } from "@/components/ui/LiquidGlassFilters";
 import { resetBodyScrollLocks } from "@/components/ui/BrutalistModal";
 import { ToastProvider } from "@/components/ui/Toast";
 import { SpatialAmbientCanvas } from "@/components/shell/SpatialAmbientCanvas";
-import { getLocalVipVerification } from "@/lib/firebase/inviteService";
 import { useSettingsOptional } from "@/context/domains/SettingsContext";
 import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
 
@@ -39,7 +39,7 @@ export function AppShell({ children, activeViewOverride }: AppShellProps) {
   const { enRouteState, batteryEngineState } = useLogistics();
   const {
     isAuthenticated,
-    authUser,
+    isAuthLoading,
     isAuthModalOpen,
     authModalMode,
     closeAuthModal,
@@ -48,7 +48,6 @@ export function AppShell({ children, activeViewOverride }: AppShellProps) {
   } = useAuth();
   const settings = useSettingsOptional();
 
-  const [vipGateUnlocked, setVipGateUnlocked] = useState<boolean>(false);
   const [isScrolled, setIsScrolled] = useState<boolean>(false);
   const [isMounted, setIsMounted] = useState<boolean>(false);
   const [isKeyboardOpen, setIsKeyboardOpen] = useState<boolean>(false);
@@ -65,6 +64,27 @@ export function AppShell({ children, activeViewOverride }: AppShellProps) {
   useEffect(() => {
     setIsMounted(true);
   }, []);
+
+  // Al entrar autenticado en la raíz "/" o en "/auth" sin submodo explícito, ir siempre primero al Radar
+  useEffect(() => {
+    if (!isMounted || isAuthLoading || !isAuthenticated) return;
+    if (pathname === "/") {
+      setActiveView("grid");
+      safeStartViewTransition(() => {
+        router.replace("/radar");
+      });
+      return;
+    }
+    if (pathname === "/auth" && typeof window !== "undefined") {
+      const modeParam = new URLSearchParams(window.location.search).get("mode");
+      if (modeParam !== "session" && modeParam !== "link") {
+        setActiveView("grid");
+        safeStartViewTransition(() => {
+          router.replace("/radar");
+        });
+      }
+    }
+  }, [isMounted, isAuthLoading, isAuthenticated, pathname, router, setActiveView]);
 
   // Zero-Modal bridge: any openUnlimitedModal() call navigates directly to /upgrade
   useEffect(() => {
@@ -315,11 +335,6 @@ export function AppShell({ children, activeViewOverride }: AppShellProps) {
   }, []);
 
   useEffect(() => {
-    const check = getLocalVipVerification(authUser?.uid);
-    setVipGateUnlocked(check.verified && isAuthenticated);
-  }, [isAuthenticated, authUser]);
-
-  useEffect(() => {
     if (typeof document === "undefined") return;
     if (isBatteryCritical) {
       document.documentElement.setAttribute("data-battery-critical", "true");
@@ -371,12 +386,38 @@ export function AppShell({ children, activeViewOverride }: AppShellProps) {
     );
   }
 
-  if (isMounted && (!isAuthenticated || !vipGateUnlocked)) {
+  if (isMounted && isAuthLoading) {
     return (
       <MotionConfig reducedMotion="user">
         <LiquidGlassFilters disabled={isBatteryCritical} />
         <SpatialAmbientCanvas disabled={isBatteryCritical} />
-        <BetaVipGateScreen onVipUnlocked={() => setVipGateUnlocked(true)} />
+        <div
+          data-testid="auth-session-loading"
+          data-battery-critical={isBatteryCritical ? "true" : undefined}
+          className="relative z-10 min-h-[100dvh] w-full bg-glass-canvas text-glass-primary flex flex-col items-center justify-center gap-4 px-6"
+        >
+          <VesselLogo size={40} />
+          <p className="text-xs font-sans text-glass-muted animate-pulse">
+            Recuperando tu sesión...
+          </p>
+        </div>
+      </MotionConfig>
+    );
+  }
+
+  if (isMounted && !isAuthLoading && !isAuthenticated) {
+    return (
+      <MotionConfig reducedMotion="user">
+        <LiquidGlassFilters disabled={isBatteryCritical} />
+        <SpatialAmbientCanvas disabled={isBatteryCritical} />
+        <BetaVipGateScreen
+          onVipUnlocked={() => {
+            setActiveView("grid");
+            safeStartViewTransition(() => {
+              router.replace("/radar");
+            });
+          }}
+        />
       </MotionConfig>
     );
   }

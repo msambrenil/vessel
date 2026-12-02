@@ -116,6 +116,11 @@ function vesselLocalApiPlugin(): Plugin {
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), vesselLocalApiPlugin()],
+  define: {
+    "import.meta.env.VITE_VERCEL_COMMIT_SHA": JSON.stringify(
+      (process.env.VERCEL_GIT_COMMIT_SHA || "").trim()
+    ),
+  },
   resolve: {
     alias: {
       "@": path.resolve(import.meta.dirname, "./src"),

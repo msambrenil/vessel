@@ -9,6 +9,7 @@ import {
   EncounterValidationMethod,
   TestimonialStatus,
   DoxyPepTracker,
+  PrepControlState,
   ItsExposureAlert,
   ItsExposureType,
   ProfileDossier,
@@ -66,11 +67,14 @@ export interface DiaryContextType {
   rejectTestimonial: (profileId: string, testimonialId: string) => void;
   myReceivedTestimonials: EncounterTestimonial[];
 
-  // Salud Sexual & Botiquín Doxy-PEP
+  // Salud Sexual, Botiquín Doxy-PEP & Control PrEP
   doxyPepTrackers: DoxyPepTracker[];
   addDoxyPepTracker: (encounter: { partnerCodename: string; encounterDate: string; encounterTime: string }) => void;
   toggleDoxyPepDose: (trackerId: string, dose: "24h" | "72h") => void;
   dismissDoxyPepTracker: (trackerId: string) => void;
+  prepControl: PrepControlState | null;
+  savePrepControl: (updates: Partial<PrepControlState>) => void;
+  markPrepCheckupCompleted: () => void;
 
   // Alerta Anónima de Exposición a ITS
   isItsExposureModalOpen: boolean;
@@ -137,6 +141,7 @@ export const DiaryProvider: React.FC<DiaryProviderProps> = ({
   const [myReceivedTestimonials, setMyReceivedTestimonials] = useState<EncounterTestimonial[]>([]);
 
   const [doxyPepTrackers, setDoxyPepTrackers] = useState<DoxyPepTracker[]>(INITIAL_DOXYPEP_TRACKERS);
+  const [prepControl, setPrepControl] = useState<PrepControlState | null>(null);
   const [isItsExposureModalOpen, setIsItsExposureModalOpen] = useState(false);
 
   const [profileDossiers, setProfileDossiers] = useState<Record<string, ProfileDossier>>({});
@@ -210,6 +215,14 @@ export const DiaryProvider: React.FC<DiaryProviderProps> = ({
     );
     setDoxyPepTrackers(localDoxyPep || []);
 
+    const localPrepControl = loadFromStorage<PrepControlState | null>(
+      STORAGE_KEYS.PREP_CONTROL,
+      null
+    );
+    if (localPrepControl) {
+      setPrepControl(localPrepControl);
+    }
+
     const localTestimonials = loadFromStorage<EncounterTestimonial[]>(STORAGE_KEYS.MY_TESTIMONIALS, []);
     if (localTestimonials) setMyReceivedTestimonials(localTestimonials);
 
@@ -222,9 +235,46 @@ export const DiaryProvider: React.FC<DiaryProviderProps> = ({
       const refreshedDoxy = loadFromStorage<DoxyPepTracker[]>(STORAGE_KEYS.DOXYPEP_TRACKERS, []);
       if (refreshedDoxy) setDoxyPepTrackers(refreshedDoxy);
     };
+
+    const handleCloudHydrated = (e: Event) => {
+      const detail = (
+        e as CustomEvent<{
+          uid: string;
+          cloudData?: {
+            prepControl?: PrepControlState;
+            doxyPepTrackers?: DoxyPepTracker[];
+            diaryEntries?: DiaryEntry[];
+          };
+        }>
+      ).detail;
+      const cloud = detail?.cloudData;
+      if (!cloud) return;
+      if (cloud.prepControl) {
+        setPrepControl(cloud.prepControl);
+        saveToStorage(STORAGE_KEYS.PREP_CONTROL, cloud.prepControl);
+      }
+      if (Array.isArray(cloud.doxyPepTrackers)) {
+        setDoxyPepTrackers(cloud.doxyPepTrackers);
+        saveToStorage(STORAGE_KEYS.DOXYPEP_TRACKERS, cloud.doxyPepTrackers);
+      }
+      if (Array.isArray(cloud.diaryEntries) && cloud.diaryEntries.length > 0) {
+        setDiaryEntries(cloud.diaryEntries);
+        saveToStorage(STORAGE_KEYS.DIARY, cloud.diaryEntries);
+      }
+    };
+
+    const handleUserSwitched = () => {
+      setPrepControl(null);
+      setDoxyPepTrackers(INITIAL_DOXYPEP_TRACKERS);
+    };
+
     window.addEventListener("vessel:demo-sync", handleDemoSync);
+    window.addEventListener("vessel:cloud-user-hydrated", handleCloudHydrated);
+    window.addEventListener("vessel:user-switched", handleUserSwitched);
     return () => {
       window.removeEventListener("vessel:demo-sync", handleDemoSync);
+      window.removeEventListener("vessel:cloud-user-hydrated", handleCloudHydrated);
+      window.removeEventListener("vessel:user-switched", handleUserSwitched);
     };
   }, []);
 
@@ -582,6 +632,10 @@ export const DiaryProvider: React.FC<DiaryProviderProps> = ({
     audioEngine.playStateSwitch("dormant");
   }, []);
 
+  const canSyncCloudHealth = Boolean(
+    currentUserUid && currentUserUid !== "local-user" && currentUserUid !== "unauthenticated"
+  );
+
   const addDoxyPepTracker = useCallback(
     (encounter: { partnerCodename: string; encounterDate: string; encounterTime: string }) => {
       const now = Date.now();
@@ -600,35 +654,109 @@ export const DiaryProvider: React.FC<DiaryProviderProps> = ({
       setDoxyPepTrackers((prev) => {
         const next = [newTracker, ...prev];
         saveToStorage(STORAGE_KEYS.DOXYPEP_TRACKERS, next);
+        if (canSyncCloudHealth) {
+          saveFullUserDataToCloud(currentUserUid, { doxyPepTrackers: next });
+        }
         return next;
       });
       audioEngine.playSubBass(70);
     },
-    []
+    [canSyncCloudHealth, currentUserUid]
   );
 
-  const toggleDoxyPepDose = useCallback((trackerId: string, dose: "24h" | "72h") => {
-    setDoxyPepTrackers((prev) => {
-      const next = prev.map((t) => {
-        if (t.id === trackerId) {
-          return dose === "24h" ? { ...t, taken24h: !t.taken24h } : { ...t, taken72h: !t.taken72h };
+  const toggleDoxyPepDose = useCallback(
+    (trackerId: string, dose: "24h" | "72h") => {
+      setDoxyPepTrackers((prev) => {
+        const next = prev.map((t) => {
+          if (t.id === trackerId) {
+            return dose === "24h" ? { ...t, taken24h: !t.taken24h } : { ...t, taken72h: !t.taken72h };
+          }
+          return t;
+        });
+        saveToStorage(STORAGE_KEYS.DOXYPEP_TRACKERS, next);
+        if (canSyncCloudHealth) {
+          saveFullUserDataToCloud(currentUserUid, { doxyPepTrackers: next });
         }
-        return t;
+        return next;
       });
-      saveToStorage(STORAGE_KEYS.DOXYPEP_TRACKERS, next);
-      return next;
-    });
-    audioEngine.playPulse();
-  }, []);
+      audioEngine.playPulse();
+    },
+    [canSyncCloudHealth, currentUserUid]
+  );
 
-  const dismissDoxyPepTracker = useCallback((trackerId: string) => {
-    setDoxyPepTrackers((prev) => {
-      const next = prev.filter((t) => t.id !== trackerId);
-      saveToStorage(STORAGE_KEYS.DOXYPEP_TRACKERS, next);
+  const dismissDoxyPepTracker = useCallback(
+    (trackerId: string) => {
+      setDoxyPepTrackers((prev) => {
+        const next = prev.filter((t) => t.id !== trackerId);
+        saveToStorage(STORAGE_KEYS.DOXYPEP_TRACKERS, next);
+        if (canSyncCloudHealth) {
+          saveFullUserDataToCloud(currentUserUid, { doxyPepTrackers: next });
+        }
+        return next;
+      });
+      audioEngine.playPulse();
+    },
+    [canSyncCloudHealth, currentUserUid]
+  );
+
+  const savePrepControl = useCallback(
+    (updates: Partial<PrepControlState>) => {
+      const todayIso = getLocalTodayIso();
+      const defaultDue = (() => {
+        const d = new Date(`${todayIso}T12:00:00`);
+        d.setDate(d.getDate() + 90);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
+          d.getDate()
+        ).padStart(2, "0")}`;
+      })();
+
+      setPrepControl((prev) => {
+        const next: PrepControlState = {
+          regimen: updates.regimen ?? prev?.regimen ?? "daily",
+          nextCheckupDate: updates.nextCheckupDate ?? prev?.nextCheckupDate ?? defaultDue,
+          lastCheckupDate: updates.lastCheckupDate ?? prev?.lastCheckupDate,
+          coverageSource:
+            updates.coverageSource ?? prev?.coverageSource ?? "Hospital / Centro público",
+          pillsRemaining:
+            updates.pillsRemaining !== undefined ? updates.pillsRemaining : prev?.pillsRemaining,
+          updatedAt: new Date().toISOString(),
+        };
+        saveToStorage(STORAGE_KEYS.PREP_CONTROL, next);
+        if (canSyncCloudHealth) {
+          saveFullUserDataToCloud(currentUserUid, { prepControl: next });
+        }
+        return next;
+      });
+      audioEngine.playPulse();
+    },
+    [canSyncCloudHealth, currentUserUid]
+  );
+
+  const markPrepCheckupCompleted = useCallback(() => {
+    const todayIso = getLocalTodayIso();
+    const d = new Date(`${todayIso}T12:00:00`);
+    d.setDate(d.getDate() + 90);
+    const nextDue = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
+      d.getDate()
+    ).padStart(2, "0")}`;
+
+    setPrepControl((prev) => {
+      const next: PrepControlState = {
+        regimen: prev?.regimen ?? "daily",
+        nextCheckupDate: nextDue,
+        lastCheckupDate: todayIso,
+        coverageSource: prev?.coverageSource ?? "Hospital / Centro público",
+        pillsRemaining: prev?.pillsRemaining,
+        updatedAt: new Date().toISOString(),
+      };
+      saveToStorage(STORAGE_KEYS.PREP_CONTROL, next);
+      if (canSyncCloudHealth) {
+        saveFullUserDataToCloud(currentUserUid, { prepControl: next });
+      }
       return next;
     });
     audioEngine.playPulse();
-  }, []);
+  }, [canSyncCloudHealth, currentUserUid]);
 
   const openItsExposureModal = useCallback(() => {
     setIsItsExposureModalOpen(true);
@@ -921,6 +1049,9 @@ export const DiaryProvider: React.FC<DiaryProviderProps> = ({
       addDoxyPepTracker,
       toggleDoxyPepDose,
       dismissDoxyPepTracker,
+      prepControl,
+      savePrepControl,
+      markPrepCheckupCompleted,
       isItsExposureModalOpen,
       openItsExposureModal,
       closeItsExposureModal,
@@ -973,6 +1104,9 @@ export const DiaryProvider: React.FC<DiaryProviderProps> = ({
       addDoxyPepTracker,
       toggleDoxyPepDose,
       dismissDoxyPepTracker,
+      prepControl,
+      savePrepControl,
+      markPrepCheckupCompleted,
       isItsExposureModalOpen,
       openItsExposureModal,
       closeItsExposureModal,

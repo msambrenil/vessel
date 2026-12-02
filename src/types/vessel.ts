@@ -776,6 +776,17 @@ export interface DoxyPepTracker {
   createdAt: string;
 }
 
+export type PrepRegimenType = "daily" | "on_demand" | "none";
+
+export interface PrepControlState {
+  regimen: PrepRegimenType;
+  nextCheckupDate: string; // YYYY-MM-DD
+  lastCheckupDate?: string; // YYYY-MM-DD
+  coverageSource: string;
+  pillsRemaining?: number;
+  updatedAt: string;
+}
+
 // ==========================================
 // 9. SALAS DE SESIÓN & MODO DÚO
 // ==========================================

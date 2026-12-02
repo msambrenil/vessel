@@ -324,6 +324,7 @@ export const STORAGE_KEYS = {
   VOICE_VIBE: "vessel_voice_vibe_v1",
   EXIT_PROTOCOL: "vessel_exit_protocol_v1",
   DOXYPEP_TRACKERS: "vessel_doxypep_trackers_v1",
+  PREP_CONTROL: "vessel_prep_control_v1",
   DUO_LINK: "vessel_duo_link_v1",
   TRAVEL_MODE: "vessel_travel_mode_v1",
   ON_THE_CLOCK: "vessel_on_the_clock_v1",

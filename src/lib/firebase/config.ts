@@ -1,5 +1,15 @@
 import { initializeApp, getApps, getApp, FirebaseApp } from "firebase/app";
-import { getAuth, Auth, signInAnonymously, onAuthStateChanged, User } from "firebase/auth";
+import {
+  getAuth,
+  initializeAuth,
+  indexedDBLocalPersistence,
+  browserLocalPersistence,
+  browserPopupRedirectResolver,
+  Auth,
+  signInAnonymously,
+  onAuthStateChanged,
+  User,
+} from "firebase/auth";
 import { getFirestore, Firestore } from "firebase/firestore";
 import { getStorage, FirebaseStorage } from "firebase/storage";
 import { getPublicEnv } from "@/lib/env";
@@ -24,8 +34,22 @@ if (typeof window !== "undefined" && (!firebaseConfig.apiKey || !firebaseConfig.
 export const app: FirebaseApp =
   getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 
-// Inicialización de Auth
-export const auth: Auth = getAuth(app);
+// Inicialización de Auth con persistencia local explícita (IndexedDB -> localStorage)
+function createPersistentAuth(firebaseApp: FirebaseApp): Auth {
+  if (typeof window === "undefined") {
+    return getAuth(firebaseApp);
+  }
+  try {
+    return initializeAuth(firebaseApp, {
+      persistence: [indexedDBLocalPersistence, browserLocalPersistence],
+      popupRedirectResolver: browserPopupRedirectResolver,
+    });
+  } catch {
+    return getAuth(firebaseApp);
+  }
+}
+
+export const auth: Auth = createPersistentAuth(app);
 
 // Inicialización de Firestore segura para Servidor y Navegador
 const targetDbId = getPublicEnv("FIREBASE_DATABASE_ID");

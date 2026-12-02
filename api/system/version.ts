@@ -88,6 +88,7 @@ export async function GET(): Promise<Response> {
     version: CURRENT_SYSTEM_VERSION,
     buildTimestamp: SYSTEM_BUILD_TIMESTAMP,
     formattedDate: SYSTEM_BUILD_FORMATTED,
+    commitSha: (process.env.VERCEL_GIT_COMMIT_SHA || "").trim(),
     forceReloadTimestamp,
     forceLogoutTimestamp,
     serverTime: new Date().toISOString(),

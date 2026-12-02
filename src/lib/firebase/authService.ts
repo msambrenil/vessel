@@ -13,6 +13,9 @@ import {
   EmailAuthProvider,
   signInAnonymously,
   onAuthStateChanged,
+  setPersistence,
+  indexedDBLocalPersistence,
+  browserLocalPersistence,
   User,
   AuthError,
 } from "firebase/auth";
@@ -250,10 +253,28 @@ async function ensureUserDocInFirestore(user: User, additionalData?: { codename?
 export { checkCodenameAvailability, claimCodename };
 
 /**
+ * Garantiza persistencia local duradera (IndexedDB con fallback a localStorage)
+ * para que el usuario no tenga que volver a iniciar sesión al reabrir la app o PWA.
+ */
+async function ensurePersistentAuth(): Promise<void> {
+  if (typeof window === "undefined" || !auth) return;
+  try {
+    await setPersistence(auth, indexedDBLocalPersistence);
+  } catch {
+    try {
+      await setPersistence(auth, browserLocalPersistence);
+    } catch {
+      // Fallback silencioso si el entorno restringe almacenamiento persistente
+    }
+  }
+}
+
+/**
  * Inicia sesión o registra al usuario mediante Google 1-Click
  */
 export async function loginWithGoogle(lang: SupportedLanguage = "es"): Promise<AuthActionResult> {
   try {
+    await ensurePersistentAuth();
     const result = await signInWithPopup(auth, googleProvider);
     const user = result.user;
 
@@ -282,6 +303,7 @@ export async function loginWithEmail(
   lang: SupportedLanguage = "es"
 ): Promise<AuthActionResult> {
   try {
+    await ensurePersistentAuth();
     const trimmedEmail = email.trim().toLowerCase();
     const result = await signInWithEmailAndPassword(auth, trimmedEmail, password);
     const user = result.user;
@@ -314,6 +336,7 @@ export async function registerWithEmail(
   lang: SupportedLanguage = "es"
 ): Promise<AuthActionResult> {
   try {
+    await ensurePersistentAuth();
     const trimmedEmail = email.trim().toLowerCase();
 
     const cleanCodename = codename.trim().toUpperCase() || "VESSEL_MEMBER";

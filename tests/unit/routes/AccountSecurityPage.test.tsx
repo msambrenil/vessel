@@ -5,6 +5,24 @@ import { TRANSLATIONS } from "@/lib/i18n/translations";
 
 const mockPush = vi.fn();
 const mockAddDoxyPepTracker = vi.fn();
+let mockPrepControl: {
+  regimen: "daily" | "on_demand" | "none";
+  nextCheckupDate: string;
+  coverageSource: string;
+  pillsRemaining?: number;
+  updatedAt: string;
+} | null = null;
+const mockSavePrepControl = vi.fn((updates) => {
+  mockPrepControl = {
+    regimen: updates.regimen ?? "daily",
+    nextCheckupDate: updates.nextCheckupDate ?? "2027-03-01",
+    coverageSource: updates.coverageSource ?? "Hospital / Centro público",
+    pillsRemaining: updates.pillsRemaining,
+    updatedAt: new Date().toISOString(),
+  };
+});
+const mockMarkPrepCheckupCompleted = vi.fn();
+const mockUpdateMyProfile = vi.fn();
 const mockSetGeoPrivacyLevel = vi.fn();
 const mockToggleEcoSaverMode = vi.fn();
 const mockToggleNoGhostMode = vi.fn();
@@ -73,6 +91,7 @@ vi.mock("@/context/VesselContext", () => ({
     },
     openLivenessModal: mockOpenLivenessModal,
     toggleNoGhostMode: mockToggleNoGhostMode,
+    updateMyProfile: mockUpdateMyProfile,
   }),
   useDiary: () => ({
     diaryEntries: [],
@@ -81,6 +100,9 @@ vi.mock("@/context/VesselContext", () => ({
     toggleHealthReminderResolved: vi.fn(),
     toggleDoxyPepDose: vi.fn(),
     dismissDoxyPepTracker: vi.fn(),
+    prepControl: mockPrepControl,
+    savePrepControl: mockSavePrepControl,
+    markPrepCheckupCompleted: mockMarkPrepCheckupCompleted,
   }),
   useLogistics: () => ({
     geoPrivacyLevel: "exact_discretized",
@@ -117,6 +139,7 @@ import AccountSecurityPage from "@/app/account/security/page";
 describe("AccountSecurityPage — Jerarquía y visibilidad directa de Salud Sexual", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockPrepControl = null;
   });
 
   it("muestra Salud Sexual de prevención (Doxy-PEP, PrEP, Alerta ITS) sin pautas ni líneas de emergencia", async () => {
@@ -196,5 +219,43 @@ describe("AccountSecurityPage — Jerarquía y visibilidad directa de Salud Sexu
     expect(screen.getByTestId("security-section-privacy")).toBeInTheDocument();
     expect(screen.getByTestId("security-section-identity")).toBeInTheDocument();
     expect(screen.getByTestId("security-section-boundaries")).toBeInTheDocument();
+  });
+
+  it("permite registrar pauta PrEP, próximo chequeo, cobertura y marcar chequeo realizado desde /account/security", async () => {
+    const { rerender } = render(<AccountSecurityPage />);
+
+    const toggleBtn = await screen.findByTestId("prep-register-toggle-btn");
+    fireEvent.click(toggleBtn);
+
+    expect(screen.getByTestId("prep-register-form")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("prep-regimen-on_demand"));
+    fireEvent.change(screen.getByTestId("prep-next-checkup-input"), {
+      target: { value: "2027-03-01" },
+    });
+    fireEvent.change(screen.getByTestId("prep-pills-input"), {
+      target: { value: "24" },
+    });
+    fireEvent.change(screen.getByTestId("prep-coverage-input"), {
+      target: { value: "Obra social" },
+    });
+
+    fireEvent.click(screen.getByTestId("prep-save-btn"));
+
+    expect(mockSavePrepControl).toHaveBeenCalledWith(
+      expect.objectContaining({
+        regimen: "on_demand",
+        nextCheckupDate: "2027-03-01",
+        coverageSource: "Obra social",
+        pillsRemaining: 24,
+      })
+    );
+    expect(mockUpdateMyProfile).toHaveBeenCalledWith({ hivStatus: "Negativo en PrEP" });
+    expect(screen.getByTestId("prep-saved-notice")).toBeInTheDocument();
+
+    rerender(<AccountSecurityPage />);
+    const completeCheckupBtn = screen.getByTestId("prep-complete-checkup-btn");
+    fireEvent.click(completeCheckupBtn);
+    expect(mockMarkPrepCheckupCompleted).toHaveBeenCalledTimes(1);
   });
 });

@@ -216,6 +216,18 @@ export interface AuthContextType {
   completeLivenessVerification: () => void;
 }
 
+const SESSION_START_STORAGE_KEY = "vessel_session_start_timestamp";
+
+function stampSessionStartNow(): number {
+  const now = Date.now();
+  if (typeof window !== "undefined") {
+    try {
+      window.localStorage.setItem(SESSION_START_STORAGE_KEY, String(now));
+    } catch {}
+  }
+  return now;
+}
+
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 interface AuthProviderProps {
@@ -375,9 +387,9 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children, onLogoutCl
       uidRef.current = uid;
 
       if (user && typeof window !== "undefined") {
-        const storedStart = window.localStorage.getItem("vessel_session_start_timestamp");
+        const storedStart = window.localStorage.getItem(SESSION_START_STORAGE_KEY);
         if (!storedStart) {
-          window.localStorage.setItem("vessel_session_start_timestamp", Date.now().toString());
+          stampSessionStartNow();
         }
       }
 
@@ -385,13 +397,21 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children, onLogoutCl
         setMyProfile(CLEAN_UNAUTHENTICATED_PROFILE);
         setMyBodyStateInternal("open");
       } else {
-        // Iniciar con perfil limpio mientras hidrata el documento exclusivo de este UID desde Firestore
-        const cleanInitialForUser: MyProfileState = {
-          ...CLEAN_UNAUTHENTICATED_PROFILE,
-          codename: user.displayName?.split(" ")[0]?.toUpperCase() || "",
-          email: user.email || "",
-          avatarUrl: user.photoURL || "",
-        };
+        // Preservar el perfil cacheado del mismo usuario para evitar parpadeos mientras hidrata Firestore
+        const cachedProfile = !isSwitchBetweenDifferentUsers
+          ? loadFromStorage<MyProfileState>(STORAGE_KEYS.PROFILE, CLEAN_UNAUTHENTICATED_PROFILE)
+          : CLEAN_UNAUTHENTICATED_PROFILE;
+        const hasCachedIdentity = Boolean(
+          cachedProfile && (cachedProfile.codename || cachedProfile.isProfileCustomized)
+        );
+        const cleanInitialForUser: MyProfileState = hasCachedIdentity
+          ? sanitizeLegacyTemplateProfile(cachedProfile, user.photoURL || "")
+          : {
+              ...CLEAN_UNAUTHENTICATED_PROFILE,
+              codename: user.displayName?.split(" ")[0]?.toUpperCase() || "",
+              email: user.email || "",
+              avatarUrl: user.photoURL || "",
+            };
         setMyProfile(cleanInitialForUser);
       }
 
@@ -570,6 +590,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children, onLogoutCl
   const loginWithGoogle = useCallback(async (): Promise<AuthActionResult> => {
     const res = await authLoginWithGoogle(language);
     if (res.success && res.user) {
+      stampSessionStartNow();
       const user = res.user;
       const cleanCodename =
         user.displayName?.split(" ")[0]?.toUpperCase() || `VESSEL_${user.uid.slice(0, 5).toUpperCase()}`;
@@ -596,9 +617,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children, onLogoutCl
         syncProfileToCloudAndStorage(updated);
         return updated;
       });
-      // Mantener el modal abierto en modo configuración de perfil / sesión para que el usuario confirme su alias, rol, teléfono y qué busca
-      setAuthModalMode("session");
-      setIsAuthModalOpen(true);
+      setIsAuthModalOpen(false);
       audioEngine.playVaultUnlock();
     }
     return res;
@@ -606,7 +625,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children, onLogoutCl
 
   const loginWithEmail = useCallback(
     async (email: string, password: string): Promise<AuthActionResult> => {
-      return await authLoginWithEmail(email, password, language);
+      const res = await authLoginWithEmail(email, password, language);
+      if (res.success && res.user) {
+        stampSessionStartNow();
+      }
+      return res;
     },
     [language]
   );
@@ -621,6 +644,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children, onLogoutCl
     ): Promise<AuthActionResult> => {
       const res = await authRegisterWithEmail(email, password, codename, role, phone, language);
       if (res.success && res.user) {
+        stampSessionStartNow();
         const cleanCodename = codename.trim().toUpperCase() || "VESSEL_MEMBER";
         const cleanRole = (role as RoleType) || "Versatile";
         const updated: MyProfileState = {
@@ -772,10 +796,23 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children, onLogoutCl
   useEffect(() => {
     const unsub = subscribeToSystemControl((state) => {
       if (state.forceLogoutTimestamp && state.forceLogoutTimestamp > 0) {
-        if (typeof window !== "undefined") {
-          const sessionStartStr = window.localStorage.getItem("vessel_session_start_timestamp");
-          const sessionStart = sessionStartStr ? parseInt(sessionStartStr, 10) : 0;
-          if (authUser && sessionStart < state.forceLogoutTimestamp) {
+        if (typeof window !== "undefined" && authUser) {
+          const sessionStartStr = window.localStorage.getItem(SESSION_START_STORAGE_KEY);
+          const localSessionStart = sessionStartStr ? parseInt(sessionStartStr, 10) : 0;
+          const firebaseSignInMs = authUser.metadata?.lastSignInTime
+            ? Date.parse(authUser.metadata.lastSignInTime)
+            : 0;
+          const effectiveSessionStart = Math.max(
+            Number.isFinite(localSessionStart) ? localSessionStart : 0,
+            Number.isFinite(firebaseSignInMs) ? firebaseSignInMs : 0
+          );
+
+          if (effectiveSessionStart === 0) {
+            stampSessionStartNow();
+            return;
+          }
+
+          if (effectiveSessionStart < state.forceLogoutTimestamp) {
             console.warn(
               "[VESSEL Auth] Sesión cerrada remotamente por comando de seguridad del Administrador"
             );

@@ -45,12 +45,15 @@ export default function AccountSecurityPage() {
   const router = useRouter();
   const pathname = usePathname();
   const { language, t } = useSettings();
-  const { myProfile } = useAuth();
+  const { myProfile, updateMyProfile } = useAuth();
   const {
     diaryEntries,
     doxyPepTrackers,
     addDoxyPepTracker,
     toggleHealthReminderResolved,
+    prepControl,
+    savePrepControl,
+    markPrepCheckupCompleted,
   } = useDiary();
   const { geoPrivacyLevel } = useLogistics();
   const { boundaries } = useChat();
@@ -86,7 +89,9 @@ export default function AccountSecurityPage() {
   );
 
   const activeBoundariesCount = Object.keys(boundaries ?? {}).length;
-  const isPrepActive = Boolean(myProfile?.hivStatus?.includes("PrEP"));
+  const isPrepActive = prepControl
+    ? prepControl.regimen !== "none"
+    : Boolean(myProfile?.hivStatus?.includes("PrEP"));
   const isVerified = Boolean(myProfile?.verification?.isVerified);
   const respectScore = myProfile?.respectScore ?? 98;
 
@@ -408,6 +413,10 @@ export default function AccountSecurityPage() {
               doxyPepTrackers={doxyPepTrackers}
               addDoxyPepTracker={addDoxyPepTracker}
               toggleHealthReminderResolved={toggleHealthReminderResolved}
+              prepControl={prepControl}
+              onSavePrepControl={savePrepControl}
+              onMarkPrepCheckupCompleted={markPrepCheckupCompleted}
+              onUpdateHivStatus={(hivStatus) => updateMyProfile?.({ hivStatus })}
               openItsExposureModal={handleOpenExposure}
               myProfile={myProfile}
               language={language}

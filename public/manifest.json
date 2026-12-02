@@ -2,7 +2,7 @@
   "name": "VESSEL",
   "short_name": "VESSEL",
   "description": "Conexiones reales, privacidad cuidada y radar cercano con diseño cálido editorial.",
-  "start_url": "/",
+  "start_url": "/radar",
   "display": "standalone",
   "background_color": "#FAF7F2",
   "theme_color": "#FAF7F2",

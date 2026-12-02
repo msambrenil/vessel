@@ -1,19 +1,24 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import React from "react";
-import { render, screen, cleanup } from "@testing-library/react";
+import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { AppShell } from "@/components/shell/AppShell";
 
 let mockPathname = "/radar";
+const mockRouterPush = vi.fn();
+const mockRouterReplace = vi.fn();
 
 vi.mock("@/lib/navigation/router", () => ({
   usePathname: () => mockPathname,
   useSearchParams: () => new URLSearchParams(),
   useRouter: () => ({
-    push: vi.fn(),
-    replace: vi.fn(),
+    push: mockRouterPush,
+    replace: mockRouterReplace,
     back: vi.fn(),
   }),
 }));
+
+let mockIsAuthenticated = true;
+let mockIsAuthLoading = false;
 
 vi.mock("@/context/VesselContext", () => ({
   useRadarMatrix: () => ({
@@ -29,13 +34,24 @@ vi.mock("@/context/VesselContext", () => ({
     },
   }),
   useAuth: () => ({
-    isAuthenticated: true,
-    authUser: { uid: "test-uid-01" },
+    isAuthenticated: mockIsAuthenticated,
+    isAuthLoading: mockIsAuthLoading,
+    authUser: mockIsAuthenticated ? { uid: "test-uid-01" } : null,
   }),
 }));
 
-vi.mock("@/lib/firebase/inviteService", () => ({
-  getLocalVipVerification: () => ({ verified: true }),
+vi.mock("@/components/auth/BetaVipGateScreen", () => ({
+  BetaVipGateScreen: ({ onVipUnlocked }: { onVipUnlocked: () => void }) => (
+    <div data-testid="mock-login-gate">
+      <button type="button" onClick={onVipUnlocked}>
+        Unlock
+      </button>
+    </div>
+  ),
+}));
+
+vi.mock("@/components/brand/VesselLogo", () => ({
+  VesselLogo: () => <div data-testid="mock-vessel-logo" />,
 }));
 
 vi.mock("@/components/brand/BrutalistHeader", () => ({
@@ -69,6 +85,10 @@ vi.mock("@/components/radar/EnRouteBanner", () => ({
 describe("AppShell — Persistent BrutalistNav across Root & Subroutes", () => {
   beforeEach(() => {
     mockPathname = "/radar";
+    mockIsAuthenticated = true;
+    mockIsAuthLoading = false;
+    mockRouterPush.mockReset();
+    mockRouterReplace.mockReset();
     document.documentElement.removeAttribute("data-nav-hidden");
   });
 
@@ -191,5 +211,58 @@ describe("AppShell — Persistent BrutalistNav across Root & Subroutes", () => {
 
     expect(document.documentElement.style.overflow).toBe("");
     expect(document.body.style.overflow).toBe("");
+  });
+
+  it("muestra pantalla de carga de sesión mientras isAuthLoading es true sin flashear login", () => {
+    mockIsAuthenticated = false;
+    mockIsAuthLoading = true;
+
+    render(
+      <AppShell>
+        <div>Radar Content</div>
+      </AppShell>
+    );
+
+    expect(screen.getByTestId("auth-session-loading")).toBeInTheDocument();
+    expect(screen.queryByTestId("mock-login-gate")).toBeNull();
+  });
+
+  it("permite ingresar directamente cuando isAuthenticated es true sin depender de verificación VIP local", () => {
+    mockIsAuthenticated = true;
+    mockIsAuthLoading = false;
+
+    render(
+      <AppShell>
+        <div>Radar Content</div>
+      </AppShell>
+    );
+
+    expect(screen.getByText("Radar Content")).toBeInTheDocument();
+    expect(screen.queryByTestId("mock-login-gate")).toBeNull();
+  });
+
+  it("redirige siempre primero a /radar cuando el usuario entra autenticado en '/' o tras desbloquear login", () => {
+    mockPathname = "/";
+    mockIsAuthenticated = true;
+    mockIsAuthLoading = false;
+
+    const { unmount } = render(
+      <AppShell>
+        <div>Root Content</div>
+      </AppShell>
+    );
+    expect(mockRouterReplace).toHaveBeenCalledWith("/radar");
+    unmount();
+
+    mockRouterReplace.mockReset();
+    mockPathname = "/account/settings";
+    mockIsAuthenticated = false;
+    render(
+      <AppShell>
+        <div>Settings</div>
+      </AppShell>
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Unlock" }));
+    expect(mockRouterReplace).toHaveBeenCalledWith("/radar");
   });
 });

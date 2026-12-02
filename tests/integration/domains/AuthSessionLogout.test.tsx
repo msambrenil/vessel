@@ -10,7 +10,9 @@ import {
 
 // Simular el observador de Firebase Auth para controlar el estado del usuario en tests
 let mockAuthCallback: ((user: any) => void) | null = null;
+let mockSystemControlCallback: ((state: any) => void) | null = null;
 const mockLogoutUser = vi.fn().mockResolvedValue(undefined);
+const mockLoginWithGoogle = vi.fn();
 
 vi.mock("@/lib/firebase/authService", () => ({
   onAuthChange: vi.fn((cb) => {
@@ -20,13 +22,22 @@ vi.mock("@/lib/firebase/authService", () => ({
     };
   }),
   logoutUser: () => mockLogoutUser(),
-  loginWithGoogle: vi.fn(),
+  loginWithGoogle: (...args: unknown[]) => mockLoginWithGoogle(...args),
   loginWithEmail: vi.fn(),
   registerWithEmail: vi.fn(),
   resetPassword: vi.fn(),
   signInAsGuest: vi.fn(),
   linkGuestWithGoogle: vi.fn(),
   linkGuestWithEmail: vi.fn(),
+}));
+
+vi.mock("@/lib/version/systemControlService", () => ({
+  subscribeToSystemControl: vi.fn((cb) => {
+    mockSystemControlCallback = cb;
+    return () => {
+      mockSystemControlCallback = null;
+    };
+  }),
 }));
 
 vi.mock("@/lib/firebase/userDataService", () => ({
@@ -62,6 +73,7 @@ describe("AuthSessionLogout — Coherencia Absoluta de Cierre de Sesión & Anti-
     window.localStorage.clear();
     vi.clearAllMocks();
     mockAuthCallback = null;
+    mockSystemControlCallback = null;
   });
 
   it("debe iniciar en estado Invitado / Deslogueado (isAuthenticated=false, isAnonymous=true) si no hay usuario", async () => {
@@ -187,5 +199,68 @@ describe("AuthSessionLogout — Coherencia Absoluta de Cierre de Sesión & Anti-
     // No debe tener el codename viejo
     expect(result.current.myProfile.codename).not.toBe("OLD_USER");
     expect(result.current.myProfile.verification.isVerified).toBe(false);
+  });
+
+  it("no debe cerrar sesión por forceLogoutTimestamp si falta localStorage pero metadata.lastSignInTime es más reciente", async () => {
+    const { result } = renderHook(() => useAuth(), { wrapper });
+
+    const signInTimeMs = Date.now();
+    const olderForceLogoutTs = signInTimeMs - 60_000;
+
+    act(() => {
+      mockAuthCallback?.({
+        uid: "user-persistent-01",
+        email: "persistente@vessel.app",
+        isAnonymous: false,
+        metadata: {
+          lastSignInTime: new Date(signInTimeMs).toUTCString(),
+        },
+      });
+    });
+
+    window.localStorage.removeItem("vessel_session_start_timestamp");
+
+    act(() => {
+      mockSystemControlCallback?.({
+        forceLogoutTimestamp: olderForceLogoutTs,
+      });
+    });
+
+    expect(mockLogoutUser).not.toHaveBeenCalled();
+    expect(result.current.isAuthenticated).toBe(true);
+  });
+
+  it("en loginWithGoogle entra directo sin bloquear al usuario en el modal de sesión (tanto nuevo como recurrente)", async () => {
+    const { result } = renderHook(() => useAuth(), { wrapper });
+
+    mockLoginWithGoogle.mockResolvedValueOnce({
+      success: true,
+      isNewUser: false,
+      user: {
+        uid: "google-returning-1",
+        email: "returning@gmail.com",
+        displayName: "Returning User",
+      },
+    });
+
+    await act(async () => {
+      await result.current.loginWithGoogle();
+    });
+    expect(result.current.isAuthModalOpen).toBe(false);
+
+    mockLoginWithGoogle.mockResolvedValueOnce({
+      success: true,
+      isNewUser: true,
+      user: {
+        uid: "google-new-2",
+        email: "new@gmail.com",
+        displayName: "New User",
+      },
+    });
+
+    await act(async () => {
+      await result.current.loginWithGoogle();
+    });
+    expect(result.current.isAuthModalOpen).toBe(false);
   });
 });

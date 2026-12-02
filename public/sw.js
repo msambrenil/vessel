@@ -1,5 +1,5 @@
 // VESSEL // Core Service Worker - Offline Shell, Guaranteed Latest Version & Tactical Caching
-const VESSEL_VERSION = "v2.21.0-20261202-0147";
+const VESSEL_VERSION = "v2.22.0-20261202-1246";
 const CACHE_NAME = `vessel-shell-${VESSEL_VERSION}`;
 const PRECACHE_ASSETS = [
   "/manifest.json",
@@ -18,16 +18,31 @@ self.addEventListener("install", (event) => {
 // Activación: limpieza exhaustiva de TODAS las cachés antiguas para garantizar última versión
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((cacheNames) => {
-      return Promise.all(
-        cacheNames
-          .filter((name) => name !== CACHE_NAME)
-          .map((name) => {
-            console.log("[VESSEL SW] Purgando caché obsoleta:", name);
-            return caches.delete(name);
-          })
-      );
-    }).then(() => self.clients.claim())
+    caches
+      .keys()
+      .then((cacheNames) => {
+        return Promise.all(
+          cacheNames
+            .filter((name) => name !== CACHE_NAME)
+            .map((name) => {
+              console.log("[VESSEL SW] Purgando caché obsoleta:", name);
+              return caches.delete(name);
+            })
+        );
+      })
+      .then(() => self.clients.claim())
+      .then(async () => {
+        const allClients = await self.clients.matchAll({
+          includeUncontrolled: true,
+          type: "window",
+        });
+        for (const client of allClients) {
+          client.postMessage({
+            type: "VESSEL_SW_ACTIVATED",
+            version: VESSEL_VERSION,
+          });
+        }
+      })
   );
 });
 
@@ -50,11 +65,11 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Navegación HTML (Páginas): Network-First con bypass de caché para que NUNCA sirva HTML viejo
+  // Navegación HTML (Páginas): Network-First con bypass total de caché para que NUNCA sirva HTML viejo
   if (request.mode === "navigate") {
     event.respondWith(
       fetch(request, {
-        cache: "no-cache",
+        cache: "no-store",
       })
         .then((networkResponse) => {
           if (networkResponse && networkResponse.status === 200) {
@@ -80,12 +95,36 @@ self.addEventListener("fetch", (event) => {
     url.pathname.endsWith(".ico") ||
     url.pathname.endsWith(".png")
   ) {
+    const isCodeChunk = url.pathname.endsWith(".js") || url.pathname.endsWith(".css");
+    const isBadChunkResponse = (networkResponse) => {
+      if (!networkResponse || networkResponse.status >= 400) return true;
+      if (isCodeChunk) {
+        const contentType = (networkResponse.headers.get("content-type") || "").toLowerCase();
+        if (contentType.includes("text/html")) return true;
+      }
+      return false;
+    };
+    const notifyReloadRequired = () => {
+      self.clients.matchAll({ includeUncontrolled: true, type: "window" }).then((clients) => {
+        clients.forEach((client) => {
+          client.postMessage({ type: "VESSEL_CHUNK_RELOAD_REQUIRED" });
+        });
+      });
+    };
+
     event.respondWith(
       caches.match(request).then((cachedResponse) => {
         if (cachedResponse) {
           fetch(request)
             .then((networkResponse) => {
-              if (networkResponse && networkResponse.status === 200) {
+              if (isBadChunkResponse(networkResponse)) {
+                caches.open(CACHE_NAME).then((cache) => cache.delete(request));
+                if (url.pathname.startsWith("/assets/")) {
+                  notifyReloadRequired();
+                }
+                return;
+              }
+              if (networkResponse.status === 200) {
                 caches.open(CACHE_NAME).then((cache) => cache.put(request, networkResponse));
               }
             })
@@ -94,16 +133,13 @@ self.addEventListener("fetch", (event) => {
         }
 
         return fetch(request).then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 404) {
-            // Chunks 404 tras un nuevo despliegue: forzar recarga en los clientes
-            self.clients.matchAll({ type: "window" }).then((clients) => {
-              clients.forEach((client) => {
-                client.postMessage({ type: "VESSEL_CHUNK_RELOAD_REQUIRED" });
-              });
-            });
+          if (isBadChunkResponse(networkResponse)) {
+            if (url.pathname.startsWith("/assets/")) {
+              notifyReloadRequired();
+            }
             return networkResponse;
           }
-          if (!networkResponse || networkResponse.status !== 200) {
+          if (networkResponse.status !== 200) {
             return networkResponse;
           }
           const responseToCache = networkResponse.clone();
@@ -125,16 +161,18 @@ self.addEventListener("message", (event) => {
       event.data.type === "VESSEL_CLEAR_CACHE_AND_RELOAD" ||
       event.data.type === "VESSEL_FORCE_RELOAD"
     ) {
-      caches.keys().then((names) => {
-        return Promise.all(names.map((name) => caches.delete(name)));
-      }).then(() => {
-        self.skipWaiting();
-        self.clients.matchAll({ type: "window" }).then((clients) => {
-          clients.forEach((client) => {
-            client.postMessage({ type: "VESSEL_FORCE_RELOAD_EXECUTED" });
-          });
-        });
-      });
+      event.waitUntil(
+        caches
+          .keys()
+          .then((names) => Promise.all(names.map((name) => caches.delete(name))))
+          .then(() => self.skipWaiting())
+          .then(() => self.clients.matchAll({ includeUncontrolled: true, type: "window" }))
+          .then((clients) => {
+            clients.forEach((client) => {
+              client.postMessage({ type: "VESSEL_FORCE_RELOAD_EXECUTED" });
+            });
+          })
+      );
     }
   }
 });
