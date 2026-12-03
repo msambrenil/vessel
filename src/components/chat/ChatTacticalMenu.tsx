@@ -9,6 +9,7 @@ import {
   RotateCcw,
   StickyNote,
   MessageSquareHeart,
+  Flag,
 } from "lucide-react";
 import { VesselProfile, UserBoundarySetting } from "@/types/vessel";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
@@ -28,6 +29,7 @@ interface ChatTacticalMenuProps {
   language: string;
   onOpenKindClosure?: () => void;
   onOpenBoundaryModal: () => void;
+  onOpenReport?: () => void;
   activeBoundary?: UserBoundarySetting | null;
   currentRetention?: "persistent" | "ephemeral";
   onToggleRetention?: () => void;
@@ -54,6 +56,7 @@ export const ChatTacticalMenu: React.FC<ChatTacticalMenuProps> = ({
   dossierAlias,
   language,
   onOpenBoundaryModal,
+  onOpenReport,
   activeBoundary,
   hasPrivateNote = false,
   onOpenPrivateNote,
@@ -240,6 +243,32 @@ export const ChatTacticalMenu: React.FC<ChatTacticalMenuProps> = ({
             }}
             className="p-2.5 rounded-[16px] bg-electricViolet/10 hover:bg-electricViolet/16 ring-1 ring-inset ring-electricViolet/20 border-0"
           />
+
+          {onOpenReport && (
+            <TacticalMenuItem
+              icon={<Flag className="w-4 h-4" />}
+              iconBgClass="bg-bloodNeon/16 text-bloodNeon"
+              title={pickLang(
+                language,
+                `Reportar a ${dossierAlias || profile.codename}`,
+                `Report ${dossierAlias || profile.codename}`,
+                `Denunciar ${dossierAlias || profile.codename}`
+              )}
+              subtitle={pickLang(
+                language,
+                "Denunciar acoso, perfil falso o contenido sin consentimiento",
+                "Report harassment, fake profile, or non-consensual content",
+                "Denunciar assédio, perfil falso ou conteúdo sem consentimento"
+              )}
+              soundEffect="none"
+              onClick={() => {
+                audioEngine.playPulse();
+                onClose();
+                onOpenReport();
+              }}
+              className="p-2.5 rounded-[16px] bg-bloodNeon/10 hover:bg-bloodNeon/16 ring-1 ring-inset ring-bloodNeon/20 border-0"
+            />
+          )}
 
           {activeBoundary && activeBoundary.protocol && onReactivateUser && (
             <TacticalMenuItem

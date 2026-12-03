@@ -37,6 +37,7 @@ import {
   recordDeletedUserId,
   isDeletedUserId,
 } from "@/lib/admin/adminService";
+import { subscribeToModerationReports } from "@/lib/firebase/reportService";
 import { AdminHeader } from "@/components/admin/AdminHeader";
 import { AdminNav, AdminTabId } from "@/components/admin/AdminNav";
 import { AdminAuthGuard } from "@/components/admin/AdminAuthGuard";
@@ -213,6 +214,13 @@ export default function AdminConsolePage() {
       );
     });
     return () => unsubAnnouncements();
+  }, []);
+
+  useEffect(() => {
+    const unsubReports = subscribeToModerationReports((cloudReports) => {
+      setReports(cloudReports);
+    });
+    return () => unsubReports();
   }, []);
 
   useEffect(() => {

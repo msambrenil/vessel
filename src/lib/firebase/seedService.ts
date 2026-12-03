@@ -11,6 +11,7 @@ import {
   collection,
   doc,
   writeBatch,
+  getDoc,
   getDocs,
   query,
   where,
@@ -19,14 +20,26 @@ import {
   limit,
   setDoc,
   deleteDoc,
+  Timestamp,
 } from "firebase/firestore";
 import { db } from "./config";
 import { sanitizeForFirestore } from "./firestoreSanitizer";
 import { MOCK_PROFILES } from "@/data/mockProfiles";
 import { VesselProfile } from "@/types/vessel";
 import {
+  DEMO_REPORT_IDS,
   getDemoLinkedChats,
+  getDemoLinkedDiaryEntries,
+  getDemoLinkedDoxyPepTrackers,
+  getDemoLinkedFavorites,
+  getDemoLinkedGroupMessages,
+  getDemoLinkedGroups,
+  getDemoLinkedPacts,
+  getDemoLinkedPrepControl,
+  getDemoLinkedProfileViews,
   getDemoLinkedPulses,
+  getDemoLinkedReports,
+  getDemoLinkedVaultAudits,
   applyDemoEcosystemToLocalStorage,
   purgeDemoEcosystemFromLocalStorage,
 } from "./demoEcosystemSeed";
@@ -35,6 +48,10 @@ export const PROFILES_COLLECTION = "vessel_profiles";
 export const USERS_COLLECTION = "vessel_users";
 export const CHATS_COLLECTION = "vessel_chats";
 export const PULSES_COLLECTION = "vessel_pulses";
+export const GROUPS_COLLECTION = "vessel_groups";
+export const REPORTS_COLLECTION = "vessel_reports";
+export const PROFILE_VIEWS_COLLECTION = "vessel_profile_views";
+export const VAULT_AUDITS_COLLECTION = "vessel_vault_audits";
 
 // Límite de operaciones por batch en Firestore (máximo nativo: 500)
 const BATCH_CHUNK_LIMIT = 250;
@@ -191,7 +208,150 @@ export const seedDemoProfilesToFirestore = async (
       console.warn("[SeedService] Aviso al sembrar toques demo:", err);
     }
 
-    // 5. Sincronizar ecosistema completo al almacenamiento local
+    // 5. Sembrar Quién te vio (vessel_profile_views/{effectiveUid}/viewers)
+    try {
+      const demoViews = getDemoLinkedProfileViews();
+      const viewsBatch = writeBatch(db);
+      for (const view of demoViews) {
+        const viewRef = doc(
+          db,
+          PROFILE_VIEWS_COLLECTION,
+          effectiveUid,
+          "viewers",
+          view.viewerId
+        );
+        viewsBatch.set(viewRef, sanitizeForFirestore(view), { merge: true });
+      }
+      await viewsBatch.commit().catch(() => {});
+    } catch (err) {
+      console.warn("[SeedService] Aviso al sembrar visitas de perfil demo:", err);
+    }
+
+    // 6. Sembrar auditoría de álbumes privados (vessel_vault_audits/{effectiveUid}/events)
+    try {
+      const demoAudits = getDemoLinkedVaultAudits(effectiveUid);
+      for (const audit of demoAudits) {
+        const auditRef = doc(
+          db,
+          VAULT_AUDITS_COLLECTION,
+          effectiveUid,
+          "events",
+          audit.id
+        );
+        // Las reglas permiten create pero prohíben update; borramos previo si existiera antes de crear
+        await deleteDoc(auditRef).catch(() => {});
+        await setDoc(auditRef, sanitizeForFirestore(audit)).catch(() => {});
+      }
+    } catch (err) {
+      console.warn("[SeedService] Aviso al sembrar auditoría de bóvedas demo:", err);
+    }
+
+    // 7. Sembrar grupos comunitarios y sus mensajes en vessel_groups
+    try {
+      const demoGroups = getDemoLinkedGroups(effectiveUid);
+      const demoGroupMsgs = getDemoLinkedGroupMessages();
+      for (const grp of demoGroups) {
+        const grpRef = doc(db, GROUPS_COLLECTION, grp.id);
+        await setDoc(
+          grpRef,
+          sanitizeForFirestore({ ...grp, isDemo: true }),
+          { merge: true }
+        ).catch(() => {});
+
+        const msgs = demoGroupMsgs[grp.id] || [];
+        if (msgs.length > 0) {
+          const gMsgBatch = writeBatch(db);
+          for (const gMsg of msgs) {
+            const gMsgRef = doc(
+              db,
+              GROUPS_COLLECTION,
+              grp.id,
+              "messages",
+              gMsg.id
+            );
+            gMsgBatch.set(
+              gMsgRef,
+              sanitizeForFirestore({
+                ...gMsg,
+                timestampRaw: Timestamp.fromDate(new Date(gMsg.createdAt)),
+              }),
+              { merge: true }
+            );
+          }
+          await gMsgBatch.commit().catch(() => {});
+        }
+      }
+    } catch (err) {
+      console.warn("[SeedService] Aviso al sembrar grupos demo:", err);
+    }
+
+    // 8. Sembrar reportes de moderación en vessel_reports (sin isDemo por allowlist estricta en reglas)
+    try {
+      const demoReports = getDemoLinkedReports(effectiveUid);
+      const repBatch = writeBatch(db);
+      for (const rep of demoReports) {
+        const repRef = doc(db, REPORTS_COLLECTION, rep.id);
+        repBatch.set(repRef, sanitizeForFirestore(rep), { merge: true });
+      }
+      await repBatch.commit().catch(() => {});
+    } catch (err) {
+      console.warn("[SeedService] Aviso al sembrar reportes demo:", err);
+    }
+
+    // 9. Sembrar Agenda (Próximos + Historial), PrEP, Doxy-PEP, Favoritos y Pacto en Firestore
+    try {
+      const userDocRef = doc(db, USERS_COLLECTION, effectiveUid);
+      const userSnap = await getDoc(userDocRef).catch(() => null);
+      const existingData = userSnap?.exists?.() ? userSnap.data() || {} : {};
+      const existingDiary = Array.isArray(existingData.diaryEntries)
+        ? existingData.diaryEntries.filter(
+            (e: { id?: string }) => !e?.id?.startsWith("diary-demo-")
+          )
+        : [];
+      const existingDoxy = Array.isArray(existingData.doxyPepTrackers)
+        ? existingData.doxyPepTrackers.filter(
+            (t: { id?: string }) => !t?.id?.startsWith("doxy-demo-")
+          )
+        : [];
+      const existingFavs = Array.isArray(existingData.favoriteProfileIds)
+        ? existingData.favoriteProfileIds
+        : [];
+
+      await setDoc(
+        userDocRef,
+        sanitizeForFirestore({
+          diaryEntries: [...getDemoLinkedDiaryEntries(), ...existingDiary],
+          doxyPepTrackers: [...getDemoLinkedDoxyPepTrackers(), ...existingDoxy],
+          prepControl: existingData.prepControl ?? getDemoLinkedPrepControl(),
+          favoriteProfileIds: Array.from(
+            new Set([...getDemoLinkedFavorites(), ...existingFavs])
+          ),
+          updatedAt: now,
+        }),
+        { merge: true }
+      ).catch(() => {});
+
+      // Pacto activo vinculado al chat con Mateo (vessel-03)
+      const demoPacts = getDemoLinkedPacts(effectiveUid);
+      for (const [pactId, pact] of Object.entries(demoPacts)) {
+        const pactChatId = [effectiveUid, pact.chatId].sort().join("_");
+        const pactRef = doc(db, CHATS_COLLECTION, pactChatId, "pacts", pactId);
+        await setDoc(
+          pactRef,
+          sanitizeForFirestore({
+            ...pact,
+            chatId: pactChatId,
+            proposerUid: effectiveUid,
+            isDemo: true,
+          }),
+          { merge: true }
+        ).catch(() => {});
+      }
+    } catch (err) {
+      console.warn("[SeedService] Aviso al sembrar agenda/pacto demo en Firestore:", err);
+    }
+
+    // 10. Sincronizar ecosistema completo al almacenamiento local
     applyDemoEcosystemToLocalStorage(effectiveUid);
 
     return {
@@ -213,7 +373,9 @@ export const seedDemoProfilesToFirestore = async (
  * Purga de forma atómica y completa todos los perfiles de demostración de Firestore
  * buscando por flag `isDemo == true` y por IDs conocidos del catálogo mock.
  */
-export const purgeDemoProfilesFromFirestore = async (): Promise<SeedResult> => {
+export const purgeDemoProfilesFromFirestore = async (
+  currentUid?: string
+): Promise<SeedResult> => {
   if (!db) {
     return {
       success: false,
@@ -324,6 +486,118 @@ export const purgeDemoProfilesFromFirestore = async (): Promise<SeedResult> => {
       }
     } catch {
       // Ignorar si la colección no existe
+    }
+
+    // Borrado de grupos demo en vessel_groups y subcolección /messages
+    try {
+      const groupsQuery = query(
+        collection(db, GROUPS_COLLECTION),
+        where("isDemo", "==", true)
+      );
+      const groupsSnap = await getDocs(groupsQuery);
+      for (const grpDoc of groupsSnap.docs) {
+        try {
+          const gMsgsSnap = await getDocs(
+            collection(db, GROUPS_COLLECTION, grpDoc.id, "messages")
+          );
+          if (!gMsgsSnap.empty) {
+            const gBatch = writeBatch(db);
+            gMsgsSnap.forEach((m) => gBatch.delete(m.ref));
+            await gBatch.commit().catch(() => {});
+          }
+        } catch {
+          // Ignorar error si no existe subcolección
+        }
+        await deleteDoc(grpDoc.ref).catch(() => {});
+      }
+    } catch {
+      // Ignorar si la colección no existe
+    }
+
+    // Borrado de reportes demo en vessel_reports por IDs determinísticos
+    try {
+      const repBatch = writeBatch(db);
+      for (const repId of DEMO_REPORT_IDS) {
+        repBatch.delete(doc(db, REPORTS_COLLECTION, repId));
+      }
+      await repBatch.commit().catch(() => {});
+    } catch {
+      // Ignorar si falla
+    }
+
+    // Borrado de visitas de perfil y auditorías demo del operador activo
+    const effectiveUid = currentUid || "my_profile_user";
+    try {
+      const demoViews = getDemoLinkedProfileViews();
+      const viewsBatch = writeBatch(db);
+      for (const v of demoViews) {
+        viewsBatch.delete(
+          doc(db, PROFILE_VIEWS_COLLECTION, effectiveUid, "viewers", v.viewerId)
+        );
+      }
+      await viewsBatch.commit().catch(() => {});
+    } catch {
+      // Ignorar
+    }
+
+    try {
+      const demoAudits = getDemoLinkedVaultAudits(effectiveUid);
+      const auditsBatch = writeBatch(db);
+      for (const a of demoAudits) {
+        auditsBatch.delete(
+          doc(db, VAULT_AUDITS_COLLECTION, effectiveUid, "events", a.id)
+        );
+      }
+      await auditsBatch.commit().catch(() => {});
+    } catch {
+      // Ignorar
+    }
+
+    // Limpiar Agenda, Doxy-PEP, Favoritos, PrEP y Pactos demo del operador en Firestore
+    try {
+      const userDocRef = doc(db, USERS_COLLECTION, effectiveUid);
+      const userSnap = await getDoc(userDocRef).catch(() => null);
+      if (userSnap?.exists?.()) {
+        const existingData = userSnap.data() || {};
+        const cleanedDiary = Array.isArray(existingData.diaryEntries)
+          ? existingData.diaryEntries.filter(
+              (e: { id?: string }) => !e?.id?.startsWith("diary-demo-")
+            )
+          : [];
+        const cleanedDoxy = Array.isArray(existingData.doxyPepTrackers)
+          ? existingData.doxyPepTrackers.filter(
+              (t: { id?: string }) => !t?.id?.startsWith("doxy-demo-")
+            )
+          : [];
+        const cleanedFavs = Array.isArray(existingData.favoriteProfileIds)
+          ? existingData.favoriteProfileIds.filter(
+              (id: string) => typeof id === "string" && !id.startsWith("vessel-")
+            )
+          : [];
+        const isDemoPrep =
+          existingData.prepControl?.coverageSource?.includes("Cobertura Demo");
+
+        await setDoc(
+          userDocRef,
+          sanitizeForFirestore({
+            diaryEntries: cleanedDiary,
+            doxyPepTrackers: cleanedDoxy,
+            favoriteProfileIds: cleanedFavs,
+            ...(isDemoPrep ? { prepControl: null } : {}),
+          }),
+          { merge: true }
+        ).catch(() => {});
+      }
+
+      const demoPacts = getDemoLinkedPacts(effectiveUid);
+      for (const [pactId, pact] of Object.entries(demoPacts)) {
+        const pactChatId = [effectiveUid, pact.chatId].sort().join("_");
+        await deleteDoc(
+          doc(db, CHATS_COLLECTION, pactChatId, "pacts", pactId)
+        ).catch(() => {});
+      }
+    } catch {
+      // Ignorar
     }
 
     // Purga de almacenamiento local

@@ -87,21 +87,41 @@ describe("UserAlbumManager — Alternativa 1 (Evolución Táctica Integrada)", (
     ).not.toBeInTheDocument();
   });
 
-  it("debe renderizar pestañas segmentadas (SegmentedTabGroup) con 'Todos', 'Públicos' y 'Con Llave'", () => {
+  it("debe renderizar pestañas segmentadas con 'Todos', 'Públicos' y 'Privados' sin truncamiento dentro del mismo bloque que 'Nuevo Álbum'", () => {
     render(<UserAlbumManager />);
 
-    expect(screen.getByText(/Todos \(2\)/i)).toBeInTheDocument();
-    expect(screen.getByText(/Públicos \(1\)/i)).toBeInTheDocument();
-    expect(screen.getByText(/Con Llave \(1\)/i)).toBeInTheDocument();
+    const toolbar = screen.getByTestId("albums-toolbar");
+    const todosTab = screen.getByText(/Todos \(2\)/i);
+    const publicTab = screen.getByText(/Públicos \(1\)/i);
+    const privateTab = screen.getByText(/Privados \(1\)/i);
+    const newAlbumBtn = screen.getByRole("button", { name: /nuevo álbum/i });
+
+    expect(todosTab).toBeInTheDocument();
+    expect(publicTab).toBeInTheDocument();
+    expect(privateTab).toBeInTheDocument();
+    expect(todosTab).not.toHaveClass("truncate");
+    expect(publicTab).not.toHaveClass("truncate");
+    expect(privateTab).not.toHaveClass("truncate");
+
+    expect(toolbar).toContainElement(todosTab);
+    expect(toolbar).toContainElement(newAlbumBtn);
   });
 
-  it("debe mostrar los álbumes con sus insignias de privacidad actualizadas ('Público' y 'Con Llave')", () => {
+  it("NO debe renderizar el bloque redundante de cuotas rápidas ('+ Crear público' / '+ Crear con llave')", () => {
+    render(<UserAlbumManager />);
+
+    expect(screen.queryByText(/\+ crear público/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/\+ crear con llave/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/con llave/i)).not.toBeInTheDocument();
+  });
+
+  it("debe mostrar los álbumes con sus insignias de privacidad actualizadas ('Público' y 'Privado')", () => {
     render(<UserAlbumManager />);
 
     expect(screen.getByText("Sesión Palermo")).toBeInTheDocument();
     expect(screen.getByText("Privadas & Arnés")).toBeInTheDocument();
     expect(screen.getByText("Público")).toBeInTheDocument();
-    expect(screen.getAllByText("Con Llave").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText("Privado").length).toBeGreaterThanOrEqual(1);
   });
 
   it("debe permitir revocar llaves de álbum compartido con BrutalistButton", () => {
@@ -115,7 +135,7 @@ describe("UserAlbumManager — Alternativa 1 (Evolución Táctica Integrada)", (
     expect(mockUnshareAlbumGlobally).toHaveBeenCalledWith("alb-private-1");
   });
 
-  it("debe abrir el modal de Crear Álbum (CreateAlbumModal) montado en portal con z-[70] al hacer clic en Nuevo Álbum", () => {
+  it("debe abrir CreateAlbumModal con 'Álbum Público' en verde y 'Álbum Privado' sin 'Álbum con Llave'", () => {
     mockUserPlan = "unlimited";
     render(<UserAlbumManager />);
 
@@ -125,5 +145,21 @@ describe("UserAlbumManager — Alternativa 1 (Evolución Táctica Integrada)", (
     const dialog = screen.getByRole("dialog", { name: /crear nuevo álbum/i });
     expect(dialog).toBeInTheDocument();
     expect(dialog).toHaveClass("z-[70]");
+
+    const publicOptionBtn = screen.getByRole("button", { name: /álbum público/i });
+    const privateOptionBtn = screen.getByRole("button", { name: /álbum privado/i });
+
+    expect(publicOptionBtn).toBeInTheDocument();
+    expect(publicOptionBtn.className).toContain("bg-emerald-600");
+    expect(privateOptionBtn).toBeInTheDocument();
+    expect(screen.queryByText(/álbum con llave/i)).not.toBeInTheDocument();
+  });
+
+  it("aplica el filtro ?filter=private automáticamente desde la URL", () => {
+    window.history.replaceState({}, "", "/account/photos?filter=private");
+    render(<UserAlbumManager />);
+
+    expect(screen.getByText("Privadas & Arnés")).toBeInTheDocument();
+    expect(screen.queryByText("Sesión Palermo")).not.toBeInTheDocument();
   });
 });

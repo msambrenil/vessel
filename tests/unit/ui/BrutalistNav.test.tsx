@@ -146,7 +146,7 @@ describe("BrutalistNav — Navegación Principal Shell 3.0", () => {
     expect(screen.getByText("2")).toBeInTheDocument();
   });
 
-  it("debe agregar en Mensajes tanto mensajes sin leer como toques/pulsos entrantes", async () => {
+  it("el badge en Mensajes refleja solo mensajes sin leer sin sumar toques", async () => {
     mockUnreadPulsesCount = 3;
     mockChatMessages = {
       user1: [
@@ -159,8 +159,8 @@ describe("BrutalistNav — Navegación Principal Shell 3.0", () => {
     });
     const badge = screen.getByTestId("hilos-unread-badge");
     expect(badge).toBeInTheDocument();
-    expect(badge.textContent).toBe("5");
-    expect(badge).toHaveAttribute("title", "5 novedades (2 mensajes, 3 toques)");
+    expect(badge.textContent).toBe("2");
+    expect(badge).toHaveAttribute("title", "2 mensajes sin leer");
   });
 
   it("debe activar Mensajes y llamar a setActiveView('chat') cuando la ruta es /chat", async () => {
@@ -204,7 +204,11 @@ describe("BrutalistNav — Navegación Principal Shell 3.0", () => {
   });
 
   it("aplica concentricidad matemática (28px -> 22px) con liquid-glass-chrome y gema sin animate-pulse infinito", async () => {
-    mockUnreadPulsesCount = 1;
+    mockChatMessages = {
+      user1: [
+        { id: "m1", senderId: "user1", text: "Hola", isRead: false, createdAt: "2026-10-09" },
+      ],
+    };
     const { container } = render(<BrutalistNav />);
 
     const dock = container.querySelector(".liquid-glass-chrome");
@@ -264,18 +268,18 @@ describe("BrutalistNav — Navegación Principal Shell 3.0", () => {
     expect(screen.queryByTestId("desktop-submenu-diary")).toBeNull();
     expect(screen.queryByTestId("desktop-submenu-account")).toBeNull();
 
-    // En /chat solo despliega el submenú de Mensajes (Chats, Grupos, Toques)
+    // En /chat solo despliega el submenú de Mensajes (Chats y Grupos, sin Toques)
     mockPathname = "/chat";
-    mockSearchParams = new URLSearchParams("tab=pulses");
+    mockSearchParams = new URLSearchParams("tab=groups");
     rerender(<BrutalistNav />);
     expect(screen.getByTestId("desktop-submenu-chat")).toBeInTheDocument();
     expect(screen.queryByTestId("desktop-submenu-diary")).toBeNull();
     expect(screen.queryByTestId("desktop-submenu-account")).toBeNull();
     expect(screen.getByRole("link", { name: "Chats" })).toHaveAttribute("href", "/chat");
-    expect(screen.getByRole("link", { name: "Grupos" })).toHaveAttribute("href", "/chat?tab=groups");
-    const pulsesLink = screen.getByRole("link", { name: "Toques" });
-    expect(pulsesLink).toHaveAttribute("href", "/chat?tab=pulses");
-    expect(pulsesLink).toHaveAttribute("aria-current", "page");
+    const groupsLink = screen.getByRole("link", { name: "Grupos" });
+    expect(groupsLink).toHaveAttribute("href", "/chat?tab=groups");
+    expect(groupsLink).toHaveAttribute("aria-current", "page");
+    expect(screen.queryByRole("link", { name: "Toques" })).toBeNull();
 
     // En /diary solo despliega el submenú de Agenda
     mockPathname = "/diary";
@@ -294,6 +298,7 @@ describe("BrutalistNav — Navegación Principal Shell 3.0", () => {
     expect(screen.getByRole("link", { name: "Salud y Seguridad" })).toHaveAttribute("href", "/account/security");
     expect(screen.getByRole("link", { name: "Morbos" })).toHaveAttribute("href", "/account/kinks");
     expect(screen.getByRole("link", { name: "Testimonios" })).toHaveAttribute("href", "/account/testimonials");
+    expect(screen.getByRole("link", { name: "Quién te vio" })).toHaveAttribute("href", "/account/views");
     expect(screen.getByRole("link", { name: "Ajustes" })).toHaveAttribute("href", "/account/settings");
   });
 });

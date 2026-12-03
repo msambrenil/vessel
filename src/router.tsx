@@ -39,6 +39,7 @@ const AccountPhotosPage = lazy(() => import("@/app/account/photos/page"));
 const AccountSecurityPage = lazy(() => import("@/app/account/security/page"));
 const AccountSettingsPage = lazy(() => import("@/app/account/settings/page"));
 const AccountTestimonialsPage = lazy(() => import("@/app/account/testimonials/page"));
+const AccountViewsPage = lazy(() => import("@/app/account/views/page"));
 const AccountVerifyPage = lazy(() => import("@/app/account/verify/page"));
 const AccountVibePage = lazy(() => import("@/app/account/vibe/page"));
 
@@ -101,6 +102,7 @@ export function AppRoutes() {
       <Route path="/account/security" element={withSuspense(<AccountSecurityPage />)} />
       <Route path="/account/settings" element={withSuspense(<AccountSettingsPage />)} />
       <Route path="/account/testimonials" element={withSuspense(<AccountTestimonialsPage />)} />
+      <Route path="/account/views" element={withSuspense(<AccountViewsPage />)} />
       <Route path="/account/verify" element={withSuspense(<AccountVerifyPage />)} />
       <Route path="/account/vibe" element={withSuspense(<AccountVibePage />)} />
 

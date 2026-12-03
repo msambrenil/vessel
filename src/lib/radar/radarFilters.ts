@@ -1,4 +1,14 @@
-import type { FilterState } from "@/types/vessel";
+import type { FilterState, GenderInterest } from "@/types/vessel";
+
+export function hasActiveGenderInterestsFilter(
+  genderInterests?: GenderInterest[]
+): boolean {
+  return Boolean(
+    Array.isArray(genderInterests) &&
+      genderInterests.length > 0 &&
+      !genderInterests.includes("all")
+  );
+}
 
 /**
  * Single source of truth for active radar filter count across `/radar` and `/radar/filters`.
@@ -10,6 +20,7 @@ export function countActiveRadarFilters(
   return (
     (filters.bodyStates.length < 3 ? 1 : 0) +
     filters.roles.length +
+    (hasActiveGenderInterestsFilter(filters.genderInterests) ? 1 : 0) +
     (filters.minIntensity > 1 ? 1 : 0) +
     (filters.immediateHostOnly ? 1 : 0) +
     filters.selectedKinks.length +
@@ -18,6 +29,7 @@ export function countActiveRadarFilters(
     (filters.onlyVerified ? 1 : 0) +
     (filters.onlyMutualKinks ? 1 : 0) +
     (filters.onlyFavorites ? 1 : 0) +
+    (filters.onlyTappedMe ? 1 : 0) +
     (filters.clearPhotoOnly ? 1 : 0) +
     (filters.hasPrivateVaultOnly ? 1 : 0) +
     (filters.prepOnly ? 1 : 0) +
@@ -34,6 +46,7 @@ export function hasDeepRadarFilters(filters: FilterState): boolean {
   return Boolean(
     (filters.searchQuery?.trim() ?? "") !== "" ||
       filters.roles.length > 0 ||
+      hasActiveGenderInterestsFilter(filters.genderInterests) ||
       filters.minIntensity > 1 ||
       filters.bodyStates.length < 3 ||
       filters.selectedKinks.length > 0 ||

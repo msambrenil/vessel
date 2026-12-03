@@ -28,7 +28,21 @@ export type ReportReason =
   | "underage_suspicion"
   | "commercial_spam"
   | "safety_concern"
+  | "illegal_sales_drugs"
+  | "inappropriate_photos"
   | "other";
+
+export type ReportSeverity = "critical" | "high" | "medium";
+
+export type ReportSource =
+  | "profile"
+  | "chat"
+  | "media_viewer"
+  | "boundary"
+  | "group_message"
+  | "group_info";
+
+export type ReportTargetType = "user" | "group";
 
 export type ReportStatus = "pending" | "investigating" | "resolved" | "dismissed";
 
@@ -41,9 +55,17 @@ export interface ModerationReport {
   reportedUserCodename: string;
   reportedUserAvatar?: string;
   reason: ReportReason;
+  severity?: ReportSeverity;
+  source?: ReportSource;
+  targetType?: ReportTargetType;
+  groupId?: string;
+  groupName?: string;
+  messageId?: string;
+  autoBlocked?: boolean;
   details: string;
   status: ReportStatus;
   createdAt: string;
+  createdAtMs?: number;
   resolvedAt?: string;
   resolvedByStaffId?: string;
   resolvedByStaffName?: string;

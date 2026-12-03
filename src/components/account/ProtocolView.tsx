@@ -13,8 +13,8 @@ import {
 } from "@/context/VesselContext";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import { VerificationBadge } from "@/components/auth/VerificationBadge";
-import { AntiGhostBadge } from "@/components/auth/AntiGhostBadge";
 import { hasHostingCapability } from "@/lib/geo/mobility";
+import { subscribeToProfileViews } from "@/lib/firebase/unlimitedEngagementService";
 import { CoverPhotoSelectorModal } from "./CoverPhotoSelectorModal";
 import { LegalCommunityFooter } from "@/components/legal/LegalCommunityFooter";
 import {
@@ -25,7 +25,6 @@ import {
   BrutalistInput,
   GlassEffectUnion,
   StealthCard,
-  StealthChoiceChip,
   VESSEL_TOKENS,
 } from "@/components/ui";
 import {
@@ -39,8 +38,9 @@ import {
   Camera,
   X,
   EyeOff,
-  CheckCircle2,
   FolderLock,
+  Globe,
+  Plus,
   ShieldCheck,
   Flame,
   AlertTriangle,
@@ -61,8 +61,6 @@ import { VoiceVibePlayer } from "@/components/profile/VoiceVibePlayer";
 import { getRoleDisplayLabel } from "@/data/roleActionCatalog";
 import { pickLang } from "@/lib/i18n/localize";
 
-export type ProtocolMacroTab = "public" | "vaults" | "logistics" | "security";
-
 export const ProtocolView: React.FC = () => {
   const router = useRouter();
   const {
@@ -75,7 +73,6 @@ export const ProtocolView: React.FC = () => {
   } = useAuth();
   const {
     myHostCard,
-    updateMyHostCard,
     myVoiceVibe,
     openVoiceRecorder,
     deleteMyVoiceVibe,
@@ -102,7 +99,6 @@ export const ProtocolView: React.FC = () => {
   );
   const duoModeEnabled = Boolean(featureFlags?.duoModeEnabled);
 
-  const [activeMacroTab, setActiveMacroTab] = useState<ProtocolMacroTab>("public");
   const [isCoverSelectorOpen, setIsCoverSelectorOpen] = useState(false);
 
   // Estados locales para edición inline de alias en Hero Banner
@@ -202,11 +198,15 @@ export const ProtocolView: React.FC = () => {
     audioEngine.playSignalSent();
   };
 
-  // Métricas para los Bento Cards
-  const publicAlbumsCount = userAlbums.filter((a) => a.privacy === "public").length;
-  const privateAlbumsCount = userAlbums.filter((a) => a.privacy === "private").length;
-  const totalPhotosCount = userAlbums.reduce((sum, a) => sum + (a.photos?.length || 0), 0);
-  const photoPreviews = userAlbums.flatMap((a) => a.photos || []).map((p) => p.url).slice(0, 3);
+  // Métricas de álbumes y previews para el panel integrado
+  const publicAlbums = userAlbums.filter((a) => a.privacy === "public");
+  const privateAlbums = userAlbums.filter((a) => a.privacy === "private");
+  const publicAlbumsCount = publicAlbums.length;
+  const privateAlbumsCount = privateAlbums.length;
+  const publicPhotosCount = publicAlbums.reduce((sum, a) => sum + (a.photos?.length || 0), 0);
+  const privatePhotosCount = privateAlbums.reduce((sum, a) => sum + (a.photos?.length || 0), 0);
+  const totalPhotosCount = publicPhotosCount + privatePhotosCount;
+  const photoPreviews = userAlbums.flatMap((a) => a.photos || []).map((p) => p.url).slice(0, 4);
 
   const activeKinksCount = Object.values(myKinkMatrix || {}).filter((v) => v !== "pass").length;
   const activeBoundariesCount = Object.keys(connectionBoundaries || {}).length;
@@ -216,6 +216,14 @@ export const ProtocolView: React.FC = () => {
   const publicTestimonialsCount = (myReceivedTestimonials || []).filter(
     (item) => item.status === "approved"
   ).length;
+  const [profileViewsCount, setProfileViewsCount] = useState(0);
+
+  useEffect(() => {
+    const unsub = subscribeToProfileViews(currentUserUid || "", (items) => {
+      setProfileViewsCount(items.length);
+    });
+    return () => unsub();
+  }, [currentUserUid]);
 
   const livingArrangementLabel = useMemo(() => {
     switch (myHostCard?.livingArrangement) {
@@ -231,8 +239,6 @@ export const ProtocolView: React.FC = () => {
         return pickLang(language, "Por coordinar", "TBD", "A combinar");
     }
   }, [myHostCard?.livingArrangement, language]);
-
-  const amenitiesCount = Object.values(myHostCard?.amenities || {}).filter(Boolean).length;
 
   return (
     <div className="flex flex-col flex-1 min-h-[100dvh] w-full select-none bg-transparent text-glass-primary">
@@ -313,12 +319,11 @@ export const ProtocolView: React.FC = () => {
           GRID ADAPTATIVO DESKTOP: COLUMNA IZQUIERDA (TARJETA VIVA) + DERECHA (5 BENTO CARDS)
           ========================================================================= */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
-        <div className="@container lg:col-span-5 xl:col-span-4 lg:sticky lg:top-20 satin-surface-card rounded-3xl p-3.5 sm:p-4 border-0 space-y-3 shadow-card-elevation relative overflow-hidden">
+        <div className="@container lg:col-span-5 xl:col-span-4 lg:sticky lg:top-20 satin-surface-card rounded-3xl p-4 sm:p-5 border-0 space-y-4 shadow-card-elevation relative overflow-hidden">
         <div className="absolute top-0 right-0 w-48 h-48 bg-electricViolet/10 rounded-full blur-3xl pointer-events-none" />
 
-        {/* Fila superior: Foto + Identidad + Badges de Confianza */}
+        {/* NIVEL 1: Identidad principal limpia */}
         <div className="flex gap-3.5 items-start relative z-10">
-          {/* Foto de Perfil con Marco Brutalista */}
           <div className="relative flex-shrink-0" data-cinema-surface="true">
             <div
               role="button"
@@ -361,7 +366,7 @@ export const ProtocolView: React.FC = () => {
               {myProfile.isFogMode && (
                 <span
                   aria-hidden="true"
-                  className="absolute top-1.5 left-1.5 cinema-satin-pill px-2 py-0.5 rounded-full border-0 text-[9px] font-mono font-bold text-electricViolet-glow flex items-center gap-1 shadow-md pointer-events-none z-10"
+                  className="absolute top-1.5 left-1.5 cinema-satin-pill px-2 py-0.5 rounded-full border-0 text-[9px] font-sans font-bold text-white flex items-center gap-1 shadow-md pointer-events-none z-10"
                 >
                   <EyeOff className="w-2.5 h-2.5" />
                   <span>{t.account?.fogOn || pickLang(language, "Niebla", "Fog", "Neblina")}</span>
@@ -386,197 +391,331 @@ export const ProtocolView: React.FC = () => {
             </div>
           </div>
 
-          {/* Información de Identidad */}
           <div className="flex-1 min-w-0 space-y-2 pr-1">
-            <div>
-              {isEditingName ? (
-                <div className="space-y-1.5 py-0.5">
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <BrutalistInput
-                      ref={nameInputRef}
-                      type="text"
-                      value={inlineName}
-                      error={inlineNameError || undefined}
-                      aria-label={pickLang(language, "Alias público", "Public codename", "Apelido público")}
-                      onChange={(e) => {
-                        setInlineName(e.target.value);
-                        if (inlineNameError) setInlineNameError(null);
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.nativeEvent.isComposing || e.keyCode === 229) return;
-                        if (e.key === "Enter") handleSaveInlineName();
-                        if (e.key === "Escape") {
-                          setInlineName(myProfile.codename || "VESSEL_USER");
-                          setInlineNameError(null);
-                          setIsEditingName(false);
-                        }
-                      }}
-                      placeholder={t.account.codenamePlaceholder}
-                      containerClassName="max-w-[220px]"
-                      className="font-bold text-base sm:text-lg"
-                      maxLength={18}
-                      autoFocus
-                    />
-                    <BrutalistButton
-                      type="button"
-                      variant="primary"
-                      size="default"
-                      disabled={isCheckingName}
-                      onClick={handleSaveInlineName}
-                      className="px-3 text-xs"
-                    >
-                      <Check className="w-3.5 h-3.5 stroke-[3]" />
-                      <span>
-                        {isCheckingName
-                          ? pickLang(language, "Validando...", "Checking...", "Validando...")
-                          : pickLang(language, "Listo", "Done", "Pronto")}
-                      </span>
-                    </BrutalistButton>
-                    <BrutalistButton
-                      type="button"
-                      variant="secondary"
-                      size="icon"
-                      onClick={() => {
+            {isEditingName ? (
+              <div className="space-y-1.5 py-0.5">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <BrutalistInput
+                    ref={nameInputRef}
+                    type="text"
+                    value={inlineName}
+                    error={inlineNameError || undefined}
+                    aria-label={pickLang(language, "Alias público", "Public codename", "Apelido público")}
+                    onChange={(e) => {
+                      setInlineName(e.target.value);
+                      if (inlineNameError) setInlineNameError(null);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+                      if (e.key === "Enter") handleSaveInlineName();
+                      if (e.key === "Escape") {
                         setInlineName(myProfile.codename || "VESSEL_USER");
                         setInlineNameError(null);
                         setIsEditingName(false);
-                      }}
-                      aria-label={pickLang(language, "Cancelar", "Cancel", "Cancelar")}
-                    >
-                      <X className="w-4 h-4" />
-                    </BrutalistButton>
-                  </div>
-                </div>
-              ) : (
-                <div className="flex items-center gap-2 flex-wrap min-w-0">
-                  <h1 className="text-xl sm:text-2xl font-mono font-black text-glass-primary tracking-tight flex flex-wrap items-baseline gap-x-1.5 min-w-0 break-words">
-                    <span>{myProfile.codename || "VESSEL_USER"}</span>
-                    {myProfile.showAge && (
-                      <span className="text-sm sm:text-base font-mono font-bold text-glass-secondary">
-                        , {myProfile.age} {pickLang(language, "años", "yo", "anos")}
-                      </span>
-                    )}
-                  </h1>
+                      }
+                    }}
+                    placeholder={t.account.codenamePlaceholder}
+                    containerClassName="max-w-[220px]"
+                    className="font-bold text-base sm:text-lg"
+                    maxLength={18}
+                    autoFocus
+                  />
                   <BrutalistButton
                     type="button"
-                    variant="ghost"
-                    size="compact-icon"
-                    onClick={() => {
-                      setIsEditingName(true);
-                      setInlineName(myProfile.codename || "VESSEL_USER");
-                      audioEngine.playPulse();
-                    }}
-                    className={`!p-1.5 !min-h-[36px] !min-w-[36px] !rounded-lg text-glass-secondary hover:text-electricViolet-glow hover:bg-electricViolet/15 transition-all flex items-center justify-center cursor-pointer active:scale-95 ${VESSEL_TOKENS.touch.hitSlop}`}
-                    title={t.account.codenameLabel}
-                    aria-label={t.account.codenameLabel}
+                    variant="primary"
+                    size="default"
+                    disabled={isCheckingName}
+                    onClick={handleSaveInlineName}
+                    className="px-3 text-xs"
                   >
-                    <Pencil className="w-3.5 h-3.5" />
+                    <Check className="w-3.5 h-3.5 stroke-[3]" />
+                    <span>
+                      {isCheckingName
+                        ? pickLang(language, "Validando...", "Checking...", "Validando...")
+                        : pickLang(language, "Listo", "Done", "Pronto")}
+                    </span>
+                  </BrutalistButton>
+                  <BrutalistButton
+                    type="button"
+                    variant="secondary"
+                    size="icon"
+                    onClick={() => {
+                      setInlineName(myProfile.codename || "VESSEL_USER");
+                      setInlineNameError(null);
+                      setIsEditingName(false);
+                    }}
+                    aria-label={pickLang(language, "Cancelar", "Cancel", "Cancelar")}
+                  >
+                    <X className="w-4 h-4" />
                   </BrutalistButton>
                 </div>
-              )}
+              </div>
+            ) : (
+              <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+                <h1 className="text-xl sm:text-2xl font-sans font-bold text-glass-primary tracking-[-0.02em] flex flex-wrap items-baseline gap-x-1.5 min-w-0 break-words">
+                  <span>{myProfile.codename || "VESSEL_USER"}</span>
+                  {myProfile.showAge && (
+                    <span className="text-sm font-sans font-medium text-glass-secondary tabular-nums">
+                      , {myProfile.age} {pickLang(language, "años", "yo", "anos")}
+                    </span>
+                  )}
+                </h1>
+                {myProfile.verification?.isVerified && (
+                  <VerificationBadge verification={myProfile.verification} size="xs" showLabel={false} />
+                )}
+                <BrutalistButton
+                  type="button"
+                  variant="ghost"
+                  size="compact-icon"
+                  onClick={() => {
+                    setIsEditingName(true);
+                    setInlineName(myProfile.codename || "VESSEL_USER");
+                    audioEngine.playPulse();
+                  }}
+                  className={`!p-1.5 !min-h-[36px] !min-w-[36px] !rounded-lg text-glass-muted hover:text-[var(--vessel-accent-ink)] transition-all flex items-center justify-center cursor-pointer ${VESSEL_TOKENS.touch.hitSlop}`}
+                  title={t.account.codenameLabel}
+                  aria-label={t.account.codenameLabel}
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                </BrutalistButton>
+              </div>
+            )}
 
-              {/* Medidor de Completitud Táctica */}
-              <div className="space-y-1 py-1">
-                <div className="flex items-center justify-between text-[10px] font-mono">
-                  <span className="text-glass-secondary">
-                    {pickLang(language, "Completitud del Perfil", "Profile Setup", "Preenchimento do Perfil")}
+            {/* Línea 2: Estado vivo en Radar + Dúo opcional */}
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <button
+                type="button"
+                onClick={() => {
+                  audioEngine.playPulse();
+                  safeStartViewTransition(() => {
+                    router.push("/radar/echo");
+                  });
+                }}
+                className="text-xs text-glass-primary font-sans font-semibold flex items-center gap-1.5 bg-transparent border-0 p-0 cursor-pointer hover:text-[var(--vessel-accent-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-md"
+              >
+                <span
+                  className={`w-2 h-2 rounded-full ${
+                    myBodyState === "open" ? "bg-emerald-500" : "bg-amber-500"
+                  } animate-pulse`}
+                />
+                <span>
+                  {myBodyState === "open"
+                    ? pickLang(language, "Disponible en Radar", "Available on Radar", "Disponível no Radar")
+                    : pickLang(language, "Pausado en Radar", "Paused on Radar", "Pausado no Radar")}
+                </span>
+              </button>
+
+              {duoModeEnabled && myDuoLink?.isLinked && (
+                <BrutalistButton
+                  type="button"
+                  variant="primary"
+                  size="xs"
+                  onClick={() => {
+                    audioEngine.playPulse();
+                    openDuoModal();
+                  }}
+                  className={`!px-2.5 !py-1 !min-h-[34px] !rounded-full text-[11px] font-sans font-bold flex items-center gap-1 ${VESSEL_TOKENS.touch.hitSlop}`}
+                  title={`Modo Dúo activo con @${myDuoLink.partnerCodename}`}
+                >
+                  <Users className="w-3 h-3" />
+                  <span>{`DÚO · @${myDuoLink.partnerCodename}`}</span>
+                </BrutalistButton>
+              )}
+            </div>
+
+            {/* Línea 3: Metadata secundaria discreta (Lugar + Respeto) */}
+            <div className="flex items-center gap-2 flex-wrap text-xs font-sans text-glass-secondary">
+              <button
+                type="button"
+                data-testid="account-hosting-shortcut"
+                onClick={() => {
+                  audioEngine.playPulse();
+                  safeStartViewTransition(() => {
+                    router.push("/account/vibe");
+                  });
+                }}
+                aria-label={
+                  myHostCard?.hasPlace || hasHostingCapability(myProfile.mobility)
+                    ? pickLang(language, "Lugar hoy: Pongo Casa", "Hosting today: Can Host", "Local hoje: Tenho Local")
+                    : pickLang(language, "Lugar hoy: Me muevo", "Hosting today: Mobile", "Local hoje: Me desloco")
+                }
+                className="inline-flex items-center gap-1 text-glass-secondary hover:text-[var(--vessel-accent-ink)] transition-colors bg-transparent border-0 p-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-md"
+              >
+                {myHostCard?.hasPlace || hasHostingCapability(myProfile.mobility) ? (
+                  <>
+                    <Home className="w-3.5 h-3.5 text-amber-500 shrink-0" aria-hidden="true" />
+                    <span>{pickLang(language, "Pongo Casa", "Can Host", "Tenho Local")}</span>
+                  </>
+                ) : (
+                  <>
+                    <Car className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span>{pickLang(language, "Me muevo", "Mobile", "Me desloco")}</span>
+                  </>
+                )}
+              </button>
+              <span aria-hidden="true">·</span>
+              <span className="tabular-nums">
+                {pickLang(language, "Respeto", "Respect", "Respeito")} {myProfile.respectScore || 98}%
+              </span>
+            </div>
+
+            {/* Completitud solo mientras falte completar (< 100%) */}
+            {profileCompleteness < 100 && (
+              <div className="space-y-1 pt-0.5" data-testid="account-completeness-bar">
+                <div className="flex items-center justify-between text-[11px] font-sans text-glass-secondary">
+                  <span>
+                    {pickLang(language, "Completitud del perfil", "Profile setup", "Preenchimento do perfil")}
                   </span>
-                  <span className="text-electricViolet-glow font-bold">
-                    {profileCompleteness}%
-                  </span>
+                  <span className="font-semibold tabular-nums">{profileCompleteness}%</span>
                 </div>
-                <div className="w-full h-1.5 satin-well-input rounded-full overflow-hidden border-0">
+                <div className="w-full h-1.5 satin-well-input rounded-full overflow-hidden">
                   <div
-                    className="h-full bg-gradient-to-r from-electricViolet to-mintNeon rounded-full transition-all duration-500"
+                    className="h-full bg-gradient-to-r from-electricViolet to-emerald-500 rounded-full transition-all duration-500"
                     style={{ width: `${profileCompleteness}%` }}
                   />
                 </div>
               </div>
-
-              {/* Punto de Estado táctico & Acceso Rápido a Modo Dúo */}
-              <div className="flex items-center justify-between gap-2 flex-wrap pt-0.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    audioEngine.playPulse();
-                    safeStartViewTransition(() => {
-                      router.push("/radar/echo");
-                    });
-                  }}
-                  className="text-xs text-electricViolet-glow font-mono font-bold flex items-center gap-1.5 bg-transparent border-0 p-0 cursor-pointer hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-md"
-                >
-                  <span className={`w-2 h-2 rounded-full ${myBodyState === "open" ? "bg-mintNeon shadow-mint" : "bg-electricViolet"} animate-pulse`} />
-                  <span>
-                    {myBodyState === "open"
-                      ? pickLang(language, "Disponible en Radar", "Available on Radar", "Disponível no Radar")
-                      : pickLang(language, "Pausado en Radar", "Paused on Radar", "Pausado no Radar")}
-                  </span>
-                </button>
-
-                {/* Badge Táctico de Modo Dúo (solo si duoModeEnabled está activo) */}
-                {duoModeEnabled && myDuoLink?.isLinked && (
-                  <BrutalistButton
-                    type="button"
-                    variant="primary"
-                    size="xs"
-                    onClick={() => {
-                      audioEngine.playPulse();
-                      openDuoModal();
-                    }}
-                    className={`!px-2.5 !py-1 !min-h-[36px] !rounded-full text-[11px] font-mono font-black flex items-center gap-1.5 ${VESSEL_TOKENS.touch.hitSlop}`}
-                    title={`Modo Dúo activo con @${myDuoLink.partnerCodename}`}
-                  >
-                    <Users className="w-3 h-3" />
-                    <span>{`DÚO: @${myDuoLink.partnerCodename}`}</span>
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
-                  </BrutalistButton>
-                )}
-              </div>
-            </div>
-
-            {/* Badges de Confianza */}
-            <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
-              {myHostCard?.hasPlace || hasHostingCapability(myProfile.mobility) ? (
-                <span className="text-[10px] font-mono font-black text-amber-500 bg-amber-500/15 border-0 px-2 py-0.5 rounded-full flex items-center gap-1 shadow-sm whitespace-nowrap">
-                  <Home className="w-3 h-3" />
-                  <span>{pickLang(language, "Pongo Casa", "Can Host", "Tenho Local")}</span>
-                </span>
-              ) : (
-                <span className="text-[10px] font-mono font-bold text-glass-secondary satin-well-input border-0 px-2 py-0.5 rounded-full flex items-center gap-1 whitespace-nowrap shadow-sm">
-                  <Car className="w-3 h-3" />
-                  <span>{pickLang(language, "Me muevo", "Mobile", "Me desloco")}</span>
-                </span>
-              )}
-              {myProfile.verification?.isVerified && (
-                <VerificationBadge verification={myProfile.verification} size="xs" showLabel />
-              )}
-              <AntiGhostBadge
-                respectScore={myProfile.respectScore || 98}
-                responseRateMinutes={3}
-                size="xs"
-                showLabel
-              />
-              {myProfile.totalEncountersVerified > 0 && (
-                <span
-                  className="text-[10px] font-mono font-bold text-mintNeon bg-mintNeon/15 border-0 px-2 py-0.5 rounded-full flex items-center gap-1 shadow-sm whitespace-nowrap"
-                  title={`${myProfile.totalEncountersVerified} ${pickLang(language, "Encuentros físicos validados", "Verified real meetups", "Encontros físicos validados")}`}
-                >
-                  <CheckCircle2 className="w-3 h-3" />
-                  <span>
-                    {myProfile.totalEncountersVerified} {pickLang(language, "Verificados", "Verified", "Verificados")}
-                  </span>
-                </span>
-              )}
-            </div>
+            )}
           </div>
         </div>
 
-        {/* BARRA DE CONTROL RÁPIDO UNIFICADA (MODO NIEBLA + AUDIO 5S) */}
+        {/* NIVEL 2: Bloque integrado de Álbumes de fotos */}
+        <div
+          data-testid="account-albums-block"
+          className="satin-well-input rounded-2xl p-3 space-y-2.5 relative z-10"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <FolderLock className="w-4 h-4 text-[var(--vessel-accent-ink)] shrink-0" aria-hidden="true" />
+              <span className="text-xs font-sans font-bold text-glass-primary truncate">
+                {pickLang(language, "Álbumes de fotos", "Photo albums", "Álbuns de fotos")}
+              </span>
+              <span className="text-[11px] font-sans text-glass-muted tabular-nums shrink-0">
+                · {totalPhotosCount} {pickLang(language, "fotos", "photos", "fotos")}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                audioEngine.playPulse();
+                safeStartViewTransition(() => {
+                  router.push("/account/photos");
+                });
+              }}
+              className="inline-flex items-center gap-0.5 text-xs font-sans font-semibold text-[var(--vessel-accent-ink)] hover:underline bg-transparent border-0 p-1 min-h-[32px] cursor-pointer shrink-0"
+            >
+              <span>{pickLang(language, "Gestionar", "Manage", "Gerenciar")}</span>
+              <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              data-testid="account-albums-public-btn"
+              onClick={() => {
+                audioEngine.playPulse();
+                safeStartViewTransition(() => {
+                  router.push("/account/photos?filter=public");
+                });
+              }}
+              className="satin-surface-card rounded-xl p-2.5 min-h-[44px] flex items-center gap-2.5 text-left hover:bg-glass-hover/50 transition-colors cursor-pointer border-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              <div className="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-500 flex items-center justify-center shrink-0">
+                <Globe className="w-4 h-4" aria-hidden="true" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-xs font-sans font-semibold text-glass-primary truncate">
+                  {pickLang(language, "Públicos", "Public", "Públicos")}
+                </div>
+                <div className="text-[11px] font-sans text-glass-muted truncate tabular-nums">
+                  {publicPhotosCount > 0
+                    ? `${publicAlbumsCount} · ${publicPhotosCount} ${pickLang(language, "fotos", "photos", "fotos")}`
+                    : `${publicAlbumsCount} · ${pickLang(language, "Sin fotos", "No photos", "Sem fotos")}`}
+                </div>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              data-testid="account-albums-private-btn"
+              onClick={() => {
+                audioEngine.playPulse();
+                safeStartViewTransition(() => {
+                  router.push("/account/photos?filter=private");
+                });
+              }}
+              className="satin-surface-card rounded-xl p-2.5 min-h-[44px] flex items-center gap-2.5 text-left hover:bg-glass-hover/50 transition-colors cursor-pointer border-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              <div className="w-8 h-8 rounded-lg bg-primary/15 text-[var(--vessel-accent-ink)] flex items-center justify-center shrink-0">
+                <FolderLock className="w-4 h-4" aria-hidden="true" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-xs font-sans font-semibold text-glass-primary truncate">
+                  {pickLang(language, "Privados", "Private", "Privados")}
+                </div>
+                <div className="text-[11px] font-sans text-glass-muted truncate tabular-nums">
+                  {privatePhotosCount > 0
+                    ? `${privateAlbumsCount} · ${privatePhotosCount} ${pickLang(language, "fotos", "photos", "fotos")}`
+                    : pickLang(language, "Solo con permiso", "On request", "Sob permissão")}
+                </div>
+              </div>
+            </button>
+          </div>
+
+          <div className="flex items-center justify-between gap-2 pt-0.5">
+            {photoPreviews.length > 0 ? (
+              <div className="flex items-center gap-1.5 min-w-0" data-cinema-surface="true">
+                {photoPreviews.map((url, i) => (
+                  <img
+                    key={i}
+                    src={url}
+                    alt={pickLang(language, "Vista previa", "Preview", "Prévia")}
+                    decoding="async"
+                    referrerPolicy="no-referrer"
+                    onError={(e) => {
+                      e.currentTarget.style.display = "none";
+                    }}
+                    className="w-10 h-10 rounded-xl object-cover shadow-sm shrink-0"
+                  />
+                ))}
+              </div>
+            ) : (
+              <span className="text-[11px] font-sans text-glass-muted truncate">
+                {pickLang(
+                  language,
+                  "Sumá fotos visibles o privadas para chats.",
+                  "Add public photos or private albums for chats.",
+                  "Adicione fotos públicas ou privadas para chats."
+                )}
+              </span>
+            )}
+
+            <BrutalistButton
+              type="button"
+              variant="glass"
+              size="compact"
+              data-testid="account-albums-create-btn"
+              onClick={() => {
+                audioEngine.playPulse();
+                safeStartViewTransition(() => {
+                  router.push("/account/photos?create=1");
+                });
+              }}
+              className="text-xs shrink-0"
+            >
+              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{pickLang(language, "Nuevo álbum", "New album", "Novo álbum")}</span>
+            </BrutalistButton>
+          </div>
+        </div>
+
+        {/* NIVEL 3: Controles rápidos discretos (Modo Niebla + Audio 5s) */}
         <div
           data-testid="account-quick-controls-bar"
-          className="satin-surface-card border-0 rounded-2xl shadow-sm flex flex-col @[540px]:flex-row divide-y @[540px]:divide-y-0 @[540px]:divide-x divide-glass-rim/40 items-stretch overflow-hidden"
+          className="satin-well-input border-0 rounded-2xl flex flex-col @[540px]:flex-row divide-y @[540px]:divide-y-0 @[540px]:divide-x divide-glass-rim/40 items-stretch overflow-hidden relative z-10"
         >
-          {/* Píldora 1: Modo Niebla (1-Tap Toggle sin ventanas secundarias) */}
+          {/* Modo Niebla */}
           <div
             role="button"
             tabIndex={0}
@@ -592,15 +731,15 @@ export const ProtocolView: React.FC = () => {
             className="flex-1 min-w-0 px-3 py-2.5 flex items-center justify-between gap-2.5 min-h-[48px] cursor-pointer hover:bg-glass-hover/50 transition-colors select-none"
           >
             <div className="flex items-center gap-2 min-w-0">
-              <EyeOff className="w-4 h-4 text-electricViolet-glow flex-shrink-0" aria-hidden="true" />
+              <EyeOff className="w-4 h-4 text-[var(--vessel-accent-ink)] flex-shrink-0" aria-hidden="true" />
               <div className="min-w-0">
-                <div className="text-xs font-mono font-bold text-glass-primary truncate">
-                  {t.account.fogModeTitle}
+                <div className="text-xs font-sans font-semibold text-glass-primary truncate">
+                  {pickLang(language, "Modo Niebla", "Fog Mode", "Modo Neblina")}
                 </div>
-                <span className="text-[10px] font-mono text-glass-secondary block truncate">
+                <span className="text-[11px] font-sans text-glass-muted block truncate">
                   {myProfile.isFogMode
-                    ? t.account.fogModeNearbyWarning
-                    : pickLang(language, "Foto nítida (Público)", "Clear photo (Public)", "Foto nítida (Público)")}
+                    ? pickLang(language, "Foto difuminada", "Blurred photo", "Foto desfocada")
+                    : pickLang(language, "Foto nítida", "Clear photo", "Foto nítida")}
                 </span>
               </div>
             </div>
@@ -618,11 +757,11 @@ export const ProtocolView: React.FC = () => {
             </div>
           </div>
 
-          {/* Píldora 2: Audio de Perfil 5s */}
+          {/* Audio de Perfil 5s (discreto para no competir con la identidad) */}
           <div className="flex-1 min-w-0 px-3 py-2.5 flex items-center justify-between gap-2 min-h-[48px]">
             <div className="flex items-center gap-2 min-w-0 flex-1">
-              <div className="w-7 h-7 rounded-xl bg-electricViolet/15 border-0 flex items-center justify-center text-electricViolet-glow flex-shrink-0">
-                <Mic className="w-3.5 h-3.5" />
+              <div className="w-7 h-7 rounded-xl bg-obsidian-card/60 flex items-center justify-center text-glass-secondary flex-shrink-0">
+                <Mic className="w-3.5 h-3.5" aria-hidden="true" />
               </div>
               {myVoiceVibe ? (
                 <div className="flex-1 min-w-0">
@@ -630,48 +769,60 @@ export const ProtocolView: React.FC = () => {
                 </div>
               ) : (
                 <div className="min-w-0">
-                  <span className="text-xs font-mono font-bold text-glass-primary block truncate">
+                  <span className="text-xs font-sans font-semibold text-glass-primary block truncate">
                     {t.account?.voiceVibeSection || "Audio de Perfil (5s)"}
                   </span>
-                  <span className="text-[10px] font-mono text-glass-secondary block truncate">
+                  <span className="text-[11px] font-sans text-glass-muted block truncate">
                     {pickLang(language, "Sin audio grabado", "No audio recorded", "Sem áudio gravado")}
                   </span>
                 </div>
               )}
             </div>
 
-            <div className="flex items-center gap-1.5 flex-shrink-0">
+            <div className="flex items-center gap-1 flex-shrink-0">
               <BrutalistButton
                 type="button"
-                variant="primary"
-                size="xs"
+                variant={myVoiceVibe ? "ghost" : "glass"}
+                size={myVoiceVibe ? "compact-icon" : "xs"}
                 onClick={() => {
                   audioEngine.playPulse();
                   openVoiceRecorder();
                 }}
-                className={`!px-2.5 !py-1.5 !min-h-[38px] !rounded-lg font-mono text-[10px] font-bold flex items-center gap-1 ${VESSEL_TOKENS.touch.hitSlop}`}
+                aria-label={
+                  myVoiceVibe
+                    ? pickLang(language, "Cambiar audio", "Re-record audio", "Trocar áudio")
+                    : pickLang(language, "Grabar audio", "Record 5s", "Gravar áudio")
+                }
+                title={
+                  myVoiceVibe
+                    ? pickLang(language, "Cambiar audio", "Re-record audio", "Trocar áudio")
+                    : pickLang(language, "Grabar audio", "Record 5s", "Gravar áudio")
+                }
+                className={
+                  myVoiceVibe
+                    ? "!min-h-[38px] !min-w-[38px] text-glass-secondary hover:text-glass-primary"
+                    : "text-xs"
+                }
               >
-                <Mic className="w-3 h-3" />
-                <span>
-                  {myVoiceVibe
-                    ? pickLang(language, "Cambiar", "Re-record", "Trocar")
-                    : pickLang(language, "Grabar", "Record 5s", "Gravar")}
-                </span>
+                <Mic className="w-3.5 h-3.5" aria-hidden="true" />
+                {!myVoiceVibe && (
+                  <span>{pickLang(language, "Grabar", "Record 5s", "Gravar")}</span>
+                )}
               </BrutalistButton>
               {myVoiceVibe && (
                 <BrutalistButton
                   type="button"
-                  variant="danger"
+                  variant="ghost"
                   size="compact-icon"
                   onClick={() => {
                     audioEngine.playError();
                     deleteMyVoiceVibe();
                   }}
-                  className={`!p-1.5 !min-h-[38px] !min-w-[38px] !rounded-lg !bg-bloodNeon/15 hover:!bg-bloodNeon/25 border-0 !text-bloodNeon flex items-center justify-center ${VESSEL_TOKENS.touch.hitSlop}`}
+                  className="!min-h-[38px] !min-w-[38px] text-glass-muted hover:!text-bloodNeon"
                   title={pickLang(language, "Eliminar nota de voz", "Delete voice note", "Excluir áudio")}
                   aria-label={pickLang(language, "Eliminar nota de voz", "Delete voice note", "Excluir áudio")}
                 >
-                  <Trash2 className="w-3 h-3" />
+                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                 </BrutalistButton>
               )}
             </div>
@@ -680,49 +831,11 @@ export const ProtocolView: React.FC = () => {
 
         {/* Aviso de Modo Niebla Activo */}
         {myProfile.isFogMode && (
-          <div className="px-3 py-2 rounded-xl bg-electricViolet/15 border-0 flex items-center gap-2 text-[11px] font-mono text-glass-primary animate-fade-in shadow-sm">
-            <AlertTriangle className="w-3.5 h-3.5 text-electricViolet-glow flex-shrink-0" />
+          <div className="px-3 py-2 rounded-xl bg-electricViolet/15 border-0 flex items-center gap-2 text-[11px] font-sans text-glass-primary animate-fade-in">
+            <AlertTriangle className="w-3.5 h-3.5 text-[var(--vessel-accent-ink)] flex-shrink-0" aria-hidden="true" />
             <span className="truncate">{t.account.fogModeRankNotice}</span>
           </div>
         )}
-
-        {/* =========================================================================
-            LUGAR HOY (Acceso directo a /account/vibe como editor único)
-            ========================================================================= */}
-        <StealthCard
-          as="button"
-          type="button"
-          tone="card"
-          padding="sm"
-          radius="lg"
-          interactive
-          onClick={() => {
-            audioEngine.playPulse();
-            safeStartViewTransition(() => {
-              router.push("/account/vibe");
-            });
-          }}
-          className="w-full flex items-center justify-between gap-3 text-left"
-        >
-          <span className="text-[11px] font-mono uppercase tracking-wider text-glass-secondary font-bold flex items-center gap-1.5 shrink-0">
-            <Home className="w-3.5 h-3.5 text-amber-500" />
-            <span>{pickLang(language, "¿LUGAR HOY?", "HOSTING TODAY?", "LOCAL HOJE?")}</span>
-          </span>
-          <span className="flex items-center gap-2 text-xs font-mono font-bold text-glass-primary">
-            {myHostCard?.hasPlace ? (
-              <span className="inline-flex items-center gap-1 text-amber-500">
-                <Home className="w-3.5 h-3.5" />
-                <span>{pickLang(language, "Pongo Casa", "Can Host", "Tenho Local")}</span>
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1 text-[var(--vessel-accent-ink)]">
-                <Car className="w-3.5 h-3.5" />
-                <span>{pickLang(language, "Voy Yo", "Mobile", "Vou até Você")}</span>
-              </span>
-            )}
-            <ChevronRight className="w-4 h-4 text-glass-muted" aria-hidden="true" />
-          </span>
-        </StealthCard>
       </div>
 
       {/* =========================================================================
@@ -826,63 +939,7 @@ export const ProtocolView: React.FC = () => {
           aria-label={pickLang(language, "Módulos de configuración del perfil", "Profile configuration modules", "Módulos de configuração do perfil")}
           className="grid grid-cols-1 sm:grid-cols-2 gap-3"
         >
-          {/* Bento Card 1: Fotos & Álbumes */}
-          <StealthCard
-            as="button"
-            role="tab"
-            tone="surface"
-            radius="xl"
-            aria-label={pickLang(language, "Álbumes & Bóvedas", "Albums & Vaults", "Álbuns & Cofres")}
-            onClick={() => {
-              audioEngine.playPulse();
-              safeStartViewTransition(() => {
-                router.push("/account/photos");
-              });
-            }}
-            className="col-span-1 sm:col-span-2 flex items-center justify-between gap-3 group"
-          >
-            <div className="flex items-center gap-3.5 min-w-0">
-              <div className="w-12 h-12 rounded-2xl bg-electricViolet/15 text-electricViolet-glow border-0 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform shadow-sm">
-                <FolderLock className="w-6 h-6" />
-              </div>
-              <div className="min-w-0 space-y-1">
-                <div className="flex items-center gap-2">
-                  <h3 className="text-xs sm:text-sm font-sans font-bold text-glass-primary tracking-wide group-hover:text-electricViolet-glow transition-colors truncate">
-                    {pickLang(language, "Fotos & Bóvedas con Llave", "Photos & Vaults", "Fotos & Cofres com Chave")}
-                  </h3>
-                  <TacticalBadge variant="violet" size="sm">
-                    {totalPhotosCount} {pickLang(language, "fotos", "photos", "fotos")}
-                  </TacticalBadge>
-                </div>
-                <p className="text-[11px] font-sans text-glass-secondary truncate">
-                  {publicAlbumsCount} {pickLang(language, "Públicas", "Public", "Públicos")} • {privateAlbumsCount} {pickLang(language, "Con Llave", "Locked", "Com Chave")}
-                </p>
-                {photoPreviews.length > 0 && (
-                  <div className="flex items-center gap-1.5 pt-0.5" data-cinema-surface="true">
-                    {photoPreviews.map((url, i) => (
-                      <img
-                        key={i}
-                        src={url}
-                        alt="Preview"
-                        decoding="async"
-                        referrerPolicy="no-referrer"
-                        onError={(e) => {
-                          e.currentTarget.style.display = "none";
-                        }}
-                        className="w-7 h-7 rounded-lg object-cover border-0 shadow-sm"
-                      />
-                    ))}
-                    <span className="text-[11px] font-sans text-glass-secondary pl-1">
-                      {pickLang(language, "+ gestionar galería", "+ manage gallery", "+ gerenciar galeria")}
-                    </span>
-                  </div>
-                )}
-              </div>
-            </div>
-            <ChevronRight className="w-5 h-5 text-glass-muted group-hover:text-electricViolet-glow group-hover:translate-x-0.5 transition-all flex-shrink-0" />
-          </StealthCard>
-
-          {/* Bento Card 2: Mi Ficha & Lugar (Vibe + Logística Unificadas) */}
+          {/* Bento Card 1: Mi Ficha & Lugar (Vibe + Logística Unificadas) */}
           <StealthCard
             as="button"
             role="tab"
@@ -919,8 +976,15 @@ export const ProtocolView: React.FC = () => {
                   {myProfile.age ? ` • ${myProfile.age} ${pickLang(language, "años", "yo", "anos")}` : ""}
                 </p>
                 <p className="text-[11px] font-sans text-glass-secondary truncate">
-                  {livingArrangementLabel} • {amenitiesCount}{" "}
-                  {pickLang(language, "comodidades y salida", "amenities & exit", "comodidades e saída")}
+                  {livingArrangementLabel} •{" "}
+                  {myHostCard?.notes?.trim()
+                    ? myHostCard.notes.trim()
+                    : pickLang(
+                        language,
+                        "Bio, intereses y disponibilidad de lugar",
+                        "Bio, interests & place availability",
+                        "Bio, interesses e disponibilidade de local"
+                      )}
                 </p>
               </div>
             </div>
@@ -1037,6 +1101,78 @@ export const ProtocolView: React.FC = () => {
             <ChevronRight className="w-5 h-5 text-glass-muted group-hover:text-[var(--vessel-accent-ink)] group-hover:translate-x-0.5 transition-all flex-shrink-0" />
           </StealthCard>
 
+          {/* Bento Card 4b: Quién te vio */}
+          <StealthCard
+            as="button"
+            role="tab"
+            tone="surface"
+            radius="xl"
+            data-testid="account-views-card"
+            aria-label={pickLang(language, "Quién te vio", "Who viewed you", "Quem visitou você")}
+            onClick={() => {
+              audioEngine.playPulse();
+              safeStartViewTransition(() => {
+                router.push("/account/views");
+              });
+            }}
+            className="flex items-center justify-between gap-3 group"
+          >
+            <div className="flex items-center gap-3.5 min-w-0">
+              <div className="w-12 h-12 rounded-2xl bg-amber-500/15 text-[var(--vessel-amber-ink)] border-0 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform shadow-sm">
+                <Eye className="w-6 h-6" />
+              </div>
+              <div className="min-w-0 space-y-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h3 className="text-xs sm:text-sm font-sans font-bold text-glass-primary tracking-wide group-hover:text-[var(--vessel-accent-ink)] transition-colors truncate">
+                    {pickLang(language, "Quién te vio", "Who viewed you", "Quem visitou você")}
+                  </h3>
+                  {profileViewsCount > 0 && (
+                    <TacticalBadge variant={isUnlimited ? "emerald" : "amber"} size="xs">
+                      {profileViewsCount}
+                    </TacticalBadge>
+                  )}
+                </div>
+                <p className="text-[11px] font-sans text-glass-primary font-bold truncate tabular-nums">
+                  {profileViewsCount > 0
+                    ? pickLang(
+                        language,
+                        `${profileViewsCount} ${
+                          profileViewsCount === 1 ? "persona miró tu perfil" : "personas miraron tu perfil"
+                        }`,
+                        `${profileViewsCount} ${
+                          profileViewsCount === 1 ? "person viewed your profile" : "people viewed your profile"
+                        }`,
+                        `${profileViewsCount} ${
+                          profileViewsCount === 1 ? "pessoa visitou seu perfil" : "pessoas visitaram seu perfil"
+                        }`
+                      )
+                    : pickLang(
+                        language,
+                        "Sin visitas recientes aún",
+                        "No recent views yet",
+                        "Sem visitas recentes ainda"
+                      )}
+                </p>
+                <p className="text-[11px] font-sans text-glass-secondary truncate">
+                  {isUnlimited
+                    ? pickLang(
+                        language,
+                        "Mirá quién entró a tu perfil desde el radar",
+                        "See who checked your radar profile",
+                        "Veja quem visitou seu perfil no radar"
+                      )
+                    : pickLang(
+                        language,
+                        "Desbloqueá visitantes con Vessel Unlimited",
+                        "Reveal viewers with Vessel Unlimited",
+                        "Revele visitantes com Vessel Unlimited"
+                      )}
+                </p>
+              </div>
+            </div>
+            <ChevronRight className="w-5 h-5 text-glass-muted group-hover:text-[var(--vessel-accent-ink)] group-hover:translate-x-0.5 transition-all flex-shrink-0" />
+          </StealthCard>
+
           {/* Bento Card 5: Salud y Seguridad */}
           <StealthCard
             as="button"
@@ -1103,7 +1239,7 @@ export const ProtocolView: React.FC = () => {
             <ChevronRight className="w-5 h-5 text-glass-muted group-hover:text-mintNeon group-hover:translate-x-0.5 transition-all flex-shrink-0" />
           </StealthCard>
 
-          {/* Bento Card 5: Ajustes & Apariencia */}
+          {/* Bento Card 6: Ajustes & Apariencia */}
           <StealthCard
             as="button"
             role="tab"
@@ -1116,7 +1252,7 @@ export const ProtocolView: React.FC = () => {
                 router.push("/account/settings");
               });
             }}
-            className="col-span-1 sm:col-span-2 flex items-center justify-between gap-3 group"
+            className="flex items-center justify-between gap-3 group"
           >
             <div className="flex items-center gap-3.5 min-w-0">
               <div className="w-12 h-12 rounded-2xl satin-well-input text-glass-primary border-0 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform shadow-sm">

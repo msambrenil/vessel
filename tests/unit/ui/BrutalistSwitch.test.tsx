@@ -166,5 +166,40 @@ describe("BrutalistSwitch — Switch Táctico Accesible WCAG 2.5.5", () => {
     fireEvent.click(switchEl);
     expect(handleThemeChange).toHaveBeenCalledWith("dark");
   });
+
+  it("expone data-variant, data-state y geometría M3E de 3 estados (16px off -> 24px on -> 28px press)", () => {
+    const handleChange = vi.fn();
+    const { rerender } = render(
+      <BrutalistSwitch
+        checked={false}
+        onChange={handleChange}
+        variant="blood"
+        label="Bloquear usuario"
+      />
+    );
+
+    const switchEl = screen.getByRole("switch", { name: /bloquear usuario/i });
+    expect(switchEl).toHaveAttribute("data-variant", "blood");
+    expect(switchEl).toHaveAttribute("data-state", "unchecked");
+    expect(switchEl).toHaveAttribute("data-has-icon", "false");
+    expect(switchEl.style.getPropertyValue("--sw-thumb-off")).toBe("16px");
+    expect(switchEl.style.getPropertyValue("--sw-thumb-on")).toBe("24px");
+    expect(switchEl.style.getPropertyValue("--sw-thumb-press-w")).toBe("28px");
+
+    rerender(
+      <BrutalistSwitch
+        checked={true}
+        onChange={handleChange}
+        variant="blood"
+        icon="check"
+        label="Bloquear usuario"
+      />
+    );
+
+    expect(switchEl).toHaveAttribute("data-state", "checked");
+    expect(switchEl).toHaveAttribute("data-has-icon", "true");
+    expect(switchEl.style.getPropertyValue("--sw-thumb-off")).toBe("22px");
+    expect(switchEl.querySelector(".m3e-switch-icon")).toBeInTheDocument();
+  });
 });
 

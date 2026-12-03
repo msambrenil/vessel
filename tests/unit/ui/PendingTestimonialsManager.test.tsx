@@ -87,6 +87,9 @@ describe("PendingTestimonialsManager", () => {
     fireEvent.click(screen.getByTestId("approve-testimonial-t-pending-1"));
     expect(mockApproveTestimonial).toHaveBeenCalledWith("me", "t-pending-1", true);
 
+    fireEvent.click(screen.getByTestId("keep-private-testimonial-t-pending-1"));
+    expect(mockApproveTestimonial).toHaveBeenCalledWith("me", "t-pending-1", false);
+
     fireEvent.click(screen.getByTestId("reject-testimonial-t-pending-1"));
     expect(mockRejectTestimonial).toHaveBeenCalledWith("me", "t-pending-1");
   });

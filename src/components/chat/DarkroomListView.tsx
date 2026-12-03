@@ -52,12 +52,11 @@ import {
   EmptyState,
   SubrouteGlassHeader,
 } from "@/components/ui";
-import { PulsesView } from "@/components/pulses/PulsesView";
 import { GroupsTabView } from "@/components/groups/GroupsTabView";
 
 interface DarkroomListViewProps {
   onOpenChat: (profileId: string) => void;
-  initialSection?: "chats" | "groups" | "pulses";
+  initialSection?: "chats" | "groups";
   selectedProfileId?: string | null;
   compactPane?: boolean;
 }
@@ -105,8 +104,6 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
     knownProfiles,
     getProfileById,
     transmissions,
-    receivedPulses,
-    unreadPulsesCount,
     hasMutualPulse,
     setActiveView,
     setSelectedProfile,
@@ -118,23 +115,19 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
   const groupsCtx = useGroupsOptional();
   const groupsEnabled = featureFlags?.groupsEnabled ?? true;
 
-  const [chatFilter, setChatFilter] = useState<"chats" | "groups" | "pulses">(
-    () => {
-      if (initialSection === "groups" && groupsEnabled) return "groups";
-      if (initialSection === "pulses") return "pulses";
-      return "chats";
-    }
+  const [chatFilter, setChatFilter] = useState<"chats" | "groups">(
+    () => (initialSection === "groups" && groupsEnabled ? "groups" : "chats")
   );
 
   useEffect(() => {
     if (initialSection === "groups" && groupsEnabled) {
       setChatFilter("groups");
-    } else if (initialSection === "pulses") {
-      setChatFilter("pulses");
     } else if (initialSection === "chats") {
       setChatFilter("chats");
+    } else if (!groupsEnabled && chatFilter === "groups") {
+      setChatFilter("chats");
     }
-  }, [initialSection, groupsEnabled]);
+  }, [initialSection, groupsEnabled, chatFilter]);
   const [chatSubFilter, setChatSubFilter] = useState<"all" | "unread" | "hosting">("all");
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -152,34 +145,6 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
     return map;
   }, [profiles, knownProfiles]);
 
-  // Received pulses enriched & filtered
-  const enrichedReceivedPulses = useMemo(() => {
-    return receivedPulses
-      .filter((pulse) => !isGhostOrMockProfileId(pulse.fromProfileId))
-      .map((pulse) => ({
-        ...pulse,
-        profile:
-          profilesMap.get(pulse.fromProfileId) ||
-          (pulse.fromCodename
-            ? profilesMap.get(pulse.fromCodename.toLowerCase())
-            : undefined) ||
-          (getProfileById ? getProfileById(pulse.fromProfileId) : undefined) ||
-          createFallbackProfile(pulse.fromProfileId || "usuario"),
-      }))
-      .filter((item) => !(item.profile && isGhostOrMockProfile(item.profile)))
-      .sort(
-        (a, b) =>
-          new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
-      );
-  }, [receivedPulses, profilesMap, getProfileById]);
-
-  const mutualPulseProfiles = useMemo(() => {
-    if (!hasMutualPulse) return [];
-    return enrichedReceivedPulses.filter(
-      (p) => p.profile && hasMutualPulse(p.profile.id)
-    );
-  }, [enrichedReceivedPulses, hasMutualPulse]);
-
   const conversationPartnerIds = useMemo(() => {
     const ids = new Set<string>();
     Object.entries(chatMessages).forEach(([id, msgs]) => {
@@ -194,16 +159,8 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
         ids.add(id);
       }
     });
-    if (hasMutualPulse) {
-      enrichedReceivedPulses.forEach((pulse) => {
-        if (pulse.profile && hasMutualPulse(pulse.profile.id)) {
-          if (isGhostOrMockProfileId(pulse.profile.id)) return;
-          ids.add(pulse.profile.id);
-        }
-      });
-    }
     return Array.from(ids);
-  }, [chatMessages, transmissions, enrichedReceivedPulses, hasMutualPulse]);
+  }, [chatMessages, transmissions]);
 
   // Priority sorting: newest interaction date first, tie-breaking by unread
   const profilesWithInteractions = useMemo(() => {
@@ -305,8 +262,8 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
   const myGroupsCount = groupsCtx?.myGroups?.length ?? 0;
 
   // Canonical inbox tabs with Dual-Theme TacticalBadge counters
-  const tabItems = useMemo<SegmentedTabItem<"chats" | "groups" | "pulses">[]>(() => {
-    const items: SegmentedTabItem<"chats" | "groups" | "pulses">[] = [
+  const tabItems = useMemo<SegmentedTabItem<"chats" | "groups">[]>(() => {
+    const items: SegmentedTabItem<"chats" | "groups">[] = [
       {
         id: "chats",
         label: "Chats",
@@ -340,21 +297,6 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
       });
     }
 
-    items.push({
-      id: "pulses",
-      label: pickLang(language, "Toques", "Pulses", "Toques"),
-      badge:
-        unreadPulsesCount > 0 ? (
-          <TacticalBadge variant="danger" size="xs" pulse>
-            {unreadPulsesCount}
-          </TacticalBadge>
-        ) : enrichedReceivedPulses.length > 0 ? (
-          <TacticalBadge variant="neutral" size="xs">
-            {enrichedReceivedPulses.length}
-          </TacticalBadge>
-        ) : undefined,
-    });
-
     return items;
   }, [
     language,
@@ -363,8 +305,6 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
     myGroupsCount,
     profilesWithInteractions.length,
     unreadChatProfiles.length,
-    unreadPulsesCount,
-    enrichedReceivedPulses.length,
   ]);
 
   const hasLiveEncounters = todayUpcomingDates.length > 0;
@@ -379,27 +319,29 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
 
   const commandControls = (
     <div className="space-y-2.5">
-      <SegmentedTabGroup
-        idPrefix="chat-inbox"
-        tabs={tabItems}
-        activeTab={chatFilter}
-        onChange={(id) => {
-          const nextTab = id as typeof chatFilter;
-          setChatFilter(nextTab);
-          if (pathname === "/chat") {
-            router.replace(nextTab === "chats" ? "/chat" : `/chat?tab=${nextTab}`);
-          }
-        }}
-        variant="obsidian"
-        size="default"
-        className="w-full"
-        ariaLabel={pickLang(
-          language,
-          "Bandeja de comunicación",
-          "Communication inbox",
-          "Caixa de mensagens"
-        )}
-      />
+      {tabItems.length > 1 && (
+        <SegmentedTabGroup
+          idPrefix="chat-inbox"
+          tabs={tabItems}
+          activeTab={chatFilter}
+          onChange={(id) => {
+            const nextTab = id as typeof chatFilter;
+            setChatFilter(nextTab);
+            if (pathname === "/chat") {
+              router.replace(nextTab === "chats" ? "/chat" : `/chat?tab=${nextTab}`);
+            }
+          }}
+          variant="obsidian"
+          size="default"
+          className="w-full"
+          ariaLabel={pickLang(
+            language,
+            "Bandeja de comunicación",
+            "Communication inbox",
+            "Caixa de mensagens"
+          )}
+        />
+      )}
 
       {chatFilter === "chats" &&
         (profilesWithInteractions.length > 0 || Boolean(normalizedQuery)) && (
@@ -481,12 +423,21 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
             />
           }
           title={pickLang(language, "Mensajes", "Messages", "Mensagens")}
-          subtitle={pickLang(
-            language,
-            "Chats privados, grupos y toques",
-            "Private chats, groups & taps",
-            "Conversas privadas, grupos e toques"
-          )}
+          subtitle={
+            groupsEnabled
+              ? pickLang(
+                  language,
+                  "Chats privados y grupos",
+                  "Private chats & groups",
+                  "Conversas privadas e grupos"
+                )
+              : pickLang(
+                  language,
+                  "Chats privados",
+                  "Private chats",
+                  "Conversas privadas"
+                )
+          }
           bottomSlot={commandControls}
         />
       )}
@@ -607,7 +558,7 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
         </section>
       )}
 
-      {/* NIVEL 3 & 4: BANDEJA DE CONVERSACIONES, GRUPOS O PESTAÑA TOQUES */}
+      {/* NIVEL 3 & 4: BANDEJA DE CONVERSACIONES O GRUPOS */}
       {chatFilter === "groups" && groupsEnabled ? (
         <div
           id="panel-chat-inbox-groups"
@@ -615,14 +566,6 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
           aria-labelledby="chat-inbox-tab-groups"
         >
           <GroupsTabView />
-        </div>
-      ) : chatFilter === "pulses" ? (
-        <div
-          id="panel-chat-inbox-pulses"
-          role="tabpanel"
-          aria-labelledby="chat-inbox-tab-pulses"
-        >
-          <PulsesView onOpenChat={onOpenChat} embedded={true} />
         </div>
       ) : (
         <div
@@ -643,12 +586,7 @@ export const DarkroomListView: React.FC<DarkroomListViewProps> = ({
                   m.senderId !== "me" && m.senderId !== "system" && !m.isRead
               ).length;
 
-              const isMatch = Boolean(
-                hasMutualPulse?.(profile.id) ||
-                  mutualPulseProfiles.some(
-                    (p) => p.profile?.id === profile.id
-                  )
-              );
+              const isMatch = Boolean(hasMutualPulse?.(profile.id));
 
               // Synthesized Dual-Theme snippet (100% Lucide icons, zero raw emojis/mono)
               let snippetContent: React.ReactNode = null;

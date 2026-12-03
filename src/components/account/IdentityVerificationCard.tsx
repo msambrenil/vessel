@@ -18,11 +18,11 @@ import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import { pickLang } from "@/lib/i18n/localize";
 import {
-  AlertBanner,
   BrutalistButton,
   InfoMetricTile,
-  SectionHeroHeader,
+  SectionBlockHeader,
   StealthCard,
+  TacticalBadge,
 } from "@/components/ui";
 
 export const IdentityVerificationCard: React.FC = () => {
@@ -72,19 +72,18 @@ export const IdentityVerificationCard: React.FC = () => {
     <StealthCard
       tone="card"
       padding="md"
-      radius="lg"
+      radius="xl"
       elevated={false}
       testId="identity-verification-card"
-      className="space-y-4 select-none"
+      className="space-y-4 select-none h-full"
     >
-      <SectionHeroHeader
-        compact
-        variant={isVerified ? "mint" : "blood"}
+      <SectionBlockHeader
+        tone={isVerified ? "emerald" : "blood"}
         icon={
           isVerified ? (
-            <ShieldCheck className="w-5 h-5" />
+            <ShieldCheck className="w-4.5 h-4.5" />
           ) : (
-            <ShieldAlert className="w-5 h-5" />
+            <ShieldAlert className="w-4.5 h-4.5" />
           )
         }
         title={pickLang(
@@ -99,15 +98,17 @@ export const IdentityVerificationCard: React.FC = () => {
           "Anti-bot protection and facial privacy",
           "Proteção contra fakes e privacidade facial"
         )}
-        tag={
-          isVerified
-            ? pickLang(language, "Verificado", "Verified", "Verificado")
-            : pickLang(language, "Pendiente", "Unverified", "Pendente")
+        badge={
+          <TacticalBadge variant={isVerified ? "emerald" : "blood"} size="xs">
+            {isVerified
+              ? pickLang(language, "Verificado", "Verified", "Verificado")
+              : pickLang(language, "Pendiente", "Unverified", "Pendente")}
+          </TacticalBadge>
         }
       />
 
       {isVerified ? (
-        <div className="space-y-3">
+        <div className="space-y-3 border-t border-glass-rim/25 pt-3.5">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <InfoMetricTile
               icon={<Check className="w-4 h-4" />}
@@ -193,23 +194,29 @@ export const IdentityVerificationCard: React.FC = () => {
           </BrutalistButton>
         </div>
       ) : (
-        <div className="space-y-3">
-          <AlertBanner
-            tone="danger"
-            icon={<ShieldAlert className="w-4 h-4" />}
-            title={pickLang(
-              language,
-              "Verificación de identidad requerida",
-              "Identity verification required",
-              "Verificação de identidade necessária"
-            )}
-            description={pickLang(
-              language,
-              "Para evitar perfiles falsos y bots, VESSEL valida que sos una persona real. Podés mantener tu foto difuminada en Modo Niebla y conservar el sello verificado.",
-              "To prevent fake accounts and bots, VESSEL verifies real people while letting you keep your photo blurred in Fog Mode.",
-              "Para evitar perfis falsos, o VESSEL valida que você é uma pessoa real. Você pode manter sua foto desfocada no Modo Névoa com selo verificado."
-            )}
-          />
+        <div className="space-y-3 border-t border-glass-rim/25 pt-3.5">
+          <div className="flex items-start gap-2.5 rounded-xl bg-bloodNeon/10 px-3.5 py-2.5 text-xs font-sans text-glass-primary leading-relaxed">
+            <ShieldAlert
+              className="w-4 h-4 text-[var(--vessel-crimson-ink)] shrink-0 mt-0.5"
+              aria-hidden="true"
+            />
+            <p className="text-glass-secondary">
+              <strong className="text-glass-primary">
+                {pickLang(
+                  language,
+                  "Verificación pendiente: ",
+                  "Verification required: ",
+                  "Verificação pendente: "
+                )}
+              </strong>
+              {pickLang(
+                language,
+                "Validamos que sos una persona real para evitar bots. Podés mantener tu foto difuminada en Modo Niebla y conservar el sello.",
+                "We verify real people to prevent bots while letting you keep your photo blurred in Fog Mode.",
+                "Validamos que você é uma pessoa real. Você pode manter sua foto desfocada no Modo Névoa com selo verificado."
+              )}
+            </p>
+          </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <InfoMetricTile

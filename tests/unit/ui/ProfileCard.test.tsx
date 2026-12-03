@@ -369,8 +369,10 @@ describe("ProfileCard — Píldora de Telemetría Táctica & Ausencia de Colisi�
       expect(screen.getByText("Alias Personalizado")).toBeInTheDocument();
       expect(screen.getByText(`(${targetProfile.codename})`)).toBeInTheDocument();
 
-      // Debe reflejar el conteo de toques +3
-      expect(screen.getByText("+3")).toBeInTheDocument();
+      // El botón de toque refleja estado activo (1-tap sin contador +N)
+      const toqueBtn = screen.getByTestId(`quick-toque-btn-${targetProfile.id}`);
+      expect(toqueBtn).toHaveAttribute("aria-pressed", "true");
+      expect(screen.queryByText("+3")).toBeNull();
 
       // Al hacer click en favorito, debe llamar a onToggleFavorite provisto
       const favBtn = screen.getByTestId(`profile-favorite-toggle-${targetProfile.id}`);
@@ -379,7 +381,6 @@ describe("ProfileCard — Píldora de Telemetría Táctica & Ausencia de Colisi�
       expect(mockToggleFav).toHaveBeenCalledWith(targetProfile.id);
 
       // Al hacer click en toque, debe llamar a onTransmitSignal provisto
-      const toqueBtn = screen.getByTestId(`quick-toque-btn-${targetProfile.id}`);
       fireEvent.click(toqueBtn);
       expect(mockTransmit).toHaveBeenCalledWith(targetProfile.id);
 
@@ -387,6 +388,79 @@ describe("ProfileCard — Píldora de Telemetría Táctica & Ausencia de Colisi�
       const chatBtn = screen.getByTestId(`quick-chat-btn-${targetProfile.id}`);
       expect(chatBtn.className).not.toContain("border-white/15");
       expect(chatBtn.className).toContain("border-0");
+    });
+
+    it("muestra los 3 estados visuales de toque en ProfileCard (Te tocó, Onda mutua y Toque enviado)", () => {
+      const targetProfile = createMockProfile({ distanceMeters: 250 });
+
+      const { rerender } = render(
+        <ProfileCard
+          profile={targetProfile}
+          onSelect={mockOnSelect}
+          onOpenChat={mockOnOpenChat}
+          isFavorite={false}
+          onToggleFavorite={vi.fn()}
+          signalCount={0}
+          hasReceivedPulse={true}
+          hasUnreadReceivedPulse={true}
+          hasMutualPulse={false}
+          language="es"
+          isUnlimited={false}
+        />
+      );
+
+      const cardArticle = screen.getByTestId(`profile-card-${targetProfile.id}`);
+      expect(cardArticle.className).toContain("ring-[#FF6F59]");
+      expect(cardArticle.className).toContain("vessel-tap-card-glow");
+      expect(screen.getByTestId(`incoming-tap-aura-${targetProfile.id}`)).toBeInTheDocument();
+      const incomingBadge = screen.getByTestId(`tap-status-badge-${targetProfile.id}`);
+      expect(incomingBadge).toHaveTextContent("Te tocó");
+      expect(incomingBadge.className).toContain("vessel-tap-ripple-strong");
+      const toqueBtn = screen.getByTestId(`quick-toque-btn-${targetProfile.id}`);
+      expect(toqueBtn).toHaveAttribute("aria-pressed", "false");
+      expect(toqueBtn.className).toContain("vessel-tap-ping-btn");
+
+      // Estado 2: Onda mutua
+      rerender(
+        <ProfileCard
+          profile={targetProfile}
+          onSelect={mockOnSelect}
+          onOpenChat={mockOnOpenChat}
+          isFavorite={false}
+          onToggleFavorite={vi.fn()}
+          signalCount={1}
+          hasReceivedPulse={true}
+          hasUnreadReceivedPulse={false}
+          hasMutualPulse={true}
+          language="es"
+          isUnlimited={false}
+        />
+      );
+
+      const mutualBadge = screen.getByTestId(`tap-status-badge-${targetProfile.id}`);
+      expect(mutualBadge).toHaveTextContent("Onda mutua");
+      expect(mutualBadge.className).toContain("vessel-tap-pop");
+      expect(screen.getByTestId(`quick-chat-btn-${targetProfile.id}`).className).toContain("bg-emerald-500");
+
+      // Estado 3: Toque enviado solamente (foto limpia sin tap badge arriba ni +N)
+      rerender(
+        <ProfileCard
+          profile={targetProfile}
+          onSelect={mockOnSelect}
+          onOpenChat={mockOnOpenChat}
+          isFavorite={false}
+          onToggleFavorite={vi.fn()}
+          signalCount={1}
+          hasReceivedPulse={false}
+          hasUnreadReceivedPulse={false}
+          hasMutualPulse={false}
+          language="es"
+          isUnlimited={false}
+        />
+      );
+
+      expect(screen.queryByTestId(`tap-status-badge-${targetProfile.id}`)).toBeNull();
+      expect(screen.getByTestId(`quick-toque-btn-${targetProfile.id}`)).toHaveAttribute("aria-pressed", "true");
     });
 
     it("muestra el badge de afinidad mutua cuando hay kinks compartidos", () => {

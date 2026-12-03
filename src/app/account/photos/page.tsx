@@ -45,8 +45,8 @@ export default function AccountPhotosPage() {
         )}
         subtitle={pickLang(
           language,
-          "Fotos públicas y álbumes con llave",
-          "Public photos and locked vaults",
+          "Fotos públicas y álbumes privados",
+          "Public photos and private albums",
           "Fotos públicas e álbuns privados"
         )}
       />

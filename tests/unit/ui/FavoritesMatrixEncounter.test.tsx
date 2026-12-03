@@ -54,7 +54,6 @@ vi.mock("@/context/VesselContext", () => ({
   }),
   useDiary: () => ({
     diaryEntries: [],
-    diaryStats: { totalEncounters: 0, completedEncounters: 0, repeatPercentage: 80 },
     doxyPepTrackers: [],
     addDoxyPepTracker: vi.fn(),
     deleteDiaryEntry: vi.fn(),
@@ -110,7 +109,6 @@ vi.mock("@/context/VesselContext", () => ({
     openCreateDiaryModal: vi.fn(),
     openItsExposureModal: vi.fn(),
     diaryEntries: [],
-    diaryStats: { totalEncounters: 0, completedEncounters: 0, repeatPercentage: 80 },
     doxyPepTrackers: [],
     addDoxyPepTracker: vi.fn(),
     deleteDiaryEntry: vi.fn(),

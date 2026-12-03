@@ -47,6 +47,24 @@ vi.mock("@/context/domains/SettingsContext", () => ({
   }),
 }));
 
+const mockDiaryBridge = {
+  entries: [] as any[],
+  addDiaryEntry: vi.fn(),
+  updateDiaryEntry: vi.fn(),
+  deleteDiaryEntry: vi.fn(),
+  validateEncounter: vi.fn(),
+};
+
+vi.mock("@/context/domains/DiaryContext", () => ({
+  useDiaryOptional: () => ({
+    diaryEntries: mockDiaryBridge.entries,
+    addDiaryEntry: mockDiaryBridge.addDiaryEntry,
+    updateDiaryEntry: mockDiaryBridge.updateDiaryEntry,
+    deleteDiaryEntry: mockDiaryBridge.deleteDiaryEntry,
+    validateEncounter: mockDiaryBridge.validateEncounter,
+  }),
+}));
+
 describe("Fase 4 — El Pacto: Deslizador y Gestión Táctica", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -245,6 +263,68 @@ describe("Fase 4 — El Pacto: Deslizador y Gestión Táctica", () => {
 
       fireEvent.click(screen.getByText("Completar"));
       expect(screen.getByTestId("exp-status")).toHaveTextContent("completed");
+    });
+
+    it("confirmPact no duplica entradas futuras en Agenda y completePact registra el encuentro en Historial", async () => {
+      mockDiaryBridge.entries = [];
+
+      const DiaryLifecycleTester: React.FC = () => {
+        const { proposePact, confirmPact, completePact, getPactByChatId } = usePact();
+        const pact = getPactByChatId("partner_diary_sync");
+        return (
+          <div>
+            <button
+              onClick={() =>
+                proposePact({
+                  chatId: "partner_diary_sync",
+                  partnerId: "partner_diary_sync",
+                  whenLabel: "Hoy 23:00",
+                  placeType: "host_partner",
+                  publicZone: "Palermo Soho",
+                })
+              }
+            >
+              Proponer Sync
+            </button>
+            <button onClick={() => pact && confirmPact(pact.id)}>Confirmar Sync</button>
+            <button onClick={() => pact && completePact(pact.id, "Todo excelente")}>
+              Completar Sync
+            </button>
+          </div>
+        );
+      };
+
+      render(
+        <PactProvider>
+          <DiaryLifecycleTester />
+        </PactProvider>
+      );
+
+      fireEvent.click(screen.getByText("Proponer Sync"));
+      fireEvent.click(screen.getByText("Confirmar Sync"));
+
+      await waitFor(() => {
+        expect(mockDiaryBridge.addDiaryEntry).not.toHaveBeenCalled();
+      });
+
+      fireEvent.click(screen.getByText("Completar Sync"));
+
+      expect(mockDiaryBridge.validateEncounter).toHaveBeenCalledWith(
+        "partner_diary_sync",
+        "pact_completed"
+      );
+      expect(mockDiaryBridge.addDiaryEntry).toHaveBeenCalledTimes(1);
+      expect(mockDiaryBridge.addDiaryEntry).toHaveBeenCalledWith(
+        expect.objectContaining({
+          isUpcoming: false,
+          ticketId: expect.stringMatching(/^pact_/),
+          location: expect.objectContaining({
+            name: "Palermo Soho",
+            category: "their_place",
+          }),
+          privateNotes: "Todo excelente",
+        })
+      );
     });
   });
 

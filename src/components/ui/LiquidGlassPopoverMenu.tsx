@@ -14,12 +14,21 @@ import { Check } from "lucide-react";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import { VESSEL_TOKENS } from "./design-system/tokens";
 
+export type LiquidGlassPopoverItemTone =
+  | "default"
+  | "sky"
+  | "emerald"
+  | "amber"
+  | "violet"
+  | "danger";
+
 export interface LiquidGlassPopoverItem {
   id: string;
   label: string;
   subtitle?: string;
   icon?: React.ReactNode;
   badge?: React.ReactNode;
+  tone?: LiquidGlassPopoverItemTone;
   active?: boolean;
   disabled?: boolean;
   destructive?: boolean;
@@ -323,6 +332,33 @@ export const LiquidGlassPopoverMenu: React.FC<LiquidGlassPopoverMenuProps> = ({
                           const flatIdx = runningFlatIndex;
                           const isHighlighted = flatIdx === focusedFlatIndex;
 
+                          const resolvedTone: LiquidGlassPopoverItemTone =
+                            item.tone || (item.destructive ? "danger" : "default");
+                          const usesTonalBadge = resolvedTone !== "default";
+                          const tonalBadgeClasses: Record<
+                            Exclude<LiquidGlassPopoverItemTone, "default">,
+                            string
+                          > = {
+                            sky: "bg-sky-500/15 text-[var(--vessel-sky-ink)]",
+                            emerald: "bg-emerald-500/15 text-[var(--vessel-sage-ink)]",
+                            amber: "bg-amber-500/18 text-[var(--vessel-amber-ink)]",
+                            violet: "bg-electricViolet/15 text-[var(--vessel-accent-ink)]",
+                            danger: "bg-bloodNeon/18 text-bloodNeon",
+                          };
+                          const labelToneClasses: Record<
+                            LiquidGlassPopoverItemTone,
+                            string
+                          > = {
+                            default: item.active
+                              ? "text-glass-primary font-semibold"
+                              : "text-glass-primary",
+                            sky: "text-glass-primary font-medium",
+                            emerald: "text-glass-primary font-medium",
+                            amber: "text-[var(--vessel-amber-ink)] font-medium",
+                            violet: "text-glass-primary font-medium",
+                            danger: "text-[var(--vessel-crimson-ink)] font-semibold",
+                          };
+
                           return (
                             <button
                               key={item.id}
@@ -343,11 +379,7 @@ export const LiquidGlassPopoverMenu: React.FC<LiquidGlassPopoverMenuProps> = ({
                                 setOpen(false);
                               }}
                               className={`relative w-full min-h-[44px] px-3 py-2 rounded-[14px] flex items-center justify-between gap-2.5 text-left transition-colors focus:outline-none disabled:opacity-40 disabled:pointer-events-none cursor-pointer ${
-                                item.destructive
-                                  ? "text-rose-500"
-                                  : item.active
-                                    ? "text-glass-primary font-semibold"
-                                    : "text-glass-primary"
+                                labelToneClasses[resolvedTone]
                               }`}
                             >
                               {isHighlighted && !item.disabled && (
@@ -369,13 +401,15 @@ export const LiquidGlassPopoverMenu: React.FC<LiquidGlassPopoverMenuProps> = ({
                                 {item.icon && (
                                   <span
                                     aria-hidden="true"
-                                    className={`shrink-0 ${
-                                      item.destructive
-                                        ? "text-bloodNeon"
-                                        : item.active
-                                          ? "text-[var(--vessel-accent-ink)]"
-                                          : "text-glass-secondary"
-                                    }`}
+                                    className={
+                                      usesTonalBadge
+                                        ? `w-8 h-8 rounded-[10px] flex items-center justify-center shrink-0 ${tonalBadgeClasses[resolvedTone]}`
+                                        : `shrink-0 ${
+                                            item.active
+                                              ? "text-[var(--vessel-accent-ink)]"
+                                              : "text-glass-secondary"
+                                          }`
+                                    }
                                   >
                                     {item.icon}
                                   </span>

@@ -18,6 +18,7 @@ import {
   Users,
   ShieldCheck,
   Plane,
+  Zap,
 } from "lucide-react";
 import { ResponsiveImage } from "@/components/ui";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
@@ -56,6 +57,8 @@ export interface ProfileCardProps {
   openUnlimitedModal?: () => void;
   activeSignal?: UserSignal | null;
   hasMutualPulse?: boolean;
+  hasReceivedPulse?: boolean;
+  hasUnreadReceivedPulse?: boolean;
   duoModeEnabled?: boolean;
 }
 
@@ -75,6 +78,8 @@ interface PureProfileCardProps extends ProfileCardProps {
   openUnlimitedModal?: () => void;
   activeSignal?: UserSignal | null;
   hasMutualPulse?: boolean;
+  hasReceivedPulse?: boolean;
+  hasUnreadReceivedPulse?: boolean;
   duoModeEnabled: boolean;
 }
 
@@ -111,6 +116,8 @@ const PureProfileCardComponent: React.FC<PureProfileCardProps> = ({
   openUnlimitedModal,
   activeSignal,
   hasMutualPulse = false,
+  hasReceivedPulse = false,
+  hasUnreadReceivedPulse: _hasUnreadReceivedPulse = false,
   duoModeEnabled = false,
 }) => {
   const t = propsT ?? getCachedTranslations(language);
@@ -152,6 +159,19 @@ const PureProfileCardComponent: React.FC<PureProfileCardProps> = ({
   const isDistant = !profile.isCurrentUser && effectiveDistanceForGate > maxFreeRadarDistanceMeters;
   const isLockedByDistance = isDistant && !isUnlimited;
   const isQuotaLocked = Boolean(isLockedByGridLimit && !isUnlimited && !profile.isCurrentUser);
+
+  const hasSentTap = signalCount > 0;
+  const isMutualTap = Boolean(
+    !profile.isCurrentUser &&
+      !isQuotaLocked &&
+      (hasMutualPulse || (hasReceivedPulse && hasSentTap))
+  );
+  const isIncomingTapOnly = Boolean(
+    !profile.isCurrentUser &&
+      !isQuotaLocked &&
+      hasReceivedPulse &&
+      !isMutualTap
+  );
 
   const roleDisplay = getRoleDisplayLabel(profile.role, language, t);
   const roleAction = getRoleActionMeta(profile.role, language, profile.codename, t);
@@ -251,7 +271,9 @@ const PureProfileCardComponent: React.FC<PureProfileCardProps> = ({
       data-cinema-surface="true"
       onClick={handleCardClick}
       className={`@container group relative aspect-[4/5] bg-obsidian-surface rounded-[20px] overflow-hidden cursor-pointer select-none outline-none border-0 transition-all duration-300 transform active:scale-[0.985] shadow-card-elevation hover:shadow-xl [&:has(button[data-card-primary="true"]:focus-visible)]:ring-2 [&:has(button[data-card-primary="true"]:focus-visible)]:ring-electricViolet ${
-        isPaidMember
+        isIncomingTapOnly
+          ? "ring-2 ring-[#FF6F59] vessel-tap-card-glow"
+          : isPaidMember
           ? "shadow-card-elevation"
           : profile.isCurrentUser
           ? "ring-2 ring-electricViolet/60 shadow-card-elevation"
@@ -284,6 +306,15 @@ const PureProfileCardComponent: React.FC<PureProfileCardProps> = ({
           data-testid="nightlife-card-aura"
           className="absolute inset-0 bg-gradient-to-t from-electricViolet/18 via-transparent to-amber-500/10 pointer-events-none z-10"
           aria-hidden="true"
+        />
+      )}
+
+      {/* Aura coral respirante en el borde superior cuando te tiraron un toque */}
+      {isIncomingTapOnly && (
+        <div
+          data-testid={`incoming-tap-aura-${profile.id}`}
+          aria-hidden="true"
+          className="absolute inset-0 pointer-events-none z-10 rounded-[20px] bg-[radial-gradient(125%_48%_at_50%_0%,rgba(255,111,89,0.36)_0%,transparent_66%)] vessel-tap-aura-breathe"
         />
       )}
 
@@ -432,6 +463,33 @@ const PureProfileCardComponent: React.FC<PureProfileCardProps> = ({
               </span>
             </BrutalistButton>
           )}
+
+          {/* Estado de Toque recibido / Onda mutua (compacto Cinema, foto >80% libre) */}
+          {isMutualTap ? (
+            <TacticalBadge
+              cinema
+              variant="emerald"
+              size="xs"
+              data-testid={`tap-status-badge-${profile.id}`}
+              icon={<Zap className="w-2.5 h-2.5 fill-current" />}
+              title={pickLang(language, "Onda mutua", "Mutual vibe", "Clima mútuo")}
+              className="px-2 py-0.5 vessel-tap-pop"
+            >
+              {pickLang(language, "Onda mutua", "Mutual vibe", "Clima mútuo")}
+            </TacticalBadge>
+          ) : isIncomingTapOnly ? (
+            <TacticalBadge
+              cinema
+              variant="violet"
+              size="xs"
+              data-testid={`tap-status-badge-${profile.id}`}
+              icon={<Flame className="w-3 h-3 fill-current text-white vessel-tap-flame" />}
+              title={pickLang(language, "Te tocó", "Tapped you", "Te tocou")}
+              className="px-2.5 py-0.5 !bg-gradient-to-r !from-[#E05A47] !via-[#F46B57] !to-[#FF8B6B] !text-white !ring-1 !ring-inset !ring-white/40 font-bold shadow-[0_6px_20px_-2px_rgba(236,107,86,0.85)] vessel-tap-ripple-strong"
+            >
+              {pickLang(language, "Te tocó", "Tapped you", "Te tocou")}
+            </TacticalBadge>
+          ) : null}
 
           {/* Badge de afinidad mutua cuando corresponde */}
           {!profile.isCurrentUser && !isQuotaLocked && mutualMatches.length > 0 ? (
@@ -624,6 +682,7 @@ const PureProfileCardComponent: React.FC<PureProfileCardProps> = ({
                   size="compact-icon"
                   data-testid={`quick-toque-btn-${profile.id}`}
                   disabled={profile.isCurrentUser}
+                  aria-pressed={hasSentTap}
                   onClick={(e) => {
                     e.stopPropagation();
                     if (profile.isCurrentUser) return;
@@ -635,30 +694,46 @@ const PureProfileCardComponent: React.FC<PureProfileCardProps> = ({
                     audioEngine.playSubBass(65, 0.15);
                     onTransmitSignal(profile.id);
                   }}
-                  title={pickLang(language, "Tirar toque directo", "Send quick tap", "Mandar toque rápido")}
-                  aria-label={pickLang(
-                    language,
-                    `Tirar toque a ${profile.codename}`,
-                    `Send tap to ${profile.codename}`,
-                    `Mandar toque para ${profile.codename}`
-                  )}
+                  title={
+                    hasSentTap
+                      ? pickLang(language, "Toque enviado (tocá para quitar)", "Tap sent (tap to remove)", "Toque enviado (toque para remover)")
+                      : isIncomingTapOnly
+                      ? pickLang(language, "Devolver toque", "Tap back", "Retribuir toque")
+                      : pickLang(language, "Tirar toque directo", "Send quick tap", "Mandar toque rápido")
+                  }
+                  aria-label={
+                    isIncomingTapOnly
+                      ? pickLang(
+                          language,
+                          `Devolver toque a ${profile.codename}`,
+                          `Tap back ${profile.codename}`,
+                          `Retribuir toque para ${profile.codename}`
+                        )
+                      : pickLang(
+                          language,
+                          `Tirar toque a ${profile.codename}`,
+                          `Send tap to ${profile.codename}`,
+                          `Mandar toque para ${profile.codename}`
+                        )
+                  }
                   className={`relative w-8 h-8 min-w-0 min-h-0 p-0 rounded-full border-0 flex items-center justify-center transition-all shadow-md ${VESSEL_TOKENS.touch.hitSlop} ${
-                    signalCount > 0
-                      ? "bg-electricViolet hover:bg-electricViolet-glow text-white"
+                    hasSentTap
+                      ? "bg-electricViolet hover:bg-electricViolet-glow text-white vessel-tap-pop"
+                      : isIncomingTapOnly
+                      ? "bg-gradient-to-br from-[#FF7A63] to-[#D94A38] hover:from-[#FF8B75] hover:to-[#E05A47] text-white ring-2 ring-inset ring-white/60 shadow-[0_0_20px_rgba(255,111,89,0.85)] vessel-tap-ping-btn"
                       : "bg-[#14110F]/86 hover:bg-[#241F1C] text-[#FF8D7A] ring-1 ring-inset ring-white/20"
                   }`}
                 >
                   <Flame
                     aria-hidden="true"
-                    className={`w-3.5 h-3.5 transition-transform duration-200 ${
-                      signalCount > 0 ? "scale-105 fill-current text-white" : "text-[#FF8D7A]"
+                    className={`transition-transform duration-200 ${
+                      hasSentTap
+                        ? "w-3.5 h-3.5 scale-105 fill-current text-white"
+                        : isIncomingTapOnly
+                        ? "w-4 h-4 fill-current text-white vessel-tap-flame"
+                        : "w-3.5 h-3.5 text-[#FF8D7A]"
                     }`}
                   />
-                  {signalCount > 0 && (
-                    <span className="absolute -top-1.5 -right-1.5 px-1 min-w-[16px] h-4 rounded-full bg-[#14110F] text-[#FF9E8C] ring-1 ring-white/15 text-[9px] font-sans font-bold tabular-nums flex items-center justify-center shadow-xs pointer-events-none">
-                      +{signalCount}
-                    </span>
-                  )}
                 </BrutalistButton>
 
                 <BrutalistButton
@@ -670,7 +745,7 @@ const PureProfileCardComponent: React.FC<PureProfileCardProps> = ({
                   onClick={(e) => {
                     e.stopPropagation();
                     if (profile.isCurrentUser) return;
-                    if (isQuotaLocked || (isLockedByDistance && !isUnlimited && !hasMutualPulse)) {
+                    if (isQuotaLocked || (isLockedByDistance && !isUnlimited && !isMutualTap)) {
                       audioEngine.playSubBass(60);
                       openUnlimitedModal?.();
                       return;
@@ -682,14 +757,22 @@ const PureProfileCardComponent: React.FC<PureProfileCardProps> = ({
                       onSelect(profile);
                     }
                   }}
-                  title={pickLang(language, "Abrir chat directo", "Open direct chat", "Abrir chat direto")}
+                  title={
+                    isMutualTap
+                      ? pickLang(language, "¡Onda mutua! Abrir chat", "Mutual vibe! Open chat", "Clima mútuo! Abrir chat")
+                      : pickLang(language, "Abrir chat directo", "Open direct chat", "Abrir chat direto")
+                  }
                   aria-label={pickLang(
                     language,
                     `Abrir chat con ${profile.codename}`,
                     `Open chat with ${profile.codename}`,
                     `Abrir chat com ${profile.codename}`
                   )}
-                  className={`relative w-8 h-8 min-w-0 min-h-0 p-0 rounded-full bg-[#FAF7F2] hover:bg-white text-[#181512] border-0 flex items-center justify-center shadow-md ${VESSEL_TOKENS.touch.hitSlop}`}
+                  className={`relative w-8 h-8 min-w-0 min-h-0 p-0 rounded-full border-0 flex items-center justify-center shadow-md ${VESSEL_TOKENS.touch.hitSlop} ${
+                    isMutualTap
+                      ? "bg-emerald-500 hover:bg-emerald-400 text-[#120F0E] ring-1 ring-inset ring-white/25"
+                      : "bg-[#FAF7F2] hover:bg-white text-[#181512]"
+                  }`}
                 >
                   <MessageCircle aria-hidden="true" className="w-3.5 h-3.5 text-[#181512]" />
                 </BrutalistButton>
@@ -723,6 +806,8 @@ const PureProfileCard = React.memo(PureProfileCardComponent, (prevProps, nextPro
     prevProps.activeSignal?.isActive === nextProps.activeSignal?.isActive &&
     prevProps.activeSignal?.timeframe === nextProps.activeSignal?.timeframe &&
     prevProps.hasMutualPulse === nextProps.hasMutualPulse &&
+    prevProps.hasReceivedPulse === nextProps.hasReceivedPulse &&
+    prevProps.hasUnreadReceivedPulse === nextProps.hasUnreadReceivedPulse &&
     prevProps.duoModeEnabled === nextProps.duoModeEnabled &&
     (prevProps.mutualMatches?.length ?? 0) === (nextProps.mutualMatches?.length ?? 0)
   ) {
@@ -748,6 +833,18 @@ const ConnectedProfileCardComponent: React.FC<ProfileCardProps> = (props) => {
     : (dossier?.rating || null);
   const mutualMatches = props.mutualMatches ?? (radar.getMutualKinkMatches ? radar.getMutualKinkMatches(props.profile.kinkMatrix) : []);
   const hasMutualPulse = props.hasMutualPulse ?? (radar.hasMutualPulse ? radar.hasMutualPulse(props.profile.id) : false);
+  const matchingPulse = React.useMemo(() => {
+    const pulses = radar.receivedPulses || [];
+    const codenameLower = props.profile.codename?.toLowerCase();
+    return pulses.find(
+      (p) =>
+        p.fromProfileId === props.profile.id ||
+        (codenameLower && p.fromCodename?.toLowerCase() === codenameLower)
+    );
+  }, [radar.receivedPulses, props.profile.id, props.profile.codename]);
+  const hasReceivedPulse = props.hasReceivedPulse ?? Boolean(matchingPulse);
+  const hasUnreadReceivedPulse =
+    props.hasUnreadReceivedPulse ?? Boolean(matchingPulse && !matchingPulse.isRead);
   const language = props.language ?? settings.language;
   const resolvedT = props.t ?? settings.t;
   const isUnlimited = props.isUnlimited ?? settings.isUnlimited;
@@ -768,6 +865,8 @@ const ConnectedProfileCardComponent: React.FC<ProfileCardProps> = (props) => {
       customAlias={customAlias}
       mutualMatches={mutualMatches}
       hasMutualPulse={hasMutualPulse}
+      hasReceivedPulse={hasReceivedPulse}
+      hasUnreadReceivedPulse={hasUnreadReceivedPulse}
       language={language}
       t={resolvedT}
       isUnlimited={isUnlimited}
@@ -801,6 +900,9 @@ export const ProfileCard: React.FC<ProfileCardProps> = React.memo((props) => {
         dossierRating={props.dossierRating ?? null}
         customAlias={props.customAlias ?? null}
         mutualMatches={props.mutualMatches ?? STATIC_EMPTY_MATCHES}
+        hasMutualPulse={Boolean(props.hasMutualPulse)}
+        hasReceivedPulse={Boolean(props.hasReceivedPulse)}
+        hasUnreadReceivedPulse={Boolean(props.hasUnreadReceivedPulse)}
         language={props.language}
         isUnlimited={props.isUnlimited}
         openUnlimitedModal={props.openUnlimitedModal}

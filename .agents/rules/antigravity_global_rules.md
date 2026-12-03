@@ -40,6 +40,7 @@ Antes de dar por concluida cualquier tarea:
 4. **Higiene de Código:** No dejar archivos basura, logs temporales ni código comentado sin justificación.
 5. **No Regresión en Perfiles Sensibles:** Corroborar que la solución no degrade el rendimiento en dispositivos con batería baja (`BatteryStateEngine`), con datos móviles medidos ni vulnere la discreción de perfiles reservados.
 6. **Servidor Dev Vite & Purga Selectiva de Caché:** En ediciones normales de UI, lógica cliente o estilos, confiar en Vite HMR nativo (`http://localhost:3001`) sin matar el servidor. Ejecutar reinicio limpio del puerto `3001` (`lsof -nP -ti :3001 -sTCP:LISTEN` sin matar sockets del navegador), eliminar `node_modules/.vite` y verificar HTTP `200` en `/api/system/version` y `/radar` **únicamente** cuando se modifiquen `vite.config.mts`, `package.json` / dependencias, variables `.env*` o Vercel Functions en `api/`.
+7. **Sincronización Obligatoria del Generador de Datos de Prueba (Admin Seed):** Cada vez que se agregue, modifique o elimine una característica de la app, actualizar obligatoriamente [demoEcosystemSeed.ts](../../src/lib/firebase/demoEcosystemSeed.ts), [seedService.ts](../../src/lib/firebase/seedService.ts) (siembra y purga simétrica) y sus tests unitarios (`demoEcosystemSeed.test.ts`), garantizando que "Sembrar Demos" en `/admin` genere datos realistas y completos para probar el 100% de las funcionalidades vigentes.
 
 ---
 

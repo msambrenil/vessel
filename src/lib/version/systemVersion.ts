@@ -10,11 +10,32 @@ export interface SystemVersionEntry {
   isCurrent?: boolean;
 }
 
-export const CURRENT_SYSTEM_VERSION = "v2.23.0";
-export const SYSTEM_BUILD_TIMESTAMP = "2026-12-02T13:41:00-03:00";
-export const SYSTEM_BUILD_FORMATTED = "02/12/2026, 13:41:00 ART";
+export const CURRENT_SYSTEM_VERSION = "v2.24.0";
+export const SYSTEM_BUILD_TIMESTAMP = "2026-12-03T14:03:00-03:00";
+export const SYSTEM_BUILD_FORMATTED = "03/12/2026, 14:03:00 ART";
 
 export const SYSTEM_CHANGELOG: SystemVersionEntry[] = [
+  {
+    version: "v2.24.0",
+    releaseDate: "2026-12-03T14:03:00-03:00",
+    formattedDate: "03/12/2026, 14:03 ART",
+    title: "Rediseño Integral de Cuenta & Ajustes, Agenda Simplificada y Chats de Grupos",
+    type: "feature",
+    modules: [
+      "Sistema Unificado de Bloques (/account, /settings, /vibe, /kinks, /testimonials, /security)",
+      "Agenda & Pacto Express Simplificados (PactContext, DateDiaryView, CreateDiaryEntryModal)",
+      "Chats de Grupos en Vivo, Visor de Álbumes Centrado & Seguridad Comunitaria",
+    ],
+    description:
+      "Rediseño completo del centro de perfil, ajustes, ficha, morbos, testimonios y seguridad con ancho completo en desktop, grillas Bento multi-columna y la nueva primitiva SectionBlockHeader. Simplificación integral del ciclo de Agenda y Pactos, remediación de mensajes iniciales/en vivo en Grupos, centrado del visor de álbumes compartidos, eliminación de archivado de fotos ajenas y nuevo flujo de reportes y moderación.",
+    changes: [
+      "Centro de Identidad & Ajustes Unificados: Nueva primitiva SectionBlockHeader, ancho completo desktop en /account/settings con grilla Bento de 2 columnas, acceso directo a álbumes desde la ficha de /account, bloques enfocados en /vibe, grilla multi-columna en /kinks y botones directos 'Dejar privado' / 'Publicar' en /testimonials.",
+      "Salud y Seguridad en /account/security: Tiles superiores interactivos para saltar a cada sección, Doxy-PEP y Calendario PrEP en paralelo, 3 columnas de privacidad de ubicación con herramientas de batería integradas, verificación y karma lado a lado y grilla de límites en 2 columnas.",
+      "Agenda y Pacto Express Simplificados: Ciclo limpio en PactContext y DateDiaryView sin entradas duplicadas ocultas, confirmación en 1 toque 'Ya nos vimos' hacia Historial, nuevo formulario de registro en pantalla única (CreateDiaryEntryModal) y poda de código legado.",
+      "Chats de Grupos, Visor de Álbumes y Moderación: Mensajes iniciales en grupos con orden ascendente real y protección ante snapshots vacíos en GroupsContext; centrado con navegación por teclado en ChatMediaViewerModal; eliminación de archivar fotos ajenas y nuevo sistema de reportes/moderación.",
+    ],
+    isCurrent: true,
+  },
   {
     version: "v2.23.0",
     releaseDate: "2026-12-02T13:41:00-03:00",
@@ -34,7 +55,7 @@ export const SYSTEM_CHANGELOG: SystemVersionEntry[] = [
       "Historial Completo & Orden por Fecha en Chats: Eliminación de limit(100) y orderBy excluyente en subscribeToChatMessages, conservación e hidratación automática aunque la otra persona expire del radar y ordenamiento estricto del más nuevo al más viejo con fecha legible (formatChatInboxDate).",
       "Consistencia 'Chats' & Presencia Radar 1h: Submenú lateral en BrutalistNav y pestaña principal de /chat unificados a 'Chats'; PRESENCE_TTL_MS ampliado a 60 minutos (1 hora) en GeospatialEngine manteniendo 4 horas en Modo Fiesta.",
     ],
-    isCurrent: true,
+    isCurrent: false,
   },
   {
     version: "v2.22.0",

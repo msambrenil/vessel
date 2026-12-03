@@ -47,6 +47,7 @@ import {
   getGroupCategoryLabel,
 } from "./groupCategoryUi";
 import { GroupFormView } from "./GroupFormView";
+import { ReportUserSheet } from "@/components/safety/ReportUserSheet";
 
 interface GroupInfoViewProps {
   groupId: string;
@@ -74,7 +75,7 @@ export const GroupInfoView: React.FC<GroupInfoViewProps> = ({ groupId }) => {
   const [memberSearch, setMemberSearch] = useState("");
   const [isLeaveConfirmOpen, setIsLeaveConfirmOpen] = useState(false);
   const [isLeaving, setIsLeaving] = useState(false);
-  const [isReportConfirmOpen, setIsReportConfirmOpen] = useState(false);
+  const [isReportSheetOpen, setIsReportSheetOpen] = useState(false);
   const [codeCopied, setCodeCopied] = useState(false);
 
   const group = getGroupById(groupId);
@@ -216,19 +217,6 @@ export const GroupInfoView: React.FC<GroupInfoViewProps> = ({ groupId }) => {
     } finally {
       setIsLeaving(false);
     }
-  };
-
-  const handleReport = () => {
-    setIsReportConfirmOpen(false);
-    showToast({
-      tone: "info",
-      message: pickLang(
-        language,
-        "Reporte recibido. El equipo de moderación lo revisará.",
-        "Report received. Our moderation team will review it.",
-        "Denúncia recebida. Nossa moderação vai analisar."
-      ),
-    });
   };
 
   if (isLoading && !group) {
@@ -684,7 +672,8 @@ export const GroupInfoView: React.FC<GroupInfoViewProps> = ({ groupId }) => {
             type="button"
             variant="ghost"
             size="default"
-            onClick={() => setIsReportConfirmOpen(true)}
+            onClick={() => setIsReportSheetOpen(true)}
+            data-testid="report-group-btn"
             className="flex-1"
           >
             <Flag className="w-4 h-4" aria-hidden="true" />
@@ -712,20 +701,15 @@ export const GroupInfoView: React.FC<GroupInfoViewProps> = ({ groupId }) => {
         cancelLabel={pickLang(language, "Cancelar", "Cancel", "Cancelar")}
       />
 
-      <ConfirmDialog
-        isOpen={isReportConfirmOpen}
-        onClose={() => setIsReportConfirmOpen(false)}
-        onConfirm={handleReport}
-        tone="primary"
-        title={pickLang(language, "Reportar grupo", "Report group", "Denunciar grupo")}
-        description={pickLang(
-          language,
-          "¿Querés enviar este grupo a revisión por incumplir las normas de respeto y seguridad de VESSEL?",
-          "Send this group for moderation review?",
-          "Deseja enviar este grupo para análise por descumprir as regras de respeito e segurança do VESSEL?"
-        )}
-        confirmLabel={pickLang(language, "Enviar reporte", "Send report", "Enviar denúncia")}
-        cancelLabel={pickLang(language, "Cancelar", "Cancel", "Cancelar")}
+      <ReportUserSheet
+        isOpen={isReportSheetOpen}
+        onClose={() => setIsReportSheetOpen(false)}
+        targetType="group"
+        targetId={group.id}
+        targetName={group.name}
+        groupId={group.id}
+        groupName={group.name}
+        source="group_info"
       />
     </div>
   );

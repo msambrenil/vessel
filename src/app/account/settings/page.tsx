@@ -39,9 +39,15 @@ export default function AccountSettingsPage() {
         icon={<Sliders className="w-4 h-4" />}
         title={pickLang(
           language,
-          "Ajustes del Sistema",
-          "App Settings",
-          "Ajustes do Aplicativo"
+          "Ajustes",
+          "Settings",
+          "Ajustes"
+        )}
+        subtitle={pickLang(
+          language,
+          "Apariencia, privacidad, sonido y cuenta",
+          "Appearance, privacy, sound and account",
+          "Aparência, privacidade, som e conta"
         )}
       />
 

@@ -24,7 +24,8 @@ export interface SegmentedTabGroupProps<T extends string = string> {
   onChange: (id: T) => void;
   className?: string;
   size?: "sm" | "default";
-  variant?: "obsidian" | "violet" | "glass";
+  variant?: "obsidian" | "violet" | "glass" | "embedded";
+  fitContent?: boolean;
   testId?: string;
   ariaLabel?: string;
   idPrefix?: string;
@@ -41,6 +42,7 @@ export function SegmentedTabGroup<T extends string = string>({
   className = "",
   size = "default",
   variant = "obsidian",
+  fitContent = false,
   testId = "segmented-tab-group",
   ariaLabel = "Selector de pestañas segmentado",
   idPrefix,
@@ -69,9 +71,10 @@ export function SegmentedTabGroup<T extends string = string>({
   };
 
   const containerVariantClasses = {
-    obsidian: `${VESSEL_TOKENS.materials.satinWell} border-0`,
-    violet: `${VESSEL_TOKENS.materials.satinWell} ring-1 ring-inset ring-electricViolet/25 border-0`,
-    glass: `${VESSEL_TOKENS.materials.pill} border-0`,
+    obsidian: `${VESSEL_TOKENS.materials.satinWell} border-0 p-1`,
+    violet: `${VESSEL_TOKENS.materials.satinWell} ring-1 ring-inset ring-electricViolet/25 border-0 p-1`,
+    glass: `${VESSEL_TOKENS.materials.pill} border-0 p-1`,
+    embedded: "bg-transparent border-0 !p-0",
   };
 
   const sizeClasses = {
@@ -85,7 +88,9 @@ export function SegmentedTabGroup<T extends string = string>({
       role="tablist"
       aria-label={ariaLabel}
       suppressHydrationWarning
-      className={`m3e-connected-group flex items-center gap-1 p-1 border-0 ${VESSEL_TOKENS.concentric.segmented.outer} select-none touch-manipulation ${containerVariantClasses[variant]} ${className}`.trim()}
+      className={`m3e-connected-group ${
+        fitContent ? "m3e-connected-group--fit overflow-x-auto no-scrollbar max-w-full" : ""
+      } flex items-center gap-1 border-0 ${VESSEL_TOKENS.concentric.segmented.outer} select-none touch-manipulation ${containerVariantClasses[variant]} ${className}`.trim()}
     >
       {tabs.map((tab, index) => {
         const isActive = activeTab === tab.id;
@@ -107,7 +112,9 @@ export function SegmentedTabGroup<T extends string = string>({
             onPointerMove={updateInteractiveSpecularPointer}
             onKeyDown={(e) => handleKeyDown(e, index)}
             title={tab.title}
-            className={`m3e-connected-item relative flex-1 flex items-center justify-center gap-1.5 ${
+            className={`m3e-connected-item relative ${
+              fitContent ? "flex-none shrink-0 whitespace-nowrap" : "flex-1"
+            } flex items-center justify-center gap-1.5 ${
               VESSEL_TOKENS.concentric.segmented.inner
             } ${VESSEL_TOKENS.materials.interactive} font-sans font-semibold tracking-[-0.01em] transition-colors duration-150 cursor-pointer select-none active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary border-0 ${
               sizeClasses[size]
@@ -123,13 +130,19 @@ export function SegmentedTabGroup<T extends string = string>({
                   : undefined,
             }}
           >
-            <span className="relative z-10 flex items-center justify-center gap-1.5 min-w-0 max-w-full">
+            <span
+              className={`relative z-10 flex items-center justify-center gap-1.5 ${
+                fitContent ? "whitespace-nowrap" : "min-w-0 max-w-full"
+              }`}
+            >
               {tab.icon && (
                 <span className="inline-flex shrink-0" aria-hidden="true">
                   {tab.icon}
                 </span>
               )}
-              <span className="truncate max-w-full">{tab.label}</span>
+              <span className={fitContent ? "whitespace-nowrap" : "truncate max-w-full"}>
+                {tab.label}
+              </span>
               {tab.badge}
             </span>
           </button>

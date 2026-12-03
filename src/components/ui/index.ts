@@ -5,6 +5,7 @@ export * from "./DisclosurePanel";
 export * from "./TacticalBadge";
 export * from "./BrutalistInput";
 export * from "./SectionHeroHeader";
+export * from "./SectionBlockHeader";
 export * from "./FilterPill";
 export * from "./TelemetryPill";
 export * from "./TacticalSearchInput";

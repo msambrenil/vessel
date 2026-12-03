@@ -22,7 +22,6 @@ import {
   SegmentedTabGroup,
   FilterPill,
   BrutalistButton,
-  GlassEffectUnion,
   StealthCard,
   TacticalAvatar,
   TacticalBadge,
@@ -44,9 +43,9 @@ import {
   MapPin,
   MessageCircle,
   Star,
-  Key,
   HeartHandshake,
   Moon,
+  Check,
   ChevronRight,
   Eye,
   EyeOff,
@@ -71,7 +70,7 @@ export const DateDiaryView: React.FC = () => {
   const { profiles, getProfileById, setSelectedProfile } = useRadarMatrix();
   const { currentUserUid } = useAuth();
   const { language, t } = useSettings();
-  const { pacts, openPactSheet, completePact } = usePact();
+  const { pacts, openPactSheet, confirmPact, completePact, cancelPact } = usePact();
   const router = useRouter();
 
   const [mainTab, setMainTab] = useState<"my_day" | "my_agenda">("my_day");
@@ -150,8 +149,7 @@ export const DateDiaryView: React.FC = () => {
         p.status === "proposed" ||
         p.status === "confirmed" ||
         p.status === "accepted" ||
-        p.status === "in_progress" ||
-        p.status === "draft"
+        p.status === "in_progress"
     );
   }, [pacts]);
 
@@ -459,15 +457,16 @@ export const DateDiaryView: React.FC = () => {
           {activePactsList.length > 0 && (
             <div className="space-y-3" data-testid="active-pacts-section">
               <div className="flex items-center gap-2 px-1">
-                <span className="w-2.5 h-2.5 rounded-full bg-mintNeon animate-pulse" />
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
                 <h3 className="font-sans text-xs font-bold uppercase text-glass-primary tracking-wider">
-                  {pickLang(language, "Pactos confirmados", "Confirmed pacts", "Pactos confirmados")}
+                  {pickLang(language, "Pactos en curso", "Active pacts", "Pactos ativos")}
                 </h3>
               </div>
 
-              <div className="space-y-3">
+              <div className="grid grid-cols-1 xl:grid-cols-2 gap-3.5">
                 {activePactsList.map((pact) => {
-                  const isPartyA = pact.partyA?.userId === currentUserUid;
+                  const effectiveUid = currentUserUid || "my_profile_user";
+                  const isPartyA = pact.partyA?.userId === effectiveUid;
                   const partnerUserId = isPartyA
                     ? pact.partyB?.userId
                     : pact.partyA?.userId;
@@ -480,121 +479,133 @@ export const DateDiaryView: React.FC = () => {
                     partnerProfile?.codename ||
                     partnerUserId ||
                     pickLang(language, "Compañero", "Partner", "Parceiro");
-                  const partnerAvatar =
-                    partnerProfile?.avatarUrl ||
-                    "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=800&auto=format&fit=crop&q=80";
+                  const partnerAvatar = partnerProfile?.avatarUrl;
                   const isConfirmed =
                     pact.status === "confirmed" ||
                     pact.status === "accepted" ||
                     pact.status === "in_progress";
+                  const isProposer = Boolean(
+                    pact.proposerUid
+                      ? pact.proposerUid === effectiveUid
+                      : pact.partyA?.userId === effectiveUid
+                  );
+                  const zoneLabel =
+                    pact.publicZone ||
+                    pact.hostLocation?.addressPhase1 ||
+                    pickLang(
+                      language,
+                      "Ubicación acordada",
+                      "Agreed location",
+                      "Local combinado"
+                    );
+                  const exitLabel =
+                    pact.exitProtocol === "fast_encounter"
+                      ? pickLang(language, "Directo", "Direct", "Direto")
+                      : pact.exitProtocol === "sleepover"
+                      ? pickLang(language, "Pasar la noche", "Sleepover", "Passar a noite")
+                      : pickLang(language, "Ducha & charla", "Chill & chat", "Banho & papo");
 
                   return (
-                    <div
+                    <StealthCard
                       key={pact.id}
-                      className="p-4 rounded-3xl satin-surface-card border-0 space-y-3.5 shadow-card-elevation relative overflow-hidden text-glass-primary"
+                      tone="card"
+                      padding="md"
+                      radius="xl"
+                      className="space-y-3 text-glass-primary"
                     >
-                      <div className="flex items-center justify-between gap-2 flex-wrap">
-                        <div className="flex items-center gap-3">
-                          <img
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <TacticalAvatar
                             src={partnerAvatar}
                             alt={partnerCodename}
-                            referrerPolicy="no-referrer"
-                            onError={(e) => {
-                              e.currentTarget.style.display = "none";
-                            }}
-                            className="w-12 h-12 rounded-2xl object-cover border-0 shadow-md"
+                            codename={partnerCodename}
+                            size="sm"
+                            borderVariant={isConfirmed ? "emerald" : "violet"}
                           />
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <span className="font-mono text-sm font-black text-glass-primary uppercase">
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  audioEngine.playPulse();
+                                  if (partnerProfile) navigateToProfile(partnerProfile);
+                                  else navigateToChat(partnerId);
+                                }}
+                                className="font-sans font-bold text-sm text-glass-primary hover:text-[var(--vessel-accent-ink)] truncate text-left cursor-pointer"
+                              >
                                 {partnerCodename}
-                              </span>
+                              </button>
                               <TacticalBadge
                                 variant={isConfirmed ? "emerald" : "violet"}
                                 size="xs"
                               >
                                 {isConfirmed
                                   ? pickLang(language, "Confirmado", "Confirmed", "Confirmado")
-                                  : pickLang(language, "Pendiente", "Pending", "Pendente")}
+                                  : pickLang(language, "Propuesto", "Proposed", "Proposto")}
                               </TacticalBadge>
                             </div>
-                            <span className="font-mono text-[11px] text-glass-secondary">
-                              {pact.publicZone ||
-                                pact.hostLocation?.addressPhase1 ||
-                                pickLang(
-                                  language,
-                                  "Ubicación acordada",
-                                  "Agreed location",
-                                  "Local combinado"
-                                )}
-                            </span>
+                            <div className="flex items-center gap-1.5 text-xs font-sans text-glass-secondary mt-0.5">
+                              <MapPin className="w-3.5 h-3.5 text-emerald-500 shrink-0" aria-hidden="true" />
+                              <span className="truncate">{zoneLabel}</span>
+                            </div>
                           </div>
                         </div>
 
-                        {pact.rendezvousPin && (
-                          <div className="flex items-center gap-1.5 px-3 py-1 rounded-xl satin-well-input border-0 text-emerald-600 dark:text-mintNeon font-mono font-black text-xs shadow-inner">
-                            <Key className="w-3.5 h-3.5" />
-                            <span className="tracking-widest">
-                              PIN: {pact.rendezvousPin}
-                            </span>
-                          </div>
+                        {pact.whenLabel && (
+                          <TacticalBadge variant={isConfirmed ? "emerald" : "violet"} size="xs">
+                            {pact.whenLabel}
+                          </TacticalBadge>
                         )}
                       </div>
 
-                      <div className="flex items-center justify-between gap-2 pt-2 border-0 flex-wrap">
+                      <div className="flex items-center justify-between gap-2 pt-1 flex-wrap">
                         <span className="inline-flex items-center gap-1.5 font-sans text-xs text-glass-secondary">
                           {pact.exitProtocol === "fast_encounter" ? (
-                            <Clock className="w-3.5 h-3.5 text-electricViolet-glow shrink-0" />
+                            <Clock className="w-3.5 h-3.5 text-[var(--vessel-accent-ink)] shrink-0" aria-hidden="true" />
                           ) : pact.exitProtocol === "sleepover" ? (
-                            <Moon className="w-3.5 h-3.5 text-electricViolet-glow shrink-0" />
+                            <Moon className="w-3.5 h-3.5 text-[var(--vessel-accent-ink)] shrink-0" aria-hidden="true" />
                           ) : (
-                            <HeartHandshake className="w-3.5 h-3.5 text-electricViolet-glow shrink-0" />
+                            <HeartHandshake className="w-3.5 h-3.5 text-[var(--vessel-accent-ink)] shrink-0" aria-hidden="true" />
                           )}
-                          <span>
-                            {pact.exitProtocol === "fast_encounter"
-                              ? pickLang(language, "Sin sobremesa", "Fast exit", "Rápido e direto")
-                              : pact.exitProtocol === "sleepover"
-                              ? pickLang(language, "Pasar la noche", "Sleepover", "Passar a noite")
-                              : pickLang(language, "Ducha & charla", "Chill & chat", "Banho & papo")}
-                          </span>
+                          <span>{exitLabel}</span>
                         </span>
 
-                        <GlassEffectUnion
-                          unionId={`pact-actions-${pact.id}`}
-                          shape="control"
-                          className="flex items-center gap-2 bg-transparent p-0"
-                        >
-                          <BrutalistButton
-                            type="button"
-                            variant="glass"
-                            size="xs"
-                            onClick={() => {
-                              audioEngine.playSubBass(60);
-                              navigateToPact(pact.chatId, partnerId);
-                            }}
-                            className="font-sans text-[11px] font-semibold"
-                          >
-                            {pickLang(language, "Ver detalles", "View details", "Ver detalhes")}
-                          </BrutalistButton>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          {!isConfirmed && !isProposer && (
+                            <BrutalistButton
+                              type="button"
+                              variant="primary"
+                              size="compact"
+                              onClick={() => {
+                                audioEngine.playPulse();
+                                confirmPact(pact.id);
+                              }}
+                              className="text-xs"
+                            >
+                              <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span>{pickLang(language, "Aceptar", "Accept", "Aceitar")}</span>
+                            </BrutalistButton>
+                          )}
 
                           <BrutalistButton
                             type="button"
-                            variant="glass"
-                            size="xs"
+                            variant={isConfirmed ? "primary" : "glass"}
+                            size="compact"
                             onClick={() => {
                               audioEngine.playPulse();
                               navigateToChat(partnerId);
                             }}
-                            className="text-electricViolet-glow font-mono text-[10.5px] font-bold"
+                            className="text-xs"
                           >
-                            Chat
+                            <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>Chat</span>
                           </BrutalistButton>
 
                           {isConfirmed && (
                             <BrutalistButton
                               type="button"
-                              variant="primary"
-                              size="xs"
+                              variant="glass"
+                              size="compact"
                               onClick={() => {
                                 audioEngine.playSubBass(55);
                                 completePact(
@@ -606,15 +617,43 @@ export const DateDiaryView: React.FC = () => {
                                     "Concluído pela Agenda"
                                   )
                                 );
+                                setMainTab("my_agenda");
                               }}
-                              className="px-3 py-1.5 rounded-xl bg-mintNeon/20 hover:bg-mintNeon/30 border-0 text-mintNeon font-mono text-[10.5px] font-black transition-all cursor-pointer shadow-mint-glow"
+                              className="text-xs text-[var(--vessel-sage-ink)]"
                             >
-                              {pickLang(language, "Completado", "Done", "Concluído")}
+                              <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span>{pickLang(language, "Ya nos vimos", "We met", "Já nos vimos")}</span>
                             </BrutalistButton>
                           )}
-                        </GlassEffectUnion>
+
+                          <BrutalistButton
+                            type="button"
+                            variant="ghost"
+                            size="compact"
+                            onClick={() => {
+                              audioEngine.playSubBass(60);
+                              navigateToPact(pact.chatId, partnerId);
+                            }}
+                            className="text-xs"
+                          >
+                            {pickLang(language, "Ver pacto", "View pact", "Ver pacto")}
+                          </BrutalistButton>
+
+                          <BrutalistButton
+                            type="button"
+                            variant="ghost"
+                            size="compact"
+                            onClick={() => {
+                              audioEngine.playSubBass(40);
+                              cancelPact(pact.id);
+                            }}
+                            className="text-xs text-bloodNeon"
+                          >
+                            {pickLang(language, "Cancelar", "Cancel", "Cancelar")}
+                          </BrutalistButton>
+                        </div>
                       </div>
-                    </div>
+                    </StealthCard>
                   );
                 })}
               </div>
@@ -741,14 +780,20 @@ export const DateDiaryView: React.FC = () => {
                       <div className="flex items-center gap-1.5">
                         <BrutalistButton
                           type="button"
-                          variant="ghost"
+                          variant="glass"
                           size="compact"
-                          onClick={() =>
-                            navigateToCreateDiary(entry.person.profileId, entry.id)
-                          }
-                          className="text-xs text-emerald-400"
+                          onClick={() => {
+                            audioEngine.playPulse();
+                            updateDiaryEntry(entry.id, {
+                              ...entry,
+                              isUpcoming: false,
+                            });
+                            setMainTab("my_agenda");
+                          }}
+                          className="text-xs text-[var(--vessel-sage-ink)]"
                         >
-                          {pickLang(language, "Concretado", "Complete", "Concluído")}
+                          <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>{pickLang(language, "Ya nos vimos", "We met", "Já nos vimos")}</span>
                         </BrutalistButton>
                         <BrutalistButton
                           type="button"

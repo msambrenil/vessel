@@ -51,13 +51,11 @@ describe("ChatMessageStream — Optimización de Renderizado y Virtualización N
         t={TRANSLATIONS.es}
         quickReplies={["Dale", "Voy"]}
         revealedBlurredMediaIds={{}}
-        archivedMediaIds={{}}
         messagesEndRef={{ current: null }}
         onQuickReply={vi.fn()}
         onBurn={vi.fn()}
         onRevealBlurredMedia={vi.fn()}
         onOpenViewerMedia={vi.fn()}
-        onArchivePhoto={vi.fn()}
         onRevokeAlbumAccess={vi.fn()}
         onUnrevokeAlbumAccess={vi.fn()}
       />
@@ -80,13 +78,11 @@ describe("ChatMessageStream — Optimización de Renderizado y Virtualización N
         t={TRANSLATIONS.es}
         quickReplies={["¿Dónde estás?", "Cerveza en mano"]}
         revealedBlurredMediaIds={{}}
-        archivedMediaIds={{}}
         messagesEndRef={{ current: null }}
         onQuickReply={handleQuickReply}
         onBurn={vi.fn()}
         onRevealBlurredMedia={vi.fn()}
         onOpenViewerMedia={vi.fn()}
-        onArchivePhoto={vi.fn()}
         onRevokeAlbumAccess={vi.fn()}
         onUnrevokeAlbumAccess={vi.fn()}
       />

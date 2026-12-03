@@ -22,6 +22,7 @@ import {
   subscribeToDemoProfilesStatus,
   DemoDataStatus,
 } from "@/lib/firebase/seedService";
+import { auth } from "@/lib/firebase/config";
 import { purgeLegacyEphemeralAndPactsCloud } from "@/lib/admin/adminService";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import {
@@ -114,16 +115,18 @@ export const SystemVersionTab: React.FC<SystemVersionTabProps> = ({ currentStaff
     setTimeout(() => setActionSuccessMsg(null), 5500);
   };
 
+  const effectiveUid = auth?.currentUser?.uid || currentStaff.id;
+
   const handleExecuteSeedDemo = async () => {
     setIsDemoActionLoading(true);
     try {
       audioEngine.playSubBass(60);
-      const result = await seedDemoProfilesToFirestore(currentStaff.email, currentStaff.id);
+      const result = await seedDemoProfilesToFirestore(currentStaff.email, effectiveUid);
       setIsConfirmSeedOpen(false);
       if (result.success) {
         audioEngine.playVesselCrescendoAlert();
         notifyFeedback(
-          `Ecosistema demo sembrado con éxito (${result.count} perfiles + datos vinculados).`
+          `Ecosistema demo completo sembrado con éxito (${result.count} perfiles + chats multimedia, toques, quién te vio, grupos, álbumes, reportes y pactos).`
         );
       } else {
         notifyFeedback(`Error al sembrar demos: ${result.error || "Desconocido"}`, "warning");
@@ -137,7 +140,7 @@ export const SystemVersionTab: React.FC<SystemVersionTabProps> = ({ currentStaff
     setIsDemoActionLoading(true);
     try {
       audioEngine.playSubBass(45);
-      const result = await purgeDemoProfilesFromFirestore();
+      const result = await purgeDemoProfilesFromFirestore(effectiveUid);
       setIsConfirmPurgeOpen(false);
       if (result.success) {
         audioEngine.playPulse();
@@ -614,7 +617,7 @@ export const SystemVersionTab: React.FC<SystemVersionTabProps> = ({ currentStaff
               Datos de demostración (isDemo)
             </h3>
             <p className="text-xs text-glass-secondary leading-relaxed">
-              Siembra perfiles y actividad de prueba etiquetados con <code className="font-mono">isDemo: true</code> o purga todos los mocks dejando únicamente usuarios reales.
+              Siembra 110 perfiles (<code className="font-mono">isDemo: true</code>), chats multimedia completos (normal, efímero, blur, temporal, álbumes y salida con onda), toques de 3 estados + prioritario, quién te vio, grupos, álbumes públicos/privados + auditoría, testimonios, reportes de moderación, pacto, agenda, favoritos, límites y salud PrEP/Doxy-PEP; o purga todo dejando únicamente datos reales.
             </p>
           </div>
 
@@ -812,7 +815,7 @@ export const SystemVersionTab: React.FC<SystemVersionTabProps> = ({ currentStaff
         tone="primary"
         isLoading={isDemoActionLoading}
         title="¿Sembrar 110 Perfiles Demo en BD?"
-        description="Inyectará perfiles de demostración etiquetados con isDemo: true en Firestore junto con conversaciones, citas y pactos de muestra."
+        description="Inyectará 110 perfiles demo en Firestore junto con conversaciones multimedia, toques (entrantes, prioritarios y onda mutua), quién te vio, grupos, álbumes + auditoría, testimonios, reportes de moderación, pacto, agenda, favoritos, límites y salud PrEP/Doxy-PEP."
         confirmLabel="Confirmar & Sembrar en BD"
         cancelLabel="Cancelar"
       />

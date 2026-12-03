@@ -103,6 +103,7 @@ Antes de dar por concluida cualquier entrega:
 7. [ ] **Persistencia y Memoria**: Registro proactivo en Engram (`mem_save`), actualización en `docs/contexto/decisiones.md` (ADR-XXX), `docs/contexto/registro-de-features.md` y `docs/contexto/errores-conocidos.md`.
 8. [ ] **Invariante de Versión en Push a `main` (IMPORTANTE)**: Antes de subir cambios a `main`, actualizar la versión en `src/lib/version/systemVersion.ts`, correr `npm run version:sync`, verificar que `public/sw.js` quede actualizado para provocar la purga de Service Worker en clientes y confirmar que la nueva versión sea visible en el panel Admin ("Versión & Despliegues").
 9. [ ] **Reinicio Limpio del Servidor Dev & Purga de Caché (OBLIGATORIO TRAS CADA CAMBIO)**: Tras cualquier cambio en código, detener el servidor en puerto `3001` (`lsof -nP -ti :3001 -sTCP:LISTEN`), borrar `node_modules/.cache` y `node_modules/.vite` (si existen), dejar reiniciar `npm run dev` (o iniciarlo si queda libre tras 2s) y verificar HTTP `200` en `/api/system/version` y `/radar`.
+10. [ ] **Actualización del Seed Demo en Admin (`demoEcosystemSeed.ts` & `seedService.ts`)**: Ante cualquier feature nueva, cambio funcional o eliminación de funcionalidad, actualizar obligatoriamente la siembra y purga simétrica de datos de prueba para que Admin ("Sembrar Demos") cubra todas las funciones activas de la app.
 
 ---
 

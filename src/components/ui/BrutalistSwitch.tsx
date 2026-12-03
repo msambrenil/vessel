@@ -24,8 +24,9 @@ export interface BrutalistSwitchProps {
 
 /**
  * M3 Expressive 3-State Switch (CSS-First, Zero Framer Motion, Dual Appearance).
- * Uses pure CSS transitions (--ease-m3e-fast-spatial for thumb travel/morph &
- * --ease-m3e-fast-effects for track color) inside a >=44x44px hit target.
+ * Uses pure CSS transitions (--spring-m3e-spatial / --ease-m3e-fast-spatial for
+ * 3-state thumb travel/morph & --ease-m3e-fast-effects for track color) inside
+ * a >=44x44px hit target.
  */
 export const BrutalistSwitch: React.FC<BrutalistSwitchProps> = ({
   checked,
@@ -66,38 +67,45 @@ export const BrutalistSwitch: React.FC<BrutalistSwitchProps> = ({
   };
 
   const hasLabels = showTrackLabels ?? size === "lg";
+  const effectiveIcon = icon === "none" && variant === "theme" ? "theme" : icon;
+  const hasIcon = effectiveIcon !== "none";
 
   const config = {
     sm: {
-      trackW: hasLabels ? 86 : 52,
+      trackW: hasLabels ? 86 : 48,
       trackH: 28,
-      thumbSize: 24,
-      pad: 2,
-      travel: (hasLabels ? 86 : 52) - 24 - 4,
-      iconClass: "w-3.5 h-3.5",
+      pad: 3,
+      thumbOff: hasIcon ? 20 : 14,
+      thumbOn: 22,
+      thumbPressW: 25,
+      thumbPressH: 22,
+      iconClass: "w-3 h-3",
       labelTypography: "text-[10px]",
     },
     md: {
       trackW: hasLabels ? 104 : 56,
       trackH: 32,
-      thumbSize: 26,
-      pad: 3,
-      travel: (hasLabels ? 104 : 56) - 26 - 6,
-      iconClass: "w-4 h-4",
+      pad: 4,
+      thumbOff: hasIcon ? 22 : 16,
+      thumbOn: 24,
+      thumbPressW: 28,
+      thumbPressH: 24,
+      iconClass: "w-3.5 h-3.5",
       labelTypography: "text-xs",
     },
     lg: {
       trackW: 116,
       trackH: 42,
-      thumbSize: 36,
-      pad: 3,
-      travel: 116 - 36 - 6,
+      pad: 4,
+      thumbOff: hasIcon ? 30 : 24,
+      thumbOn: 34,
+      thumbPressW: 38,
+      thumbPressH: 34,
       iconClass: "w-4 h-4",
       labelTypography: "text-sm",
     },
   }[size];
 
-  const effectiveIcon = icon === "none" && variant === "theme" ? "theme" : icon;
   const resolvedOnTrackLabel =
     onTrackLabel ?? (variant === "theme" || effectiveIcon === "theme" ? "Dark" : "ON");
   const resolvedOffTrackLabel =
@@ -105,59 +113,35 @@ export const BrutalistSwitch: React.FC<BrutalistSwitchProps> = ({
 
   const variantStyles = {
     theme: {
-      activeBg:
-        "bg-obsidian-surface text-glass-primary shadow-[inset_0_1px_0_0_var(--vessel-specular-top),0_4px_14px_rgba(224,90,71,0.20)] ring-1 ring-inset ring-electricViolet/40",
-      inactiveBg:
-        "satin-well-input text-glass-primary ring-1 ring-inset ring-glass-rim",
       ring: "focus-visible:ring-electricViolet",
-      thumbChecked: "bg-electricViolet text-white shadow-[0_3px_10px_rgba(224,90,71,0.34)]",
-      thumbUnchecked: "bg-glass-card text-[var(--vessel-amber-ink)] ring-1 ring-inset ring-glass-rim shadow-sm",
-      activeBead: "bg-white",
-      inactiveBead: "bg-glass-muted",
+      thumbChecked: "!bg-electricViolet !text-white shadow-[0_3px_10px_rgba(224,90,71,0.38)]",
+      thumbUnchecked: "!bg-glass-card !text-[var(--vessel-amber-ink)] ring-1 ring-inset ring-glass-rim",
     },
     violet: {
-      activeBg:
-        "bg-electricViolet text-white shadow-[inset_0_1px_0_0_rgba(255,255,255,0.28),0_4px_14px_rgba(224,90,71,0.28)]",
-      inactiveBg: "satin-well-input text-glass-secondary ring-1 ring-inset ring-glass-rim",
       ring: "focus-visible:ring-electricViolet",
-      thumbChecked: "bg-white text-electricViolet-dim shadow-sm",
-      thumbUnchecked: "bg-glass-muted/35 text-glass-primary shadow-sm",
-      activeBead: "bg-electricViolet",
-      inactiveBead: "bg-glass-secondary",
+      thumbChecked: "text-[#B83B2A]",
+      thumbUnchecked: "",
     },
     emerald: {
-      activeBg:
-        "bg-emerald-600 text-white shadow-[inset_0_1px_0_0_rgba(255,255,255,0.28),0_4px_14px_rgba(46,125,91,0.28)]",
-      inactiveBg: "satin-well-input text-glass-secondary ring-1 ring-inset ring-glass-rim",
       ring: "focus-visible:ring-emerald-400",
-      thumbChecked: "bg-white text-emerald-700 shadow-sm",
-      thumbUnchecked: "bg-glass-muted/35 text-glass-primary shadow-sm",
-      activeBead: "bg-emerald-600",
-      inactiveBead: "bg-glass-secondary",
+      thumbChecked: "text-[#1B5E42]",
+      thumbUnchecked: "",
     },
     blood: {
-      activeBg:
-        "bg-bloodNeon text-white shadow-[inset_0_1px_0_0_rgba(255,255,255,0.28),0_4px_14px_rgba(214,61,66,0.28)]",
-      inactiveBg: "satin-well-input text-glass-secondary ring-1 ring-inset ring-glass-rim",
       ring: "focus-visible:ring-bloodNeon",
-      thumbChecked: "bg-white text-bloodNeon-dim shadow-sm",
-      thumbUnchecked: "bg-glass-muted/35 text-glass-primary shadow-sm",
-      activeBead: "bg-bloodNeon",
-      inactiveBead: "bg-glass-secondary",
+      thumbChecked: "text-[#B22A30]",
+      thumbUnchecked: "",
     },
     amber: {
-      activeBg:
-        "bg-amber-600 text-white shadow-[inset_0_1px_0_0_rgba(255,255,255,0.28),0_4px_14px_rgba(196,116,36,0.28)]",
-      inactiveBg: "satin-well-input text-glass-secondary ring-1 ring-inset ring-glass-rim",
       ring: "focus-visible:ring-amber-400",
-      thumbChecked: "bg-white text-amber-700 shadow-sm",
-      thumbUnchecked: "bg-glass-muted/35 text-glass-primary shadow-sm",
-      activeBead: "bg-amber-600",
-      inactiveBead: "bg-glass-secondary",
+      thumbChecked: "text-[#8F4F0E]",
+      thumbUnchecked: "",
     },
   }[variant];
 
   const renderThumbIcon = () => {
+    if (!hasIcon) return null;
+
     if (effectiveIcon === "theme") {
       return checked ? (
         <Moon aria-hidden="true" className={`${config.iconClass} fill-current stroke-[2]`} />
@@ -194,24 +178,31 @@ export const BrutalistSwitch: React.FC<BrutalistSwitchProps> = ({
       return checked ? (
         <Check aria-hidden="true" className={`${config.iconClass} stroke-[3]`} />
       ) : (
-        <Minus aria-hidden="true" className={`${config.iconClass} stroke-[2.25]`} />
+        <Minus aria-hidden="true" className={`${config.iconClass} stroke-[2.5]`} />
       );
     }
 
-    return (
-      <span
-        aria-hidden="true"
-        className={`rounded-full transition-all duration-150 ${
-          checked ? `w-2 h-2 ${variantStyles.activeBead}` : `w-1.5 h-1.5 ${variantStyles.inactiveBead}`
-        }`}
-      />
-    );
+    return null;
   };
 
   const handleButtonClick = (e: React.MouseEvent) => {
     e.stopPropagation();
     handleToggle(e);
   };
+
+  const switchTrackVars = {
+    width: `${config.trackW}px`,
+    height: `${config.trackH}px`,
+    "--sw-track-w": `${config.trackW}px`,
+    "--sw-track-h": `${config.trackH}px`,
+    "--sw-pad": `${config.pad}px`,
+    "--sw-thumb-off": `${config.thumbOff}px`,
+    "--sw-thumb-on": `${config.thumbOn}px`,
+    "--sw-thumb-press-w": `${config.thumbPressW}px`,
+    "--sw-thumb-press-h": `${config.thumbPressH}px`,
+  } as React.CSSProperties;
+
+  const iconNode = renderThumbIcon();
 
   const switchButton = (
     <button
@@ -220,20 +211,17 @@ export const BrutalistSwitch: React.FC<BrutalistSwitchProps> = ({
       role="switch"
       aria-checked={checked}
       data-state={checked ? "checked" : "unchecked"}
+      data-variant={variant}
+      data-has-icon={hasIcon ? "true" : "false"}
       aria-label={ariaLabel || (typeof label === "string" ? label : undefined)}
       disabled={disabled}
       aria-disabled={disabled}
       onClick={handleButtonClick}
       onKeyDown={handleKeyDown}
-      style={{
-        width: `${config.trackW}px`,
-        height: `${config.trackH}px`,
-      }}
+      style={switchTrackVars}
       className={`group/switch m3e-switch-track relative inline-flex items-center overflow-visible rounded-full border-0 cursor-pointer flex-shrink-0 select-none touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-obsidian disabled:opacity-40 disabled:cursor-not-allowed ${
         VESSEL_TOKENS.touch.hitSlop
-      } ${variantStyles.ring} ${
-        checked ? variantStyles.activeBg : variantStyles.inactiveBg
-      }`}
+      } ${variantStyles.ring}`}
     >
       {hasLabels && (
         <>
@@ -247,7 +235,7 @@ export const BrutalistSwitch: React.FC<BrutalistSwitchProps> = ({
           </span>
           <span
             aria-hidden="true"
-            className={`absolute right-3 select-none font-sans font-semibold tracking-tight pointer-events-none truncate transition-opacity duration-150 text-glass-secondary ${config.labelTypography} ${
+            className={`absolute right-3 select-none font-sans font-semibold tracking-tight pointer-events-none truncate transition-opacity duration-150 text-glass-primary ${config.labelTypography} ${
               !checked ? "opacity-100" : "opacity-0"
             }`}
           >
@@ -258,18 +246,18 @@ export const BrutalistSwitch: React.FC<BrutalistSwitchProps> = ({
 
       <span
         aria-hidden="true"
-        style={{
-          top: config.pad,
-          left: config.pad,
-          width: `${config.thumbSize}px`,
-          height: `${config.thumbSize}px`,
-          transform: `translateX(${checked ? config.travel : 0}px)`,
-        }}
-        className={`m3e-switch-thumb absolute pointer-events-none rounded-full flex items-center justify-center z-10 select-none group-active/switch:scale-110 ${
+        className={`m3e-switch-thumb absolute pointer-events-none rounded-full flex items-center justify-center z-10 select-none ${
           checked ? variantStyles.thumbChecked : variantStyles.thumbUnchecked
         }`}
       >
-        {renderThumbIcon()}
+        {iconNode && (
+          <span
+            key={checked ? "on" : "off"}
+            className="m3e-switch-icon inline-flex items-center justify-center"
+          >
+            {iconNode}
+          </span>
+        )}
       </span>
     </button>
   );

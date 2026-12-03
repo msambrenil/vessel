@@ -421,6 +421,15 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
     } else if (localPartyPass?.isActive) {
       saveToStorage(STORAGE_KEYS.PARTY_PASS, INITIAL_PARTY_PASS);
     }
+
+    const handleDemoSync = () => {
+      const refreshedAlbums = loadFromStorage<UserAlbum[]>(STORAGE_KEYS.ALBUMS, INITIAL_MY_ALBUMS);
+      setUserAlbums(!refreshedAlbums || refreshedAlbums.length === 0 ? INITIAL_MY_ALBUMS : refreshedAlbums);
+    };
+    window.addEventListener("vessel:demo-sync", handleDemoSync);
+    return () => {
+      window.removeEventListener("vessel:demo-sync", handleDemoSync);
+    };
   }, [applyResolvedLanguage]);
 
   // Refrescar expiración real de pases temporales cuando la app vuelve al primer plano

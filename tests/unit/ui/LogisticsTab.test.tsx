@@ -58,22 +58,18 @@ vi.mock("@/components/account/tabs/KinksTab", () => ({
   KinksTab: () => <div data-testid="kinks-tab">KinksTab Content</div>,
 }));
 
-vi.mock("@/components/profile/ExitProtocolSelector", () => ({
-  ExitProtocolSelector: () => <div>ExitProtocolSelector</div>,
-}));
-
-describe("LogisticsTab — Bloque Integrado '¿Cómo es mi casa?' (Sin Modal & Sin Banda Sonora)", () => {
+describe("LogisticsTab — Bloque Integrado '¿Cómo es mi casa?' (Simplificado)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it("debe renderizar el título '¿CÓMO ES MI CASA?' y tag 'PONGO CASA'", () => {
+  it("debe renderizar el título '¿Cómo es mi casa?' y badge 'Pongo casa'", () => {
     render(<LogisticsTab />);
 
-    expect(screen.getByText("¿CÓMO ES MI CASA?")).toBeInTheDocument();
-    expect(screen.getByText("PONGO CASA")).toBeInTheDocument();
+    expect(screen.getByText("¿Cómo es mi casa?")).toBeInTheDocument();
+    expect(screen.getByText("Pongo casa")).toBeInTheDocument();
     expect(
-      screen.getByText("Convivencia, comodidades y cosas listas para el encuentro sin vueltas")
+      screen.getByText("Disponibilidad de lugar, convivencia y nota rápida de llegada")
     ).toBeInTheDocument();
   });
 
@@ -88,7 +84,7 @@ describe("LogisticsTab — Bloque Integrado '¿Cómo es mi casa?' (Sin Modal & S
     expect(mockUpdateMyHostCard).toHaveBeenCalledWith({ hasPlace: false });
   });
 
-  it("debe renderizar opciones de convivencia y disparar actualización al seleccionar", () => {
+  it("debe renderizar opciones de convivencia e instrucciones de llegada y disparar actualización", () => {
     render(<LogisticsTab />);
 
     expect(screen.getByText("¿Con quién vivís?")).toBeInTheDocument();
@@ -96,26 +92,18 @@ describe("LogisticsTab — Bloque Integrado '¿Cómo es mi casa?' (Sin Modal & S
     fireEvent.click(roommatesBtn);
 
     expect(mockUpdateMyHostCard).toHaveBeenCalledWith({ livingArrangement: "roommates" });
+    expect(screen.getByLabelText(/instrucciones de llegada/i)).toBeInTheDocument();
   });
 
-  it("debe permitir conmutar comodidades (amenities) directamente in-place", () => {
+  it("NO debe incluir comodidades del depto, protocolo de salida ni controles redundantes", () => {
     render(<LogisticsTab />);
 
-    const showerBtn = screen.getByRole("button", { name: /ducha lista/i });
-    expect(showerBtn).toBeInTheDocument();
-
-    fireEvent.click(showerBtn);
-    expect(mockUpdateMyHostCard).toHaveBeenCalledWith({
-      amenities: expect.objectContaining({ showerReady: false }),
-    });
-  });
-
-  it("NO debe incluir cosas a mano en casa ni bloque de morbos (unificado en Logistics)", () => {
-    render(<LogisticsTab />);
-
+    expect(screen.queryByText(/comodidades del depto/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /ducha lista/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /ascensor/i })).not.toBeInTheDocument();
+    expect(screen.queryByText(/protocolo de salida \/\/ tiempos claros/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/cosas a mano en casa/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/tus morbos y fetiches/i)).not.toBeInTheDocument();
-    expect(screen.getByText(/protocolo de salida \/\/ tiempos claros/i)).toBeInTheDocument();
     expect(screen.queryByText(/atmósfera y consumo/i)).not.toBeInTheDocument();
   });
 

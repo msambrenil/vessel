@@ -24,12 +24,11 @@ import {
 import { MyProfileState } from "@/context/VesselContext";
 import { DoxyPepTrackerCard } from "./DoxyPepTrackerCard";
 import {
-  AlertBanner,
   BrutalistButton,
   BrutalistInput,
   EmptyState,
   InfoMetricTile,
-  SectionHeroHeader,
+  SectionBlockHeader,
   StealthCard,
   StealthChoiceChip,
   TacticalBadge,
@@ -347,20 +346,20 @@ export const DiaryHealthSection: React.FC<DiaryHealthSectionProps> = ({
   ];
 
   return (
-    <div className="space-y-4 animate-fade-in text-glass-primary">
+    <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start animate-fade-in text-glass-primary select-none">
       {/* 1. BOTIQUÍN CLÍNICO DOXY-PEP (72H) */}
       <StealthCard
+        as="section"
         tone="card"
         padding="md"
-        radius="lg"
+        radius="xl"
         elevated={false}
         testId="health-doxypep-card"
-        className="space-y-4"
+        className="space-y-4 xl:col-span-5"
       >
-        <SectionHeroHeader
-          compact
-          variant="mint"
-          icon={<Pill className="w-5 h-5" />}
+        <SectionBlockHeader
+          tone="emerald"
+          icon={<Pill className="w-4.5 h-4.5" />}
           title={
             t?.diary?.doxyPepTitle ||
             pickLang(
@@ -370,12 +369,11 @@ export const DiaryHealthSection: React.FC<DiaryHealthSectionProps> = ({
               "Kit Doxy-PEP"
             )
           }
-          tag={pickLang(
-            language,
-            "Ventana 72h",
-            "72h Window",
-            "Janela 72h"
-          )}
+          badge={
+            <TacticalBadge variant="emerald" size="xs">
+              {pickLang(language, "Ventana 72h", "72h Window", "Janela 72h")}
+            </TacticalBadge>
+          }
           subtitle={
             t?.diary?.doxyPepSub ||
             pickLang(
@@ -389,11 +387,11 @@ export const DiaryHealthSection: React.FC<DiaryHealthSectionProps> = ({
             <BrutalistButton
               type="button"
               variant="mint"
-              size="sm"
+              size="compact"
               onClick={handleCreateDoxyPep}
-              className="min-h-[44px]"
+              className="min-h-[40px]"
             >
-              <Plus className="w-4 h-4" aria-hidden="true" />
+              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
               <span>
                 {pickLang(
                   language,
@@ -406,76 +404,77 @@ export const DiaryHealthSection: React.FC<DiaryHealthSectionProps> = ({
           }
         />
 
-        {doxyPepTrackers.length > 0 ? (
-          <div className="space-y-3">
-            {doxyPepTrackers.map((tracker) => (
-              <DoxyPepTrackerCard key={tracker.id} tracker={tracker} />
-            ))}
-          </div>
-        ) : (
-          <EmptyState
-            icon={<ShieldCheck className="w-6 h-6" />}
-            iconTone="emerald"
-            title={pickLang(
-              language,
-              "Sin seguimientos Doxy-PEP activos",
-              "No active Doxy-PEP trackers",
-              "Nenhum acompanhamento Doxy-PEP ativo"
-            )}
-            description={pickLang(
-              language,
-              "La profilaxis post-exposición con Doxiciclina (200 mg) es más efectiva dentro de las 24 hs y hasta 72 hs después de un encuentro.",
-              "Post-exposure prophylaxis with Doxycycline (200 mg) is most effective when taken within 24h to 72h after an encounter.",
-              "A profilaxia pós-exposição com Doxiciclina (200 mg) é mais eficaz tomada em até 24h e até 72h após o encontro."
-            )}
-            actions={
-              <BrutalistButton
-                type="button"
-                variant="mint"
-                size="sm"
-                onClick={handleCreateDoxyPep}
-                className="min-h-[44px]"
-              >
-                <Plus className="w-4 h-4" aria-hidden="true" />
-                <span>
-                  {pickLang(
-                    language,
-                    "Iniciar seguimiento Doxy-PEP (72h)",
-                    "Start Doxy-PEP Tracker (72h)",
-                    "Iniciar Doxy-PEP (72h)"
-                  )}
-                </span>
-              </BrutalistButton>
-            }
-          />
-        )}
+        <div className="border-t border-glass-rim/25 pt-3.5">
+          {doxyPepTrackers.length > 0 ? (
+            <div className="space-y-3">
+              {doxyPepTrackers.map((tracker) => (
+                <DoxyPepTrackerCard key={tracker.id} tracker={tracker} />
+              ))}
+            </div>
+          ) : (
+            <EmptyState
+              icon={<ShieldCheck className="w-6 h-6" />}
+              iconTone="emerald"
+              title={pickLang(
+                language,
+                "Sin seguimientos Doxy-PEP activos",
+                "No active Doxy-PEP trackers",
+                "Nenhum acompanhamento Doxy-PEP ativo"
+              )}
+              description={pickLang(
+                language,
+                "La profilaxis post-exposición con Doxiciclina (200 mg) es más efectiva dentro de las 24 hs y hasta 72 hs después de un encuentro.",
+                "Post-exposure prophylaxis with Doxycycline (200 mg) is most effective when taken within 24h to 72h after an encounter.",
+                "A profilaxia pós-exposição com Doxiciclina (200 mg) é mais eficaz tomada em até 24h e até 72h após o encontro."
+              )}
+              actions={
+                <BrutalistButton
+                  type="button"
+                  variant="mint"
+                  size="sm"
+                  onClick={handleCreateDoxyPep}
+                  className="min-h-[44px]"
+                >
+                  <Plus className="w-4 h-4" aria-hidden="true" />
+                  <span>
+                    {pickLang(
+                      language,
+                      "Iniciar seguimiento Doxy-PEP (72h)",
+                      "Start Doxy-PEP Tracker (72h)",
+                      "Iniciar Doxy-PEP (72h)"
+                    )}
+                  </span>
+                </BrutalistButton>
+              }
+            />
+          )}
+        </div>
       </StealthCard>
 
       {/* 2. CONTROL & CALENDARIO PrEP (90 DÍAS) */}
       <StealthCard
+        as="section"
         tone="card"
         padding="md"
-        radius="lg"
+        radius="xl"
         elevated={false}
         testId="health-prep-card"
-        className="space-y-4"
+        className="space-y-4 xl:col-span-7"
       >
-        <SectionHeroHeader
-          compact
-          variant="violet"
-          icon={<ShieldCheck className="w-5 h-5" />}
+        <SectionBlockHeader
+          tone="primary"
+          icon={<ShieldCheck className="w-4.5 h-4.5" />}
           title={pickLang(
             language,
-            "Control & Calendario PrEP",
+            "Control y calendario PrEP",
             "PrEP Tracking & Calendar",
-            "Controle & Calendário PrEP"
+            "Controle e calendário PrEP"
           )}
-          tag={pickLang(
-            language,
-            "Ciclo 90 días",
-            "90-day cycle",
-            "Ciclo 90 dias"
-          )}
+          badge={
+            <TacticalBadge variant="violet" size="xs">
+              {pickLang(language, "Ciclo 90 días", "90-day cycle", "Ciclo 90 dias")}
+            </TacticalBadge>
+          }
           subtitle={pickLang(
             language,
             "Monitoreo preventivo trimestral, adherencia y recordatorio de laboratorio",
@@ -486,7 +485,7 @@ export const DiaryHealthSection: React.FC<DiaryHealthSectionProps> = ({
             <BrutalistButton
               type="button"
               variant={isPrepFormOpen ? "secondary" : "primary"}
-              size="sm"
+              size="compact"
               data-testid="prep-register-toggle-btn"
               onClick={() => {
                 if (isPrepFormOpen) {
@@ -495,12 +494,12 @@ export const DiaryHealthSection: React.FC<DiaryHealthSectionProps> = ({
                   openPrepForm();
                 }
               }}
-              className="min-h-[44px]"
+              className="min-h-[40px]"
             >
               {isPrepRegistered ? (
-                <Edit3 className="w-4 h-4" aria-hidden="true" />
+                <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
               ) : (
-                <Plus className="w-4 h-4" aria-hidden="true" />
+                <Plus className="w-3.5 h-3.5" aria-hidden="true" />
               )}
               <span>
                 {isPrepFormOpen
@@ -793,51 +792,38 @@ export const DiaryHealthSection: React.FC<DiaryHealthSectionProps> = ({
 
       {/* 3. ALERTA ANÓNIMA DE EXPOSICIÓN A ETS / IST */}
       <StealthCard
+        as="section"
         tone="card"
         padding="md"
-        radius="lg"
+        radius="xl"
         elevated={false}
         testId="health-sti-alert-card"
-        className="space-y-3.5"
+        className="space-y-3.5 xl:col-span-12"
       >
-        <SectionHeroHeader
-          compact
-          variant="blood"
-          icon={<ShieldAlert className="w-5 h-5" />}
+        <SectionBlockHeader
+          tone="blood"
+          icon={<ShieldAlert className="w-4.5 h-4.5" />}
           title={pickLang(
             language,
-            "Aviso anónimo ETS · 100% Anónima",
+            "Aviso anónimo ETS · 100% Anónimo",
             "Anonymous STI Exposure Alert",
             "Aviso anônimo de IST · 100% Anônimo"
           )}
-          tag={pickLang(
-            language,
-            "Protección colectiva",
-            "Community care",
-            "Cuidado coletivo"
-          )}
+          badge={
+            <TacticalBadge variant="blood" size="xs">
+              {pickLang(
+                language,
+                "Protección colectiva",
+                "Community care",
+                "Cuidado coletivo"
+              )}
+            </TacticalBadge>
+          }
           subtitle={pickLang(
             language,
             "Avisá a tus contactos recientes para que puedan testearse a tiempo sin revelar tu identidad",
             "Notify recent partners so they can get tested in time without revealing your identity",
             "Avise seus contatos recentes para que possam fazer exames a tempo sem revelar sua identidade"
-          )}
-        />
-
-        <AlertBanner
-          tone="danger"
-          icon={<Lock className="w-4 h-4" />}
-          title={pickLang(
-            language,
-            "Cero estigma, privacidad criptográfica total",
-            "Zero stigma, complete cryptographic privacy",
-            "Zero estigma, privacidade criptográfica total"
-          )}
-          description={pickLang(
-            language,
-            "VESSEL envía un aviso anónimo a los perfiles con los que registraste encuentros en los últimos 30 días. Nunca revela tu nombre, perfil ni fecha exacta.",
-            "VESSEL sends an anonymous alert to partners you logged in the last 30 days. Neither your name, profile, nor exact date is ever revealed.",
-            "O VESSEL envia um aviso anônimo aos perfis com quem você teve encontros nos últimos 30 dias. Nunca revela seu nome, perfil ou data exata."
           )}
           actions={
             <BrutalistButton
@@ -867,6 +853,29 @@ export const DiaryHealthSection: React.FC<DiaryHealthSectionProps> = ({
             </BrutalistButton>
           }
         />
+
+        <div className="flex items-start sm:items-center gap-2.5 rounded-xl bg-bloodNeon/10 px-3.5 py-2.5 text-xs font-sans text-glass-secondary leading-relaxed">
+          <Lock
+            className="w-3.5 h-3.5 text-[var(--vessel-crimson-ink)] shrink-0 mt-0.5 sm:mt-0"
+            aria-hidden="true"
+          />
+          <span>
+            <strong className="text-glass-primary">
+              {pickLang(
+                language,
+                "Cero estigma, privacidad criptográfica total: ",
+                "Zero stigma, complete cryptographic privacy: ",
+                "Zero estigma, privacidade criptográfica total: "
+              )}
+            </strong>
+            {pickLang(
+              language,
+              "VESSEL envía un aviso anónimo a los perfiles con los que registraste encuentros en los últimos 30 días. Nunca revela tu nombre, perfil ni fecha exacta.",
+              "VESSEL sends an anonymous alert to partners you logged in the last 30 days. Neither your name, profile, nor exact date is ever revealed.",
+              "O VESSEL envia um aviso anônimo aos perfis com quem você teve encontros nos últimos 30 dias. Nunca revela seu nome, perfil ou data exata."
+            )}
+          </span>
+        </div>
       </StealthCard>
     </div>
   );

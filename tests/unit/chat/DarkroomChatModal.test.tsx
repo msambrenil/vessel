@@ -113,8 +113,6 @@ vi.mock("@/context/VesselContext", () => {
     language: "es" as const,
     formatDist: (m: number) => `${m}m`,
     setSelectedProfile: vi.fn(),
-    archivePhotosToDossier: vi.fn(),
-    openLoverDossierModal: vi.fn(),
     hasMutualPulse: (id: string) => (id === "partner-99" ? mockTestState.hasMutual : false),
     openPactSheet: mockOpenPactSheet,
     closePactSheet: vi.fn(),

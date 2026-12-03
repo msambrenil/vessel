@@ -26,11 +26,9 @@ const baseItemProps = {
   language: "es" as const,
   t: TRANSLATIONS.es,
   revealedBlurredMediaIds: {},
-  archivedMediaIds: {},
   onBurn: vi.fn(),
   onRevealBlurredMedia: vi.fn(),
   onOpenViewerMedia: vi.fn(),
-  onArchivePhoto: vi.fn(),
   onRevokeAlbumAccess: vi.fn(),
   onUnrevokeAlbumAccess: vi.fn(),
 };
@@ -241,5 +239,44 @@ describe("Mensajes Efímeros & Pacto Express en ChatMessageItem", () => {
     expect(screen.getByText("Gorriti 4500 3B")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Dejar testimonio/i }));
     expect(onOpenTestimonial).toHaveBeenCalledTimes(1);
+  });
+
+  it("no renderiza botones de archivar fotos ajenas en fotos recibidas permanentes ni temporales", () => {
+    const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+    const timedPhotoMsg: ChatMessage = {
+      id: "msg-timed-photo",
+      senderId: "partner-1",
+      text: "Foto temporal · vence en 1h",
+      mediaAttachment: {
+        url: "https://example.com/timed.jpg",
+        mediaType: "photo",
+        mode: "timed_expiry",
+        expiresInMinutes: 60,
+        expiresAt,
+      },
+      timestamp: "22:15",
+    };
+
+    const permanentPhotoMsg: ChatMessage = {
+      id: "msg-perm-photo",
+      senderId: "partner-1",
+      mediaAttachment: {
+        url: "https://example.com/perm.jpg",
+        mediaType: "photo",
+        mode: "permanent",
+      },
+      timestamp: "22:16",
+    };
+
+    render(
+      <>
+        <ChatMessageItem {...baseItemProps} msg={timedPhotoMsg} />
+        <ChatMessageItem {...baseItemProps} msg={permanentPhotoMsg} />
+      </>
+    );
+
+    expect(screen.queryByText(/Archivar/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Archive|Archivar|Arquivar/i })).not.toBeInTheDocument();
+    expect(screen.getByText(/Expira en \d+m/i)).toBeInTheDocument();
   });
 });

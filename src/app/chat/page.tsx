@@ -21,12 +21,8 @@ function ChatInboxContent() {
   const { setActiveChatProfileId } = useChat();
 
   const tabParam = searchParams?.get("tab");
-  const initialSection: "chats" | "groups" | "pulses" =
-    tabParam === "groups"
-      ? "groups"
-      : tabParam === "pulses"
-      ? "pulses"
-      : "chats";
+  const initialSection: "chats" | "groups" =
+    tabParam === "groups" ? "groups" : "chats";
 
   const handleOpenChat = useCallback(
     (profileId: string) => {

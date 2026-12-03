@@ -42,7 +42,9 @@ import {
 } from "@/components/ui";
 import { PactBannerHeader } from "@/components/pact/PactBannerHeader";
 import { WriteTestimonialSheet } from "@/components/testimonials/WriteTestimonialSheet";
+import { ReportUserSheet } from "@/components/safety/ReportUserSheet";
 import { canLeaveTestimonialForUser } from "@/lib/testimonials/eligibility";
+import type { ReportReason } from "@/types/admin";
 
 interface DarkroomChatModalProps {
   profileId: string;
@@ -84,7 +86,6 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
     validatedEncounters,
     openCreateDiaryModal,
     getProfileDossier,
-    archivePhotosToDossier,
   } = useDiary();
   const { openEnRouteModal } = useLogistics();
   const { currentUserUid } = useAuth();
@@ -108,7 +109,6 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
   } = usePact();
   const activePactForChat = getPactByChatId(profileId);
 
-  const [archivedMediaIds, setArchivedMediaIds] = useState<Record<string, boolean>>({});
   const [inputMessage, setInputMessage] = useState("");
   const [isVoiceRecording, setIsVoiceRecording] = useState(false);
   const [isBurnMode, setIsBurnMode] = useState(false);
@@ -122,6 +122,12 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
   const [isInputFocused, setIsInputFocused] = useState(false);
   const [isTestimonialSheetOpen, setIsTestimonialSheetOpen] = useState(false);
   const [isSavedRepliesOpen, setIsSavedRepliesOpen] = useState(false);
+  const [reportContext, setReportContext] = useState<{
+    source: "chat" | "media_viewer";
+    messageId?: string;
+    defaultReason?: ReportReason;
+    chatSnippet?: string;
+  } | null>(null);
 
   // Estados de Multimedia y Álbumes
   const [isSendMediaModalOpen, setIsSendMediaModalOpen] = useState<boolean>(false);
@@ -228,6 +234,22 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
     return () => observer.disconnect();
   }, [profileId, scrollStreamToBottom]);
 
+  const buildRecentChatSnippet = useCallback(() => {
+    const incoming = messages
+      .filter(
+        (m) =>
+          m.senderId !== "me" &&
+          m.senderId !== currentUserUid &&
+          !m.isBurned &&
+          typeof m.text === "string" &&
+          m.text.trim().length > 0
+      )
+      .slice(-3)
+      .map((m) => m.text!.trim());
+    if (incoming.length === 0) return undefined;
+    return incoming.join(" · ").slice(0, 300);
+  }, [messages, currentUserUid]);
+
   const resolvedProfileId = profile?.id ?? profileId;
 
   const handleSend = (e?: React.FormEvent) => {
@@ -284,11 +306,6 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
   const handleOpenViewerMedia = React.useCallback((media: ChatMediaAttachment, messageId: string, senderCodename: string) => {
     setActiveViewerMedia({ media, messageId, senderCodename });
   }, []);
-
-  const handleArchivePhoto = React.useCallback((url: string, msgId: string) => {
-    archivePhotosToDossier(resolvedProfileId, [url]);
-    setArchivedMediaIds((prev) => ({ ...prev, [msgId]: true }));
-  }, [archivePhotosToDossier, resolvedProfileId]);
 
   const handleRevokeAlbumAccess = React.useCallback((albumId: string, msgId: string) => {
     revokeAlbumAccessInChat(resolvedProfileId, albumId, msgId);
@@ -541,6 +558,12 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
             dossierAlias={dossier?.customAlias}
             language={language}
             onOpenBoundaryModal={handleOpenBoundaries}
+            onOpenReport={() => {
+              setReportContext({
+                source: "chat",
+                chatSnippet: buildRecentChatSnippet(),
+              });
+            }}
             activeBoundary={activeBoundary}
             currentRetention={currentRetention}
             onToggleRetention={handleToggleRetention}
@@ -598,7 +621,6 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
             t={t}
             quickReplies={quickReplies}
             revealedBlurredMediaIds={revealedBlurredMediaIds}
-            archivedMediaIds={archivedMediaIds}
             messagesEndRef={messagesEndRef}
             scrollContainerRef={streamContainerRef}
             contentContainerRef={contentContainerRef}
@@ -606,7 +628,6 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
             onBurn={handleBurn}
             onRevealBlurredMedia={handleRevealBlurredMedia}
             onOpenViewerMedia={handleOpenViewerMedia}
-            onArchivePhoto={handleArchivePhoto}
             onRevokeAlbumAccess={handleRevokeAlbumAccess}
             onUnrevokeAlbumAccess={handleUnrevokeAlbumAccess}
             onRetryMessage={handleRetryMessage}
@@ -697,6 +718,15 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
                 messages.find((m) => m.id === activeViewerMedia.messageId)
                   ?.senderId === "me"
               }
+              onReportMedia={({ messageId }) => {
+                setActiveViewerMedia(null);
+                setReportContext({
+                  source: "media_viewer",
+                  messageId,
+                  defaultReason: "non_consensual_content",
+                  chatSnippet: `[Foto/Video en chat · ID ${messageId}]`,
+                });
+              }}
             />
           )}
         </div>
@@ -806,6 +836,19 @@ export const DarkroomChatModal: React.FC<DarkroomChatModalProps> = ({
         profileId={profile.id}
         profileCodename={profile.codename}
         language={language}
+      />
+
+      <ReportUserSheet
+        isOpen={Boolean(reportContext)}
+        onClose={() => setReportContext(null)}
+        targetId={resolvedProfileId}
+        targetName={profile.codename}
+        targetAvatar={profile.avatarUrl}
+        targetType="user"
+        source={reportContext?.source || "chat"}
+        chatSnippet={reportContext?.chatSnippet}
+        messageId={reportContext?.messageId}
+        defaultReason={reportContext?.defaultReason}
       />
     </div>
   );

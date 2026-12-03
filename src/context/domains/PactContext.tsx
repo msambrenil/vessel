@@ -25,6 +25,7 @@ import { useDiaryOptional } from "./DiaryContext";
 import { useRadarMatrixOptional } from "./RadarMatrixContext";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import { verifyPin } from "@/lib/security/cryptoUtils";
+import { getLocalTodayIso } from "@/lib/calendar/dateLocale";
 import {
   getCanonicalPactChatId,
   saveCloudPact,
@@ -479,54 +480,9 @@ export const PactProvider: React.FC<{ children: React.ReactNode }> = ({
       const partnerId = resolvePartnerId(updatedTarget);
       syncPactCloudAndChat(updatedTarget, partnerId, false);
 
-      // Registrar automáticamente en la Agenda local cuando se confirma el pacto
-      if (diaryCtx?.addDiaryEntry) {
-        const partnerProfile =
-          radarCtx?.getProfileById?.(partnerId) ||
-          radarCtx?.profiles?.find((p) => p.id === partnerId);
-        const alreadyScheduled = (diaryCtx.diaryEntries || []).some(
-          (e) =>
-            e.isUpcoming &&
-            e.person?.profileId === partnerId &&
-            e.tags?.includes("Pacto Express")
-        );
-        if (!alreadyScheduled && partnerProfile) {
-          const today = new Date();
-          diaryCtx.addDiaryEntry({
-            person: {
-              profileId: partnerProfile.id,
-              codename: partnerProfile.codename,
-              avatarUrl: partnerProfile.avatarUrl,
-              role: partnerProfile.role,
-              age: partnerProfile.age,
-            },
-            date: today.toISOString().split("T")[0],
-            time: `${String(today.getHours()).padStart(2, "0")}:${String(
-              today.getMinutes()
-            ).padStart(2, "0")}`,
-            isUpcoming: true,
-            location: {
-              name:
-                updatedTarget.publicZone ||
-                updatedTarget.hostLocation?.addressPhase1 ||
-                "Punto acordado",
-              category:
-                updatedTarget.placeType === "host_me"
-                  ? "my_place"
-                  : updatedTarget.placeType === "host_partner"
-                  ? "their_place"
-                  : "other",
-            },
-            encounterType: "casual",
-            privateNotes: `Pacto confirmado (${updatedTarget.whenLabel || "Hoy"}).`,
-            tags: ["Pacto Express", "Encuentro Confirmado"],
-          });
-        }
-      }
-
       audioEngine.playMilestoneConfirm?.();
     },
-    [currentUserId, diaryCtx, radarCtx, resolvePartnerId, syncPactCloudAndChat]
+    [currentUserId, resolvePartnerId, syncPactCloudAndChat]
   );
 
   // Compatibilidad hacia atrás con llamadas antiguas a acceptPact
@@ -626,6 +582,60 @@ export const PactProvider: React.FC<{ children: React.ReactNode }> = ({
       const partnerProfile =
         radarCtx?.getProfileById?.(partnerId) ||
         radarCtx?.profiles?.find((p) => p.id === partnerId);
+
+      // Pasar el pacto completado al Historial de Agenda (deduplicado por ticketId)
+      const existingEntries = diaryCtx?.diaryEntries || [];
+      const alreadyLoggedByTicket = existingEntries.some(
+        (e) => e.ticketId === updated.id
+      );
+      if (!alreadyLoggedByTicket) {
+        const legacyUpcoming = existingEntries.find(
+          (e) =>
+            e.isUpcoming &&
+            e.person?.profileId === partnerId &&
+            e.tags?.includes("Pacto Express")
+        );
+        if (legacyUpcoming && diaryCtx?.updateDiaryEntry) {
+          diaryCtx.updateDiaryEntry(legacyUpcoming.id, {
+            ...legacyUpcoming,
+            isUpcoming: false,
+            ticketId: updated.id,
+          });
+        } else if (diaryCtx?.addDiaryEntry) {
+          const nowDate = new Date(now);
+          diaryCtx.addDiaryEntry({
+            person: {
+              profileId: partnerId,
+              codename: partnerProfile?.codename || partnerId,
+              avatarUrl: partnerProfile?.avatarUrl,
+              role: partnerProfile?.role,
+              age: partnerProfile?.age,
+            },
+            date: getLocalTodayIso(nowDate),
+            time: `${String(nowDate.getHours()).padStart(2, "0")}:${String(
+              nowDate.getMinutes()
+            ).padStart(2, "0")}`,
+            isUpcoming: false,
+            ticketId: updated.id,
+            location: {
+              name:
+                updated.publicZone ||
+                updated.hostLocation?.addressPhase1 ||
+                "Punto acordado",
+              category:
+                updated.placeType === "host_me"
+                  ? "my_place"
+                  : updated.placeType === "host_partner"
+                  ? "their_place"
+                  : "other",
+            },
+            encounterType: "casual",
+            privateNotes: closureNote || "",
+            tags: ["Pacto Express"],
+          });
+        }
+      }
+
       chatCtx?.sendTestimonialPromptMessage?.(
         partnerId,
         partnerProfile?.codename || "tu contacto"
@@ -659,10 +669,21 @@ export const PactProvider: React.FC<{ children: React.ReactNode }> = ({
       }));
 
       const partnerId = resolvePartnerId(updated);
+      const legacyUpcoming = (diaryCtx?.diaryEntries || []).find(
+        (e) =>
+          e.ticketId === updated.id ||
+          (e.isUpcoming &&
+            e.person?.profileId === partnerId &&
+            e.tags?.includes("Pacto Express"))
+      );
+      if (legacyUpcoming) {
+        diaryCtx?.deleteDiaryEntry?.(legacyUpcoming.id);
+      }
+
       syncPactCloudAndChat(updated, partnerId, false);
       audioEngine.playSubBass(40, 0.2);
     },
-    [resolvePartnerId, syncPactCloudAndChat]
+    [diaryCtx, resolvePartnerId, syncPactCloudAndChat]
   );
 
   const verifyPactPin = useCallback(

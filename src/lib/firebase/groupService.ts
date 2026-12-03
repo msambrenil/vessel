@@ -139,6 +139,66 @@ export const INITIAL_GROUP_MESSAGES: Record<string, GroupMessage[]> = {
       createdAt: new Date(Date.now() - 1000 * 60 * 35).toISOString(),
     },
   ],
+  "grp-gym-training": [
+    {
+      id: "gmsg-gym-1",
+      groupId: "grp-gym-training",
+      senderId: "vessel-01",
+      senderCodename: "KLAUS_030",
+      text: "Acabo de arrancar en sede Centro, si alguien entrena por la tarde avise.",
+      timestamp: new Date(Date.now() - 1000 * 60 * 140).toISOString(),
+      createdAt: new Date(Date.now() - 1000 * 60 * 140).toISOString(),
+    },
+    {
+      id: "gmsg-gym-2",
+      groupId: "grp-gym-training",
+      senderId: "vessel-03",
+      senderCodename: "VOID_99",
+      text: "¿Alguien mete rutina de espalda hoy a la tarde?",
+      timestamp: new Date(Date.now() - 1000 * 60 * 90).toISOString(),
+      createdAt: new Date(Date.now() - 1000 * 60 * 90).toISOString(),
+    },
+  ],
+  "grp-social-birras": [
+    {
+      id: "gmsg-birras-1",
+      groupId: "grp-social-birras",
+      senderId: "vessel-01",
+      senderCodename: "KLAUS_030",
+      text: "Sale vermú tranqui después de las 20hs por el centro.",
+      timestamp: new Date(Date.now() - 1000 * 60 * 160).toISOString(),
+      createdAt: new Date(Date.now() - 1000 * 60 * 160).toISOString(),
+    },
+    {
+      id: "gmsg-birras-2",
+      groupId: "grp-social-birras",
+      senderId: "vessel-02",
+      senderCodename: "RECEPTOR_X",
+      text: "Mesa afuera en el bar de la esquina, caigan tranqui.",
+      timestamp: new Date(Date.now() - 1000 * 60 * 120).toISOString(),
+      createdAt: new Date(Date.now() - 1000 * 60 * 120).toISOString(),
+    },
+  ],
+  "grp-salud-prep": [
+    {
+      id: "gmsg-prep-1",
+      groupId: "grp-salud-prep",
+      senderId: "vessel-02",
+      senderCodename: "RECEPTOR_X",
+      text: "Si alguien necesita info de horarios de testeo rápido en hospitales públicos, pregunte acá.",
+      timestamp: new Date(Date.now() - 1000 * 60 * 300).toISOString(),
+      createdAt: new Date(Date.now() - 1000 * 60 * 300).toISOString(),
+    },
+    {
+      id: "gmsg-prep-2",
+      groupId: "grp-salud-prep",
+      senderId: "vessel-01",
+      senderCodename: "KLAUS_030",
+      text: "Dejo el link oficial del mapa de centros gratuitos: https://www.argentina.gob.ar/salud",
+      timestamp: new Date(Date.now() - 1000 * 60 * 240).toISOString(),
+      createdAt: new Date(Date.now() - 1000 * 60 * 240).toISOString(),
+    },
+  ],
 };
 
 function mapDocToGroup(docId: string, data: Record<string, unknown>): VesselGroup {
@@ -292,7 +352,7 @@ export function subscribeToGroupMessages(
   }
 
   const messagesRef = collection(db, GROUPS_COLLECTION, groupId, "messages");
-  const q = query(messagesRef, orderBy("timestampRaw", "asc"), limit(100));
+  const q = query(messagesRef, orderBy("createdAt", "asc"), limit(100));
 
   return onSnapshot(
     q,

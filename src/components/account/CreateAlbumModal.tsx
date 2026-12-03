@@ -303,9 +303,9 @@ export const CreateAlbumModal: React.FC<CreateAlbumModalProps> = ({
                 <p className="text-[11px] text-glass-secondary mt-0.5">
                   {pickLang(
                     language,
-                    "Activá VESSEL UNLIMITED para álbumes y fotos con llave ilimitadas.",
-                    "Upgrade to VESSEL UNLIMITED for unlimited albums and locked keys.",
-                    "Ative o VESSEL UNLIMITED para ter álbuns e fotos com chave ilimitados."
+                    "Activá VESSEL UNLIMITED para álbumes públicos y privados ilimitados.",
+                    "Upgrade to VESSEL UNLIMITED for unlimited public and private albums.",
+                    "Ative o VESSEL UNLIMITED para ter álbuns públicos e privados ilimitados."
                   )}
                 </p>
               </div>
@@ -330,7 +330,7 @@ export const CreateAlbumModal: React.FC<CreateAlbumModalProps> = ({
               {/* Opción Pública */}
               <BrutalistButton
                 type="button"
-                variant={privacy === "public" ? "primary" : "ghost"}
+                variant="ghost"
                 onClick={() => {
                   setPrivacy("public");
                   setErrorMessage(null);
@@ -338,7 +338,7 @@ export const CreateAlbumModal: React.FC<CreateAlbumModalProps> = ({
                 aria-pressed={privacy === "public"}
                 className={`!min-h-[44px] !p-3 !rounded-2xl border-0 !text-left transition-all relative !flex !flex-col !items-stretch !justify-between ${
                   privacy === "public"
-                    ? "!bg-electricViolet text-white shadow-violet-soft font-bold"
+                    ? "!bg-emerald-600 hover:!bg-emerald-500 text-white shadow-[0_8px_22px_-6px_rgba(16,185,129,0.48)] ring-1 ring-inset ring-white/20 font-bold"
                     : "satin-well-input text-glass-secondary hover:text-glass-primary shadow-sm"
                 }`}
               >
@@ -347,12 +347,20 @@ export const CreateAlbumModal: React.FC<CreateAlbumModalProps> = ({
                     className={`p-1.5 rounded-lg ${
                       privacy === "public"
                         ? "bg-white/20 text-white"
-                        : "bg-glass-hover text-glass-secondary"
+                        : "bg-emerald-500/14 text-[var(--vessel-sage-ink)]"
                     }`}
                   >
                     <Globe className="w-4 h-4" />
                   </div>
-                  <TacticalBadge variant={privacy === "public" ? "violet" : "neutral"} size="sm">
+                  <TacticalBadge
+                    variant={privacy === "public" ? "neutral" : "emerald"}
+                    size="sm"
+                    className={
+                      privacy === "public"
+                        ? "!bg-white/20 !text-white !ring-white/30"
+                        : undefined
+                    }
+                  >
                     {isUnlimited
                       ? pickLang(language, "Ilimitado", "Unlimited", "Ilimitado")
                       : isPublicLimitReached
@@ -364,7 +372,7 @@ export const CreateAlbumModal: React.FC<CreateAlbumModalProps> = ({
                   <div className={`font-bold text-xs ${privacy === "public" ? "text-white" : "text-glass-primary"}`}>
                     {pickLang(language, "Álbum Público", "Public Album", "Álbum Público")}
                   </div>
-                  <div className={`text-[10px] mt-0.5 leading-tight ${privacy === "public" ? "text-white/85" : "text-glass-muted"}`}>
+                  <div className={`text-[10px] mt-0.5 leading-tight ${privacy === "public" ? "text-white/90" : "text-glass-muted"}`}>
                     {pickLang(
                       language,
                       "Visible en tu ficha para quienes te vean en la matrix.",
@@ -407,7 +415,15 @@ export const CreateAlbumModal: React.FC<CreateAlbumModalProps> = ({
 
                   </div>
 
-                  <TacticalBadge variant={privacy === "private" ? "blood" : "neutral"} size="sm">
+                  <TacticalBadge
+                    variant="neutral"
+                    size="sm"
+                    className={
+                      privacy === "private"
+                        ? "!bg-white/20 !text-white !ring-white/30"
+                        : undefined
+                    }
+                  >
                     {isUnlimited
                       ? pickLang(language, "Ilimitado", "Unlimited", "Ilimitado")
                       : isPrivateLimitReached
@@ -417,9 +433,9 @@ export const CreateAlbumModal: React.FC<CreateAlbumModalProps> = ({
                 </div>
                 <div>
                   <div className={`font-bold text-xs ${privacy === "private" ? "text-white" : "text-glass-primary"}`}>
-                    {pickLang(language, "Álbum con Llave", "Key-Locked Album", "Álbum com Chave")}
+                    {pickLang(language, "Álbum Privado", "Private Album", "Álbum Privado")}
                   </div>
-                  <div className={`text-[10px] mt-0.5 leading-tight ${privacy === "private" ? "text-white/85" : "text-glass-muted"}`}>
+                  <div className={`text-[10px] mt-0.5 leading-tight ${privacy === "private" ? "text-white/90" : "text-glass-muted"}`}>
                     {pickLang(
                       language,
                       "Protegido. Solo visible si das llave en un chat.",

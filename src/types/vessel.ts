@@ -304,6 +304,7 @@ export interface FilterState {
   onlyMutualKinks?: boolean;
   genderInterests?: GenderInterest[];
   onlyFavorites?: boolean;
+  onlyTappedMe?: boolean;
   clearPhotoOnly?: boolean;
   hasPrivateVaultOnly?: boolean;
   prepOnly?: boolean;
@@ -424,7 +425,6 @@ export interface DiaryPersonProfile {
   profileId?: string; // Vinculado a un VesselProfile existente
   codename: string;
   avatarUrl?: string;
-  sharedPhotos?: string[]; // Bóveda visual de fotos archivadas de esta persona (desde el chat o dossier)
   badges?: string[]; // Medallas íntimas otorgadas (ej: "Química Nuclear", "Top Tier")
   age?: number;
   role?: RoleType;
@@ -444,7 +444,6 @@ export interface DiaryEntry {
   satisfaction?: DiarySatisfaction; // Opcional si es futura o aún no evaluada
   privateNotes: string; // Bitácora personal privada confidencial
   tags: string[]; // Ej: ["Química Brutal", "Puntual", "Protección Acordada", "Darkroom"]
-  attachedPhotos?: string[]; // Fotos archivadas específicas de este encuentro
   ticketId?: string; // Vinculación a un Ticket de Encuentro si provino de chat
   healthRoutineReminder?: {
     enabled: boolean;
@@ -454,46 +453,6 @@ export interface DiaryEntry {
   };
   createdAt: string;
   updatedAt: string;
-}
-
-export interface ConquestZone {
-  zoneName: string; // Ej: "Palermo Soho", "Recoleta", "San Telmo"
-  encounterCount: number;
-  percentage: number;
-  lastDate: string;
-}
-
-export interface VesselWrappedMetrics {
-  period: "month" | "year";
-  periodLabel: string;
-  totalEncounters: number;
-  uniquePartnersCount: number;
-  topRankPercentile: number; // Ej: 5 (Top 5% de la ciudad)
-  averageChemistry: number;
-  repeatRatePercentage: number;
-  mvpPartner?: {
-    codename: string;
-    avatarUrl?: string;
-    encountersCount: number;
-    chemistry: number;
-  };
-  wildestNight?: {
-    date: string;
-    encountersCount: number;
-    description: string;
-  };
-  dominantRole: string; // Ej: "Versátil Dominante", "Explorador Carnal"
-  topConquestZones: ConquestZone[];
-}
-
-export interface DiaryStats {
-  totalEncounters: number;
-  averageSatisfaction: number;
-  averageChemistry: number;
-  repeatPercentage: number;
-  topLocationCategory: string;
-  upcomingDatesCount: number;
-  pendingHealthChecksCount: number;
 }
 
 // ==========================================
@@ -654,7 +613,6 @@ export interface ProfileDossier {
   rankingTier?: ProfileRankingTier; // Tier táctico (S/A/B/C/D/F)
   redFlags: string[]; // Banderas rojas / alertas preventivas
   greenFlags: string[]; // Banderas verdes / puntos positivos
-  sharedPhotos?: string[]; // Bóveda fotográfica secreta (fotos del chat o añadidas al dossier)
   chemistryLevel?: number; // 1 a 5 o 1 a 10
   badges?: string[]; // Medallas de desempeño ("Química Nuclear", "Dios Oral", etc.)
   preferredRoles?: string[]; // Roles reales practicados ("Activo", "Pasivo", "Versátil", "Side")

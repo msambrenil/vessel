@@ -86,21 +86,68 @@ describe("ProtocolView — Alternativa B: WYSIWYG Bento Hub con Drawers Modulare
     vi.clearAllMocks();
   });
 
-  it("debe renderizar la Tarjeta Viva superior del usuario con identidad y controles inmediatos", () => {
+  it("debe renderizar la Tarjeta Viva superior simplificada con identidad, edad, lugar y respeto discreto", () => {
     render(<ProtocolView />);
 
     expect(screen.getAllByText(/LUCAS_BA/i).length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText(/28 años/i).length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText(/Pongo Casa/i).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText(/Respeto 99%/i)).toBeInTheDocument();
   });
 
-  it("debe renderizar los 6 módulos tácticos en el Bento Hub", () => {
+  it("oculta la barra de completitud cuando el perfil está al 100% y la muestra cuando falta completar", () => {
+    const originalVoice = mockProtocolState.myVoiceVibe;
+    mockProtocolState.myVoiceVibe = { url: "https://example.com/voice.webm", durationSeconds: 5 } as never;
+
+    const { unmount: unmountFull } = render(<ProtocolView />);
+    expect(screen.queryByTestId("account-completeness-bar")).not.toBeInTheDocument();
+    unmountFull();
+
+    mockProtocolState.myVoiceVibe = originalVoice;
+    const originalRole = mockProtocolState.myProfile.role;
+    const originalMobility = mockProtocolState.myProfile.mobility;
+    const originalPlace = mockProtocolState.myHostCard.hasPlace;
+    mockProtocolState.myProfile.role = "";
+    mockProtocolState.myProfile.mobility = "";
+    mockProtocolState.myHostCard.hasPlace = false;
+
+    const { unmount } = render(<ProtocolView />);
+    expect(screen.getByTestId("account-completeness-bar")).toBeInTheDocument();
+
+    mockProtocolState.myProfile.role = originalRole;
+    mockProtocolState.myProfile.mobility = originalMobility;
+    mockProtocolState.myHostCard.hasPlace = originalPlace;
+    unmount();
+  });
+
+  it("integra el bloque de Álbumes de fotos en la ficha con accesos a Públicos, Privados, Gestionar y Nuevo álbum", () => {
     render(<ProtocolView />);
 
-    expect(screen.getByRole("tab", { name: /Álbumes|Bóvedas/i })).toBeInTheDocument();
+    const albumsBlock = screen.getByTestId("account-albums-block");
+    expect(albumsBlock).toBeInTheDocument();
+    expect(albumsBlock).toHaveTextContent(/Álbumes de fotos/i);
+
+    fireEvent.click(screen.getByTestId("account-albums-public-btn"));
+    expect(mockPush).toHaveBeenCalledWith("/account/photos?filter=public");
+
+    fireEvent.click(screen.getByTestId("account-albums-private-btn"));
+    expect(mockPush).toHaveBeenCalledWith("/account/photos?filter=private");
+
+    fireEvent.click(screen.getByTestId("account-albums-create-btn"));
+    expect(mockPush).toHaveBeenCalledWith("/account/photos?create=1");
+
+    fireEvent.click(screen.getByRole("button", { name: /Gestionar/i }));
+    expect(mockPush).toHaveBeenCalledWith("/account/photos");
+  });
+
+  it("debe renderizar los 6 módulos tácticos restantes en el Bento Hub sin duplicar Álbumes", () => {
+    render(<ProtocolView />);
+
+    expect(screen.queryByRole("tab", { name: /Álbumes|Bóvedas/i })).not.toBeInTheDocument();
     expect(screen.getByRole("tab", { name: /Mi Ficha & Lugar|Ficha|Onda/i })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: /Morbos/i })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: /Testimonios recibidos/i })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /Quién te vio/i })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: /Blindaje|Seguridad/i })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: /Ajustes/i })).toBeInTheDocument();
   });
@@ -126,15 +173,6 @@ describe("ProtocolView — Alternativa B: WYSIWYG Bento Hub con Drawers Modulare
 
     expect(mockPush).toHaveBeenCalledWith("/account/testimonials");
     mockProtocolState.myReceivedTestimonials = [];
-  });
-
-  it("debe navegar a /account/photos al hacer clic en el módulo de Fotos & Álbumes", () => {
-    render(<ProtocolView />);
-
-    const photosCard = screen.getByRole("tab", { name: /Álbumes|Bóvedas/i });
-    fireEvent.click(photosCard);
-
-    expect(mockPush).toHaveBeenCalledWith("/account/photos");
   });
 
   it("debe navegar a /account/vibe al hacer clic en el módulo unificado Mi Ficha & Lugar", () => {
@@ -193,10 +231,10 @@ describe("ProtocolView — Alternativa B: WYSIWYG Bento Hub con Drawers Modulare
     );
   });
 
-  it("navega a /account/vibe como editor único al tocar la fila de '¿LUGAR HOY?'", () => {
+  it("navega a /account/vibe como editor único al tocar el atajo de lugar en la ficha", () => {
     render(<ProtocolView />);
 
-    const hostingCard = screen.getByRole("button", { name: /¿LUGAR HOY\?/i });
+    const hostingCard = screen.getByTestId("account-hosting-shortcut");
     fireEvent.click(hostingCard);
 
     expect(mockPush).toHaveBeenCalledWith("/account/vibe");

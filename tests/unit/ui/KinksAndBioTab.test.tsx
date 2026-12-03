@@ -133,6 +133,32 @@ describe("BioTab — Barra Flotante de Guardado Reactivo (Single Source of Truth
     expect(screen.queryByText(/Límites y Acuerdos Claros/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Morbos & Fetiches Mutuos/i)).not.toBeInTheDocument();
   });
+
+  it("permite seleccionar 'Grandote' sin marcar 'Oso' y seleccionar 'Chill en casa' sin marcar 'Previa / Bar'", () => {
+    render(<BioTab />);
+
+    const grandoteBtn = screen.getByRole("button", { name: /💪 Grandote/i });
+    const osoBtn = screen.getByRole("button", { name: /🐻 Oso/i });
+    fireEvent.click(grandoteBtn);
+
+    expect(grandoteBtn).toHaveAttribute("aria-pressed", "true");
+    expect(osoBtn).toHaveAttribute("aria-pressed", "false");
+
+    const chillBtn = screen.getByRole("button", { name: /🛋️ Chill en casa/i });
+    const previaBtn = screen.getByRole("button", { name: /🍻 Previa \/ Bar/i });
+    fireEvent.click(chillBtn);
+
+    expect(chillBtn).toHaveAttribute("aria-pressed", "true");
+    expect(previaBtn).toHaveAttribute("aria-pressed", "false");
+
+    // Volver a tocar deselecciona y probar el camino inverso
+    fireEvent.click(chillBtn);
+    expect(chillBtn).toHaveAttribute("aria-pressed", "false");
+
+    fireEvent.click(previaBtn);
+    expect(previaBtn).toHaveAttribute("aria-pressed", "true");
+    expect(chillBtn).toHaveAttribute("aria-pressed", "false");
+  });
 });
 
 describe("KinksTab — Colores Semánticos de Fetiches y Filtros Admin", () => {

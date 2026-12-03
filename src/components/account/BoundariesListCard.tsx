@@ -10,7 +10,7 @@ import { pickLang } from "@/lib/i18n/localize";
 import {
   BrutalistButton,
   EmptyState,
-  SectionHeroHeader,
+  SectionBlockHeader,
   StealthCard,
   TacticalAvatar,
   TacticalBadge,
@@ -117,27 +117,26 @@ export const BoundariesListCard: React.FC = () => {
       <StealthCard
         tone="card"
         padding="md"
-        radius="lg"
+        radius="xl"
         elevated={false}
         testId="boundaries-list-card"
         className="space-y-4 select-none text-glass-primary"
       >
-        <SectionHeroHeader
-          compact
-          variant="violet"
-          icon={<ShieldCheck className="w-5 h-5" />}
+        <SectionBlockHeader
+          tone="amber"
+          icon={<SlidersHorizontal className="w-4.5 h-4.5" />}
           title={pickLang(
             language,
             "Límites y despedida sin drama",
             "Boundaries & gradual fade",
             "Limites e despedida sem climão"
           )}
-          tag={`${activeBoundariesCount} ${pickLang(
-            language,
-            "activos",
-            "active",
-            "ativos"
-          )}`}
+          badge={
+            <TacticalBadge variant="neutral" size="xs" className="tabular-nums">
+              {activeBoundariesCount}{" "}
+              {pickLang(language, "activos", "active", "ativos")}
+            </TacticalBadge>
+          }
           subtitle={pickLang(
             language,
             "Usuarios bloqueados y protocolos de desconexión sin escenas",
@@ -156,7 +155,7 @@ export const BoundariesListCard: React.FC = () => {
         )}
 
         {activeBoundariesCount > 0 ? (
-          <div className="space-y-4">
+          <div className="space-y-4 border-t border-glass-rim/25 pt-3.5">
             {/* Sección dedicada de Usuarios Bloqueados */}
             {blockedEntries.length > 0 && (
               <div
@@ -175,25 +174,21 @@ export const BoundariesListCard: React.FC = () => {
                       )}
                     </span>
                   </div>
-                  <TacticalBadge variant="blood" size="xs">
+                  <TacticalBadge variant="blood" size="xs" className="tabular-nums">
                     {blockedEntries.length}
                   </TacticalBadge>
                 </div>
 
-                <div className="space-y-2">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5">
                   {blockedEntries.map(([pId, bound]) => {
                     const targetP = profiles.find((p) => p.id === pId);
                     const displayName = targetP?.codename || pId;
 
                     return (
-                      <StealthCard
+                      <div
                         key={pId}
-                        tone="deep"
-                        padding="sm"
-                        radius="md"
-                        elevated={false}
                         data-testid={`blocked-user-row-${pId}`}
-                        className="flex items-center justify-between gap-3"
+                        className="flex items-center justify-between gap-3 rounded-xl satin-well-input p-3"
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           <TacticalAvatar
@@ -259,7 +254,7 @@ export const BoundariesListCard: React.FC = () => {
                             )}
                           </span>
                         </BrutalistButton>
-                      </StealthCard>
+                      </div>
                     );
                   })}
                 </div>
@@ -268,7 +263,7 @@ export const BoundariesListCard: React.FC = () => {
 
             {/* Conexiones con límites graduales */}
             {softEntries.length > 0 && (
-              <div className="space-y-2.5">
+              <div className={`space-y-2.5 ${blockedEntries.length > 0 ? "border-t border-glass-rim/25 pt-3.5" : ""}`}>
                 {blockedEntries.length > 0 && (
                   <div className="flex items-center gap-1.5 px-1 text-xs font-sans font-semibold text-glass-secondary">
                     <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
@@ -283,23 +278,20 @@ export const BoundariesListCard: React.FC = () => {
                   </div>
                 )}
 
-                {softEntries.map(([pId, bound]) => {
-                  const targetP = profiles.find((p) => p.id === pId);
-                  const protoDef = BOUNDARY_PROTOCOLS_CATALOG.find(
-                    (b) => b.id === bound.protocol
-                  );
-                  const badgeVariant =
-                    PROTOCOL_BADGE_VARIANT[bound.protocol] || "neutral";
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5">
+                  {softEntries.map(([pId, bound]) => {
+                    const targetP = profiles.find((p) => p.id === pId);
+                    const protoDef = BOUNDARY_PROTOCOLS_CATALOG.find(
+                      (b) => b.id === bound.protocol
+                    );
+                    const badgeVariant =
+                      PROTOCOL_BADGE_VARIANT[bound.protocol] || "neutral";
 
-                  return (
-                    <StealthCard
-                      key={pId}
-                      tone="deep"
-                      padding="sm"
-                      radius="md"
-                      elevated={false}
-                      className="flex items-center justify-between gap-3"
-                    >
+                    return (
+                      <div
+                        key={pId}
+                        className="flex items-center justify-between gap-3 rounded-xl satin-well-input p-3"
+                      >
                       <div className="flex items-center gap-3 min-w-0">
                         <TacticalAvatar
                           src={targetP?.avatarUrl}
@@ -393,9 +385,10 @@ export const BoundariesListCard: React.FC = () => {
                           <RotateCcw className="w-4 h-4" aria-hidden="true" />
                         </BrutalistButton>
                       </div>
-                    </StealthCard>
+                    </div>
                   );
                 })}
+                </div>
               </div>
             )}
           </div>

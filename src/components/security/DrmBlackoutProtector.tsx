@@ -197,7 +197,7 @@ export const DrmBlackoutProtector: React.FC<DrmBlackoutProtectorProps> = ({
 
       {/* 3. Real Content */}
       <div
-        className={`w-full h-full transition-all duration-150 ${
+        className={`w-full h-full flex items-center justify-center transition-all duration-150 ${
           requireHoldToReveal && !isHolding
             ? "filter blur-2xl opacity-0 pointer-events-none"
             : "filter-none opacity-100"

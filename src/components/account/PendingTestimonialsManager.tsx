@@ -12,9 +12,13 @@ import {
   Trash2,
   CheckCircle2,
   ShieldCheck,
+  Clock,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import {
   StealthCard,
+  SectionBlockHeader,
   SegmentedTabGroup,
   SegmentedTabItem,
   TacticalAvatar,
@@ -80,83 +84,87 @@ export const PendingTestimonialsManager: React.FC = () => {
   ];
 
   return (
-    <div className="space-y-4 select-none text-glass-primary">
-      {/* Cabecera compacta con regla de doble consentimiento y resumen */}
+    <div className="w-full space-y-4 select-none text-glass-primary">
+      {/* Cabecera unificada con doble consentimiento, resumen y pestañas */}
       <StealthCard
+        as="section"
         tone="card"
         radius="xl"
         padding="md"
         elevated={false}
-        className="space-y-3"
+        className="space-y-3.5"
       >
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div className="flex items-start gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-electricViolet/15 text-[var(--vessel-accent-ink)] flex items-center justify-center shrink-0">
-              <ShieldCheck className="w-5 h-5" aria-hidden="true" />
-            </div>
-            <div className="min-w-0 space-y-0.5">
-              <h2 className="text-sm font-sans font-bold text-glass-primary">
-                {pickLang(
-                  language,
-                  "Control total de tu reputación",
-                  "Full reputation control",
-                  "Controle total da sua reputação"
-                )}
-              </h2>
-              <p className="text-xs font-sans text-glass-secondary leading-relaxed">
-                {pickLang(
-                  language,
-                  "Ningún testimonio se publica sin tu aprobación. Los que dejás privados siguen sumando a tu historial de encuentros verificados sin mostrar el texto.",
-                  "No testimonial goes public without your approval. Private ones still count toward your verified encounters without showing the text.",
-                  "Nenhum depoimento fica público sem sua aprovação. Os privados continuam somando nos seus encontros verificados sem mostrar o texto."
-                )}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 flex-wrap shrink-0">
-            <TacticalBadge variant="emerald" size="sm">
-              <CheckCircle2 className="w-3.5 h-3.5 mr-1" aria-hidden="true" />
-              {totalVerifiedEncounters}{" "}
-              {pickLang(language, "verificados", "verified", "verificados")}
-            </TacticalBadge>
-            <TacticalBadge variant="violet" size="sm">
-              {approvedCount}{" "}
-              {pickLang(
-                language,
-                approvedCount === 1 ? "público" : "públicos",
-                "public",
-                approvedCount === 1 ? "público" : "públicos"
-              )}
-            </TacticalBadge>
-          </div>
-        </div>
-
-        <SegmentedTabGroup
-          tabs={tabs}
-          activeTab={tab}
-          onChange={setTab}
-          ariaLabel={pickLang(
+        <SectionBlockHeader
+          tone="primary"
+          icon={<ShieldCheck className="w-4.5 h-4.5" />}
+          title={pickLang(
             language,
-            "Bandeja de testimonios",
-            "Testimonials inbox",
-            "Caixa de depoimentos"
+            "Control total de tu reputación",
+            "Full reputation control",
+            "Controle total da sua reputação"
           )}
-          testId="testimonials-manager-tabs"
+          subtitle={pickLang(
+            language,
+            "Ningún testimonio se publica sin tu aprobación. Los que dejás privados igual suman a tus encuentros verificados.",
+            "No testimonial goes public without your approval. Private ones still count toward verified encounters.",
+            "Nenhum depoimento fica público sem sua aprovação. Os privados continuam somando nos seus encontros verificados."
+          )}
+          actions={
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <TacticalBadge variant="emerald" size="sm" className="tabular-nums">
+                <CheckCircle2 className="w-3.5 h-3.5 mr-1" aria-hidden="true" />
+                {totalVerifiedEncounters}{" "}
+                {pickLang(language, "verificados", "verified", "verificados")}
+              </TacticalBadge>
+              <TacticalBadge variant="violet" size="sm" className="tabular-nums">
+                <Eye className="w-3.5 h-3.5 mr-1" aria-hidden="true" />
+                {approvedCount}{" "}
+                {pickLang(
+                  language,
+                  approvedCount === 1 ? "público" : "públicos",
+                  "public",
+                  approvedCount === 1 ? "público" : "públicos"
+                )}
+              </TacticalBadge>
+              {pendingList.length > 0 && (
+                <TacticalBadge variant="amber" size="sm" className="tabular-nums">
+                  <Clock className="w-3.5 h-3.5 mr-1" aria-hidden="true" />
+                  {pendingList.length}{" "}
+                  {pickLang(language, "por aprobar", "pending", "para aprovar")}
+                </TacticalBadge>
+              )}
+            </div>
+          }
         />
+
+        <div className="border-t border-glass-rim/25 pt-3.5">
+          <SegmentedTabGroup
+            tabs={tabs}
+            activeTab={tab}
+            onChange={setTab}
+            ariaLabel={pickLang(
+              language,
+              "Bandeja de testimonios",
+              "Testimonials inbox",
+              "Caixa de depoimentos"
+            )}
+            testId="testimonials-manager-tabs"
+          />
+        </div>
       </StealthCard>
 
       {/* PESTAÑA 1: POR APROBAR */}
       {tab === "pending" && (
         <>
           {pendingList.length > 0 ? (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+            <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-3.5">
               {pendingList.map((item) => (
                 <StealthCard
                   key={item.id}
-                  tone="surface"
+                  tone="card"
                   radius="xl"
                   padding="md"
+                  elevated={false}
                   className="flex flex-col justify-between gap-3"
                 >
                   <div className="space-y-3">
@@ -208,35 +216,53 @@ export const PendingTestimonialsManager: React.FC = () => {
                     )}
                   </div>
 
-                  <div className="flex items-center justify-end gap-2 pt-1">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-glass-rim/25 pt-3">
                     <BrutalistButton
                       type="button"
                       variant="ghost"
-                      size="sm"
+                      size="compact"
                       data-testid={`reject-testimonial-${item.id}`}
                       onClick={() => {
                         audioEngine.playPulse();
                         rejectTestimonial("me", item.id);
                       }}
-                      className="text-glass-secondary hover:text-bloodNeon"
+                      className="text-glass-secondary hover:text-bloodNeon min-h-[40px]"
                     >
                       <X className="w-4 h-4" aria-hidden="true" />
                       <span>{pickLang(language, "Descartar", "Discard", "Descartar")}</span>
                     </BrutalistButton>
 
-                    <BrutalistButton
-                      type="button"
-                      variant="primary"
-                      size="sm"
-                      data-testid={`approve-testimonial-${item.id}`}
-                      onClick={() => {
-                        audioEngine.playSignalSent();
-                        approveTestimonial("me", item.id, true);
-                      }}
-                    >
-                      <Check className="w-4 h-4 stroke-[2.5]" aria-hidden="true" />
-                      <span>{pickLang(language, "Publicar", "Publish", "Publicar")}</span>
-                    </BrutalistButton>
+                    <div className="flex items-center gap-1.5 ml-auto">
+                      <BrutalistButton
+                        type="button"
+                        variant="secondary"
+                        size="compact"
+                        data-testid={`keep-private-testimonial-${item.id}`}
+                        onClick={() => {
+                          audioEngine.playPulse();
+                          approveTestimonial("me", item.id, false);
+                        }}
+                        className="min-h-[40px]"
+                      >
+                        <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>{pickLang(language, "Dejar privado", "Keep private", "Deixar privado")}</span>
+                      </BrutalistButton>
+
+                      <BrutalistButton
+                        type="button"
+                        variant="primary"
+                        size="compact"
+                        data-testid={`approve-testimonial-${item.id}`}
+                        onClick={() => {
+                          audioEngine.playSignalSent();
+                          approveTestimonial("me", item.id, true);
+                        }}
+                        className="min-h-[40px]"
+                      >
+                        <Check className="w-4 h-4 stroke-[2.5]" aria-hidden="true" />
+                        <span>{pickLang(language, "Publicar", "Publish", "Publicar")}</span>
+                      </BrutalistButton>
+                    </div>
                   </div>
                 </StealthCard>
               ))}
@@ -261,16 +287,17 @@ export const PendingTestimonialsManager: React.FC = () => {
       {tab === "received" && (
         <>
           {receivedList.length > 0 ? (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+            <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-3.5">
               {receivedList.map((item) => {
                 const isPublic = item.status === "approved";
 
                 return (
                   <StealthCard
                     key={item.id}
-                    tone="surface"
+                    tone="card"
                     radius="xl"
                     padding="md"
+                    elevated={false}
                     className="flex flex-col justify-between gap-3"
                   >
                     <div className="space-y-3">

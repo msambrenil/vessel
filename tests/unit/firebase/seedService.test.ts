@@ -17,12 +17,14 @@ const {
   mockBatchCommit,
   mockSetDoc,
   mockDeleteDoc,
+  mockGetDoc,
 } = vi.hoisted(() => ({
   mockBatchSet: vi.fn(),
   mockBatchDelete: vi.fn(),
   mockBatchCommit: vi.fn().mockResolvedValue(undefined),
   mockSetDoc: vi.fn().mockResolvedValue(undefined),
   mockDeleteDoc: vi.fn().mockResolvedValue(undefined),
+  mockGetDoc: vi.fn().mockResolvedValue({ exists: () => false, data: () => ({}) }),
 }));
 
 const mockBatch = {
@@ -39,12 +41,19 @@ vi.mock("firebase/firestore", () => {
       id,
     })),
     writeBatch: vi.fn(() => mockBatch),
+    getDoc: mockGetDoc,
     getDocs: vi.fn().mockResolvedValue({ docs: [], empty: true, forEach: vi.fn() }),
     query: vi.fn().mockReturnValue("mock-query"),
     where: vi.fn(),
     limit: vi.fn(),
     setDoc: mockSetDoc,
     deleteDoc: mockDeleteDoc,
+    Timestamp: {
+      fromDate: vi.fn((d: Date) => ({
+        seconds: Math.floor(d.getTime() / 1000),
+        nanoseconds: 0,
+      })),
+    },
     onSnapshot: vi.fn((_q, callback) => {
       callback({ size: 110 });
       return vi.fn(); // Unsubscribe
@@ -85,7 +94,17 @@ describe("seedService — Sembrado y Purga de Perfiles Demo en Firestore", () =>
     const diaryRaw = localStorage.getItem(STORAGE_KEYS.DIARY);
     expect(diaryRaw).toBeDefined();
     const diary = JSON.parse(diaryRaw!);
+    expect(diary.filter((d: any) => d.isUpcoming).length).toBeGreaterThanOrEqual(3);
+    expect(diary.filter((d: any) => !d.isUpcoming).length).toBeGreaterThanOrEqual(3);
     expect(diary.some((d: any) => d.person?.profileId === "vessel-03")).toBe(true); // Cita hoy con Mateo
+    expect(
+      mockSetDoc.mock.calls.some(
+        (args) =>
+          args[0]?.path === "vessel_users/test_admin_uid" &&
+          Array.isArray(args[1]?.diaryEntries) &&
+          args[1].diaryEntries.length >= 6
+      )
+    ).toBe(true);
 
     const pulsesRaw = localStorage.getItem(STORAGE_KEYS.RECEIVED_PULSES);
     expect(pulsesRaw).toBeDefined();
@@ -97,6 +116,17 @@ describe("seedService — Sembrado y Purga de Perfiles Demo en Firestore", () =>
     const pacts = JSON.parse(pactsRaw!);
     expect(pacts["pact_vessel-03"]).toBeDefined();
     expect(pacts["pact_vessel-03"].rendezvousPin).toBe("7492");
+
+    // Ecosistema extendido: vistas, álbumes, auditoría, grupos, testimonios, reportes, límites, favoritos y PrEP
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEYS.PROFILE_VIEWS) || "[]").length).toBeGreaterThanOrEqual(4);
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEYS.ALBUMS) || "[]").some((a: any) => a.id === "demo-album-private-1")).toBe(true);
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEYS.VAULT_AUDITS) || "[]").some((a: any) => a.id === "demo-audit-1")).toBe(true);
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEYS.GROUPS) || "[]").some((g: any) => g.id === "grp-demo-palermo-previa")).toBe(true);
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEYS.MY_TESTIMONIALS) || "[]").some((t: any) => t.id === "testim-demo-pending-1")).toBe(true);
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEYS.ADMIN_REPORTS) || "[]").some((r: any) => r.id === "rep-demo-1")).toBe(true);
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEYS.BOUNDARIES) || "{}")["vessel-07"]).toBeDefined();
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEYS.FAVORITES) || "[]")).toContain("vessel-03");
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEYS.PREP_CONTROL) || "{}").regimen).toBe("daily");
   });
 
   it("debe purgar todos los perfiles de demostración y el ecosistema demo de Firestore y storage", async () => {
@@ -113,7 +143,7 @@ describe("seedService — Sembrado y Purga de Perfiles Demo en Firestore", () =>
       },
     });
 
-    const result = await purgeDemoProfilesFromFirestore();
+    const result = await purgeDemoProfilesFromFirestore("test_admin_uid");
 
     expect(result.success).toBe(true);
     expect(mockBatchDelete).toHaveBeenCalled();
@@ -127,6 +157,12 @@ describe("seedService — Sembrado y Purga de Perfiles Demo en Firestore", () =>
     const pactsRaw = localStorage.getItem(STORAGE_KEYS.ENCOUNTER_PACTS);
     const pacts = JSON.parse(pactsRaw || "{}");
     expect(pacts["pact_vessel-03"]).toBeUndefined();
+
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEYS.ADMIN_REPORTS) || "[]")).toEqual([]);
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEYS.GROUPS) || "[]")).toEqual([]);
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEYS.PROFILE_VIEWS) || "[]")).toEqual([]);
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEYS.VAULT_AUDITS) || "[]")).toEqual([]);
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEYS.FAVORITES) || "[]")).toEqual([]);
   });
 
   it("debe consultar el estado de perfiles demo en Firestore", async () => {

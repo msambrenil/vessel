@@ -182,11 +182,9 @@ describe("Paso 5 · El Pacto Táctico Unificado & Hold-to-Reveal", () => {
           language="es"
           t={TRANSLATIONS.es}
           revealedBlurredMediaIds={{}}
-          archivedMediaIds={{}}
           onBurn={vi.fn()}
           onRevealBlurredMedia={vi.fn()}
           onOpenViewerMedia={vi.fn()}
-          onArchivePhoto={vi.fn()}
           onRevokeAlbumAccess={vi.fn()}
           onUnrevokeAlbumAccess={vi.fn()}
         />

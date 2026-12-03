@@ -21,7 +21,6 @@ interface ChatMessageStreamProps {
   t: TranslationType;
   quickReplies: string[];
   revealedBlurredMediaIds: Record<string, boolean>;
-  archivedMediaIds: Record<string, boolean>;
   messagesEndRef: RefObject<HTMLDivElement | null>;
   scrollContainerRef?: RefObject<HTMLDivElement | null>;
   contentContainerRef?: RefObject<HTMLDivElement | null>;
@@ -33,7 +32,6 @@ interface ChatMessageStreamProps {
     messageId: string,
     senderCodename: string
   ) => void;
-  onArchivePhoto: (url: string, msgId: string) => void;
   onRevokeAlbumAccess: (albumId: string, msgId: string) => void;
   onUnrevokeAlbumAccess: (albumId: string, msgId: string) => void;
   onRetryMessage?: (msgId: string) => void;
@@ -57,7 +55,6 @@ export const ChatMessageStream: React.FC<ChatMessageStreamProps> = ({
   t,
   quickReplies,
   revealedBlurredMediaIds,
-  archivedMediaIds,
   messagesEndRef,
   scrollContainerRef,
   contentContainerRef,
@@ -65,7 +62,6 @@ export const ChatMessageStream: React.FC<ChatMessageStreamProps> = ({
   onBurn,
   onRevealBlurredMedia,
   onOpenViewerMedia,
-  onArchivePhoto,
   onRevokeAlbumAccess,
   onUnrevokeAlbumAccess,
   onRetryMessage,
@@ -207,11 +203,9 @@ export const ChatMessageStream: React.FC<ChatMessageStreamProps> = ({
               language={language}
               t={t}
               revealedBlurredMediaIds={revealedBlurredMediaIds}
-              archivedMediaIds={archivedMediaIds}
               onBurn={onBurn}
               onRevealBlurredMedia={onRevealBlurredMedia}
               onOpenViewerMedia={onOpenViewerMedia}
-              onArchivePhoto={onArchivePhoto}
               onRevokeAlbumAccess={onRevokeAlbumAccess}
               onUnrevokeAlbumAccess={onUnrevokeAlbumAccess}
               onRetryMessage={onRetryMessage}

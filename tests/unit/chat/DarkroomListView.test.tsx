@@ -35,6 +35,9 @@ const { mockAudioEngine, mockVesselState } = vi.hoisted(() => {
       playSubBass: vi.fn(),
     },
     mockVesselState: {
+      currentUserUid: "user-me",
+      myProfile: { id: "user-me", codename: "TEST_ME" } as unknown as VesselProfile,
+      myBodyState: "open",
       profiles: [profile1, profile2],
       knownProfiles: { "profile-1": profile1, "profile-2": profile2 },
       chatMessages: {
@@ -84,9 +87,44 @@ vi.mock("@/context/VesselContext", () => {
     useRadarMatrix: getMockState,
     useChat: getMockState,
     useLogistics: getMockState,
+    useLogisticsOptional: () => null,
     useDiary: getMockState,
     usePact: getMockState,
+    useGroups: () => ({
+      myGroups: [],
+      discoverableGroups: [],
+      unreadGroupsCount: 0,
+      isGroupMember: vi.fn(() => false),
+      isGroupMuted: vi.fn(() => false),
+      isGroupUnread: vi.fn(() => false),
+      joinGroup: vi.fn(),
+    }),
+    useGroupsOptional: () => ({
+      myGroups: [],
+      discoverableGroups: [],
+      unreadGroupsCount: 0,
+      isGroupMember: vi.fn(() => false),
+      isGroupMuted: vi.fn(() => false),
+      isGroupUnread: vi.fn(() => false),
+      joinGroup: vi.fn(),
+    }),
     createFallbackProfile: (id: string) => ({ id, codename: id } as any),
+  };
+});
+
+vi.mock("@/context/domains/GroupsContext", () => {
+  const groupsState = {
+    myGroups: [],
+    discoverableGroups: [],
+    unreadGroupsCount: 0,
+    isGroupMember: vi.fn(() => false),
+    isGroupMuted: vi.fn(() => false),
+    isGroupUnread: vi.fn(() => false),
+    joinGroup: vi.fn(),
+  };
+  return {
+    useGroups: () => groupsState,
+    useGroupsOptional: () => groupsState,
   };
 });
 
@@ -97,13 +135,14 @@ describe("DarkroomListView — Bandeja de Conversaciones (Refactor & Estandariza
     vi.clearAllMocks();
   });
 
-  it("renderiza el selector segmentado de pestañas del sistema de diseño", () => {
+  it("renderiza el selector segmentado con Chats y Grupos sin pestaña Toques", () => {
     render(<DarkroomListView onOpenChat={onOpenChat} />);
     
-    // SegmentedTabGroup renders role="tablist"
+    // SegmentedTabGroup renders role="tablist" con Chats y Grupos
     expect(screen.getByRole("tablist")).toBeInTheDocument();
     expect(screen.getByText("Chats")).toBeInTheDocument();
-    expect(screen.getByText("Toques")).toBeInTheDocument();
+    expect(screen.getByText("Grupos")).toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: /Toques/i })).toBeNull();
   });
 
   it("renderiza la lista de conversaciones sin anidar botones interactivos", () => {
@@ -154,17 +193,17 @@ describe("DarkroomListView — Bandeja de Conversaciones (Refactor & Estandariza
     expect(screen.getByText("MATEO_PALERMO")).toBeInTheDocument();
   });
 
-  it("sincroniza la vista activa a Toques cuando initialSection cambia de chats a pulses", () => {
+  it("sincroniza la vista activa a Grupos cuando initialSection cambia de chats a groups", () => {
     const { rerender } = render(
       <DarkroomListView onOpenChat={onOpenChat} initialSection="chats" />
     );
 
     expect(screen.getByText("MATEO_PALERMO")).toBeInTheDocument();
 
-    rerender(<DarkroomListView onOpenChat={onOpenChat} initialSection="pulses" />);
+    rerender(<DarkroomListView onOpenChat={onOpenChat} initialSection="groups" />);
 
-    const toquesTab = screen.getByRole("tab", { name: /Toques/i });
-    expect(toquesTab).toHaveAttribute("aria-selected", "true");
+    const groupsTab = screen.getByRole("tab", { name: /Grupos/i });
+    expect(groupsTab).toHaveAttribute("aria-selected", "true");
   });
 
   it("muestra solo foto, nombre y último mensaje por fila sin badges de Onda, Depto ni 24h", () => {

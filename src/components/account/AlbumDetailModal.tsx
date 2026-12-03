@@ -29,7 +29,6 @@ import {
 import { uploadMediaFile } from "@/lib/firebase/storageService";
 import { formatDiaryDateDisplay } from "@/lib/calendar/dateLocale";
 import { pickLang } from "@/lib/i18n/localize";
-import { DrmBlackoutProtector } from "@/components/security/DrmBlackoutProtector";
 import { SteganographicWatermark } from "@/components/security/SteganographicWatermark";
 import { TacticalBadge, BrutalistButton, BrutalistModal } from "@/components/ui";
 import { lockBodyScroll, unlockBodyScroll } from "@/components/ui/BrutalistModal";

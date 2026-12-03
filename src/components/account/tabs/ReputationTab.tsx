@@ -8,7 +8,7 @@ import { pickLang } from "@/lib/i18n/localize";
 import {
   BrutalistSwitch,
   InfoMetricTile,
-  SectionHeroHeader,
+  SectionBlockHeader,
   StealthCard,
   TacticalBadge,
 } from "@/components/ui";
@@ -38,9 +38,9 @@ export const ReputationTab: React.FC = () => {
     );
 
   return (
-    <div className="space-y-4 animate-fade-in">
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch animate-fade-in">
       {/* Tarjeta de Verificación de Identidad Digital */}
-      <div id="identity-verification-section">
+      <div id="identity-verification-section" className="min-w-0">
         <IdentityVerificationCard />
       </div>
 
@@ -48,54 +48,55 @@ export const ReputationTab: React.FC = () => {
       <StealthCard
         tone="card"
         padding="md"
-        radius="lg"
+        radius="xl"
         elevated={false}
         testId="reputation-karma-card"
-        className="space-y-4 text-glass-primary"
+        className="space-y-4 text-glass-primary flex flex-col justify-between min-w-0"
       >
-        <SectionHeroHeader
-          compact
-          variant="mint"
-          title={pickLang(
-            language,
-            "Karma y Cero plantones",
-            "Respect Culture & Anti-Ghost",
-            "Karma e Zero Bolo"
-          )}
-          tag={`${myProfile.respectScore || 98}% ${pickLang(
-            language,
-            "respeto",
-            "karma",
-            "respeito"
-          )}`}
-          subtitle={pickLang(
-            language,
-            "Sumás visibilidad y confianza cerrando chats con buena onda",
-            "Earn visibility and trust points by closing chats politely",
-            "Ganhe destaque e confiança respondendo e combinando com clareza"
-          )}
-          icon={<Ghost className="w-5 h-5" />}
-        />
-
-        <StealthCard tone="deep" padding="sm" radius="md" elevated={false}>
-          <BrutalistSwitch
-            checked={Boolean(myProfile.noGhostMode)}
-            onChange={() => toggleNoGhostMode()}
-            variant="emerald"
-            label={
-              <span className="flex items-center gap-2 flex-wrap">
-                <span>{noGhostLabel}</span>
-                <TacticalBadge variant="emerald" size="xs">
-                  {noGhostDefault}
-                </TacticalBadge>
-              </span>
+        <div className="space-y-4">
+          <SectionBlockHeader
+            tone="emerald"
+            icon={<Ghost className="w-4.5 h-4.5" />}
+            title={pickLang(
+              language,
+              "Karma y Cero plantones",
+              "Respect Culture & Anti-Ghost",
+              "Karma e Zero Bolo"
+            )}
+            badge={
+              <TacticalBadge variant="emerald" size="xs" className="tabular-nums">
+                {myProfile.respectScore || 98}%{" "}
+                {pickLang(language, "respeto", "karma", "respeito")}
+              </TacticalBadge>
             }
-            description={noGhostDesc}
-            aria-label={noGhostLabel}
+            subtitle={pickLang(
+              language,
+              "Sumás visibilidad y confianza cerrando chats con buena onda",
+              "Earn visibility and trust points by closing chats politely",
+              "Ganhe destaque e confiança respondendo e combinando com clareza"
+            )}
           />
-        </StealthCard>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div className="border-t border-glass-rim/25 pt-3.5">
+            <BrutalistSwitch
+              checked={Boolean(myProfile.noGhostMode)}
+              onChange={() => toggleNoGhostMode()}
+              variant="emerald"
+              label={
+                <span className="flex items-center gap-2 flex-wrap">
+                  <span>{noGhostLabel}</span>
+                  <TacticalBadge variant="emerald" size="xs">
+                    {noGhostDefault}
+                  </TacticalBadge>
+                </span>
+              }
+              description={noGhostDesc}
+              aria-label={noGhostLabel}
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 border-t border-glass-rim/25 pt-3.5">
           <InfoMetricTile
             icon={<Zap className="w-4 h-4" />}
             label={

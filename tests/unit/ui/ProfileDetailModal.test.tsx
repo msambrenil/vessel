@@ -64,6 +64,8 @@ const mockProfile = {
 } as unknown as VesselProfile;
 
 const mockGetBoundaryForProfile = vi.fn().mockReturnValue(null);
+const mockApplyBoundaryProtocol = vi.fn();
+const mockRemoveBoundaryProtocol = vi.fn();
 const mockGetProfileDossier = vi.fn().mockReturnValue(null);
 const mockSaveProfileDossier = vi.fn();
 const mockDeleteProfileDossier = vi.fn();
@@ -77,6 +79,17 @@ const mockAddTestimonial = vi.fn();
 const mockPlayVoiceVibe = vi.fn();
 const mockStopVoiceVibe = vi.fn();
 const mockHasMutualPulse = vi.fn().mockReturnValue(false);
+const mockMarkProfilePulseAsRead = vi.fn();
+let mockReceivedPulses: Array<{
+  id: string;
+  fromProfileId: string;
+  fromCodename: string;
+  timestamp: string;
+  isRead: boolean;
+  returned?: boolean;
+  isPriority?: boolean;
+  note?: string;
+}> = [];
 
 const mockToggleFavorite = vi.fn();
 let mockFavoriteProfileIds = ["profile-77"];
@@ -86,8 +99,14 @@ const mockVesselState = {
   currentUserUid: "user-me",
   transmitSignal: mockTransmitSignal,
   transmissions: {},
+  get receivedPulses() {
+    return mockReceivedPulses;
+  },
+  markProfilePulseAsRead: mockMarkProfilePulseAsRead,
   openCreateDiaryModal: mockOpenCreateDiaryModal,
   getBoundaryForProfile: mockGetBoundaryForProfile,
+  applyBoundaryProtocol: mockApplyBoundaryProtocol,
+  removeBoundaryProtocol: mockRemoveBoundaryProtocol,
   getProfileDossier: mockGetProfileDossier,
   saveProfileDossier: mockSaveProfileDossier,
   deleteProfileDossier: mockDeleteProfileDossier,
@@ -370,6 +389,71 @@ describe("ProfileDetailModal — Flujo Único Limpio (Ola 2)", () => {
 
     fireEvent.click(screen.getByTestId("profile-private-note-edit-btn"));
     expect(screen.getByTestId("quick-private-note-sheet")).toBeInTheDocument();
+  });
+
+  it("muestra en el menú de seguridad las 4 opciones ordenadas por fuerza (Silenciar, Despedirse, Bloquear, Reportar)", () => {
+    render(
+      <ProfileDetailModal
+        profile={mockProfile}
+        onClose={mockOnClose}
+        onOpenChat={mockOnOpenChat}
+      />
+    );
+
+    const trigger = screen.getByRole("button", {
+      name: /Opciones de seguridad y reporte/i,
+    });
+    fireEvent.click(trigger);
+
+    const menuItems = screen.getAllByRole("menuitem");
+    const labels = menuItems.map((el) => el.textContent || "");
+
+    expect(labels.length).toBeGreaterThanOrEqual(4);
+    expect(labels[0]).toMatch(/Silenciar/i);
+    expect(labels[1]).toMatch(/Despedirse con buena onda/i);
+    expect(labels[2]).toMatch(/Bloquear/i);
+    expect(labels[3]).toMatch(/Reportar perfil/i);
+
+    fireEvent.click(menuItems[0]);
+    expect(mockApplyBoundaryProtocol).toHaveBeenCalledWith(
+      "profile-77",
+      expect.objectContaining({
+        protocol: "cooldown",
+        chatStatus: "muted",
+      })
+    );
+  });
+
+  it("muestra una franja discreta si el perfil te tiró toque (con nota prioritaria), lo marca leído al abrir y permite devolverlo en 1 tap", () => {
+    mockReceivedPulses = [
+      {
+        id: "pulse-in-1",
+        fromProfileId: "profile-77",
+        fromCodename: "VALENTIN_CYBER",
+        timestamp: "2026-12-03T10:00:00.000Z",
+        isRead: false,
+        isPriority: true,
+        note: "Estoy por Palermo ahora",
+      },
+    ];
+
+    render(
+      <ProfileDetailModal
+        profile={mockProfile}
+        onClose={mockOnClose}
+        onOpenChat={mockOnOpenChat}
+      />
+    );
+
+    expect(mockMarkProfilePulseAsRead).toHaveBeenCalledWith("profile-77");
+    const banner = screen.getByTestId("profile-incoming-tap-banner");
+    expect(banner).toBeInTheDocument();
+    expect(banner).toHaveTextContent(/Te tiró un toque/i);
+    expect(banner).toHaveTextContent(/Estoy por Palermo ahora/i);
+
+    fireEvent.click(screen.getByTestId("profile-return-tap-btn"));
+    expect(mockTransmitSignal).toHaveBeenCalledWith("profile-77");
+    mockReceivedPulses = [];
   });
 });
 

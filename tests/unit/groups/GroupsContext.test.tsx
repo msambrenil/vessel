@@ -2,12 +2,22 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import React from "react";
 import { renderHook, act } from "@testing-library/react";
 import { GroupsProvider, useGroups } from "@/context/domains/GroupsContext";
+import {
+  INITIAL_DISCOVERY_GROUPS,
+  INITIAL_GROUP_MESSAGES,
+} from "@/lib/firebase/groupService";
 import { buildGroupShareUrl } from "@/lib/groups/groupShare";
 import { MAX_GROUPS_CREATED_PER_USER, MAX_GROUP_MESSAGE_LENGTH } from "@/types/groups";
 
+const mockAuthState = {
+  currentUserUid: "local-user",
+};
+
+const mockSubscribeToGroupMessages = vi.fn((_gid: string, _cb: (msgs: any[]) => void) => vi.fn());
+
 vi.mock("@/context/domains/AuthContext", () => ({
   useAuth: () => ({
-    currentUserUid: "local-user",
+    currentUserUid: mockAuthState.currentUserUid,
     myProfile: {
       codename: "TESTER_AR",
       avatarUrl: "https://example.com/me.jpg",
@@ -15,6 +25,20 @@ vi.mock("@/context/domains/AuthContext", () => ({
     },
   }),
 }));
+
+vi.mock("@/lib/firebase/groupService", async () => {
+  const actual = await vi.importActual<typeof import("@/lib/firebase/groupService")>(
+    "@/lib/firebase/groupService"
+  );
+  return {
+    ...actual,
+    subscribeToMyGroups: vi.fn(() => vi.fn()),
+    subscribeToPublicGroups: vi.fn(() => vi.fn()),
+    subscribeToUserGroupPrefs: vi.fn(() => vi.fn()),
+    subscribeToGroupMessages: (gid: string, cb: (msgs: any[]) => void) =>
+      mockSubscribeToGroupMessages(gid, cb),
+  };
+});
 
 vi.mock("@/lib/audio/SubBassAudioEngine", () => ({
   audioEngine: {
@@ -39,6 +63,9 @@ const wrapper: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 describe("GroupsContext & Group Share", () => {
   beforeEach(() => {
     window.localStorage.clear();
+    mockAuthState.currentUserUid = "local-user";
+    mockSubscribeToGroupMessages.mockReset();
+    mockSubscribeToGroupMessages.mockImplementation(() => vi.fn());
   });
 
   it("creates a group, enforces 5-group limit, and supports text + clickable link messages", async () => {
@@ -151,5 +178,41 @@ describe("GroupsContext & Group Share", () => {
         "https://vessel.app"
       )
     ).toBe("https://vessel.app/groups/grp-2?code=XYZ789");
+  });
+
+  it("populates starter messages for every discovery group matching its preview", () => {
+    for (const grp of INITIAL_DISCOVERY_GROUPS) {
+      const msgs = INITIAL_GROUP_MESSAGES[grp.id];
+      expect(Array.isArray(msgs)).toBe(true);
+      expect(msgs.length).toBeGreaterThan(0);
+      if (grp.lastMessagePreview) {
+        expect(msgs[msgs.length - 1].text).toBe(grp.lastMessagePreview);
+      }
+    }
+  });
+
+  it("does not wipe starter or local messages when Firestore returns an empty snapshot", async () => {
+    mockAuthState.currentUserUid = "cloud-uid-123";
+    let capturedCallback: ((msgs: any[]) => void) | null = null;
+    mockSubscribeToGroupMessages.mockImplementation((_gid, cb) => {
+      capturedCallback = cb;
+      return vi.fn();
+    });
+
+    const { result } = renderHook(() => useGroups(), { wrapper });
+
+    await act(async () => {
+      await result.current.joinGroup("grp-techno-under");
+      result.current.setActiveGroupId("grp-techno-under");
+    });
+
+    expect(result.current.groupMessages["grp-techno-under"].length).toBeGreaterThan(0);
+    expect(capturedCallback).not.toBeNull();
+
+    act(() => {
+      capturedCallback!([]);
+    });
+
+    expect(result.current.groupMessages["grp-techno-under"].length).toBeGreaterThan(0);
   });
 });

@@ -16,11 +16,10 @@ import { GeoPrivacyLevel } from "@/types/vessel";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import { pickLang } from "@/lib/i18n/localize";
 import {
-  AlertBanner,
   BrutalistSwitch,
   DisclosurePanel,
   InfoMetricTile,
-  SectionHeroHeader,
+  SectionBlockHeader,
   SelectableOptionCard,
   StealthCard,
   TacticalBadge,
@@ -219,84 +218,85 @@ export const LocationPrivacySection: React.FC = () => {
   const currentModeInfo = getBatteryModeHumanLabel(batteryEngineState.mode);
 
   return (
-    <div className="space-y-4 text-glass-primary">
-      {/* 1. ESCUDO DE PRIVACIDAD DE UBICACIÓN & ANTI-TRIANGULACIÓN */}
-      <StealthCard
-        tone="card"
-        padding="md"
-        radius="lg"
-        elevated={false}
-        testId="privacy-location-card"
-        className="space-y-4"
+    <StealthCard
+      as="section"
+      tone="card"
+      padding="md"
+      radius="xl"
+      elevated={false}
+      testId="privacy-location-card"
+      className="space-y-4 text-glass-primary select-none"
+    >
+      <SectionBlockHeader
+        tone="primary"
+        icon={<MapPin className="w-4.5 h-4.5" />}
+        title={pickLang(
+          language,
+          "Privacidad de ubicación",
+          "Location privacy",
+          "Privacidade de localização"
+        )}
+        badge={
+          <TacticalBadge variant="emerald" size="xs">
+            {pickLang(language, "Protegido", "Protected", "Protegido")}
+          </TacticalBadge>
+        }
+        subtitle={pickLang(
+          language,
+          "Tu dirección real nunca sale de tu dispositivo",
+          "Your real address never leaves your device",
+          "Seu endereço real nunca sai do aparelho"
+        )}
+      />
+
+      <p className="text-xs font-sans text-glass-secondary flex items-start sm:items-center gap-2 rounded-xl satin-well-input px-3.5 py-2.5 leading-relaxed">
+        <Lock
+          className="w-3.5 h-3.5 text-[var(--vessel-accent-ink)] shrink-0 mt-0.5 sm:mt-0"
+          aria-hidden="true"
+        />
+        <span>
+          {pickLang(
+            language,
+            "Tus coordenadas exactas nunca se comparten. Elegí con qué detalle ven tu distancia en el radar.",
+            "Your exact coordinates are never shared. Choose how precisely others see your distance.",
+            "Suas coordenadas exatas nunca são compartilhadas. Escolha como outros veem sua distância."
+          )}
+        </span>
+      </p>
+
+      <div
+        role="radiogroup"
+        aria-label={pickLang(
+          language,
+          "Nivel de privacidad de ubicación",
+          "Location privacy level",
+          "Nível de privacidade de localização"
+        )}
+        className="grid grid-cols-1 lg:grid-cols-3 gap-3"
       >
-        <SectionHeroHeader
-          compact
-          variant="violet"
-          icon={<ShieldCheck className="w-5 h-5" />}
-          title={pickLang(
-            language,
-            "Privacidad de ubicación",
-            "Location privacy",
-            "Privacidade de localização"
-          )}
-          tag={pickLang(language, "Protegido", "Protected", "Protegido")}
-          subtitle={pickLang(
-            language,
-            "Tu dirección real nunca se comparte ni se revela",
-            "Your real address is never shared or exposed",
-            "Seu endereço real nunca é compartilhado nem exibido"
-          )}
-        />
+        {privacyOptions.map((opt) => (
+          <SelectableOptionCard
+            key={opt.id}
+            selected={geoPrivacyLevel === opt.id}
+            onSelect={() => setGeoPrivacyLevel(opt.id)}
+            icon={opt.icon}
+            title={opt.title}
+            description={opt.description}
+            badge={
+              <TacticalBadge variant={opt.badgeVariant} size="xs">
+                {opt.badge}
+              </TacticalBadge>
+            }
+            testId={`privacy-option-${opt.id}`}
+            className="h-full"
+          />
+        ))}
+      </div>
 
-        <AlertBanner
-          tone="info"
-          compact
-          icon={<Lock className="w-4 h-4" />}
-          description={pickLang(
-            language,
-            "Tus coordenadas exactas nunca salen de tu dispositivo. Elegí con qué detalle ven tu distancia en el radar.",
-            "Your exact coordinates never leave your device. Choose how precisely others see your distance.",
-            "Suas coordenadas exatas nunca saem do aparelho. Escolha como outros veem sua distância no radar."
-          )}
-        />
-
-        <div
-          role="radiogroup"
-          aria-label={pickLang(
-            language,
-            "Nivel de privacidad de ubicación",
-            "Location privacy level",
-            "Nível de privacidade de localização"
-          )}
-          className="space-y-2.5"
-        >
-          {privacyOptions.map((opt) => (
-            <SelectableOptionCard
-              key={opt.id}
-              selected={geoPrivacyLevel === opt.id}
-              onSelect={() => setGeoPrivacyLevel(opt.id)}
-              icon={opt.icon}
-              title={opt.title}
-              description={opt.description}
-              badge={
-                <TacticalBadge variant={opt.badgeVariant} size="xs">
-                  {opt.badge}
-                </TacticalBadge>
-              }
-              testId={`privacy-option-${opt.id}`}
-            />
-          ))}
-        </div>
-      </StealthCard>
-
-      {/* 2. HERRAMIENTAS DE UBICACIÓN & BATERÍA */}
-      <StealthCard
-        tone="card"
-        padding="md"
-        radius="lg"
-        elevated={false}
-        testId="privacy-tools-card"
-        className="space-y-3"
+      {/* Herramientas de GPS y ahorro de batería integradas */}
+      <div
+        data-testid="privacy-tools-card"
+        className="border-t border-glass-rim/25 pt-3.5"
       >
         <DisclosurePanel
           tone="neutral"
@@ -325,13 +325,14 @@ export const LocationPrivacySection: React.FC = () => {
               variant={manualEcoSaver ? "emerald" : currentModeInfo.badgeVariant}
               size="xs"
               suppressHydrationWarning
+              className="tabular-nums"
             >
               {batteryEngineState.level}%
             </TacticalBadge>
           }
         >
-          <div className="space-y-3">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div className="space-y-3.5 pt-1">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <InfoMetricTile
                 icon={<Zap className="w-4 h-4" />}
                 label={pickLang(
@@ -366,9 +367,27 @@ export const LocationPrivacySection: React.FC = () => {
                 }
                 tone="emerald"
               />
+
+              <InfoMetricTile
+                icon={<Layers className="w-4 h-4" />}
+                label={pickLang(
+                  language,
+                  "Zona cifrada actual",
+                  "Encrypted zone",
+                  "Região criptografada"
+                )}
+                value={myGeohashCell.hash}
+                sublabel={pickLang(
+                  language,
+                  "Sin coordenadas exactas",
+                  "No exact coordinates",
+                  "Sem coordenadas exatas"
+                )}
+                tone="violet"
+              />
             </div>
 
-            <StealthCard tone="deep" padding="sm" radius="md" elevated={false}>
+            <div className="border-t border-glass-rim/25 pt-3">
               <BrutalistSwitch
                 checked={manualEcoSaver}
                 onChange={() => toggleEcoSaverMode()}
@@ -392,28 +411,10 @@ export const LocationPrivacySection: React.FC = () => {
                   "Alternar modo de economia de bateria"
                 )}
               />
-            </StealthCard>
-
-            <InfoMetricTile
-              icon={<Layers className="w-4 h-4" />}
-              label={pickLang(
-                language,
-                "Zona de conexión cifrada",
-                "Encrypted connection cell",
-                "Célula de conexão criptografada"
-              )}
-              value={myGeohashCell.hash}
-              sublabel={pickLang(
-                language,
-                "Permite encontrar perfiles cercanos sin guardar coordenadas exactas",
-                "Matches nearby profiles without storing exact coordinates",
-                "Encontra perfis próximos sem salvar suas coordenadas exatas"
-              )}
-              tone="violet"
-            />
+            </div>
           </div>
         </DisclosurePanel>
-      </StealthCard>
-    </div>
+      </div>
+    </StealthCard>
   );
 };

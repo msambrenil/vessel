@@ -88,4 +88,18 @@ describe("AppSettingsSection — Configuración de Sistema", () => {
     expect(screen.getByText(es.settings.hapticLabel)).toBeInTheDocument();
     expect(screen.getByText(es.settings.purgeBtn)).toBeInTheDocument();
   });
+
+  it("organiza los ajustes en 5 bloques con título claro y elimina ruido admin/técnico", () => {
+    render(<AppSettingsSection />);
+
+    expect(screen.getByText("Plan y Beneficios")).toBeInTheDocument();
+    expect(screen.getByText("Apariencia e Idioma")).toBeInTheDocument();
+    expect(screen.getByText("Sonido y Vibración")).toBeInTheDocument();
+    expect(screen.getByText("Privacidad y Bloqueos")).toBeInTheDocument();
+    expect(screen.getByText("Cuenta y Datos")).toBeInTheDocument();
+
+    // Eliminado en la reorganización: pases VIP de admin y UID técnico
+    expect(screen.queryByText(/Pases de Invitación VIP/i)).toBeNull();
+    expect(screen.queryByText(/UID:/i)).toBeNull();
+  });
 });

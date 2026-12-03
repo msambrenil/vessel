@@ -94,29 +94,31 @@ Este documento establece las reglas de negocio, políticas de producto y restric
 
 ---
 
-## 8. Sistema de Pulsos (Interacción Rápida & Telemetría Estandarizada)
+## 8. Sistema de Toques Simplificado (Radar-Native 1-Tap)
 
 * **Denominación Estandarizada Universal**:
-  * La interacción rápida de 1-tap (equivalente a los *Taps* de Grindr o *Flash* de The Blowers) se denomina oficialmente **"Pulso"** (en plural **"Pulsos"** / en inglés **"Pulse"** / **"Pulses"**).
-  * La acción se unifica bajo el término **"Mandar Pulso"** (*"Send Pulse"*), con estado **"Pulso enviado"** (*"Pulse sent"*), independientemente del rol del usuario (activo, pasivo, versátil, etc.).
-  * Los botones conservan su iconografía táctica o de rol (ej. 🍑, 🍆, ⚡), pero con semántica y feedback unificado.
-* **Bandeja de Pulsos Integrada en HILOS**:
-  * La gestión de pulsos (toques) entrantes, mutuos y enviados está integrada directamente en la bandeja de **"HILOS"** (`/chat`), como sub-pestaña de primer nivel (`"Pulsos"`), optimizando la ergonomía mobile y eliminando pantallas huérfanas.
-  * Informa en tiempo real con un badge dinámico en la barra inferior (nodo `HILOS`) la suma combinada de toques entrantes y mensajes no leídos.
-  * Permite consultar la lista de perfiles que te enviaron un pulso (con distancia aproximada y tiempo transcurrido), devolver el pulso con 1-tap y abrir el chat efímero inmediatamente.
-  * Incluye la sub-pestaña **"Enviados"** para auditar a qué perfiles se emitieron pulsos desde la grilla o el radar.
+  * La interacción rápida de 1-tap se unifica directamente en el **Radar** (`/radar`) y el detalle del perfil (`/radar/[id]`) bajo el término **"Toque"** (*"Tap"* / *"Pulsos"* a nivel técnico).
+  * **Toggle Limpio 1-Tap por Perfil**: Cada perfil admite un único toque activo (sin contadores infinitos `+2, +3`); volver a tocar quita el toque de forma inmediata.
+* **Indicadores Visuales de 3 Estados en `ProfileCard`**:
+  * **Te tocó** (entrante pendiente): anillo cálido perimetral Coral (`#EC6B56`), píldora Cinema superior **`Te tocó`** y animación CSS-first orgánica (`vessel-tap-ripple`) en el botón de llama para devolverlo en 1 tap.
+  * **Onda mutua** (ambos se tocaron): píldora **`Onda mutua`** en verde salvia, acento directo en el botón de chat y desbloqueo de chat >10 km para usuarios gratuitos.
+  * **Toque enviado**: botón de llama encendido sólido Terracota sin ensuciar la fotografía con badges extra.
+* **Filtro Rápido en Radar & Lectura Automática**:
+  * El carrusel rápido del Radar muestra el chip **`Te tocaron (N)`** únicamente cuando hay toques recibidos, permitiendo filtrar en 1 tap la grilla visual y marcándolos como leídos automáticamente al activar el filtro o abrir su ficha.
+  * Se elimina por completo la pestaña redundante **"Toques"** dentro de **Mensajes (`/chat`)**, cuyo badge contabiliza exclusivamente chats y grupos sin leer.
+  * La sección **"Quién te vio"** (`ProfileViewsSection`) de `VESSEL UNLIMITED` reside dentro de **Perfil (`/account/views`)**.
 
 ---
 
 ## 14. Arquitectura de Navegación Canónica y Ergonomía Thumb-First
 
 * **Barra de Navegación Inferior (`BrutalistNav`)**:
-  * Dock suspendido ergonómico con 4 nodos por defecto (**`Radar`**, **`Hilos`**, **`Agenda`**, **`Perfil`**) que escala automáticamente a 5 nodos (**`+ Noche`**) cuando el flag administrativo `nocheVivaEnabled` está encendido:
-    1. **`Radar`** (`/radar`): Grilla geoespacial, presencia unificada (*Ahora / Hoy / Modo Tranqui*), Filtros limpios y Modo Viajero (`/radar/travel`).
-    2. **`Hilos`** (`/chat`): Bandeja integrada de **Chats** y **Pulsos/Toques** entrantes, mutuos y enviados.
+  * Dock suspendido ergonómico con 4 nodos por defecto (**`Radar`**, **`Mensajes`**, **`Agenda`**, **`Perfil`**) que escala automáticamente a 5 nodos (**`+ Noche`**) cuando el flag administrativo `nocheVivaEnabled` está encendido:
+    1. **`Radar`** (`/radar`): Grilla geoespacial con toques 1-tap nativos y chip **`Te tocaron`**, presencia unificada (*Ahora / Hoy / Modo Tranqui*), Filtros limpios y Modo Viajero (`/radar/travel`).
+    2. **`Mensajes`** (`/chat`): Bandeja enfocada únicamente en **Chats** privados y **Grupos** (sin pestaña de Toques ni falsos positivos en el contador).
     3. **`Noche`** (`/nightlife`, *Feature Flag Admin `nocheVivaEnabled`, `false` por defecto*): Eventos nocturnos, mapa de calor y hotspots cuando existe densidad real por barrio.
     4. **`Agenda`** (`/diary`): Tus próximos pactos/encuentros e historial privado simple con calificación de 1 a 5 estrellas.
-    5. **`Perfil`** (`/account`): Identidad, estado corporal, álbumes, morbos ciegos (`Kinks`), logística unificada en `/account/vibe`, **Salud y Seguridad** (`/account/security`), verificación (`/account/verify`) y ajustes.
+    5. **`Perfil`** (`/account`): Identidad, estado corporal, álbumes, morbos ciegos (`Kinks`), logística unificada en `/account/vibe`, **Quién te vio** (`/account/views`), **Testimonios** (`/account/testimonials`), **Salud y Seguridad** (`/account/security`), verificación (`/account/verify`) y ajustes.
 * **Depuración Ergonómica de la Cabecera (`BrutalistHeader`)**:
   * La cabecera superior conserva únicamente el logo `VESSEL`, el estado de red/sincronización y acceso a filtros/Modo Viajero en Radar.
   * Los subsistemas legados de encuentro (`RendezvousPin`, `EncounterTicket`, `PreFlightChecklist`, `SecureWaypoint`) quedan retirados en favor de **Pacto Express** (`/chat/[id]/pact`).
@@ -186,5 +188,28 @@ Este documento establece las reglas de negocio, políticas de producto y restric
   * Respeta estrictamente la discretización Google S2 / Geohash 7 y oculta toda distancia para usuarios en **Modo Sigilo**.
 * **Silencio & Notificaciones**:
   * Cada miembro puede silenciar o reactivar notificaciones por grupo; los grupos silenciados apagan el feedback sonoro y se excluyen del contador de novedades en `Hilos`.
+
+---
+
+## 16. Sistema de Reportes y Moderación Comunitaria
+
+* **9 Motivos Canónicos por Severidad (`src/data/reportReasonsCatalog.ts`)**:
+  * **P0 Crítica**: `Menor de edad` (`underage_suspicion`), `Contenido íntimo sin consentimiento` (`non_consensual_content`), `Amenazas o violencia` (`safety_concern`).
+  * **P1 Alta**: `Acoso u odio` (`harassment_darkroom`), `Venta ilegal o drogas` (`illegal_sales_drugs`), `Perfil falso` (`catfish_fake_photos`).
+  * **P2 Media**: `Fotos inapropiadas` (`inappropriate_photos`), `Spam o estafa` (`commercial_spam`), `Otro` (`other`, requiere descripción mínima de 10 caracteres).
+  * El motivo legado `ghosting_abuse` se conserva solo para historial administrativo y no se expone en el formulario para no saturar la cola de moderación con conflictos cotidianos ya cubiertos por `Respect Karma Score`.
+* **Bloqueo Inmediato Opcional (`hard_boundary`)**:
+  * Al reportar un usuario (cuando aún no está bloqueado), el switch **"Bloquear también a [Codename]"** viene encendido por defecto para cortar el chat, revocar bóvedas privadas y ocultarlo del radar en una sola acción.
+* **5 Puntos de Entrada Contextuales (Sin ruido en la grilla)**:
+  1. **Perfil (`/radar/[id]`)**: menú de seguridad en cabecera y acción discreta al pie del perfil (`source: "profile"`).
+  2. **Chat 1:1 (`/chat/[id]`)**: en `ChatTacticalMenu` adjuntando contexto reciente recibido (`source: "chat"`).
+  3. **Límites (`/chat/[id]/boundaries`)**: acción secundaria bajo la tarjeta de Bloqueo (`source: "boundary"`).
+  4. **Visor Multimedia (`ChatMediaViewerModal`)**: botón en barra superior para fotos/videos recibidos —incluyendo vista única antes de quemarse— (`source: "media_viewer"`).
+  5. **Grupos (`/groups/[id]` y `/groups/[id]/info`)**: reporte por mensaje individual (`source: "group_message"`) y reporte del grupo completo (`source: "group_info"`).
+  * No se muestra botón de reporte directo en tarjetas de grilla (`ProfileCard`) para preservar la limpieza visual y evitar toques accidentales.
+* **Privacidad, Anti-Abuso y Cola Admin (`vessel_reports`)**:
+  * Reglas estrictas en `firestore.rules`: cualquier usuario autenticado puede crear reportes con `reporterId == request.auth.uid`, prohibición de auto-reporte en usuarios, estado inicial forzado a `pending` y lectura/resolución exclusiva para administradores (`isAdmin()`).
+  * Guardia anti-duplicados cliente de 24 horas por objetivo (o por mensaje en grupos) y suscripción en tiempo real en `/admin` (`ModerationTab`) ordenada por prioridad `P0 → P1 → P2`.
+
 
 

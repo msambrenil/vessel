@@ -25,6 +25,7 @@ import { DEFAULT_FALLBACK_COORDINATES } from "@/lib/geo/GeospatialEngine";
 import { collection, doc, setDoc, deleteDoc, getDocs, onSnapshot, Unsubscribe } from "firebase/firestore";
 import { db } from "@/lib/firebase/config";
 import { sanitizeForFirestore } from "@/lib/firebase/firestoreSanitizer";
+import { updateModerationReportInCloud } from "@/lib/firebase/reportService";
 import { getPublicEnv, getServerEnv } from "@/lib/env";
 
 export const DEFAULT_STAFF_MEMBERS: StaffMember[] = [
@@ -388,6 +389,17 @@ export const updateReportStatus = (
 
   reports[index] = updatedReport;
   saveModerationReports(reports);
+
+  if (mode === "real") {
+    void updateModerationReportInCloud(reportId, {
+      status: updatedReport.status,
+      actionTaken: updatedReport.actionTaken,
+      resolutionNotes: updatedReport.resolutionNotes,
+      resolvedAt: updatedReport.resolvedAt,
+      resolvedByStaffId: updatedReport.resolvedByStaffId,
+      resolvedByStaffName: updatedReport.resolvedByStaffName,
+    });
+  }
 
   logAdminAction({
     operatorId: operator.id,

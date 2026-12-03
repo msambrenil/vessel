@@ -13,6 +13,14 @@ const mockOnSelectProfile = vi.fn();
 const mockOnOpenChat = vi.fn();
 const mockSetFilters = vi.fn();
 const mockPush = vi.fn();
+const mockMarkPulsesAsRead = vi.fn();
+let mockReceivedPulses: Array<{
+  id: string;
+  fromProfileId: string;
+  fromCodename: string;
+  timestamp: string;
+  isRead: boolean;
+}> = [];
 
 vi.mock("@/lib/navigation/router", () => ({
   useRouter: () => ({
@@ -66,6 +74,9 @@ vi.mock("@/context/VesselContext", () => ({
     setActiveView: vi.fn(),
     transmissions: {},
     transmitSignal: vi.fn(),
+    receivedPulses: mockReceivedPulses,
+    markPulsesAsRead: mockMarkPulsesAsRead,
+    markProfilePulseAsRead: vi.fn(),
     getMutualKinkMatches: vi.fn().mockReturnValue([]),
     hasMutualPulse: vi.fn().mockReturnValue(false),
     favoriteProfileIds: ["fav-01", "fav-02"],
@@ -137,6 +148,7 @@ describe("ProfileGrid — División en Personas/Lugares y Modo Viajero", () => {
     vi.clearAllMocks();
     mockMatrixTab = "people";
     mockRadarSortBy = "distance";
+    mockReceivedPulses = [];
     mockFilters = {
       bodyStates: ["open", "occupied", "dormant"],
       roles: [],
@@ -286,5 +298,64 @@ describe("ProfileGrid — División en Personas/Lugares y Modo Viajero", () => {
     );
 
     expect(count).toBe(13);
+  });
+
+  it("cuenta intereses de género específicos en countActiveRadarFilters y devuelve 0 para 'all' o undefined", () => {
+    const base = {
+      bodyStates: ["open", "occupied", "dormant"] as ("open" | "occupied" | "dormant")[],
+      roles: [],
+      minIntensity: 1,
+      maxDistanceKm: 5,
+      immediateHostOnly: false,
+      selectedKinks: [],
+      energyVibes: [],
+      onlyAntiGhost: false,
+      searchQuery: "",
+      onlyVerified: false,
+      onlyMutualKinks: false,
+      onlyFavorites: false,
+    };
+
+    expect(countActiveRadarFilters({ ...base, genderInterests: undefined }, false)).toBe(0);
+    expect(countActiveRadarFilters({ ...base, genderInterests: ["all"] }, false)).toBe(0);
+    expect(countActiveRadarFilters({ ...base, genderInterests: ["gay", "trans"] }, false)).toBe(1);
+    expect(countActiveRadarFilters({ ...base, onlyTappedMe: true }, false)).toBe(1);
+  });
+
+  it("muestra el chip 'Te tocaron' solo cuando hay toques recibidos y marca leídos al activarlo", () => {
+    const { rerender } = render(
+      <ProfileGrid
+        onSelectProfile={mockOnSelectProfile}
+        onOpenChat={mockOnOpenChat}
+      />
+    );
+
+    expect(screen.queryByTestId("filter-pill-tapped-me")).toBeNull();
+
+    mockReceivedPulses = [
+      {
+        id: "pulse-1",
+        fromProfileId: MOCK_PROFILES[1]?.id || "p-1",
+        fromCodename: MOCK_PROFILES[1]?.codename || "USER_1",
+        timestamp: "2026-12-03T10:00:00.000Z",
+        isRead: false,
+      },
+    ];
+
+    rerender(
+      <ProfileGrid
+        onSelectProfile={mockOnSelectProfile}
+        onOpenChat={mockOnOpenChat}
+      />
+    );
+
+    const tappedMePill = screen.getByTestId("filter-pill-tapped-me");
+    expect(tappedMePill).toBeInTheDocument();
+    expect(tappedMePill).toHaveTextContent(/Te tocaron/i);
+    expect(tappedMePill).toHaveTextContent("1");
+
+    fireEvent.click(tappedMePill);
+    expect(mockMarkPulsesAsRead).toHaveBeenCalledTimes(1);
+    expect(mockSetFilters).toHaveBeenCalled();
   });
 });

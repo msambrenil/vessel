@@ -73,7 +73,7 @@ export const BrutalistNav: React.FC<BrutalistNavProps> = ({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const urlQueryTab = searchParams?.get("tab") || "";
-  const { activeView, setActiveView, unreadPulsesCount } = useRadarMatrix();
+  const { activeView, setActiveView } = useRadarMatrix();
   const settings = useSettings();
   const { language, featureFlags } = settings;
   const isUnlimited = Boolean(settings?.isUnlimited);
@@ -113,25 +113,24 @@ export const BrutalistNav: React.FC<BrutalistNavProps> = ({
   const navNodes: NavNodeConfig[] = useMemo(() => {
     const unreadMsgs = unreadMessagesCount || 0;
     const unreadGrps = unreadGroupsCount || 0;
-    const unreadPulses = unreadPulsesCount || 0;
-    const totalHilosUpdates = unreadMsgs + unreadGrps + unreadPulses;
+    const totalHilosUpdates = unreadMsgs + unreadGrps;
 
     const hilosBadgeTitle = pickLang(
       language,
-      unreadPulses > 0 && unreadMsgs > 0
-        ? `${totalHilosUpdates} novedades (${unreadMsgs} mensajes, ${unreadPulses} toques)`
-        : unreadPulses > 0
-        ? `${unreadPulses} toques entrantes`
+      unreadMsgs > 0 && unreadGrps > 0
+        ? `${totalHilosUpdates} novedades (${unreadMsgs} mensajes, ${unreadGrps} grupos)`
+        : unreadGrps > 0
+        ? `${unreadGrps} mensajes en grupos`
         : `${unreadMsgs} mensajes sin leer`,
-      unreadPulses > 0 && unreadMsgs > 0
-        ? `${totalHilosUpdates} updates (${unreadMsgs} messages, ${unreadPulses} taps)`
-        : unreadPulses > 0
-        ? `${unreadPulses} incoming taps`
+      unreadMsgs > 0 && unreadGrps > 0
+        ? `${totalHilosUpdates} updates (${unreadMsgs} messages, ${unreadGrps} groups)`
+        : unreadGrps > 0
+        ? `${unreadGrps} group messages`
         : `${unreadMsgs} unread messages`,
-      unreadPulses > 0 && unreadMsgs > 0
-        ? `${totalHilosUpdates} novidades (${unreadMsgs} mensagens, ${unreadPulses} toques)`
-        : unreadPulses > 0
-        ? `${unreadPulses} toques recebidos`
+      unreadMsgs > 0 && unreadGrps > 0
+        ? `${totalHilosUpdates} novidades (${unreadMsgs} mensagens, ${unreadGrps} grupos)`
+        : unreadGrps > 0
+        ? `${unreadGrps} mensagens em grupos`
         : `${unreadMsgs} mensagens não lidas`
     );
 
@@ -175,9 +174,7 @@ export const BrutalistNav: React.FC<BrutalistNavProps> = ({
             href: "/chat",
             label: "Chats",
             isActive:
-              (pathname === "/chat" &&
-                urlQueryTab !== "groups" &&
-                urlQueryTab !== "pulses") ||
+              (pathname === "/chat" && urlQueryTab !== "groups") ||
               Boolean(pathname?.startsWith("/chat/")),
           },
           {
@@ -187,12 +184,6 @@ export const BrutalistNav: React.FC<BrutalistNavProps> = ({
             isActive:
               (pathname === "/chat" && urlQueryTab === "groups") ||
               Boolean(pathname?.startsWith("/groups")),
-          },
-          {
-            id: "chat-pulses",
-            href: "/chat?tab=pulses",
-            label: pickLang(language, "Toques", "Nudges", "Toques"),
-            isActive: pathname === "/chat" && urlQueryTab === "pulses",
           },
         ],
       },
@@ -311,6 +302,17 @@ export const BrutalistNav: React.FC<BrutalistNavProps> = ({
             isActive: pathname === "/account/testimonials",
           },
           {
+            id: "account-views",
+            href: "/account/views",
+            label: pickLang(
+              language,
+              "Quién te vio",
+              "Who viewed you",
+              "Quem visitou"
+            ),
+            isActive: pathname === "/account/views",
+          },
+          {
             id: "account-settings",
             href: "/account/settings",
             label: pickLang(language, "Ajustes", "Settings", "Ajustes"),
@@ -335,7 +337,6 @@ export const BrutalistNav: React.FC<BrutalistNavProps> = ({
     isMounted,
     unreadMessagesCount,
     unreadGroupsCount,
-    unreadPulsesCount,
     upcomingCount,
     nocheVivaEnabled,
     pathname,

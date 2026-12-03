@@ -107,7 +107,6 @@ export interface ChatMessageItemProps {
   language: SupportedLanguage;
   t: TranslationType;
   revealedBlurredMediaIds: Record<string, boolean>;
-  archivedMediaIds: Record<string, boolean>;
   onBurn: (msgId: string) => void;
   onRevealBlurredMedia: (msgId: string) => void;
   onOpenViewerMedia: (
@@ -115,7 +114,6 @@ export interface ChatMessageItemProps {
     messageId: string,
     senderCodename: string
   ) => void;
-  onArchivePhoto: (url: string, msgId: string) => void;
   onRevokeAlbumAccess: (albumId: string, msgId: string) => void;
   onUnrevokeAlbumAccess: (albumId: string, msgId: string) => void;
   onRetryMessage?: (msgId: string) => void;
@@ -138,11 +136,9 @@ const ChatMessageItemComponent: React.FC<ChatMessageItemProps> = ({
   language,
   t,
   revealedBlurredMediaIds,
-  archivedMediaIds,
   onBurn,
   onRevealBlurredMedia,
   onOpenViewerMedia,
-  onArchivePhoto,
   onRevokeAlbumAccess,
   onUnrevokeAlbumAccess,
   onRetryMessage,
@@ -1047,45 +1043,6 @@ const ChatMessageItemComponent: React.FC<ChatMessageItemProps> = ({
                     />
                   )}
 
-                  {!isMe && msg.mediaAttachment.url && (
-                    <BrutalistButton
-                      type="button"
-                      variant="ghost"
-                      size="xs"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onArchivePhoto(msg.mediaAttachment!.url, msg.id);
-                        audioEngine.playPulse();
-                      }}
-                      className="absolute top-2 left-2 px-2.5 py-1 rounded-lg bg-black/80 hover:bg-black text-white text-[11px] font-sans font-semibold gap-1.5 shadow-md z-10 h-auto"
-                      title={
-                        t.diary?.archivePhotosFromChat || "Archivar en Ficha"
-                      }
-                      aria-label={
-                        t.diary?.archivePhotosFromChat || "Archivar en Ficha"
-                      }
-                    >
-                      <Lock className="w-3 h-3 text-electricViolet-glow" aria-hidden="true" />
-                      <span
-                        className={
-                          archivedMediaIds[msg.id]
-                            ? "text-emerald-300"
-                            : "text-white"
-                        }
-                      >
-                        {archivedMediaIds[msg.id]
-                          ? pickLang(language, "Archivada", "Archived", "Arquivada")
-                          : t.diary?.archivePhotosFromChat ||
-                            pickLang(
-                              language,
-                              "Archivar en Ficha",
-                              "Archive in Diary",
-                              "Arquivar na Ficha"
-                            )}
-                      </span>
-                    </BrutalistButton>
-                  )}
-
                   {msg.mediaAttachment.mode === "timed_expiry" && msg.mediaAttachment.expiresAt && (
                     <TacticalBadge
                       variant="amber"
@@ -1284,9 +1241,7 @@ export const ChatMessageItem = React.memo(
       prev.currentUserId === next.currentUserId &&
       Boolean(prev.isUnlimited) === Boolean(next.isUnlimited) &&
       Boolean(prev.revealedBlurredMediaIds?.[prev.msg.id]) ===
-        Boolean(next.revealedBlurredMediaIds?.[next.msg.id]) &&
-      Boolean(prev.archivedMediaIds?.[prev.msg.id]) ===
-        Boolean(next.archivedMediaIds?.[next.msg.id])
+        Boolean(next.revealedBlurredMediaIds?.[next.msg.id])
     );
   }
 );

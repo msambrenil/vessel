@@ -14,7 +14,9 @@ import {
   Ban,
   Check,
   RotateCcw,
+  Flag,
 } from "lucide-react";
+import { ReportUserSheet } from "@/components/safety/ReportUserSheet";
 import {
   BrutalistButton,
   BrutalistModal,
@@ -31,6 +33,7 @@ interface BoundaryManagerModalProps {
   profileId: string;
   onClose: () => void;
   embedded?: boolean;
+  onOpenReport?: () => void;
 }
 
 const PROTOCOL_NAMES: Record<SupportedLanguage, Record<string, string>> = {
@@ -103,6 +106,7 @@ export const BoundaryManagerModal: React.FC<BoundaryManagerModalProps> = ({
   profileId,
   onClose,
   embedded,
+  onOpenReport,
 }) => {
   const {
     getBoundaryForProfile,
@@ -125,6 +129,7 @@ export const BoundaryManagerModal: React.FC<BoundaryManagerModalProps> = ({
     closureOptions[0]?.text || ""
   );
   const [appliedAction, setAppliedAction] = useState<string | null>(null);
+  const [isReportSheetOpen, setIsReportSheetOpen] = useState(false);
 
   const triggerDone = (label: string) => {
     setAppliedAction(label);
@@ -490,8 +495,46 @@ export const BoundaryManagerModal: React.FC<BoundaryManagerModalProps> = ({
               </span>
             )}
           </BrutalistButton>
+
+          <BrutalistButton
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              if (onOpenReport) {
+                onOpenReport();
+              } else {
+                setIsReportSheetOpen(true);
+              }
+            }}
+            disabled={Boolean(appliedAction)}
+            data-testid="boundary-report-user-btn"
+            className="w-full min-h-[44px] text-[var(--vessel-crimson-ink)] hover:bg-bloodNeon/10"
+          >
+            <Flag className="w-4 h-4" aria-hidden="true" />
+            <span>
+              {pickLang(
+                lang,
+                "¿Incumple las normas? Reportar usuario",
+                "Breaking the rules? Report user",
+                "Quebrou as regras? Denunciar usuário"
+              )}
+            </span>
+          </BrutalistButton>
         </StealthCard>
       </div>
+
+      {!onOpenReport && (
+        <ReportUserSheet
+          isOpen={isReportSheetOpen}
+          onClose={() => setIsReportSheetOpen(false)}
+          targetId={profileId}
+          targetName={profile?.codename || profileId}
+          targetAvatar={profile?.avatarUrl}
+          targetType="user"
+          source="boundary"
+        />
+      )}
     </BrutalistModal>
   );
 };

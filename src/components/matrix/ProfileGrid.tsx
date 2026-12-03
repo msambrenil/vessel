@@ -15,11 +15,13 @@ import {
   KinkMutualMatch,
   UserSignal,
   RoleType,
+  ReceivedPulse,
 } from "@/types/vessel";
 import { ProfileCard } from "./ProfileCard";
 import { MatrixUnlimitedPromoCard } from "./MatrixUnlimitedPromoCard";
 import { CommunityAnnouncementBanner } from "@/components/announcements/CommunityAnnouncementBanner";
 import { FREE_TIER_LIMITS } from "@/lib/business/freeTierLimits";
+import { isGhostOrMockProfileId } from "@/lib/firebase/matrixService";
 import { isProfileAvailableNow } from "@/lib/presence/availability";
 import {
   countActiveRadarFilters,
@@ -45,6 +47,7 @@ import {
   MapPin,
   Star,
   Sparkles,
+  Flame,
   X,
   Lock,
   ArrowUpDown,
@@ -85,6 +88,10 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
     favoriteProfileIds: favIdsProp,
     transmissions = {},
     transmitSignal,
+    receivedPulses = [],
+    hasMutualPulse,
+    markPulsesAsRead,
+    markProfilePulseAsRead,
     toggleFavoriteProfile,
     boundaries = {},
     profileDossiers = {},
@@ -138,18 +145,66 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
 
   // Quick Filter Helpers
   const isFavoritesActive = !!filters.onlyFavorites;
+  const isTappedMeActive = !!filters.onlyTappedMe;
   const isHostOnlyActive = filters.immediateHostOnly;
   const isVerifiedActive = !!filters.onlyVerified;
   const isMutualKinksActive = !!filters.onlyMutualKinks;
 
+  const { receivedPulseByProfileKey, tappedMeCount } = React.useMemo(() => {
+    const map = new Map<string, ReceivedPulse>();
+    const uniqueSenders = new Set<string>();
+    for (const pulse of receivedPulses) {
+      if (!pulse.fromProfileId || isGhostOrMockProfileId(pulse.fromProfileId)) {
+        continue;
+      }
+      uniqueSenders.add(pulse.fromProfileId);
+      const existingById = map.get(pulse.fromProfileId);
+      if (!existingById || !pulse.isRead) {
+        map.set(pulse.fromProfileId, pulse);
+      }
+      if (pulse.fromCodename) {
+        const key = `codename:${pulse.fromCodename.toLowerCase()}`;
+        const existingByName = map.get(key);
+        if (!existingByName || !pulse.isRead) {
+          map.set(key, pulse);
+        }
+      }
+    }
+    return {
+      receivedPulseByProfileKey: map,
+      tappedMeCount: uniqueSenders.size,
+    };
+  }, [receivedPulses]);
+
+  const getIncomingPulse = React.useCallback(
+    (p: VesselProfile): ReceivedPulse | undefined => {
+      return (
+        receivedPulseByProfileKey.get(p.id) ||
+        (p.codename
+          ? receivedPulseByProfileKey.get(`codename:${p.codename.toLowerCase()}`)
+          : undefined)
+      );
+    },
+    [receivedPulseByProfileKey]
+  );
+
   const toggleQuickFilter = (
-    type: "favorites" | "host" | "verified" | "mutualKinks"
+    type: "favorites" | "tappedMe" | "host" | "verified" | "mutualKinks"
   ) => {
     audioEngine.playPulse();
     if (type === "favorites") {
       setFilters((prev) => ({
         ...prev,
         onlyFavorites: !prev.onlyFavorites,
+      }));
+    } else if (type === "tappedMe") {
+      const nextValue = !filters.onlyTappedMe;
+      if (nextValue) {
+        markPulsesAsRead?.();
+      }
+      setFilters((prev) => ({
+        ...prev,
+        onlyTappedMe: nextValue,
       }));
     } else if (type === "host") {
       setFilters((prev) => ({
@@ -219,6 +274,18 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
     [isUnlimited, activeSignalsMap]
   );
 
+  const getDistanceSortTier = React.useCallback(
+    (p: VesselProfile): number => {
+      const baseTier = getPriorityTier(p);
+      const incoming = getIncomingPulse(p);
+      const hasUnreadUnreturnedTap = Boolean(
+        incoming && !incoming.isRead && !incoming.returned && (transmissions[p.id] || 0) === 0
+      );
+      return hasUnreadUnreturnedTap ? baseTier + 1 : baseTier;
+    },
+    [getPriorityTier, getIncomingPulse, transmissions]
+  );
+
   // Mapa de mutualMatches O(1) con referencias estables de array para blindar React.memo(ProfileCard)
   const mutualMatchesMap = React.useMemo(() => {
     const map = new Map<string, readonly KinkMutualMatch[]>();
@@ -239,8 +306,8 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
         if (a.isCurrentUser) return -1;
         if (b.isCurrentUser) return 1;
 
-        const tierA = getPriorityTier(a);
-        const tierB = getPriorityTier(b);
+        const tierA = getDistanceSortTier(a);
+        const tierB = getDistanceSortTier(b);
         if (tierA !== tierB) {
           return tierB - tierA;
         }
@@ -331,7 +398,18 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
     }
 
     return list;
-  }, [filteredProfiles, sortBy, getPriorityTier, mutualMatchesMap]);
+  }, [filteredProfiles, sortBy, getPriorityTier, getDistanceSortTier, mutualMatchesMap]);
+
+  const handleSelectProfile = React.useCallback(
+    (target: VesselProfile) => {
+      const incoming = getIncomingPulse(target);
+      if (incoming && !incoming.isRead) {
+        markProfilePulseAsRead?.(target.id);
+      }
+      onSelectProfile(target);
+    },
+    [getIncomingPulse, markProfilePulseAsRead, onSelectProfile]
+  );
 
   const activeSurgicalFilter = React.useMemo(
     () => hasSurgicalFiltersActive(filters),
@@ -410,6 +488,15 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
             />
           );
         })}
+        {!compactSize && isTappedMeActive && (
+          <FilterPill
+            icon={<Flame className="w-3.5 h-3.5" />}
+            label={pickLang(language, "Te tocaron", "Tapped you", "Te tocaram")}
+            active={true}
+            variant="blood"
+            onClear={() => toggleQuickFilter("tappedMe")}
+          />
+        )}
         {!compactSize && isFavoritesActive && (
           <FilterPill
             icon={<Star className="w-3.5 h-3.5" />}
@@ -679,6 +766,18 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
                 {renderRemovableFilterPills(true)}
               </div>
             )}
+            {(tappedMeCount > 0 || isTappedMeActive) && (
+              <FilterPill
+                size="sm"
+                testId="filter-pill-tapped-me"
+                icon={<Flame className="w-3.5 h-3.5" />}
+                label={pickLang(language, "Te tocaron", "Tapped you", "Te tocaram")}
+                active={isTappedMeActive}
+                count={tappedMeCount}
+                variant="blood"
+                onClick={() => toggleQuickFilter("tappedMe")}
+              />
+            )}
             <FilterPill
               size="sm"
               icon={<Zap className="w-3.5 h-3.5" />}
@@ -799,12 +898,19 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
                   nonSelfIndex === effectiveFreeCap - 1 &&
                   nonSelfTotal > effectiveFreeCap;
 
+                const incomingPulse = getIncomingPulse(profile);
+                const hasSentTap = (transmissions[profile.id] || 0) > 0;
+                const isMutual = Boolean(
+                  hasMutualPulse?.(profile.id) ||
+                    (incomingPulse && (incomingPulse.returned || hasSentTap))
+                );
+
                 return (
                   <React.Fragment key={profile.id}>
                     <div className="[content-visibility:auto] [contain-intrinsic-size:0_260px]">
                       <ProfileCard
                         profile={profile}
-                        onSelect={onSelectProfile}
+                        onSelect={handleSelectProfile}
                         onOpenChat={onOpenChat}
                         onOpenRendezvous={handleOpenRendezvous}
                         isPriority={index < 4}
@@ -813,6 +919,9 @@ export const ProfileGrid: React.FC<ProfileGridProps> = ({
                         onToggleFavorite={toggleFavoriteProfile}
                         signalCount={transmissions[profile.id] || 0}
                         onTransmitSignal={transmitSignal}
+                        hasReceivedPulse={Boolean(incomingPulse)}
+                        hasUnreadReceivedPulse={Boolean(incomingPulse && !incomingPulse.isRead)}
+                        hasMutualPulse={isMutual}
                         isAttenuated={
                           boundaries[profile.id]?.radarVisibility === "attenuated"
                         }

@@ -3,7 +3,6 @@
 import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from "react";
 import {
   DiaryEntry,
-  DiaryStats,
   EncounterRecord,
   EncounterTestimonial,
   EncounterValidationMethod,
@@ -13,8 +12,6 @@ import {
   ItsExposureAlert,
   ItsExposureType,
   ProfileDossier,
-  ConquestZone,
-  VesselWrappedMetrics,
 } from "@/types/vessel";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import { loadFromStorage, saveToStorage, STORAGE_KEYS } from "@/lib/storage/localStorageSync";
@@ -37,7 +34,6 @@ const INITIAL_DOXYPEP_TRACKERS: DoxyPepTracker[] = [];
 export interface DiaryContextType {
   // Diario de Citas & Calendario Inteligente
   diaryEntries: DiaryEntry[];
-  diaryStats: DiaryStats;
   isDiaryModalOpen: boolean;
   setIsDiaryModalOpen: (open: boolean) => void;
   diaryModalPreselectedProfileId: string | null;
@@ -87,33 +83,16 @@ export interface DiaryContextType {
     selectedPartners?: string[]
   ) => void;
 
-  // Dossier Privado, Ranking, Fotos de Amantes & The Black Vault
+  // Dossier Privado & Notas Confidenciales
   profileDossiers: Record<string, ProfileDossier>;
   getProfileDossier: (profileId: string) => ProfileDossier | undefined;
   saveProfileDossier: (profileId: string, data: Partial<ProfileDossier>) => void;
   deleteProfileDossier: (profileId: string) => void;
-  archivePhotosToDossier: (profileId: string, photoUrls: string[]) => void;
-  removePhotoFromDossier: (profileId: string, photoUrl: string) => void;
-  selectedDossierProfileId: string | null;
-  setSelectedDossierProfileId: (id: string | null) => void;
-  isDossierModalOpen: boolean;
-  openLoverDossierModal: (profileId: string) => void;
-  closeLoverDossierModal: () => void;
 
-  // VESSEL Wrapped & Heatmap de Conquistas
-  isWrappedModalOpen: boolean;
-  openWrappedModal: () => void;
-  closeWrappedModal: () => void;
-  getVesselWrappedMetrics: (period?: "month" | "year") => VesselWrappedMetrics;
-  getConquestZones: () => ConquestZone[];
-
-  // Bóvedas Desbloqueadas & Auditoría
+  // Bóvedas Desbloqueadas
   unlockedVaults: Record<string, boolean>;
   unlockVault: (vaultId: string) => void;
   revokeVaultAccess: (vaultId: string) => void;
-  isVaultAuditModalOpen: boolean;
-  openVaultAuditModal: () => void;
-  closeVaultAuditModal: () => void;
 }
 
 const DiaryContext = createContext<DiaryContextType | undefined>(undefined);
@@ -145,40 +124,7 @@ export const DiaryProvider: React.FC<DiaryProviderProps> = ({
   const [isItsExposureModalOpen, setIsItsExposureModalOpen] = useState(false);
 
   const [profileDossiers, setProfileDossiers] = useState<Record<string, ProfileDossier>>({});
-  const [selectedDossierProfileId, setSelectedDossierProfileId] = useState<string | null>(null);
-  const [isDossierModalOpen, setIsDossierModalOpen] = useState<boolean>(false);
-  const [isWrappedModalOpen, setIsWrappedModalOpen] = useState<boolean>(false);
   const [unlockedVaults, setUnlockedVaults] = useState<Record<string, boolean>>({});
-  const [isVaultAuditModalOpen, setIsVaultAuditModalOpen] = useState<boolean>(false);
-
-  const openLoverDossierModal = useCallback((profileId: string) => {
-    setSelectedDossierProfileId(profileId);
-    setIsDossierModalOpen(true);
-    audioEngine.playPulse();
-  }, []);
-
-  const closeLoverDossierModal = useCallback(() => {
-    setIsDossierModalOpen(false);
-    setSelectedDossierProfileId(null);
-  }, []);
-
-  const openWrappedModal = useCallback(() => {
-    setIsWrappedModalOpen(true);
-    audioEngine.playSubBass(60);
-  }, []);
-
-  const closeWrappedModal = useCallback(() => {
-    setIsWrappedModalOpen(false);
-  }, []);
-
-  const openVaultAuditModal = useCallback(() => {
-    setIsVaultAuditModalOpen(true);
-    audioEngine.playPulse();
-  }, []);
-
-  const closeVaultAuditModal = useCallback(() => {
-    setIsVaultAuditModalOpen(false);
-  }, []);
 
   // Hidratación local-first
   useEffect(() => {
@@ -234,6 +180,10 @@ export const DiaryProvider: React.FC<DiaryProviderProps> = ({
       if (refreshedDossiers) setProfileDossiers(refreshedDossiers);
       const refreshedDoxy = loadFromStorage<DoxyPepTracker[]>(STORAGE_KEYS.DOXYPEP_TRACKERS, []);
       if (refreshedDoxy) setDoxyPepTrackers(refreshedDoxy);
+      const refreshedPrep = loadFromStorage<PrepControlState | null>(STORAGE_KEYS.PREP_CONTROL, null);
+      setPrepControl(refreshedPrep);
+      const refreshedTestimonials = loadFromStorage<EncounterTestimonial[]>(STORAGE_KEYS.MY_TESTIMONIALS, []);
+      if (refreshedTestimonials) setMyReceivedTestimonials(refreshedTestimonials);
     };
 
     const handleCloudHydrated = (e: Event) => {
@@ -420,7 +370,6 @@ export const DiaryProvider: React.FC<DiaryProviderProps> = ({
               rankingTier: partialDossier.rankingTier || existing?.rankingTier,
               redFlags: Array.isArray(partialDossier.redFlags) ? partialDossier.redFlags : (existing?.redFlags || []),
               greenFlags: Array.isArray(partialDossier.greenFlags) ? partialDossier.greenFlags : (existing?.greenFlags || []),
-              sharedPhotos: Array.isArray(partialDossier.sharedPhotos) ? partialDossier.sharedPhotos : existing?.sharedPhotos,
               chemistryLevel: partialDossier.chemistryLevel !== undefined ? partialDossier.chemistryLevel : existing?.chemistryLevel,
               badges: Array.isArray(partialDossier.badges) ? partialDossier.badges : existing?.badges,
               preferredRoles: Array.isArray(partialDossier.preferredRoles) ? partialDossier.preferredRoles : existing?.preferredRoles,
@@ -446,71 +395,6 @@ export const DiaryProvider: React.FC<DiaryProviderProps> = ({
     () => diaryEntries.find((d) => d.id === editingDiaryEntryId) || null,
     [diaryEntries, editingDiaryEntryId]
   );
-
-  // Estadísticas calculadas del diario
-  const diaryStats = useMemo<DiaryStats>(() => {
-    const evaluatedEntries = diaryEntries.filter(
-      (e) => !e.isUpcoming && e.satisfaction
-    );
-    const totalWithScore = evaluatedEntries.length;
-
-    const avgSatisfaction =
-      totalWithScore > 0
-        ? evaluatedEntries.reduce(
-            (acc, e) =>
-              acc +
-              (e.satisfaction?.expectationsRating ??
-                e.satisfaction?.overallScore ??
-                0),
-            0
-          ) / totalWithScore
-        : 0;
-
-    const avgChemistry =
-      totalWithScore > 0
-        ? evaluatedEntries.reduce(
-            (acc, e) =>
-              acc +
-              Math.min(5, Math.max(1, e.satisfaction?.chemistryLevel || 5)),
-            0
-          ) / totalWithScore
-        : 0;
-
-    const repeatCount = evaluatedEntries.filter(
-      (e) => e.satisfaction?.wouldRepeat === "yes"
-    ).length;
-    const repeatPercentage =
-      totalWithScore > 0 ? Math.round((repeatCount / totalWithScore) * 100) : 0;
-
-    const locationCounts: Record<string, number> = {};
-    diaryEntries.forEach((e) => {
-      locationCounts[e.location.category] =
-        (locationCounts[e.location.category] || 0) + 1;
-    });
-    let topLocationCategory = "Sin datos";
-    let maxCount = 0;
-    Object.entries(locationCounts).forEach(([cat, count]) => {
-      if (count > maxCount) {
-        maxCount = count;
-        topLocationCategory = cat;
-      }
-    });
-
-    const upcomingDatesCount = diaryEntries.filter((e) => e.isUpcoming).length;
-    const pendingHealthChecksCount = diaryEntries.filter(
-      (e) => e.healthRoutineReminder?.enabled && !e.healthRoutineReminder?.isResolved
-    ).length;
-
-    return {
-      totalEncounters: diaryEntries.filter((e) => !e.isUpcoming).length,
-      averageSatisfaction: Number(avgSatisfaction.toFixed(1)),
-      averageChemistry: Number(avgChemistry.toFixed(1)),
-      repeatPercentage,
-      topLocationCategory,
-      upcomingDatesCount,
-      pendingHealthChecksCount,
-    };
-  }, [diaryEntries]);
 
   const validateEncounter = useCallback(
     (profileId: string, method: EncounterValidationMethod = "rendezvous_pin") => {
@@ -872,160 +756,9 @@ export const DiaryProvider: React.FC<DiaryProviderProps> = ({
     });
   }, []);
 
-  const archivePhotosToDossier = useCallback(
-    (profileId: string, photoUrls: string[]) => {
-      if (!photoUrls || photoUrls.length === 0) return;
-      setProfileDossiers((prev) => {
-        const existing = prev[profileId] || {
-          profileId,
-          redFlags: [],
-          greenFlags: [],
-          sharedPhotos: [],
-          updatedAt: new Date().toISOString(),
-        };
-        const currentPhotos = existing.sharedPhotos || [];
-        const combined = Array.from(new Set([...currentPhotos, ...photoUrls]));
-        const updated: ProfileDossier = {
-          ...existing,
-          sharedPhotos: combined,
-          updatedAt: new Date().toISOString(),
-        };
-        const next = { ...prev, [profileId]: updated };
-        saveToStorage(STORAGE_KEYS.DOSSIERS, next);
-        if (currentUserUid && currentUserUid !== "local-user") {
-          saveFullUserDataToCloud(currentUserUid, { dossiers: next });
-        }
-        return next;
-      });
-      audioEngine.playPulse();
-    },
-    [currentUserUid]
-  );
-
-  const removePhotoFromDossier = useCallback(
-    (profileId: string, photoUrl: string) => {
-      setProfileDossiers((prev) => {
-        const existing = prev[profileId];
-        if (!existing || !existing.sharedPhotos) return prev;
-        const filtered = existing.sharedPhotos.filter((url) => url !== photoUrl);
-        const updated: ProfileDossier = {
-          ...existing,
-          sharedPhotos: filtered,
-          updatedAt: new Date().toISOString(),
-        };
-        const next = { ...prev, [profileId]: updated };
-        saveToStorage(STORAGE_KEYS.DOSSIERS, next);
-        if (currentUserUid && currentUserUid !== "local-user") {
-          saveFullUserDataToCloud(currentUserUid, { dossiers: next });
-        }
-        return next;
-      });
-    },
-    [currentUserUid]
-  );
-
-  const getConquestZones = useCallback((): ConquestZone[] => {
-    const counts: Record<string, { count: number; lastDate: string }> = {};
-    diaryEntries.forEach((entry) => {
-      const zone = entry.location.name || (entry.location.category === "my_place" ? "Mi Bóveda" : "Exterior");
-      if (!counts[zone]) {
-        counts[zone] = { count: 0, lastDate: entry.date };
-      }
-      counts[zone].count += 1;
-      if (entry.date > counts[zone].lastDate) {
-        counts[zone].lastDate = entry.date;
-      }
-    });
-
-    const total = diaryEntries.length || 1;
-    return Object.entries(counts)
-      .map(([zoneName, data]) => ({
-        zoneName,
-        encounterCount: data.count,
-        percentage: Math.round((data.count / total) * 100),
-        lastDate: data.lastDate,
-      }))
-      .sort((a, b) => b.encounterCount - a.encounterCount);
-  }, [diaryEntries]);
-
-  const getVesselWrappedMetrics = useCallback(
-    (period: "month" | "year" = "year"): VesselWrappedMetrics => {
-      const completed = diaryEntries.filter((e) => !e.isUpcoming);
-      const total = completed.length;
-
-      const partnerCounts: Record<string, { count: number; codename: string; avatarUrl?: string; totalChem: number }> = {};
-      completed.forEach((e) => {
-        const key = e.person.profileId || e.person.codename;
-        if (!partnerCounts[key]) {
-          partnerCounts[key] = {
-            count: 0,
-            codename: e.person.codename,
-            avatarUrl: e.person.avatarUrl,
-            totalChem: 0,
-          };
-        }
-        partnerCounts[key].count += 1;
-        partnerCounts[key].totalChem += e.satisfaction?.chemistryLevel || 5;
-      });
-
-      const uniqueCount = Object.keys(partnerCounts).length;
-      let mvp: VesselWrappedMetrics["mvpPartner"] = undefined;
-      let maxCount = 0;
-      Object.values(partnerCounts).forEach((p) => {
-        if (p.count > maxCount) {
-          maxCount = p.count;
-          mvp = {
-            codename: p.codename,
-            avatarUrl: p.avatarUrl,
-            encountersCount: p.count,
-            chemistry: Number((p.totalChem / p.count).toFixed(1)),
-          };
-        }
-      });
-
-      const dateCounts: Record<string, number> = {};
-      completed.forEach((e) => {
-        dateCounts[e.date] = (dateCounts[e.date] || 0) + 1;
-      });
-      let wildestDate = "";
-      let wildestMax = 0;
-      Object.entries(dateCounts).forEach(([d, c]) => {
-        if (c > wildestMax) {
-          wildestMax = c;
-          wildestDate = d;
-        }
-      });
-
-      const repeatPercentage =
-        total > 0 && uniqueCount > 0 ? Math.min(100, Math.round(((total - uniqueCount) / total) * 100)) : 65;
-
-      return {
-        period,
-        periodLabel: period === "month" ? "Último Mes" : "Año 2026",
-        totalEncounters: total,
-        uniquePartnersCount: uniqueCount,
-        topRankPercentile: total > 15 ? 3 : total > 5 ? 10 : 25,
-        averageChemistry: diaryStats.averageChemistry || 4.8,
-        repeatRatePercentage: repeatPercentage || 65,
-        mvpPartner: mvp,
-        wildestNight: wildestDate
-          ? {
-              date: wildestDate,
-              encountersCount: wildestMax,
-              description: wildestMax > 1 ? `${wildestMax} encuentros en una sola noche` : "Noche de máxima intensidad carnal",
-            }
-          : undefined,
-        dominantRole: "Versátil Dominante",
-        topConquestZones: getConquestZones().slice(0, 5),
-      };
-    },
-    [diaryEntries, diaryStats, getConquestZones]
-  );
-
   const value = useMemo<DiaryContextType>(
     () => ({
       diaryEntries,
-      diaryStats,
       isDiaryModalOpen,
       setIsDiaryModalOpen,
       diaryModalPreselectedProfileId,
@@ -1060,28 +793,12 @@ export const DiaryProvider: React.FC<DiaryProviderProps> = ({
       getProfileDossier,
       saveProfileDossier,
       deleteProfileDossier,
-      archivePhotosToDossier,
-      removePhotoFromDossier,
-      selectedDossierProfileId,
-      setSelectedDossierProfileId,
-      isDossierModalOpen,
-      openLoverDossierModal,
-      closeLoverDossierModal,
-      isWrappedModalOpen,
-      openWrappedModal,
-      closeWrappedModal,
-      getVesselWrappedMetrics,
-      getConquestZones,
       unlockedVaults,
       unlockVault,
       revokeVaultAccess,
-      isVaultAuditModalOpen,
-      openVaultAuditModal,
-      closeVaultAuditModal,
     }),
     [
       diaryEntries,
-      diaryStats,
       isDiaryModalOpen,
       diaryModalPreselectedProfileId,
       editingDiaryEntry,
@@ -1115,23 +832,9 @@ export const DiaryProvider: React.FC<DiaryProviderProps> = ({
       getProfileDossier,
       saveProfileDossier,
       deleteProfileDossier,
-      archivePhotosToDossier,
-      removePhotoFromDossier,
-      selectedDossierProfileId,
-      isDossierModalOpen,
-      openLoverDossierModal,
-      closeLoverDossierModal,
-      isWrappedModalOpen,
-      openWrappedModal,
-      closeWrappedModal,
-      getVesselWrappedMetrics,
-      getConquestZones,
       unlockedVaults,
       unlockVault,
       revokeVaultAccess,
-      isVaultAuditModalOpen,
-      openVaultAuditModal,
-      closeVaultAuditModal,
     ]
   );
 

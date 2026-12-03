@@ -94,7 +94,6 @@ vi.mock("@/context/VesselContext", () => ({
   }),
   useDiary: () => ({
     openCreateDiaryModal: vi.fn(),
-    openLoverDossierModal: vi.fn(),
     openItsExposureModal: vi.fn(),
     addDoxyPepTracker: vi.fn(),
     diaryEntries: [],
@@ -102,8 +101,6 @@ vi.mock("@/context/VesselContext", () => ({
     profileDossiers: {},
     getProfileDossier: () => null,
     saveProfileDossier: vi.fn(),
-    archivePhotosToDossier: vi.fn(),
-    removePhotoFromDossier: vi.fn(),
     unlockedVaults: {},
   }),
   useChat: () => ({ setActiveChatProfileId: vi.fn() }),

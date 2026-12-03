@@ -12,6 +12,7 @@ import {
   Film,
   Sparkles,
   ShieldAlert,
+  Flag,
 } from "lucide-react";
 import { useSettings, useChat, useAuth } from "@/context/VesselContext";
 import { ChatMediaAttachment, UserAlbum } from "@/types/vessel";
@@ -29,6 +30,10 @@ interface ChatMediaViewerModalProps {
   senderCodename: string;
   targetProfileId: string;
   isMine?: boolean;
+  onReportMedia?: (payload: {
+    messageId: string;
+    senderCodename: string;
+  }) => void;
 }
 
 export const ChatMediaViewerModal: React.FC<ChatMediaViewerModalProps> = ({
@@ -39,6 +44,7 @@ export const ChatMediaViewerModal: React.FC<ChatMediaViewerModalProps> = ({
   senderCodename,
   targetProfileId,
   isMine = false,
+  onReportMedia,
 }) => {
   const { userAlbums } = useSettings();
   const { burnMediaMessage, markMediaMessageAsViewed } = useChat();
@@ -52,12 +58,32 @@ export const ChatMediaViewerModal: React.FC<ChatMediaViewerModalProps> = ({
   );
   const isVaultBlocked = Boolean(media.isRevoked || isExpiredAccess);
 
-  // If viewing a shared album, resolve album object
+  // If viewing a shared album, resolve local album or fallback to shared preview photos
   const sharedAlbum: UserAlbum | undefined = media.sharedAlbumId
     ? userAlbums.find((a) => a.id === media.sharedAlbumId)
     : undefined;
 
-  const albumPhotos = sharedAlbum ? sharedAlbum.photos : [];
+  const albumPhotos = React.useMemo(() => {
+    if (sharedAlbum && sharedAlbum.photos.length > 0) {
+      return sharedAlbum.photos;
+    }
+    if (
+      media.sharedAlbumId &&
+      Array.isArray(media.albumPhotosPreview) &&
+      media.albumPhotosPreview.length > 0
+    ) {
+      return media.albumPhotosPreview.map((url, idx) => ({
+        id: `${media.sharedAlbumId}-preview-${idx}`,
+        url,
+      }));
+    }
+    if (media.sharedAlbumId && media.url) {
+      return [{ id: `${media.sharedAlbumId}-cover`, url: media.url }];
+    }
+    return [];
+  }, [sharedAlbum, media.sharedAlbumId, media.albumPhotosPreview, media.url]);
+
+  const hasAlbumGallery = Boolean(media.sharedAlbumId) && albumPhotos.length > 1;
   const [currentAlbumIndex, setCurrentAlbumIndex] = useState<number>(0);
 
   // View-once timer
@@ -75,6 +101,31 @@ export const ChatMediaViewerModal: React.FC<ChatMediaViewerModalProps> = ({
     }
     onClose();
   };
+
+  // Keyboard navigation for gallery & Escape close
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        if (canBurnThisMedia) {
+          handleBurnAndCloseRef.current();
+        } else {
+          onClose();
+        }
+      } else if (hasAlbumGallery && e.key === "ArrowLeft") {
+        e.preventDefault();
+        setCurrentAlbumIndex((prev) => (prev > 0 ? prev - 1 : albumPhotos.length - 1));
+        audioEngine.playPulse();
+      } else if (hasAlbumGallery && e.key === "ArrowRight") {
+        e.preventDefault();
+        setCurrentAlbumIndex((prev) => (prev < albumPhotos.length - 1 ? prev + 1 : 0));
+        audioEngine.playPulse();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, hasAlbumGallery, albumPhotos.length, canBurnThisMedia, onClose]);
 
   // DRM Anti-Capture: Detección de atajos de captura, pérdida de foco y visibilidad
   useEffect(() => {
@@ -190,7 +241,7 @@ export const ChatMediaViewerModal: React.FC<ChatMediaViewerModalProps> = ({
 
   // Determine current active display URL
   const activeUrl =
-    sharedAlbum && albumPhotos.length > 0
+    albumPhotos.length > 0
       ? albumPhotos[currentAlbumIndex]?.url || media.url
       : media.url;
 
@@ -258,6 +309,23 @@ export const ChatMediaViewerModal: React.FC<ChatMediaViewerModalProps> = ({
         </div>
 
         <div className="flex items-center gap-2 flex-shrink-0">
+          {!isMine && onReportMedia && (
+            <BrutalistButton
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={(e) => {
+                e.stopPropagation();
+                onReportMedia({ messageId, senderCodename });
+              }}
+              data-testid="media-viewer-report-btn"
+              className="w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full hover:bg-bloodNeon/20 text-neutral-300 hover:text-bloodNeon transition-colors cursor-pointer"
+              aria-label="Reportar contenido"
+              title="Reportar contenido"
+            >
+              <Flag className="w-4 h-4" aria-hidden="true" />
+            </BrutalistButton>
+          )}
           {canBurnThisMedia && (
             <BrutalistButton
               variant="crimson"
@@ -283,7 +351,9 @@ export const ChatMediaViewerModal: React.FC<ChatMediaViewerModalProps> = ({
 
       {/* ÁREA CENTRAL DE VISUALIZACIÓN CINEMATOGRÁFICA */}
       <div
-        className="relative w-full max-w-4xl flex-1 flex items-center justify-center py-4 select-none overflow-hidden"
+        className={`relative w-full max-w-5xl flex-1 min-h-0 flex items-center justify-center py-4 ${
+          hasAlbumGallery ? "px-14 sm:px-16" : "px-2"
+        } select-none overflow-hidden`}
         onClick={(e) => e.stopPropagation()}
         onContextMenu={(e) => e.preventDefault()}
       >
@@ -318,7 +388,7 @@ export const ChatMediaViewerModal: React.FC<ChatMediaViewerModalProps> = ({
           <DrmBlackoutProtector
             isActive={isOpen && isPrivateMedia}
             requireHoldToReveal={isViewOnce}
-            className="max-h-[72dvh] w-auto max-w-full flex items-center justify-center rounded-2xl overflow-hidden border-0"
+            className="w-full h-full max-h-[72dvh] flex items-center justify-center rounded-2xl overflow-hidden border-0"
           >
             {isVideo ? (
               <video
@@ -327,18 +397,18 @@ export const ChatMediaViewerModal: React.FC<ChatMediaViewerModalProps> = ({
                 autoPlay
                 loop
                 playsInline
-                className="max-h-[72dvh] w-auto max-w-full rounded-2xl border-0 shadow-card-elevation bg-black pointer-events-none select-none"
+                className="max-h-[72dvh] max-w-full w-auto mx-auto rounded-2xl border-0 shadow-card-elevation bg-black pointer-events-none select-none"
               />
             ) : (
               <img
                 src={activeUrl}
                 alt="Contenido Privado"
-                className="max-h-[72dvh] w-auto max-w-full object-contain pointer-events-none select-none"
+                className="max-h-[72dvh] max-w-full w-auto h-auto mx-auto object-contain rounded-2xl shadow-card-elevation pointer-events-none select-none"
               />
             )}
           </DrmBlackoutProtector>
         ) : (
-          <div className="relative group max-h-[72dvh] flex items-center justify-center overflow-hidden rounded-2xl border-0 shadow-card-elevation">
+          <div className="relative group max-h-[72dvh] max-w-full flex items-center justify-center overflow-hidden rounded-2xl border-0 shadow-card-elevation">
             {isVideo ? (
               <video
                 src={activeUrl}
@@ -346,13 +416,13 @@ export const ChatMediaViewerModal: React.FC<ChatMediaViewerModalProps> = ({
                 autoPlay
                 loop
                 playsInline
-                className="max-h-[72dvh] w-auto max-w-full rounded-2xl border-0 shadow-card-elevation bg-black pointer-events-none select-none"
+                className="max-h-[72dvh] max-w-full w-auto mx-auto rounded-2xl border-0 shadow-card-elevation bg-black pointer-events-none select-none"
               />
             ) : (
               <img
                 src={activeUrl}
                 alt="Contenido"
-                className="max-h-[72dvh] w-auto max-w-full object-contain pointer-events-none select-none"
+                className="max-h-[72dvh] max-w-full w-auto h-auto mx-auto object-contain rounded-2xl shadow-card-elevation pointer-events-none select-none"
               />
             )}
             {/* Escudo Esteganográfico Sutil */}
@@ -365,7 +435,7 @@ export const ChatMediaViewerModal: React.FC<ChatMediaViewerModalProps> = ({
         )}
 
         {/* Flechas de Navegación para Álbum */}
-        {sharedAlbum && albumPhotos.length > 1 && (
+        {hasAlbumGallery && (
           <>
             <BrutalistButton
               variant="ghost"
@@ -420,7 +490,7 @@ export const ChatMediaViewerModal: React.FC<ChatMediaViewerModalProps> = ({
         )}
 
         {/* Tira de Miniaturas para Álbum Compartido */}
-        {sharedAlbum && albumPhotos.length > 1 && (
+        {hasAlbumGallery && (
           <div className="flex gap-2 overflow-x-auto max-w-full p-2 liquid-glass-hud rounded-2xl border-0 custom-scrollbar">
             {albumPhotos.map((photo, idx) => (
               <BrutalistButton

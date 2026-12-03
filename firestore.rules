@@ -767,6 +767,53 @@ service cloud.firestore {
       allow delete: if isOwner(ownerUid) || isAdmin();
     }
 
+    // Validador estricto para reportes de moderación y seguridad (anti-spoofing, anti-self-report y cotas de tamaño)
+    function isValidModerationReport(data) {
+      return data.keys().hasAll([
+          'id', 'reporterId', 'reporterCodename', 'reportedUserId', 'reportedUserCodename',
+          'reason', 'details', 'status', 'severity', 'source', 'targetType', 'createdAt', 'createdAtMs'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'reporterId', 'reporterCodename', 'reporterAvatar', 'reportedUserId',
+          'reportedUserCodename', 'reportedUserAvatar', 'reason', 'severity', 'source',
+          'targetType', 'groupId', 'groupName', 'messageId', 'autoBlocked', 'details',
+          'status', 'createdAt', 'createdAtMs', 'chatSnippet', 'evidenceUrls', 'createdAtServer'
+        ]) &&
+        data.id is string && data.id.size() > 0 && data.id.size() <= 128 &&
+        data.reporterId is string && data.reporterId == request.auth.uid &&
+        data.reporterCodename is string && data.reporterCodename.size() > 0 && data.reporterCodename.size() <= 80 &&
+        (!('reporterAvatar' in data) || data.reporterAvatar == null || (data.reporterAvatar is string && data.reporterAvatar.size() <= 350000)) &&
+        data.reportedUserId is string && data.reportedUserId.size() > 0 && data.reportedUserId.size() <= 128 &&
+        (data.targetType == 'group' || data.reportedUserId != request.auth.uid) &&
+        data.reportedUserCodename is string && data.reportedUserCodename.size() > 0 && data.reportedUserCodename.size() <= 80 &&
+        (!('reportedUserAvatar' in data) || data.reportedUserAvatar == null || (data.reportedUserAvatar is string && data.reportedUserAvatar.size() <= 350000)) &&
+        data.reason in [
+          'underage_suspicion', 'non_consensual_content', 'safety_concern',
+          'harassment_darkroom', 'illegal_sales_drugs', 'catfish_fake_photos',
+          'inappropriate_photos', 'commercial_spam', 'other'
+        ] &&
+        data.severity in ['critical', 'high', 'medium'] &&
+        data.source in ['profile', 'chat', 'media_viewer', 'boundary', 'group_message', 'group_info'] &&
+        data.targetType in ['user', 'group'] &&
+        (!('groupId' in data) || data.groupId == null || (data.groupId is string && data.groupId.size() <= 128)) &&
+        (!('groupName' in data) || data.groupName == null || (data.groupName is string && data.groupName.size() <= 100)) &&
+        (!('messageId' in data) || data.messageId == null || (data.messageId is string && data.messageId.size() <= 128)) &&
+        (!('autoBlocked' in data) || data.autoBlocked == null || data.autoBlocked is bool) &&
+        data.details is string && data.details.size() <= 600 && (data.reason != 'other' || data.details.size() >= 10) &&
+        data.status == 'pending' &&
+        data.createdAt is string && data.createdAt.size() > 0 && data.createdAt.size() <= 64 &&
+        data.createdAtMs is number && data.createdAtMs >= 0 &&
+        (!('chatSnippet' in data) || data.chatSnippet == null || (data.chatSnippet is string && data.chatSnippet.size() <= 500)) &&
+        (!('evidenceUrls' in data) || (data.evidenceUrls is list && data.evidenceUrls.size() <= 5)) &&
+        (!('createdAtServer' in data) || data.createdAtServer is timestamp);
+    }
+
+    // Reportes de moderación y seguridad (creación autenticada validada; lectura/gestión exclusiva de admins)
+    match /vessel_reports/{reportId} {
+      allow create: if isAuthenticated() && isValidModerationReport(request.resource.data);
+      allow read, update, delete: if isAdmin();
+    }
+
     // Denegación por defecto para cualquier otra ruta no declarada
     match /{document=**} {
       allow read, write: if false;

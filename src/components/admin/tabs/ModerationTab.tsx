@@ -1,7 +1,13 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { ModerationReport, StaffMember, ManagedUserProfile } from "@/types/admin";
+import {
+  getReportReasonLabel,
+  getReportSeverity,
+  getReportSeverityWeight,
+  getReportSourceLabel,
+} from "@/data/reportReasonsCatalog";
 import {
   AdminPageHeader,
   Avatar,
@@ -19,6 +25,7 @@ import {
   Clock,
   ExternalLink,
   User,
+  Users,
 } from "lucide-react";
 
 interface ModerationTabProps {
@@ -45,30 +52,29 @@ export const ModerationTab: React.FC<ModerationTabProps> = ({
   >("pending");
   const [resolutionNotes, setResolutionNotes] = useState<Record<string, string>>({});
 
-  const filteredReports = reports.filter((r) => {
-    if (activeStatusFilter === "all") return true;
-    return r.status === activeStatusFilter;
-  });
+  const filteredReports = useMemo(() => {
+    return reports
+      .filter((r) => {
+        if (activeStatusFilter === "all") return true;
+        return r.status === activeStatusFilter;
+      })
+      .sort((a, b) => {
+        const sevA = getReportSeverityWeight(a.severity || getReportSeverity(a.reason));
+        const sevB = getReportSeverityWeight(b.severity || getReportSeverity(b.reason));
+        if (sevB !== sevA) return sevB - sevA;
+        return (b.createdAtMs || 0) - (a.createdAtMs || 0);
+      });
+  }, [reports, activeStatusFilter]);
 
-  const getReasonLabel = (reason: ModerationReport["reason"]) => {
-    switch (reason) {
-      case "catfish_fake_photos":
-        return "Perfil trucho / Catfish";
-      case "harassment_darkroom":
-        return "Acoso en chat";
-      case "ghosting_abuse":
-        return "Ghosteo reiterado";
-      case "non_consensual_content":
-        return "Contenido sin consentimiento";
-      case "underage_suspicion":
-        return "Sospecha de menor de edad";
-      case "commercial_spam":
-        return "Spam comercial";
-      case "safety_concern":
-        return "Riesgo de seguridad";
-      default:
-        return "Infracción de normas";
+  const getSeverityBadge = (report: ModerationReport) => {
+    const severity = report.severity || getReportSeverity(report.reason);
+    if (severity === "critical") {
+      return <Badge variant="danger" size="xs">P0 · Crítico</Badge>;
     }
+    if (severity === "high") {
+      return <Badge variant="amber" size="xs">P1 · Alto</Badge>;
+    }
+    return null;
   };
 
   const getStatusBadge = (status: ModerationReport["status"]) => {
@@ -135,10 +141,21 @@ export const ModerationTab: React.FC<ModerationTabProps> = ({
                       <Badge variant="neutral" size="xs" mono>
                         {report.id}
                       </Badge>
+                      {getSeverityBadge(report)}
                       <span className="text-xs font-bold text-bloodNeon">
-                        {getReasonLabel(report.reason)}
+                        {getReportReasonLabel(report.reason, "es")}
                       </span>
                       {getStatusBadge(report.status)}
+                      {report.source && (
+                        <Badge variant="neutral" size="xs">
+                          {getReportSourceLabel(report.source, "es")}
+                        </Badge>
+                      )}
+                      {report.autoBlocked && (
+                        <Badge variant="violet" size="xs">
+                          Bloqueado
+                        </Badge>
+                      )}
                     </div>
                     <div className="flex items-center gap-1.5 text-xs text-glass-muted tabular-nums">
                       <Clock className="w-3.5 h-3.5 shrink-0" />
@@ -175,9 +192,9 @@ export const ModerationTab: React.FC<ModerationTabProps> = ({
                     <div className="p-3 rounded-xl bg-bloodNeon/[0.08] ring-1 ring-inset ring-bloodNeon/20 space-y-1.5">
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-[11px] text-bloodNeon font-bold">
-                          Denunciado
+                          {report.targetType === "group" ? "Grupo denunciado" : "Denunciado"}
                         </span>
-                        {reportedUser && (
+                        {report.targetType !== "group" && reportedUser && (
                           <BrutalistButton
                             variant="glass"
                             size="compact"
@@ -192,20 +209,29 @@ export const ModerationTab: React.FC<ModerationTabProps> = ({
                         )}
                       </div>
                       <div className="flex items-center gap-2.5">
-                        <Avatar
-                          src={report.reportedUserAvatar}
-                          alt={report.reportedUserCodename}
-                          codename={report.reportedUserCodename}
-                          size="xs"
-                          borderVariant="blood"
-                          soundEffect="none"
-                        />
+                        {report.targetType === "group" ? (
+                          <div className="w-7 h-7 rounded-full bg-bloodNeon/15 text-bloodNeon flex items-center justify-center shrink-0">
+                            <Users className="w-3.5 h-3.5" aria-hidden="true" />
+                          </div>
+                        ) : (
+                          <Avatar
+                            src={report.reportedUserAvatar}
+                            alt={report.reportedUserCodename}
+                            codename={report.reportedUserCodename}
+                            size="xs"
+                            borderVariant="blood"
+                            soundEffect="none"
+                          />
+                        )}
                         <div className="min-w-0">
                           <div className="font-bold text-glass-primary truncate">
                             {report.reportedUserCodename}
                           </div>
                           <div className="text-[11px] text-glass-muted truncate">
                             {report.reportedUserId}
+                            {report.groupName && report.targetType !== "group"
+                              ? ` · Grupo: ${report.groupName}`
+                              : ""}
                           </div>
                         </div>
                       </div>
@@ -218,7 +244,7 @@ export const ModerationTab: React.FC<ModerationTabProps> = ({
                       Declaración del denunciante
                     </span>
                     <p className="text-glass-secondary leading-relaxed m3e-text-pretty">
-                      {report.details}
+                      {report.details?.trim() || "Sin detalles adicionales."}
                     </p>
 
                     {report.chatSnippet && (

@@ -277,8 +277,8 @@ export default function AccountSecurityPage() {
       />
 
       {/* Contenido Principal — Jerarquía por importancia clínica y operativa */}
-      <main className="flex-1 px-3.5 sm:px-6 lg:px-8 py-4 space-y-6 vessel-pb-dock lg:pb-10 max-w-[2200px] w-full mx-auto">
-        {/* 0. RESUMEN RÁPIDO DE PROTECCIÓN */}
+      <main className="flex-1 px-3.5 sm:px-6 lg:px-8 py-4 space-y-5 vessel-pb-dock lg:pb-10 max-w-[2200px] w-full mx-auto">
+        {/* 0. RESUMEN RÁPIDO DE PROTECCIÓN (Interactive 1-tap jump to section) */}
         {showAll && (
           <section
             aria-label={pickLang(
@@ -290,80 +290,104 @@ export default function AccountSecurityPage() {
             data-testid="security-posture-summary"
             className="grid grid-cols-2 lg:grid-cols-4 gap-2.5"
           >
-            <InfoMetricTile
-              icon={<HeartPulse className="w-4 h-4" />}
-              label={pickLang(
-                language,
-                "Salud preventiva",
-                "Preventive health",
-                "Saúde preventiva"
-              )}
-              value={
-                activeDoxyPepCount > 0
-                  ? pickLang(
-                      language,
-                      "Doxy-PEP activo",
-                      "Doxy-PEP active",
-                      "Doxy-PEP ativo"
-                    )
-                  : isPrepActive
-                  ? pickLang(
-                      language,
-                      "PrEP activa",
-                      "PrEP active",
-                      "PrEP ativa"
-                    )
-                  : pickLang(language, "Al día", "Up to date", "Em dia")
-              }
-              tone={
-                activeDoxyPepCount > 0
-                  ? "amber"
-                  : isPrepActive
-                  ? "emerald"
-                  : "default"
-              }
-            />
+            <button
+              type="button"
+              onClick={() => setActiveSection("health")}
+              className="text-left w-full rounded-[16px] transition-transform active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 cursor-pointer"
+            >
+              <InfoMetricTile
+                icon={<HeartPulse className="w-4 h-4" />}
+                label={pickLang(
+                  language,
+                  "Salud preventiva",
+                  "Preventive health",
+                  "Saúde preventiva"
+                )}
+                value={
+                  activeDoxyPepCount > 0
+                    ? pickLang(
+                        language,
+                        "Doxy-PEP activo",
+                        "Doxy-PEP active",
+                        "Doxy-PEP ativo"
+                      )
+                    : isPrepActive
+                    ? pickLang(
+                        language,
+                        "PrEP activa",
+                        "PrEP active",
+                        "PrEP ativa"
+                      )
+                    : pickLang(language, "Al día", "Up to date", "Em dia")
+                }
+                tone={
+                  activeDoxyPepCount > 0
+                    ? "amber"
+                    : isPrepActive
+                    ? "emerald"
+                    : "default"
+                }
+              />
+            </button>
 
-            <InfoMetricTile
-              icon={<MapPin className="w-4 h-4" />}
-              label={pickLang(
-                language,
-                "Ubicación",
-                "Location",
-                "Localização"
-              )}
-              value={locationSummary}
-              tone="violet"
-            />
+            <button
+              type="button"
+              onClick={() => setActiveSection("privacy")}
+              className="text-left w-full rounded-[16px] transition-transform active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 cursor-pointer"
+            >
+              <InfoMetricTile
+                icon={<MapPin className="w-4 h-4" />}
+                label={pickLang(
+                  language,
+                  "Ubicación",
+                  "Location",
+                  "Localização"
+                )}
+                value={locationSummary}
+                tone="violet"
+              />
+            </button>
 
-            <InfoMetricTile
-              icon={
-                isVerified ? (
-                  <ShieldCheck className="w-4 h-4" />
-                ) : (
-                  <ShieldAlert className="w-4 h-4" />
-                )
-              }
-              label={pickLang(language, "Identidad", "Identity", "Identidade")}
-              value={
-                isVerified
-                  ? pickLang(language, "Verificada", "Verified", "Verificada")
-                  : pickLang(language, "Pendiente", "Pending", "Pendente")
-              }
-              tone={isVerified ? "emerald" : "crimson"}
-            />
+            <button
+              type="button"
+              onClick={() => setActiveSection("identity")}
+              className="text-left w-full rounded-[16px] transition-transform active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 cursor-pointer"
+            >
+              <InfoMetricTile
+                icon={
+                  isVerified ? (
+                    <ShieldCheck className="w-4 h-4" />
+                  ) : (
+                    <ShieldAlert className="w-4 h-4" />
+                  )
+                }
+                label={pickLang(language, "Identidad", "Identity", "Identidade")}
+                value={
+                  isVerified
+                    ? pickLang(language, "Verificada", "Verified", "Verificada")
+                    : pickLang(language, "Pendiente", "Pending", "Pendente")
+                }
+                tone={isVerified ? "emerald" : "crimson"}
+              />
+            </button>
 
-            <InfoMetricTile
-              icon={<Award className="w-4 h-4" />}
-              label={pickLang(
-                language,
-                "Karma respeto",
-                "Respect karma",
-                "Karma respeito"
-              )}
-              value={`${respectScore}%`}
-              tone="emerald"
-            />
+            <button
+              type="button"
+              onClick={() => setActiveSection("boundaries")}
+              className="text-left w-full rounded-[16px] transition-transform active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 cursor-pointer"
+            >
+              <InfoMetricTile
+                icon={<Award className="w-4 h-4" />}
+                label={pickLang(
+                  language,
+                  "Karma respeto",
+                  "Respect karma",
+                  "Karma respeito"
+                )}
+                value={`${respectScore}%`}
+                tone="emerald"
+              />
+            </button>
           </section>
         )}
 
@@ -381,10 +405,10 @@ export default function AccountSecurityPage() {
             <div className="flex items-center justify-between gap-2 px-1">
               <h2
                 id="security-heading-health"
-                className="text-sm sm:text-base font-sans font-bold tracking-[-0.015em] text-glass-primary flex items-center gap-2"
+                className="text-xs font-sans font-semibold uppercase tracking-wider text-glass-muted flex items-center gap-1.5"
               >
                 <HeartPulse
-                  className="w-4 h-4 text-[var(--vessel-sage-ink)] shrink-0"
+                  className="w-3.5 h-3.5 text-[var(--vessel-sage-ink)] shrink-0"
                   aria-hidden="true"
                 />
                 <span>
@@ -432,25 +456,27 @@ export default function AccountSecurityPage() {
             data-testid="security-section-privacy"
             className="space-y-3"
           >
-            <div className="px-1">
-              <h2
-                id="security-heading-privacy"
-                className="text-sm sm:text-base font-sans font-bold tracking-[-0.015em] text-glass-primary flex items-center gap-2"
-              >
-                <MapPin
-                  className="w-4 h-4 text-[var(--vessel-accent-ink)] shrink-0"
-                  aria-hidden="true"
-                />
-                <span>
-                  {pickLang(
-                    language,
-                    "Privacidad de ubicación",
-                    "Location privacy",
-                    "Privacidade de localização"
-                  )}
-                </span>
-              </h2>
-            </div>
+            {showAll && (
+              <div className="px-1">
+                <h2
+                  id="security-heading-privacy"
+                  className="text-xs font-sans font-semibold uppercase tracking-wider text-glass-muted flex items-center gap-1.5"
+                >
+                  <MapPin
+                    className="w-3.5 h-3.5 text-[var(--vessel-accent-ink)] shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span>
+                    {pickLang(
+                      language,
+                      "Privacidad de ubicación",
+                      "Location privacy",
+                      "Privacidade de localização"
+                    )}
+                  </span>
+                </h2>
+              </div>
+            )}
 
             <LocationPrivacySection />
           </section>
@@ -463,25 +489,27 @@ export default function AccountSecurityPage() {
             data-testid="security-section-identity"
             className="space-y-3"
           >
-            <div className="px-1">
-              <h2
-                id="security-heading-identity"
-                className="text-sm sm:text-base font-sans font-bold tracking-[-0.015em] text-glass-primary flex items-center gap-2"
-              >
-                <ShieldCheck
-                  className="w-4 h-4 text-[var(--vessel-sage-ink)] shrink-0"
-                  aria-hidden="true"
-                />
-                <span>
-                  {pickLang(
-                    language,
-                    "Identidad y reputación",
-                    "Identity & reputation",
-                    "Identidade e reputação"
-                  )}
-                </span>
-              </h2>
-            </div>
+            {showAll && (
+              <div className="px-1">
+                <h2
+                  id="security-heading-identity"
+                  className="text-xs font-sans font-semibold uppercase tracking-wider text-glass-muted flex items-center gap-1.5"
+                >
+                  <ShieldCheck
+                    className="w-3.5 h-3.5 text-[var(--vessel-sage-ink)] shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span>
+                    {pickLang(
+                      language,
+                      "Identidad y reputación",
+                      "Identity & reputation",
+                      "Identidade e reputação"
+                    )}
+                  </span>
+                </h2>
+              </div>
+            )}
 
             <ReputationTab />
           </section>
@@ -494,25 +522,27 @@ export default function AccountSecurityPage() {
             data-testid="security-section-boundaries"
             className="space-y-3"
           >
-            <div className="px-1">
-              <h2
-                id="security-heading-boundaries"
-                className="text-sm sm:text-base font-sans font-bold tracking-[-0.015em] text-glass-primary flex items-center gap-2"
-              >
-                <SlidersHorizontal
-                  className="w-4 h-4 text-[var(--vessel-amber-ink)] shrink-0"
-                  aria-hidden="true"
-                />
-                <span>
-                  {pickLang(
-                    language,
-                    "Límites y conexiones",
-                    "Boundaries & connections",
-                    "Limites e conexões"
-                  )}
-                </span>
-              </h2>
-            </div>
+            {showAll && (
+              <div className="px-1">
+                <h2
+                  id="security-heading-boundaries"
+                  className="text-xs font-sans font-semibold uppercase tracking-wider text-glass-muted flex items-center gap-1.5"
+                >
+                  <SlidersHorizontal
+                    className="w-3.5 h-3.5 text-[var(--vessel-amber-ink)] shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span>
+                    {pickLang(
+                      language,
+                      "Límites y conexiones",
+                      "Boundaries & connections",
+                      "Limites e conexões"
+                    )}
+                  </span>
+                </h2>
+              </div>
+            )}
 
             <BoundariesListCard />
           </section>

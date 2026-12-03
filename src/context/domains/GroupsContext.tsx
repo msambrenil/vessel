@@ -197,6 +197,27 @@ export const GroupsProvider: React.FC<{ children: React.ReactNode }> = ({
         lastReadAtByGroup: localPrefs.lastReadAtByGroup || {},
       });
     }
+
+    const handleDemoSync = () => {
+      const refreshedGroups = loadFromStorage<VesselGroup[]>(
+        STORAGE_KEYS.GROUPS,
+        INITIAL_DISCOVERY_GROUPS
+      );
+      setGroups(
+        !refreshedGroups || refreshedGroups.length === 0
+          ? INITIAL_DISCOVERY_GROUPS
+          : refreshedGroups
+      );
+      const refreshedMsgs = loadFromStorage<Record<string, GroupMessage[]>>(
+        STORAGE_KEYS.GROUP_MESSAGES,
+        INITIAL_GROUP_MESSAGES
+      );
+      setGroupMessages({ ...INITIAL_GROUP_MESSAGES, ...(refreshedMsgs || {}) });
+    };
+    window.addEventListener("vessel:demo-sync", handleDemoSync);
+    return () => {
+      window.removeEventListener("vessel:demo-sync", handleDemoSync);
+    };
   }, []);
 
   // Track visibility to avoid idle background listeners
@@ -292,7 +313,29 @@ export const GroupsProvider: React.FC<{ children: React.ReactNode }> = ({
       prevMsgCountsRef.current[activeGroupId] = cloudMsgs.length;
 
       setGroupMessages((prev) => {
-        const next = { ...prev, [activeGroupId]: cloudMsgs };
+        const existingLocal = prev[activeGroupId];
+        const starterMsgs = INITIAL_GROUP_MESSAGES[activeGroupId] || [];
+
+        let resolvedMessages: GroupMessage[];
+        if (cloudMsgs.length === 0) {
+          resolvedMessages =
+            existingLocal && existingLocal.length > 0
+              ? existingLocal
+              : starterMsgs;
+        } else if (starterMsgs.length > 0) {
+          const byId = new Map<string, GroupMessage>();
+          starterMsgs.forEach((m) => byId.set(m.id, m));
+          cloudMsgs.forEach((m) => byId.set(m.id, m));
+          resolvedMessages = Array.from(byId.values()).sort((a, b) =>
+            (a.createdAt || a.timestamp).localeCompare(
+              b.createdAt || b.timestamp
+            )
+          );
+        } else {
+          resolvedMessages = cloudMsgs;
+        }
+
+        const next = { ...prev, [activeGroupId]: resolvedMessages };
         scheduleDeferredSave(STORAGE_KEYS.GROUP_MESSAGES, next, 120);
         return next;
       });

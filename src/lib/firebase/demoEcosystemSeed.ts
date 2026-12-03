@@ -21,7 +21,16 @@ import {
   EncounterPact,
   UserSpontaneousPlan,
   DoxyPepTracker,
+  ProfileViewEvent,
+  UserAlbum,
+  VaultAuditEntry,
+  VesselGroup,
+  GroupMessage,
+  EncounterTestimonial,
+  UserBoundarySetting,
+  PrepControlState,
 } from "@/types/vessel";
+import type { ModerationReport } from "@/types/admin";
 import {
   STORAGE_KEYS,
   saveToStorage,
@@ -46,6 +55,11 @@ export const DEMO_PARTNER_IDS = {
  * 1. CHATS DE DEMOSTRACIÓN (Conversaciones con lenguaje y dinámica rioplatense real)
  */
 export const getDemoLinkedChats = (): Record<string, ChatMessage[]> => {
+  const twoHoursAheadIso = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
+  const twentyFourHoursAheadIso = new Date(
+    Date.now() + 24 * 60 * 60 * 1000
+  ).toISOString();
+
   return {
     [DEMO_PARTNER_IDS.MATEO]: [
       {
@@ -73,6 +87,22 @@ export const getDemoLinkedChats = (): Record<string, ChatMessage[]> => {
         deliveryStatus: "read",
       },
       {
+        id: "demo-msg-mateo-photo-normal",
+        senderId: DEMO_PARTNER_IDS.MATEO,
+        text: "Foto normal en chat",
+        mediaUrl:
+          "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=800&auto=format&fit=crop&q=80",
+        mediaAttachment: {
+          url: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=800&auto=format&fit=crop&q=80",
+          mediaType: "photo",
+          mode: "permanent",
+          caption: "Recién saliendo de la ducha, terraza lista",
+        },
+        timestamp: "21:50",
+        isRead: true,
+        deliveryStatus: "read",
+      },
+      {
         id: "demo-msg-mateo-4",
         senderId: DEMO_PARTNER_IDS.MATEO,
         text: "Audio (8s)",
@@ -92,6 +122,39 @@ export const getDemoLinkedChats = (): Record<string, ChatMessage[]> => {
         senderId: "me",
         text: "De diez, me copa mucho. Te parece si coordinamos con el Pacto y paso en un rato?",
         timestamp: "21:55",
+        isRead: true,
+        deliveryStatus: "read",
+      },
+      {
+        id: "demo-msg-mateo-sent-photo",
+        senderId: "me",
+        text: "Foto enviada (normal)",
+        mediaUrl:
+          "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=800&auto=format&fit=crop&q=80",
+        mediaAttachment: {
+          url: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=800&auto=format&fit=crop&q=80",
+          mediaType: "photo",
+          mode: "permanent",
+          caption: "Saliendo para allá",
+        },
+        timestamp: "21:57",
+        isRead: true,
+        deliveryStatus: "read",
+      },
+      {
+        id: "demo-msg-mateo-sent-ephemeral",
+        senderId: "me",
+        text: "Foto efímera enviada",
+        isBurnOnView: true,
+        mediaUrl:
+          "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=800&auto=format&fit=crop&q=80",
+        mediaAttachment: {
+          url: "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=800&auto=format&fit=crop&q=80",
+          mediaType: "photo",
+          mode: "view_once",
+          caption: "Vista única antes de salir",
+        },
+        timestamp: "21:58",
         isRead: true,
         deliveryStatus: "read",
       },
@@ -118,6 +181,57 @@ export const getDemoLinkedChats = (): Record<string, ChatMessage[]> => {
         senderId: "me",
         text: "Totalmente! Todo de primera, respetamos los límites y fluyó genial. Me alegro que coincidamos en el Círculo.",
         timestamp: "Ayer 23:45",
+        isRead: true,
+        deliveryStatus: "read",
+      },
+      {
+        id: "demo-msg-klaus-private-album",
+        senderId: DEMO_PARTNER_IDS.KLAUS,
+        text: "Te abrí llave de 24h a mi bóveda privada",
+        mediaUrl:
+          "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=800&auto=format&fit=crop&q=80",
+        mediaAttachment: {
+          url: "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=800&auto=format&fit=crop&q=80",
+          mediaType: "photo",
+          mode: "permanent",
+          sharedAlbumId: "demo-vault-klaus-1",
+          albumTitle: "Bóveda Saavedra · Noche",
+          albumPhotoCount: 4,
+          albumPrivacy: "private",
+          albumAccessExpiresAt: twentyFourHoursAheadIso,
+          albumPhotosPreview: [
+            "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=800&auto=format&fit=crop&q=80",
+            "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=800&auto=format&fit=crop&q=80",
+            "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=800&auto=format&fit=crop&q=80",
+            "https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?w=800&auto=format&fit=crop&q=80",
+          ],
+          caption: "Acceso temporal por 24hs con sello DRM",
+        },
+        timestamp: "Hoy 10:10",
+        isRead: true,
+        deliveryStatus: "read",
+      },
+      {
+        id: "demo-msg-klaus-public-album",
+        senderId: DEMO_PARTNER_IDS.KLAUS,
+        text: "Álbum público compartido",
+        mediaUrl:
+          "https://images.unsplash.com/photo-1501785888041-af3ef285b470?w=800&auto=format&fit=crop&q=80",
+        mediaAttachment: {
+          url: "https://images.unsplash.com/photo-1501785888041-af3ef285b470?w=800&auto=format&fit=crop&q=80",
+          mediaType: "photo",
+          mode: "permanent",
+          sharedAlbumId: "demo-public-klaus-1",
+          albumTitle: "Fotos de viaje · Patagonia",
+          albumPhotoCount: 3,
+          albumPrivacy: "public",
+          albumPhotosPreview: [
+            "https://images.unsplash.com/photo-1501785888041-af3ef285b470?w=800&auto=format&fit=crop&q=80",
+            "https://images.unsplash.com/photo-1469474968028-56623f02e42e?w=800&auto=format&fit=crop&q=80",
+            "https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=800&auto=format&fit=crop&q=80",
+          ],
+        },
+        timestamp: "Hoy 10:12",
         isRead: true,
         deliveryStatus: "read",
       },
@@ -150,15 +264,33 @@ export const getDemoLinkedChats = (): Record<string, ChatMessage[]> => {
       {
         id: "demo-msg-valen-3",
         senderId: DEMO_PARTNER_IDS.VALENTIN,
-        text: "Foto privada compartida",
+        text: "Foto efímera · 1 sola vista",
+        isBurnOnView: true,
         mediaUrl:
-          "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400",
+          "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=800&auto=format&fit=crop&q=80",
         mediaAttachment: {
-          url: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400",
+          url: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=800&auto=format&fit=crop&q=80",
           mediaType: "photo",
           mode: "view_once",
+          caption: "Solo 15 segundos y se borra",
         },
         timestamp: "Ayer 19:30",
+        isRead: true,
+        deliveryStatus: "read",
+      },
+      {
+        id: "demo-msg-valen-blur",
+        senderId: DEMO_PARTNER_IDS.VALENTIN,
+        text: "Foto con modo discreción (blur)",
+        mediaUrl:
+          "https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?w=800&auto=format&fit=crop&q=80",
+        mediaAttachment: {
+          url: "https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?w=800&auto=format&fit=crop&q=80",
+          mediaType: "photo",
+          mode: "privacy_blur",
+          caption: "Tocá para revelar sin desenfoque",
+        },
+        timestamp: "Ayer 19:31",
         isRead: true,
         deliveryStatus: "read",
       },
@@ -180,6 +312,57 @@ export const getDemoLinkedChats = (): Record<string, ChatMessage[]> => {
         isRead: false,
         deliveryStatus: "delivered",
       },
+      {
+        id: "demo-msg-nico-timed",
+        senderId: DEMO_PARTNER_IDS.NICO,
+        text: "Foto temporal · vence en 2h",
+        mediaUrl:
+          "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=800&auto=format&fit=crop&q=80",
+        mediaAttachment: {
+          url: "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=800&auto=format&fit=crop&q=80",
+          mediaType: "photo",
+          mode: "timed_expiry",
+          expiresInMinutes: 120,
+          expiresAt: twoHoursAheadIso,
+          caption: "Disponible por 2 horas",
+        },
+        timestamp: "18:52",
+        isRead: false,
+        deliveryStatus: "delivered",
+      },
+      {
+        id: "demo-msg-nico-revoked-album",
+        senderId: DEMO_PARTNER_IDS.NICO,
+        text: "Bóveda privada pausada",
+        isRevoked: true,
+        revokedAt: "Hoy 19:05",
+        mediaUrl:
+          "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=800&auto=format&fit=crop&q=80",
+        mediaAttachment: {
+          url: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=800&auto=format&fit=crop&q=80",
+          mediaType: "photo",
+          mode: "permanent",
+          sharedAlbumId: "demo-vault-nico-revoked",
+          albumTitle: "Bóveda Belgrano",
+          albumPhotoCount: 3,
+          albumPrivacy: "private",
+          isRevoked: true,
+          revokedAt: "Hoy 19:05",
+        },
+        timestamp: "18:55",
+        isRead: false,
+        deliveryStatus: "delivered",
+      },
+      {
+        id: "demo-msg-nico-ephemeral-text",
+        senderId: DEMO_PARTNER_IDS.NICO,
+        text: "Timbre 4B, avisame cuando estés en la esquina",
+        isBurnOnView: true,
+        burnDurationSeconds: 15,
+        timestamp: "19:08",
+        isRead: false,
+        deliveryStatus: "delivered",
+      },
     ],
     [DEMO_PARTNER_IDS.JONATHAN]: [
       {
@@ -195,6 +378,49 @@ export const getDemoLinkedChats = (): Record<string, ChatMessage[]> => {
         senderId: "me",
         text: "Hola Jona! Recién salgo del gimnasio en Caballito, descansando un rato.",
         timestamp: "16:15",
+        isRead: true,
+        deliveryStatus: "read",
+      },
+      {
+        id: "demo-msg-jona-sent-vault",
+        senderId: "me",
+        text: "Compartiste tu bóveda privada",
+        mediaUrl:
+          "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=800&auto=format&fit=crop&q=80",
+        mediaAttachment: {
+          url: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=800&auto=format&fit=crop&q=80",
+          mediaType: "photo",
+          mode: "permanent",
+          sharedAlbumId: "demo-vault-me-1",
+          albumTitle: "Mi Bóveda Privada",
+          albumPhotoCount: 3,
+          albumPrivacy: "private",
+          albumPhotosPreview: [
+            "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=800&auto=format&fit=crop&q=80",
+            "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=800&auto=format&fit=crop&q=80",
+            "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=800&auto=format&fit=crop&q=80",
+          ],
+        },
+        timestamp: "16:18",
+        isRead: true,
+        deliveryStatus: "read",
+      },
+    ],
+    [DEMO_PARTNER_IDS.EMC]: [
+      {
+        id: "demo-msg-emc-1",
+        senderId: DEMO_PARTNER_IDS.EMC,
+        text: "Buenas! Cómo va tu tarde?",
+        timestamp: "15:10",
+        isRead: true,
+        deliveryStatus: "read",
+      },
+      {
+        id: "demo-msg-emc-kind-exit",
+        senderId: DEMO_PARTNER_IDS.EMC,
+        text: "Hoy estoy a mil y prefiero cerrar acá con la mejor onda. Éxitos en el Radar!",
+        isKindClosure: true,
+        timestamp: "15:22",
         isRead: true,
         deliveryStatus: "read",
       },
@@ -236,6 +462,58 @@ export const getDemoLinkedDiaryEntries = (): DiaryEntry[] => {
         testType: "prep_screening",
         isResolved: false,
       },
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    },
+    {
+      id: "diary-demo-upcoming-2",
+      person: {
+        profileId: DEMO_PARTNER_IDS.VALENTIN,
+        codename: "VALENTIN_RECOLETA",
+        avatarUrl:
+          "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=400",
+        age: 26,
+        role: "Bottom",
+        yoSoy: "Discreto / Perfil bajo",
+      },
+      date: getLocalDaysOffsetIso(1),
+      time: "21:00",
+      isUpcoming: true,
+      location: {
+        name: "Café & Copa Recoleta",
+        category: "other",
+        address: "Junín y Vicente López",
+      },
+      encounterType: "casual",
+      privateNotes:
+        "Tomar algo tranqui cerca de plaza Francia y ver si subimos después.",
+      tags: ["Previa", "Buena Vibra", "Masajes"],
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    },
+    {
+      id: "diary-demo-upcoming-3",
+      person: {
+        profileId: DEMO_PARTNER_IDS.JONATHAN,
+        codename: "JONATHAN",
+        avatarUrl:
+          "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=400",
+        age: 27,
+        role: "Top",
+        yoSoy: "Atlético / Deportista",
+      },
+      date: getLocalDaysOffsetIso(2),
+      time: "23:00",
+      isUpcoming: true,
+      location: {
+        name: "Mi Lugar",
+        category: "my_place",
+        address: "Mi depto",
+      },
+      encounterType: "kink_leather",
+      privateNotes:
+        "Post entreno en casa, música chill y cero vueltas.",
+      tags: ["Deportista", "Directo", "Sin Vueltas"],
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     },
@@ -310,6 +588,39 @@ export const getDemoLinkedDiaryEntries = (): DiaryEntry[] => {
       tags: ["Masajes", "Tranqui", "Buena Conversación"],
       createdAt: new Date(Date.now() - 1000 * 60 * 60 * 120).toISOString(),
       updatedAt: new Date(Date.now() - 1000 * 60 * 60 * 120).toISOString(),
+    },
+    {
+      id: "diary-demo-past-3",
+      person: {
+        profileId: DEMO_PARTNER_IDS.NICO,
+        codename: "NICO_BELGRANO",
+        avatarUrl:
+          "https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?w=400",
+        age: 31,
+        role: "Vers Top",
+        yoSoy: "Oso / Bear",
+      },
+      date: getLocalDaysOffsetIso(-10),
+      time: "20:00",
+      isUpcoming: false,
+      location: {
+        name: "Depto Belgrano",
+        category: "their_place",
+        address: "Cabildo al 2200",
+      },
+      encounterType: "casual",
+      satisfaction: {
+        expectationsRating: 3,
+        chemistryLevel: 3,
+        boundariesRespect: 5,
+        overallScore: 3,
+        wouldRepeat: "maybe",
+      },
+      privateNotes:
+        "Encuentro exprés y respetuoso, aunque con poco tiempo para charlar.",
+      tags: ["Rápido", "Sin vueltas"],
+      createdAt: new Date(Date.now() - 1000 * 60 * 60 * 240).toISOString(),
+      updatedAt: new Date(Date.now() - 1000 * 60 * 60 * 240).toISOString(),
     },
   ];
 };
@@ -400,7 +711,9 @@ export const getDemoLinkedPulses = (): ReceivedPulse[] => {
       fromCodename: "JONATHAN",
       timestamp: new Date(Date.now() - 1000 * 60 * 8).toISOString(),
       isRead: false,
-      returned: false, // Nuevo toque entrante
+      returned: false, // Nuevo toque entrante prioritario con nota
+      isPriority: true,
+      note: "Vi tu perfil por Palermo, ¿pinta algo esta noche?",
     },
     {
       id: "pulse-demo-lucas",
@@ -414,10 +727,11 @@ export const getDemoLinkedPulses = (): ReceivedPulse[] => {
 };
 
 export const getDemoLinkedTransmissions = (): Record<string, number> => {
+  // Toggle limpio 1-tap por perfil (máximo 1)
   return {
-    [DEMO_PARTNER_IDS.KLAUS]: 2,
+    [DEMO_PARTNER_IDS.KLAUS]: 1,
     [DEMO_PARTNER_IDS.VALENTIN]: 1,
-    [DEMO_PARTNER_IDS.MATEO]: 3,
+    [DEMO_PARTNER_IDS.MATEO]: 1,
     [DEMO_PARTNER_IDS.NICO]: 1,
     [DEMO_PARTNER_IDS.EMC]: 1,
   };
@@ -432,6 +746,9 @@ export const getDemoLinkedPacts = (currentUserId: string): Record<string, Encoun
     [`pact_${DEMO_PARTNER_IDS.MATEO}`]: {
       id: `pact_${DEMO_PARTNER_IDS.MATEO}`,
       chatId: DEMO_PARTNER_IDS.MATEO,
+      whenLabel: "Hoy a la noche",
+      placeType: "host_partner",
+      publicZone: "Honduras y Thames (Palermo Soho)",
       partyA: {
         userId: currentUserId || "my_profile_user",
         acceptedAt: now - 1000 * 60 * 30,
@@ -447,7 +764,7 @@ export const getDemoLinkedPacts = (currentUserId: string): Record<string, Encoun
       hostLocation: {
         hostUserId: DEMO_PARTNER_IDS.MATEO,
         type: "private_apt",
-        amenities: ["Ducha lista", "Toallas limpias", "Terraza", "Aire Acondicionado"],
+        amenities: [],
         addressPhase1: "Honduras y Thames (Palermo Soho)",
         addressPhase2: "Honduras 4820, Piso 3 Depto B",
       },
@@ -559,6 +876,387 @@ export const getDemoLinkedDoxyPepTrackers = (): DoxyPepTracker[] => {
 };
 
 /**
+ * 8. QUIÉN TE VIO (Visitas recientes al perfil en /account/views)
+ */
+export const getDemoLinkedProfileViews = (): ProfileViewEvent[] => {
+  const now = Date.now();
+  return [
+    {
+      viewerId: DEMO_PARTNER_IDS.KLAUS,
+      viewerCodename: "KLAUS_030",
+      viewerAvatarUrl:
+        "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=400",
+      viewerIsFogMode: false,
+      distanceMeters: 85,
+      viewedAt: new Date(now - 1000 * 60 * 6).toISOString(),
+      viewedAtMs: now - 1000 * 60 * 6,
+    },
+    {
+      viewerId: DEMO_PARTNER_IDS.MATEO,
+      viewerCodename: "MATEO_PALERMO",
+      viewerAvatarUrl:
+        "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400",
+      viewerIsFogMode: false,
+      distanceMeters: 380,
+      viewedAt: new Date(now - 1000 * 60 * 18).toISOString(),
+      viewedAtMs: now - 1000 * 60 * 18,
+    },
+    {
+      viewerId: DEMO_PARTNER_IDS.VALENTIN,
+      viewerCodename: "VALENTIN_RECOLETA",
+      viewerAvatarUrl:
+        "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=400",
+      viewerIsFogMode: true,
+      distanceMeters: 620,
+      viewedAt: new Date(now - 1000 * 60 * 42).toISOString(),
+      viewedAtMs: now - 1000 * 60 * 42,
+    },
+    {
+      viewerId: DEMO_PARTNER_IDS.LUCAS,
+      viewerCodename: "LUCAS_CENTRO",
+      viewerAvatarUrl:
+        "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400",
+      viewerIsFogMode: false,
+      distanceMeters: 950,
+      viewedAt: new Date(now - 1000 * 60 * 75).toISOString(),
+      viewedAtMs: now - 1000 * 60 * 75,
+    },
+  ];
+};
+
+/**
+ * 9. ÁLBUMES PÚBLICOS Y PRIVADOS + AUDITORÍA EN VIVO (/account/photos)
+ */
+export const getDemoLinkedAlbums = (): UserAlbum[] => {
+  const nowIso = new Date().toISOString();
+  return [
+    {
+      id: "demo-album-public-1",
+      title: "Escapadas & Aire Libre",
+      description: "Fotos visibles para todos en el radar.",
+      privacy: "public",
+      coverUrl:
+        "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=600&auto=format&fit=crop&q=80",
+      photos: [
+        {
+          id: "demo-alb-pub-photo-1",
+          url: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=800&auto=format&fit=crop&q=80",
+          createdAt: nowIso,
+          caption: "Domingo de sol en la ciudad",
+        },
+        {
+          id: "demo-alb-pub-photo-2",
+          url: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=800&auto=format&fit=crop&q=80",
+          createdAt: nowIso,
+          caption: "Post entreno",
+        },
+      ],
+      createdAt: nowIso,
+    },
+    {
+      id: "demo-album-private-1",
+      title: "Noche & Íntimas",
+      description: "Álbum privado compartido solo por llave temporal en chat.",
+      privacy: "private",
+      coverUrl:
+        "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=600&auto=format&fit=crop&q=80",
+      photos: [
+        {
+          id: "demo-alb-priv-photo-1",
+          url: "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=800&auto=format&fit=crop&q=80",
+          createdAt: nowIso,
+          caption: "Luces bajas",
+        },
+        {
+          id: "demo-alb-priv-photo-2",
+          url: "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=800&auto=format&fit=crop&q=80",
+          createdAt: nowIso,
+          caption: "Solo con llave",
+        },
+      ],
+      createdAt: nowIso,
+      sharedWithProfileIds: [DEMO_PARTNER_IDS.JONATHAN],
+    },
+  ];
+};
+
+export const getDemoLinkedVaultAudits = (
+  currentUserId: string
+): VaultAuditEntry[] => {
+  const now = Date.now();
+  const ownerId = currentUserId || "my_profile_user";
+  return [
+    {
+      id: "demo-audit-1",
+      ownerId,
+      albumId: "demo-album-private-1",
+      albumTitle: "Noche & Íntimas",
+      viewerId: DEMO_PARTNER_IDS.JONATHAN,
+      viewerCodename: "JONATHAN",
+      openedAt: new Date(now - 1000 * 60 * 14).toISOString(),
+      openedAtMs: now - 1000 * 60 * 14,
+      durationSeconds: 32,
+    },
+    {
+      id: "demo-audit-2",
+      ownerId,
+      albumId: "demo-album-private-1",
+      albumTitle: "Noche & Íntimas",
+      viewerId: DEMO_PARTNER_IDS.KLAUS,
+      viewerCodename: "KLAUS_030",
+      openedAt: new Date(now - 1000 * 60 * 55).toISOString(),
+      openedAtMs: now - 1000 * 60 * 55,
+      durationSeconds: 19,
+    },
+  ];
+};
+
+/**
+ * 10. GRUPOS COMUNITARIOS & MENSAJES (/chat?tab=groups)
+ */
+export const getDemoLinkedGroups = (currentUserId: string): VesselGroup[] => {
+  const now = Date.now();
+  const effectiveUid = currentUserId || "my_profile_user";
+  return [
+    {
+      id: "grp-demo-palermo-previa",
+      name: "Previa Palermo & Birras",
+      description:
+        "Sala demo activa para probar mensajes, menciones y reportes dentro de grupos.",
+      category: "social",
+      visibility: "public",
+      neighborhood: "Palermo Soho",
+      rules: ["Respeto mutuo", "Sin spam comercial"],
+      createdBy: DEMO_PARTNER_IDS.MATEO,
+      adminIds: [DEMO_PARTNER_IDS.MATEO],
+      memberIds: [
+        DEMO_PARTNER_IDS.MATEO,
+        DEMO_PARTNER_IDS.KLAUS,
+        effectiveUid,
+      ],
+      memberCount: 3,
+      createdAt: new Date(now - 1000 * 60 * 60 * 24).toISOString(),
+      updatedAt: new Date(now - 1000 * 60 * 12).toISOString(),
+      lastMessagePreview: "Nos juntamos 22:30 en Serrano para arrancar tranqui.",
+      lastMessageSenderId: DEMO_PARTNER_IDS.MATEO,
+      lastMessageSenderName: "MATEO_PALERMO",
+      lastMessageAt: new Date(now - 1000 * 60 * 12).toISOString(),
+    },
+    {
+      id: "grp-demo-gym-caba",
+      name: "Entreno & Runners CABA",
+      description:
+        "Grupo público demo disponible para unirse, silenciar o inspeccionar info.",
+      category: "fitness",
+      visibility: "public",
+      neighborhood: "Belgrano / Recoleta",
+      rules: ["Buena onda", "Horarios reales"],
+      createdBy: DEMO_PARTNER_IDS.KLAUS,
+      adminIds: [DEMO_PARTNER_IDS.KLAUS],
+      memberIds: [DEMO_PARTNER_IDS.KLAUS, DEMO_PARTNER_IDS.VALENTIN],
+      memberCount: 2,
+      createdAt: new Date(now - 1000 * 60 * 60 * 36).toISOString(),
+      updatedAt: new Date(now - 1000 * 60 * 48).toISOString(),
+      lastMessagePreview: "Mañana 19hs trote tranquilo por Lagos.",
+      lastMessageSenderId: DEMO_PARTNER_IDS.KLAUS,
+      lastMessageSenderName: "KLAUS_030",
+      lastMessageAt: new Date(now - 1000 * 60 * 48).toISOString(),
+    },
+  ];
+};
+
+export const getDemoLinkedGroupMessages = (): Record<string, GroupMessage[]> => {
+  const now = Date.now();
+  return {
+    "grp-demo-palermo-previa": [
+      {
+        id: "gmsg-demo-1",
+        groupId: "grp-demo-palermo-previa",
+        senderId: DEMO_PARTNER_IDS.KLAUS,
+        senderCodename: "KLAUS_030",
+        text: "Buenas! Alguien por Palermo hoy a la noche para tomar algo?",
+        timestamp: new Date(now - 1000 * 60 * 35).toISOString(),
+        createdAt: new Date(now - 1000 * 60 * 35).toISOString(),
+      },
+      {
+        id: "gmsg-demo-2",
+        groupId: "grp-demo-palermo-previa",
+        senderId: DEMO_PARTNER_IDS.MATEO,
+        senderCodename: "MATEO_PALERMO",
+        text: "Nos juntamos 22:30 en Serrano para arrancar tranqui.",
+        timestamp: new Date(now - 1000 * 60 * 12).toISOString(),
+        createdAt: new Date(now - 1000 * 60 * 12).toISOString(),
+      },
+    ],
+    "grp-demo-gym-caba": [
+      {
+        id: "gmsg-demo-gym-1",
+        groupId: "grp-demo-gym-caba",
+        senderId: DEMO_PARTNER_IDS.KLAUS,
+        senderCodename: "KLAUS_030",
+        text: "Mañana 19hs trote tranquilo por Lagos.",
+        timestamp: new Date(now - 1000 * 60 * 48).toISOString(),
+        createdAt: new Date(now - 1000 * 60 * 48).toISOString(),
+      },
+    ],
+  };
+};
+
+/**
+ * 11. TESTIMONIOS DE ENCUENTROS (/account/testimonials)
+ */
+export const getDemoLinkedTestimonials = (): EncounterTestimonial[] => {
+  const now = Date.now();
+  return [
+    {
+      id: "testim-demo-pending-1",
+      authorId: DEMO_PARTNER_IDS.VALENTIN,
+      authorCodename: "VALENTIN_RECOLETA",
+      authorAvatar:
+        "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=400",
+      content:
+        "Súper respetuoso, puntual y con re buena vibra. Tal cual las fotos y el chat.",
+      tags: ["Puntual", "Respetuoso", "Buena vibra"],
+      createdAt: new Date(now - 1000 * 60 * 60 * 5).toISOString(),
+      rating: 5,
+      karmaAwarded: 5,
+      validationMethod: "pact_completed",
+      status: "pending",
+      encounterVerified: true,
+    },
+    {
+      id: "testim-demo-approved-1",
+      authorId: DEMO_PARTNER_IDS.KLAUS,
+      authorCodename: "KLAUS_030",
+      authorAvatar:
+        "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=400",
+      content:
+        "Excelente encuentro en Saavedra, códigos súper claros desde el primer minuto.",
+      tags: ["Códigos claros", "Repetiría"],
+      createdAt: new Date(now - 1000 * 60 * 60 * 40).toISOString(),
+      rating: 5,
+      karmaAwarded: 5,
+      validationMethod: "rendezvous_pin",
+      status: "approved",
+      encounterVerified: true,
+    },
+  ];
+};
+
+/**
+ * 12. REPORTES DE MODERACIÓN PARA PANEL ADMIN (strict allowlist firestore.rules)
+ */
+export const DEMO_REPORT_IDS = ["rep-demo-1", "rep-demo-2", "rep-demo-3"] as const;
+
+export const getDemoLinkedReports = (
+  currentUserId: string
+): ModerationReport[] => {
+  const now = Date.now();
+  const reporterId = currentUserId || "my_profile_user";
+  return [
+    {
+      id: "rep-demo-1",
+      reporterId,
+      reporterCodename: "VESSEL_OPERATOR",
+      reportedUserId: DEMO_PARTNER_IDS.NICO,
+      reportedUserCodename: "NICO_BELGRANO",
+      reportedUserAvatar:
+        "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=400",
+      reason: "non_consensual_content",
+      severity: "critical",
+      source: "chat",
+      targetType: "user",
+      chatSnippet: "Mensaje demo adjunto para revisar evidencia en cola crítica.",
+      details:
+        "Reporte demo (critico): compartió captura sin consentimiento en chat 1:1.",
+      status: "pending",
+      createdAt: new Date(now - 1000 * 60 * 12).toISOString(),
+      createdAtMs: now - 1000 * 60 * 12,
+    },
+    {
+      id: "rep-demo-2",
+      reporterId,
+      reporterCodename: "VESSEL_OPERATOR",
+      reportedUserId: DEMO_PARTNER_IDS.EMC,
+      reportedUserCodename: "EMC_MICROCENTRO",
+      reason: "harassment_darkroom",
+      severity: "high",
+      source: "group_message",
+      targetType: "group",
+      groupId: "grp-demo-palermo-previa",
+      groupName: "Previa Palermo & Birras",
+      messageId: "gmsg-demo-1",
+      chatSnippet: "Texto de mensaje reportado dentro de sala grupal.",
+      details:
+        "Reporte demo (alto): insistencia agresiva dentro del grupo comunitario.",
+      status: "pending",
+      createdAt: new Date(now - 1000 * 60 * 28).toISOString(),
+      createdAtMs: now - 1000 * 60 * 28,
+    },
+    {
+      id: "rep-demo-3",
+      reporterId,
+      reporterCodename: "VESSEL_OPERATOR",
+      reportedUserId: DEMO_PARTNER_IDS.LUCAS,
+      reportedUserCodename: "LUCAS_CENTRO",
+      reportedUserAvatar:
+        "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400",
+      reason: "catfish_fake_photos",
+      severity: "medium",
+      source: "profile",
+      targetType: "user",
+      autoBlocked: true,
+      details:
+        "Reporte demo (medio): fotos tomadas de otro perfil público con bloqueo preventivo.",
+      status: "pending",
+      createdAt: new Date(now - 1000 * 60 * 50).toISOString(),
+      createdAtMs: now - 1000 * 60 * 50,
+    },
+  ];
+};
+
+/**
+ * 13. LÍMITES & SILENCIOS (/chat/:id/boundaries)
+ */
+export const getDemoLinkedBoundaries = (): Record<string, UserBoundarySetting> => {
+  return {
+    [DEMO_PARTNER_IDS.EMC]: {
+      targetProfileId: DEMO_PARTNER_IDS.EMC,
+      protocol: "cooldown",
+      chatStatus: "muted",
+      publicAlbumsVisible: true,
+      privateVaultRevoked: true,
+      radarVisibility: "attenuated",
+      cooldownUntil: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+      reason: "Silenciado temporalmente en datos demo",
+      appliedAt: new Date().toISOString(),
+    },
+  };
+};
+
+/**
+ * 14. FAVORITOS DEL RADAR
+ */
+export const getDemoLinkedFavorites = (): string[] => [
+  DEMO_PARTNER_IDS.MATEO,
+  DEMO_PARTNER_IDS.KLAUS,
+];
+
+/**
+ * 15. CONTROL DE PrEP ACTIVO (/account/security)
+ */
+export const getDemoLinkedPrepControl = (): PrepControlState => {
+  return {
+    regimen: "daily",
+    nextCheckupDate: getLocalDaysOffsetIso(30),
+    lastCheckupDate: getLocalDaysOffsetIso(-60),
+    coverageSource: "Cobertura Demo · Hospital / Obra Social",
+    pillsRemaining: 22,
+    updatedAt: new Date().toISOString(),
+  };
+};
+
+/**
  * Aplica de forma inmediata todos los datos del ecosistema demo al almacenamiento local
  * y notifica a los contextos reactivos para actualización en caliente.
  */
@@ -616,8 +1314,79 @@ export const applyDemoEcosystemToLocalStorage = (currentUserId: string): void =>
     ...nonDemoPlans,
   ]);
 
-  // 7. Doxy-PEP
+  // 7. Doxy-PEP & Control PrEP
   saveToStorage(STORAGE_KEYS.DOXYPEP_TRACKERS, getDemoLinkedDoxyPepTrackers());
+  saveToStorage(STORAGE_KEYS.PREP_CONTROL, getDemoLinkedPrepControl());
+
+  // 8. Quién te vio
+  const currentViews = loadFromStorage<ProfileViewEvent[]>(STORAGE_KEYS.PROFILE_VIEWS, []) || [];
+  const demoViewIds = new Set(getDemoLinkedProfileViews().map((v) => v.viewerId));
+  const nonDemoViews = currentViews.filter((v) => !demoViewIds.has(v.viewerId));
+  saveToStorage(STORAGE_KEYS.PROFILE_VIEWS, [
+    ...getDemoLinkedProfileViews(),
+    ...nonDemoViews,
+  ]);
+
+  // 9. Álbumes propios & Auditoría de bóvedas
+  const currentAlbums = loadFromStorage<UserAlbum[]>(STORAGE_KEYS.ALBUMS, []) || [];
+  const nonDemoAlbums = currentAlbums.filter((a) => !a.id.startsWith("demo-album-"));
+  saveToStorage(STORAGE_KEYS.ALBUMS, [...getDemoLinkedAlbums(), ...nonDemoAlbums]);
+
+  const currentAudits = loadFromStorage<VaultAuditEntry[]>(STORAGE_KEYS.VAULT_AUDITS, []) || [];
+  const nonDemoAudits = currentAudits.filter((a) => !a.id.startsWith("demo-audit-"));
+  saveToStorage(STORAGE_KEYS.VAULT_AUDITS, [
+    ...getDemoLinkedVaultAudits(currentUserId),
+    ...nonDemoAudits,
+  ]);
+
+  // 10. Grupos & mensajes grupales
+  const currentGroups = loadFromStorage<VesselGroup[]>(STORAGE_KEYS.GROUPS, []) || [];
+  const nonDemoGroups = currentGroups.filter((g) => !g.id.startsWith("grp-demo-"));
+  saveToStorage(STORAGE_KEYS.GROUPS, [
+    ...getDemoLinkedGroups(currentUserId),
+    ...nonDemoGroups,
+  ]);
+
+  const currentGroupMessages =
+    loadFromStorage<Record<string, GroupMessage[]>>(STORAGE_KEYS.GROUP_MESSAGES, {}) || {};
+  saveToStorage(STORAGE_KEYS.GROUP_MESSAGES, {
+    ...currentGroupMessages,
+    ...getDemoLinkedGroupMessages(),
+  });
+
+  // 11. Testimonios recibidos
+  const currentTestimonials =
+    loadFromStorage<EncounterTestimonial[]>(STORAGE_KEYS.MY_TESTIMONIALS, []) || [];
+  const nonDemoTestimonials = currentTestimonials.filter(
+    (item) => !item.id.startsWith("testim-demo-")
+  );
+  saveToStorage(STORAGE_KEYS.MY_TESTIMONIALS, [
+    ...getDemoLinkedTestimonials(),
+    ...nonDemoTestimonials,
+  ]);
+
+  // 12. Reportes de moderación (Admin)
+  const currentReports =
+    loadFromStorage<ModerationReport[]>(STORAGE_KEYS.ADMIN_REPORTS, []) || [];
+  const nonDemoReports = currentReports.filter((r) => !r.id.startsWith("rep-demo-"));
+  saveToStorage(STORAGE_KEYS.ADMIN_REPORTS, [
+    ...getDemoLinkedReports(currentUserId),
+    ...nonDemoReports,
+  ]);
+
+  // 13. Límites & Favoritos
+  const currentBoundaries =
+    loadFromStorage<Record<string, UserBoundarySetting>>(STORAGE_KEYS.BOUNDARIES, {}) || {};
+  saveToStorage(STORAGE_KEYS.BOUNDARIES, {
+    ...currentBoundaries,
+    ...getDemoLinkedBoundaries(),
+  });
+
+  const currentFavorites = loadFromStorage<string[]>(STORAGE_KEYS.FAVORITES, []) || [];
+  const mergedFavorites = Array.from(
+    new Set([...getDemoLinkedFavorites(), ...currentFavorites])
+  );
+  saveToStorage(STORAGE_KEYS.FAVORITES, mergedFavorites);
 
   // Disparar evento para actualización reactiva en todos los contextos
   try {
@@ -666,13 +1435,23 @@ export const purgeDemoEcosystemFromLocalStorage = (): void => {
   });
   saveToStorage(STORAGE_KEYS.DOSSIERS, cleanedDossiers);
 
-  // 4. Limpiar toques demo
+  // 4. Limpiar toques & transmisiones demo
   const currentPulses =
     loadFromStorage<ReceivedPulse[]>(STORAGE_KEYS.RECEIVED_PULSES, []) || [];
   const cleanedPulses = currentPulses.filter(
     (p) => !p.id.startsWith("pulse-demo-") && !demoProfileIdSet.has(p.fromProfileId)
   );
   saveToStorage(STORAGE_KEYS.RECEIVED_PULSES, cleanedPulses);
+
+  const currentTransmissions =
+    loadFromStorage<Record<string, number>>("vessel_transmissions_v1", {}) || {};
+  const cleanedTransmissions: Record<string, number> = {};
+  Object.entries(currentTransmissions).forEach(([k, v]) => {
+    if (!demoProfileIdSet.has(k) && !k.startsWith("vessel-")) {
+      cleanedTransmissions[k] = v;
+    }
+  });
+  saveToStorage("vessel_transmissions_v1", cleanedTransmissions);
 
   // 5. Limpiar pactos demo
   const currentPacts =
@@ -693,11 +1472,86 @@ export const purgeDemoEcosystemFromLocalStorage = (): void => {
   );
   saveToStorage(STORAGE_KEYS.USER_SPONTANEOUS_PLANS, cleanedPlans);
 
-  // 7. Limpiar trackers demo
+  // 7. Limpiar trackers demo & PrEP demo
   const currentTrackers =
     loadFromStorage<DoxyPepTracker[]>(STORAGE_KEYS.DOXYPEP_TRACKERS, []) || [];
   const cleanedTrackers = currentTrackers.filter((t) => !t.id.startsWith("doxy-demo-"));
   saveToStorage(STORAGE_KEYS.DOXYPEP_TRACKERS, cleanedTrackers);
+
+  const currentPrep = loadFromStorage<PrepControlState | null>(STORAGE_KEYS.PREP_CONTROL, null);
+  if (currentPrep?.coverageSource?.includes("Cobertura Demo")) {
+    saveToStorage(STORAGE_KEYS.PREP_CONTROL, null);
+  }
+
+  // 8. Limpiar Quién te vio demo
+  const currentViews = loadFromStorage<ProfileViewEvent[]>(STORAGE_KEYS.PROFILE_VIEWS, []) || [];
+  const cleanedViews = currentViews.filter(
+    (v) => !demoProfileIdSet.has(v.viewerId) && !v.viewerId.startsWith("vessel-")
+  );
+  saveToStorage(STORAGE_KEYS.PROFILE_VIEWS, cleanedViews);
+
+  // 9. Limpiar álbumes y auditoría de bóvedas demo
+  const currentAlbums = loadFromStorage<UserAlbum[]>(STORAGE_KEYS.ALBUMS, []) || [];
+  saveToStorage(
+    STORAGE_KEYS.ALBUMS,
+    currentAlbums.filter((a) => !a.id.startsWith("demo-album-"))
+  );
+
+  const currentAudits = loadFromStorage<VaultAuditEntry[]>(STORAGE_KEYS.VAULT_AUDITS, []) || [];
+  saveToStorage(
+    STORAGE_KEYS.VAULT_AUDITS,
+    currentAudits.filter((a) => !a.id.startsWith("demo-audit-"))
+  );
+
+  // 10. Limpiar grupos y mensajes grupales demo
+  const currentGroups = loadFromStorage<VesselGroup[]>(STORAGE_KEYS.GROUPS, []) || [];
+  saveToStorage(
+    STORAGE_KEYS.GROUPS,
+    currentGroups.filter((g) => !g.id.startsWith("grp-demo-"))
+  );
+
+  const currentGroupMessages =
+    loadFromStorage<Record<string, GroupMessage[]>>(STORAGE_KEYS.GROUP_MESSAGES, {}) || {};
+  const cleanedGroupMessages: Record<string, GroupMessage[]> = {};
+  Object.entries(currentGroupMessages).forEach(([k, v]) => {
+    if (!k.startsWith("grp-demo-")) {
+      cleanedGroupMessages[k] = v;
+    }
+  });
+  saveToStorage(STORAGE_KEYS.GROUP_MESSAGES, cleanedGroupMessages);
+
+  // 11. Limpiar testimonios demo
+  const currentTestimonials =
+    loadFromStorage<EncounterTestimonial[]>(STORAGE_KEYS.MY_TESTIMONIALS, []) || [];
+  saveToStorage(
+    STORAGE_KEYS.MY_TESTIMONIALS,
+    currentTestimonials.filter((t) => !t.id.startsWith("testim-demo-"))
+  );
+
+  // 12. Limpiar reportes demo
+  const currentReports =
+    loadFromStorage<ModerationReport[]>(STORAGE_KEYS.ADMIN_REPORTS, []) || [];
+  saveToStorage(
+    STORAGE_KEYS.ADMIN_REPORTS,
+    currentReports.filter((r) => !r.id.startsWith("rep-demo-"))
+  );
+
+  // 13. Limpiar límites & favoritos demo
+  const currentBoundaries =
+    loadFromStorage<Record<string, UserBoundarySetting>>(STORAGE_KEYS.BOUNDARIES, {}) || {};
+  const cleanedBoundaries: Record<string, UserBoundarySetting> = {};
+  Object.entries(currentBoundaries).forEach(([k, v]) => {
+    if (!demoProfileIdSet.has(k) && !k.startsWith("vessel-")) {
+      cleanedBoundaries[k] = v;
+    }
+  });
+  saveToStorage(STORAGE_KEYS.BOUNDARIES, cleanedBoundaries);
+
+  const currentFavorites = loadFromStorage<string[]>(STORAGE_KEYS.FAVORITES, []) || [];
+  saveToStorage(
+    STORAGE_KEYS.FAVORITES,
+    currentFavorites.filter((id) => !demoProfileIdSet.has(id) && !id.startsWith("vessel-"))
+  );
 
   // Notificar actualización reactiva
   try {

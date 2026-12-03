@@ -7,6 +7,7 @@ import {
   BellOff,
   ChevronLeft,
   ChevronRight,
+  Flag,
   Info,
   Lock,
   LogOut,
@@ -48,8 +49,10 @@ import {
   SubrouteGlassHeader,
   TacticalAvatar,
   TacticalBadge,
+  VESSEL_TOKENS,
   useToast,
 } from "@/components/ui";
+import { ReportUserSheet } from "@/components/safety/ReportUserSheet";
 import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
 import { formatLocaleTime24h } from "@/lib/calendar/dateLocale";
 import { resolveGroupMembersWithProximity } from "@/lib/groups/groupProximity";
@@ -67,6 +70,7 @@ interface GroupMessageBubbleProps {
   memberProximity?: GroupMemberWithProximity;
   formatDist: (meters: number) => string;
   onOpenSenderProfile: (senderId: string) => void;
+  onReportMessage?: (message: GroupMessage, senderName: string) => void;
   language: SupportedLanguage;
 }
 
@@ -77,6 +81,7 @@ const GroupMessageBubble: React.FC<GroupMessageBubbleProps> = React.memo(
     memberProximity,
     formatDist,
     onOpenSenderProfile,
+    onReportMessage,
     language,
   }) => {
     if (message.isSystemEvent) {
@@ -146,6 +151,30 @@ const GroupMessageBubble: React.FC<GroupMessageBubbleProps> = React.memo(
                   {formatDist(memberProximity.distanceMeters)}
                 </TacticalBadge>
               )}
+              {onReportMessage && (
+                <BrutalistButton
+                  type="button"
+                  variant="ghost"
+                  size="compact-icon"
+                  soundEffect="none"
+                  onClick={() => onReportMessage(message, codename)}
+                  aria-label={pickLang(
+                    language,
+                    `Reportar mensaje de ${codename}`,
+                    `Report message from ${codename}`,
+                    `Denunciar mensagem de ${codename}`
+                  )}
+                  title={pickLang(
+                    language,
+                    "Reportar mensaje",
+                    "Report message",
+                    "Denunciar mensagem"
+                  )}
+                  className={`!w-6 !h-6 !min-h-0 !min-w-0 !p-0 ml-auto rounded-full text-glass-muted hover:text-[var(--vessel-crimson-ink)] hover:bg-bloodNeon/10 ${VESSEL_TOKENS.touch.hitSlopY}`}
+                >
+                  <Flag className="w-3 h-3" aria-hidden="true" />
+                </BrutalistButton>
+              )}
             </div>
           )}
 
@@ -197,6 +226,13 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
   } = useGroups();
 
   const [isLoadingDetail, setIsLoadingDetail] = useState(false);
+  const [reportMessageTarget, setReportMessageTarget] = useState<{
+    senderId: string;
+    senderName: string;
+    senderAvatar?: string;
+    messageId: string;
+    text: string;
+  } | null>(null);
   const [inviteCodeInput, setInviteCodeInput] = useState(
     inviteCodeFromUrl || ""
   );
@@ -950,6 +986,20 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
                   }
                   navigateTo(`/radar/${senderId}`);
                 }}
+                onReportMessage={
+                  !isMine && msg.senderId
+                    ? (targetMsg, senderName) => {
+                        setReportMessageTarget({
+                          senderId: targetMsg.senderId,
+                          senderName,
+                          senderAvatar:
+                            memberInfo?.avatarUrl || targetMsg.senderAvatarUrl,
+                          messageId: targetMsg.id,
+                          text: targetMsg.text.slice(0, 300),
+                        });
+                      }
+                    : undefined
+                }
               />
             );
           })
@@ -1028,6 +1078,20 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
         )}
         confirmLabel={pickLang(language, "Salir", "Leave", "Sair")}
         cancelLabel={pickLang(language, "Cancelar", "Cancel", "Cancelar")}
+      />
+
+      <ReportUserSheet
+        isOpen={Boolean(reportMessageTarget)}
+        onClose={() => setReportMessageTarget(null)}
+        targetType="user"
+        targetId={reportMessageTarget?.senderId || ""}
+        targetName={reportMessageTarget?.senderName || "Usuario"}
+        targetAvatar={reportMessageTarget?.senderAvatar}
+        source="group_message"
+        groupId={group.id}
+        groupName={group.name}
+        messageId={reportMessageTarget?.messageId}
+        chatSnippet={reportMessageTarget?.text}
       />
     </div>
   );

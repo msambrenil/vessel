@@ -11,7 +11,6 @@ import { AlbumDetailModal } from "./AlbumDetailModal";
 import {
   FolderLock,
   Globe,
-  Lock,
   Plus,
   Layers,
   ChevronRight,
@@ -85,6 +84,30 @@ export const UserAlbumManager: React.FC = () => {
     !isUnlimited && privateCount >= maxPrivateAlbums;
   const isAllLimitsReached = isPublicLimitReached && isPrivateLimitReached;
 
+  // Soporta deep-links ?filter=public|private y ?create=1 desde Mi Perfil
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const filterParam = params.get("filter");
+    const createParam = params.get("create");
+    const privacyParam = params.get("privacy");
+
+    if (filterParam === "public" || filterParam === "private") {
+      setFilterPrivacy(filterParam);
+    }
+    if (createParam === "1") {
+      if (isAllLimitsReached && openUnlimitedModal) {
+        openUnlimitedModal();
+      } else {
+        setCreateDefaultPrivacy(privacyParam === "private" ? "private" : "public");
+        setIsCreateModalOpen(true);
+      }
+    }
+    if (filterParam || createParam) {
+      window.history.replaceState({}, "", window.location.pathname);
+    }
+  }, [isAllLimitsReached, openUnlimitedModal]);
+
   const filteredList = userAlbums.filter((album) => {
     if (filterPrivacy === "public") return album.privacy === "public";
     if (filterPrivacy === "private") return album.privacy === "private";
@@ -121,7 +144,7 @@ export const UserAlbumManager: React.FC = () => {
     },
     {
       id: "private",
-      label: pickLang(language, `Con Llave (${privateCount})`, `Key-Locked (${privateCount})`, `Com Chave (${privateCount})`),
+      label: pickLang(language, `Privados (${privateCount})`, `Private (${privateCount})`, `Privados (${privateCount})`),
     },
   ];
 
@@ -148,15 +171,15 @@ export const UserAlbumManager: React.FC = () => {
               {isUnlimited
                 ? pickLang(
                     language,
-                    "VESSEL TOTAL: Álbumes públicos, fotos con llave y señales ilimitadas",
+                    "VESSEL TOTAL: Álbumes públicos, privados y señales ilimitadas",
                     "VESSEL TOTAL: Unlimited public and private albums",
                     "VESSEL TOTAL: Álbuns públicos e privados ilimitados"
                   )
                 : pickLang(
                     language,
-                    "Plan Gratuito: 1 Álbum Público • 1 Álbum con Llave",
-                    "Free Plan: 1 Public Album • 1 Key-Locked Album",
-                    "Plano Gratuito: 1 Álbum Público • 1 Álbum com Chave"
+                    "Plan Gratuito: 1 Álbum Público • 1 Álbum Privado",
+                    "Free Plan: 1 Public Album • 1 Private Album",
+                    "Plano Gratuito: 1 Álbum Público • 1 Álbum Privado"
                   )}
             </p>
           </div>
@@ -179,97 +202,7 @@ export const UserAlbumManager: React.FC = () => {
       </div>
 
       {/* =========================================================================
-          2. TARJETAS DE CUOTAS COMPACTAS
-          ========================================================================= */}
-      <div className="grid grid-cols-2 gap-2.5">
-        {/* Cuota Pública */}
-        <div
-          className={`p-3 rounded-2xl border-0 shadow-sm transition-all ${
-            isPublicLimitReached
-              ? "satin-well-input opacity-60"
-              : "satin-well-input"
-          }`}
-        >
-          <div className="flex items-center justify-between mb-1.5">
-            <div className="flex items-center gap-1.5 text-xs text-glass-secondary font-bold font-mono">
-              <Globe className="w-3.5 h-3.5 text-electricViolet-glow" />
-              <span>{pickLang(language, "Públicos", "Public", "Públicos")}</span>
-            </div>
-            <TacticalBadge
-              variant={isUnlimited ? "violet" : isPublicLimitReached ? "neutral" : "cyan"}
-              size="sm"
-            >
-              {isUnlimited
-                ? `${publicCount}`
-                : `${publicCount}/${maxPublicAlbums}`}
-            </TacticalBadge>
-          </div>
-
-          <div className="text-[10px] text-glass-secondary font-mono">
-            {isPublicLimitReached ? (
-              <span className="text-glass-secondary/70">
-                {pickLang(language, "Cuota completada", "Quota reached", "Limite atingido")}
-              </span>
-            ) : (
-              <BrutalistButton
-                type="button"
-                variant="ghost"
-                size="xs"
-                onClick={() => handleOpenCreateModal("public")}
-                className="!text-electricViolet-glow font-bold hover:underline flex items-center gap-0.5 mt-0.5 !p-0 !min-h-0"
-              >
-                + {pickLang(language, "Crear público", "Create public", "Criar público")}
-              </BrutalistButton>
-            )}
-          </div>
-        </div>
-
-        {/* Cuota Privada (Con Llave) */}
-        <div
-          className={`p-3 rounded-2xl border-0 shadow-sm transition-all ${
-            isPrivateLimitReached
-              ? "satin-well-input opacity-60"
-              : "satin-well-input"
-          }`}
-        >
-          <div className="flex items-center justify-between mb-1.5">
-            <div className="flex items-center gap-1.5 text-xs text-glass-secondary font-bold font-mono">
-              <TacticalMorphingLock isLocked={true} size="sm" variant="blood" soundEffect={false} />
-              <span>{pickLang(language, "Con Llave", "Locked", "Com Chave")}</span>
-            </div>
-
-            <TacticalBadge
-              variant={isUnlimited ? "blood" : isPrivateLimitReached ? "neutral" : "blood"}
-              size="sm"
-            >
-              {isUnlimited
-                ? `${privateCount}`
-                : `${privateCount}/${maxPrivateAlbums}`}
-            </TacticalBadge>
-          </div>
-
-          <div className="text-[10px] text-glass-secondary font-mono">
-            {isPrivateLimitReached ? (
-              <span className="text-glass-secondary/70">
-                {pickLang(language, "Cuota completada", "Quota reached", "Limite atingido")}
-              </span>
-            ) : (
-              <BrutalistButton
-                type="button"
-                variant="ghost"
-                size="xs"
-                onClick={() => handleOpenCreateModal("private")}
-                className="!text-bloodNeon font-bold hover:underline flex items-center gap-0.5 mt-0.5 !p-0 !min-h-0"
-              >
-                + {pickLang(language, "Crear con llave", "Create locked", "Criar com chave")}
-              </BrutalistButton>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* =========================================================================
-          3. BANNER COMPACTO DE MEMBRESÍA (PLAN GRATUITO)
+          2. BANNER COMPACTO DE MEMBRESÍA (PLAN GRATUITO)
           ========================================================================= */}
       {!isUnlimited && (
         <div className="p-3 bg-gradient-to-r from-purple-950/40 via-black/60 to-purple-950/40 border border-electricViolet/30 rounded-2xl flex items-center justify-between gap-3">
@@ -305,14 +238,19 @@ export const UserAlbumManager: React.FC = () => {
       )}
 
       {/* =========================================================================
-          4. BARRA DE FILTROS & CREAR ÁLBUM (DESIGN SYSTEM STANDARDS)
+          3. BARRA UNIFICADA DE FILTROS & CREAR ÁLBUM
           ========================================================================= */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-1">
+      <div
+        data-testid="albums-toolbar"
+        className="satin-well-input rounded-2xl p-1.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-sm"
+      >
         <SegmentedTabGroup<FilterPrivacy>
           tabs={filterTabs}
           activeTab={filterPrivacy}
           onChange={setFilterPrivacy}
           size="default"
+          variant="embedded"
+          fitContent
           className="w-full sm:w-auto"
         />
 
@@ -321,15 +259,15 @@ export const UserAlbumManager: React.FC = () => {
           size="sm"
           onClick={() => handleOpenCreateModal(isPublicLimitReached ? "private" : "public")}
           disabled={isAllLimitsReached}
-          className="w-full sm:w-auto min-h-[40px] text-xs font-mono font-bold uppercase shadow-violet-soft"
+          className="w-full sm:w-auto shrink-0 min-h-[44px] sm:min-h-10 px-4 text-xs font-mono font-bold uppercase shadow-violet-soft whitespace-nowrap"
         >
-          <Plus className="w-3.5 h-3.5 mr-1 stroke-[3]" />
+          <Plus className="w-3.5 h-3.5 mr-1.5 stroke-[3]" />
           <span>{pickLang(language, "Nuevo Álbum", "New Album", "Novo Álbum")}</span>
         </BrutalistButton>
       </div>
 
       {/* =========================================================================
-          5. LISTADO DE ÁLBUMES
+          4. LISTADO DE ÁLBUMES
           ========================================================================= */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         {filteredList.length === 0 ? (
@@ -353,9 +291,9 @@ export const UserAlbumManager: React.FC = () => {
                   )
                 : pickLang(
                     language,
-                    "En el plan gratuito podés crear 1 álbum público y 1 álbum con llave.",
-                    "On the free plan you can create 1 public album and 1 key-locked album.",
-                    "No plano gratuito você pode criar 1 álbum público e 1 álbum com chave."
+                    "En el plan gratuito podés crear 1 álbum público y 1 álbum privado.",
+                    "On the free plan you can create 1 public album and 1 private album.",
+                    "No plano gratuito você pode criar 1 álbum público e 1 álbum privado."
                   )}
             </p>
             <BrutalistButton
@@ -423,7 +361,7 @@ export const UserAlbumManager: React.FC = () => {
                     className={`absolute top-1 left-1 p-1 rounded-md ${
                       isPrivate
                         ? "bg-black/85 text-bloodNeon"
-                        : "bg-black/85 text-electricViolet-glow"
+                        : "bg-black/85 text-emerald-400"
                     }`}
                   >
                     {isPrivate ? (
@@ -441,9 +379,9 @@ export const UserAlbumManager: React.FC = () => {
                     <h4 className="text-xs font-mono font-bold text-glass-primary truncate">
                       {album.title}
                     </h4>
-                    <TacticalBadge variant={isPrivate ? "blood" : "violet"} size="sm">
+                    <TacticalBadge variant={isPrivate ? "blood" : "emerald"} size="sm">
                       {isPrivate
-                        ? pickLang(language, "Con Llave", "Locked", "Com Chave")
+                        ? pickLang(language, "Privado", "Private", "Privado")
                         : pickLang(language, "Público", "Public", "Público")}
                     </TacticalBadge>
                     {sharedCount > 0 && (

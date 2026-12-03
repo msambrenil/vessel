@@ -127,6 +127,7 @@ export const DEFAULT_FILTERS: FilterState = {
   onlyMutualKinks: false,
   genderInterests: undefined,
   onlyFavorites: false,
+  onlyTappedMe: false,
   clearPhotoOnly: false,
   hasPrivateVaultOnly: false,
   prepOnly: false,
@@ -168,6 +169,7 @@ export interface RadarMatrixContextType {
   receivedPulses: ReceivedPulse[];
   returnPulse: (profileId: string) => void;
   markPulsesAsRead: () => void;
+  markProfilePulseAsRead: (profileId: string) => void;
   clearPulse: (pulseId: string) => void;
   clearAllReadPulses: () => void;
   unreadPulsesCount: number;
@@ -514,6 +516,10 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
   }, []);
 
   const [transmissions, setTransmissions] = useState<Record<string, number>>({});
+  const transmissionsRef = useRef(transmissions);
+  useEffect(() => {
+    transmissionsRef.current = transmissions;
+  }, [transmissions]);
   const [sentPulsesMeta, setSentPulsesMeta] = useState<
     Record<string, { lastSentAt: string; syncStatus?: "synced" | "queued_offline" }>
   >({});
@@ -582,6 +588,10 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
       setReceivedPulses(clean);
       const refreshedTrans = loadFromStorage<Record<string, number>>("vessel_transmissions_v1", {});
       if (refreshedTrans) setTransmissions(refreshedTrans);
+      const refreshedFavs = loadFromStorage<string[]>(STORAGE_KEYS.FAVORITES, []);
+      if (refreshedFavs) setFavoriteProfileIds(refreshedFavs);
+      const refreshedBoundaries = loadFromStorage<Record<string, UserBoundarySetting>>(STORAGE_KEYS.BOUNDARIES, {});
+      if (refreshedBoundaries) setBoundaries(refreshedBoundaries);
     };
     window.addEventListener("vessel:demo-sync", handleDemoSync);
     return () => {
@@ -630,19 +640,29 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
         setFavoriteProfileIds((prev) => (prev.length === 0 ? prev : []));
       }
 
-      // Solo aplicar seekingRoles desde la nube si el usuario JAMÁS ha configurado filtros en este cliente (existingFilters es null o no define roles)
+      // Solo aplicar seekingRoles e intereses desde la nube si el usuario JAMÁS ha configurado filtros en este cliente
       const existingFilters = loadFromStorage<Partial<FilterState> | null>(STORAGE_KEYS.FILTERS, null);
-      const hasConfiguredFilters = existingFilters !== null && existingFilters.roles !== undefined;
-      if (
-        !hasConfiguredFilters &&
+      const hasConfiguredFilters =
+        existingFilters !== null &&
+        (existingFilters.roles !== undefined || existingFilters.genderInterests !== undefined);
+      const cloudRoles =
         cloudData.profile?.seekingRoles &&
         Array.isArray(cloudData.profile.seekingRoles) &&
         cloudData.profile.seekingRoles.length > 0
-      ) {
+          ? cloudData.profile.seekingRoles
+          : undefined;
+      const cloudInterests =
+        cloudData.profile?.genderInterests &&
+        Array.isArray(cloudData.profile.genderInterests) &&
+        cloudData.profile.genderInterests.length > 0
+          ? cloudData.profile.genderInterests
+          : undefined;
+      if (!hasConfiguredFilters && (cloudRoles || cloudInterests)) {
         setFilters((prev) => {
           const next = {
             ...prev,
-            roles: cloudData.profile!.seekingRoles!,
+            ...(cloudRoles ? { roles: cloudRoles } : {}),
+            ...(cloudInterests ? { genderInterests: cloudInterests } : {}),
           };
           saveToStorage(STORAGE_KEYS.FILTERS, next);
           return next;
@@ -924,24 +944,58 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
   }, []);
 
   const resetFilters = useCallback(() => {
-    setFilters(DEFAULT_FILTERS);
+    setFilters({
+      ...DEFAULT_FILTERS,
+      roles: [],
+      genderInterests: ["all"],
+    });
   }, [setFilters]);
 
   const transmitSignal = useCallback(
     (profileId: string, options?: { isPriority?: boolean; note?: string }) => {
+      const cleanNote = isUnlimited ? options?.note?.trim().slice(0, 80) : undefined;
+      const alreadySent = (transmissionsRef.current[profileId] || 0) > 0;
+
+      // Simplificación 1-toque por perfil: si ya enviaste toque y no estás mandando nota prioritaria, actúa como toggle limpio
+      if (alreadySent && !cleanNote) {
+        setTransmissions((prev) => ({
+          ...prev,
+          [profileId]: 0,
+        }));
+        audioEngine.playPulse();
+        return;
+      }
+
       const nowIso = new Date().toISOString();
       const canUsePriority = Boolean(isUnlimited && options?.isPriority);
-      const cleanNote = isUnlimited ? options?.note?.trim().slice(0, 80) : undefined;
 
       setTransmissions((prev) => ({
         ...prev,
-        [profileId]: (prev[profileId] || 0) + 1,
+        [profileId]: 1,
       }));
       setSentPulsesMeta((prev) => ({
         ...prev,
         [profileId]: { lastSentAt: nowIso, syncStatus: "synced" },
       }));
       audioEngine.playSignalSent();
+
+      let matchedPulseId: string | null = null;
+      const hasIncoming = receivedPulsesRef.current.some(
+        (p) => p.fromProfileId === profileId || p.fromCodename === profileId
+      );
+      if (hasIncoming) {
+        setReceivedPulses((prev) => {
+          const next = prev.map((p) => {
+            if (p.fromProfileId === profileId || p.fromCodename === profileId) {
+              matchedPulseId = p.id;
+              return { ...p, returned: true, isRead: true };
+            }
+            return p;
+          });
+          saveToStorage(STORAGE_KEYS.RECEIVED_PULSES, next);
+          return next;
+        });
+      }
 
       if (currentUserUid && currentUserUid !== "local-user") {
         const senderId = currentUserUid || "me";
@@ -966,6 +1020,11 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
             [profileId]: { lastSentAt: nowIso, syncStatus: "queued_offline" },
           }));
         });
+        if (matchedPulseId) {
+          returnPulseInCloud(matchedPulseId).catch((err) =>
+            console.warn("Error marcando pulso devuelto en Firestore:", err)
+          );
+        }
       }
     },
     [currentUserUid, myProfile.codename, isUnlimited]
@@ -976,7 +1035,7 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
       const nowIso = new Date().toISOString();
       setTransmissions((prev) => ({
         ...prev,
-        [profileId]: (prev[profileId] || 0) + 1,
+        [profileId]: 1,
       }));
       setSentPulsesMeta((prev) => ({
         ...prev,
@@ -1039,6 +1098,33 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
       return next;
     });
   }, [currentUserUid]);
+
+  const markProfilePulseAsRead = useCallback(
+    (profileId: string) => {
+      setReceivedPulses((prev) => {
+        let changed = false;
+        const next = prev.map((p) => {
+          if (
+            !p.isRead &&
+            (p.fromProfileId === profileId || p.fromCodename === profileId)
+          ) {
+            changed = true;
+            if (currentUserUid && currentUserUid !== "local-user") {
+              markPulseReadInCloud(p.id).catch((err) =>
+                console.warn("Error marcando pulso leído en nube:", err)
+              );
+            }
+            return { ...p, isRead: true };
+          }
+          return p;
+        });
+        if (!changed) return prev;
+        saveToStorage(STORAGE_KEYS.RECEIVED_PULSES, next);
+        return next;
+      });
+    },
+    [currentUserUid]
+  );
 
   const clearPulse = useCallback(
     (pulseId: string) => {
@@ -1442,6 +1528,18 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
         return false;
       }
 
+      if (filters.onlyTappedMe && !p.isCurrentUser) {
+        const codenameLower = p.codename?.toLowerCase();
+        const hasTappedMe = receivedPulses.some(
+          (pulse) =>
+            pulse.fromProfileId === p.id ||
+            (codenameLower && pulse.fromCodename?.toLowerCase() === codenameLower)
+        );
+        if (!hasTappedMe) {
+          return false;
+        }
+      }
+
       if (filters.clearPhotoOnly && (p.isFogMode || p.isStylizedAvatar)) {
         return false;
       }
@@ -1497,7 +1595,7 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
     });
 
     return hasValidRealSelfCard ? [myFullProfile, ...sortedFiltered] : sortedFiltered;
-  }, [processedProfiles, filters, profileDossiers, boundaries, myFullProfile, myKinkMatrix, nightlifeEvents, isOnTheClockFilterActive, myProfile, favoriteProfileIds, authUser]);
+  }, [processedProfiles, filters, profileDossiers, boundaries, myFullProfile, myKinkMatrix, nightlifeEvents, isOnTheClockFilterActive, myProfile, favoriteProfileIds, authUser, receivedPulses]);
 
   const intentClusters = useMemo((): IntentClusterGroup[] => {
     const list = filteredProfiles;
@@ -1766,6 +1864,7 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
       receivedPulses,
       returnPulse,
       markPulsesAsRead,
+      markProfilePulseAsRead,
       clearPulse,
       clearAllReadPulses,
       unreadPulsesCount,
@@ -1819,6 +1918,7 @@ export const RadarMatrixProvider: React.FC<RadarMatrixProviderProps> = ({
       receivedPulses,
       returnPulse,
       markPulsesAsRead,
+      markProfilePulseAsRead,
       clearPulse,
       clearAllReadPulses,
       unreadPulsesCount,

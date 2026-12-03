@@ -36,15 +36,20 @@ import {
   Eye,
   EyeOff,
   Plane,
+  Flag,
+  VolumeX,
+  HeartHandshake,
+  Ban,
+  RotateCcw,
 } from "lucide-react";
 import { BoundaryManagerModal } from "@/components/chat/BoundaryManagerModal";
+import { ReportUserSheet } from "@/components/safety/ReportUserSheet";
 import { getRoleDisplayLabel, getRoleActionMeta } from "@/data/roleActionCatalog";
 import { ProfileGlanceHero } from "./ProfileGlanceHero";
 import { QuickPrivateNoteSheet } from "./QuickPrivateNoteSheet";
 import { ProfileTestimonialsCard } from "./ProfileTestimonialsCard";
 import { HostCardBadge } from "@/components/logistics/HostCardBadge";
 import { VoiceVibePlayer } from "@/components/profile/VoiceVibePlayer";
-import { ExitProtocolBadge } from "@/components/profile/ExitProtocolBadge";
 import { audioEngine } from "@/lib/audio/SubBassAudioEngine";
 import { FREE_TIER_LIMITS } from "@/lib/business/freeTierLimits";
 import { resolveProfilePhotoCandidates } from "@/lib/images/avatarFallback";
@@ -53,14 +58,17 @@ import { formatTripDateRange } from "@/lib/geo/argentinaDestinations";
 import {
   AlertBanner,
   BrutalistButton,
+  ConfirmDialog,
   GlassEffectContainer,
   GlassEffectUnion,
   InfoMetricTile,
+  LiquidGlassPopoverMenu,
   ScrollEdgeGlassMask,
   StealthCard,
   SubrouteGlassHeader,
   TacticalBadge,
   VESSEL_TOKENS,
+  useToast,
 } from "@/components/ui";
 import {
   getAllKinks,
@@ -82,13 +90,20 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({
   const {
     transmitSignal,
     transmissions,
+    receivedPulses = [],
+    markProfilePulseAsRead,
     setActiveView,
     getMutualKinkMatches,
     hasMutualPulse,
     isFavoriteProfile: isFavProp,
     toggleFavoriteProfile: toggleFavProp,
   } = useRadarMatrix();
-  const { getBoundaryForProfile } = useChat();
+  const {
+    getBoundaryForProfile,
+    applyBoundaryProtocol,
+    removeBoundaryProtocol,
+  } = useChat();
+  const { showToast } = useToast();
   const { getProfileDossier } = useDiary();
   const { openVoiceRecorder } = useLogistics();
   const { openLivenessModal, currentUserUid, myProfile } = useAuth();
@@ -140,6 +155,8 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({
   const isAvailableNow = isProfileAvailableNow(currentProfile, activeProfileSignal);
   const [selectedPhotoIdx, setSelectedPhotoIdx] = useState(0);
   const [isBoundaryModalOpen, setIsBoundaryModalOpen] = useState(false);
+  const [isBlockConfirmOpen, setIsBlockConfirmOpen] = useState(false);
+  const [isReportSheetOpen, setIsReportSheetOpen] = useState(false);
   const [isPrivateNoteSheetOpen, setIsPrivateNoteSheetOpen] = useState(false);
   const [isPrivateNoteRevealed, setIsPrivateNoteRevealed] = useState(false);
 
@@ -168,6 +185,31 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({
   }, [profile]);
 
   const signalCount = transmissions?.[currentProfile.id] || 0;
+  const incomingPulse = React.useMemo(() => {
+    if (currentProfile.isCurrentUser) return undefined;
+    const codenameLower = currentProfile.codename?.toLowerCase();
+    return receivedPulses.find(
+      (p) =>
+        p.fromProfileId === currentProfile.id ||
+        (codenameLower && p.fromCodename?.toLowerCase() === codenameLower)
+    );
+  }, [receivedPulses, currentProfile.id, currentProfile.codename, currentProfile.isCurrentUser]);
+
+  React.useEffect(() => {
+    if (!currentProfile.isCurrentUser && incomingPulse && !incomingPulse.isRead) {
+      markProfilePulseAsRead?.(currentProfile.id);
+    }
+  }, [
+    currentProfile.isCurrentUser,
+    currentProfile.id,
+    incomingPulse,
+    markProfilePulseAsRead,
+  ]);
+
+  const isMutualTapActive = Boolean(
+    !currentProfile.isCurrentUser &&
+      (isMutualPulseActive || (incomingPulse && (incomingPulse.returned || signalCount > 0)))
+  );
   const rawGallery = Array.isArray(currentProfile.galleryUrls)
     ? currentProfile.galleryUrls
     : [];
@@ -336,23 +378,258 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({
                 </BrutalistButton>
               )}
 
-              <BrutalistButton
-                type="button"
-                variant="ghost"
-                size="compact-icon"
-                onClick={() => setIsBoundaryModalOpen(true)}
-                aria-label="Gestionar límites y acuerdos de este perfil"
-                title="Gestionar límites y acuerdos de este perfil"
-                className={`!w-9 !h-9 !min-h-0 !min-w-0 !p-0 !rounded-full flex items-center justify-center ${
-                  VESSEL_TOKENS.touch.hitSlopY
-                } ${
-                  boundary
-                    ? "!bg-electricViolet/20 text-[var(--vessel-accent-ink)]"
-                    : "text-glass-secondary hover:text-glass-primary"
-                }`}
-              >
-                <ShieldAlert className="w-4 h-4 stroke-[2.2]" aria-hidden="true" />
-              </BrutalistButton>
+              {!currentProfile.isCurrentUser && (
+                <LiquidGlassPopoverMenu
+                  width={292}
+                  aria-label={pickLang(
+                    language,
+                    "Opciones de seguridad y reporte",
+                    "Safety and report options",
+                    "Opções de segurança e denúncia"
+                  )}
+                  renderTrigger={({ ref, toggle, ariaProps }) => (
+                    <BrutalistButton
+                      ref={ref}
+                      type="button"
+                      variant="ghost"
+                      size="compact-icon"
+                      onClick={toggle}
+                      aria-label={pickLang(
+                        language,
+                        "Opciones de seguridad y reporte",
+                        "Safety and report options",
+                        "Opções de segurança e denúncia"
+                      )}
+                      title={pickLang(
+                        language,
+                        "Límites y reporte",
+                        "Boundaries & report",
+                        "Limites e denúncia"
+                      )}
+                      className={`!w-9 !h-9 !min-h-0 !min-w-0 !p-0 !rounded-full flex items-center justify-center ${
+                        VESSEL_TOKENS.touch.hitSlopY
+                      } ${
+                        boundary
+                          ? "!bg-electricViolet/20 text-[var(--vessel-accent-ink)]"
+                          : "text-glass-secondary hover:text-glass-primary"
+                      }`}
+                      {...ariaProps}
+                    >
+                      <ShieldAlert className="w-4 h-4 stroke-[2.2]" aria-hidden="true" />
+                    </BrutalistButton>
+                  )}
+                  sections={[
+                    {
+                      items: [
+                        ...(boundary?.protocol
+                          ? [
+                              {
+                                id: "restore",
+                                label: pickLang(
+                                  language,
+                                  "Restaurar conexión",
+                                  "Restore connection",
+                                  "Restaurar conexão"
+                                ),
+                                subtitle: pickLang(
+                                  language,
+                                  "Quitar límite activo",
+                                  "Remove active boundary",
+                                  "Remover limite ativo"
+                                ),
+                                icon: <RotateCcw className="w-4 h-4" aria-hidden="true" />,
+                                tone: "emerald" as const,
+                                onSelect: () => {
+                                  audioEngine.playPulse();
+                                  removeBoundaryProtocol?.(currentProfile.id);
+                                  showToast({
+                                    tone: "success",
+                                    message: pickLang(
+                                      language,
+                                      `Conexión restaurada con ${currentProfile.codename}`,
+                                      `Connection restored with ${currentProfile.codename}`,
+                                      `Conexão restaurada com ${currentProfile.codename}`
+                                    ),
+                                  });
+                                },
+                              },
+                            ]
+                          : []),
+                        {
+                          id: "mute",
+                          label:
+                            boundary?.chatStatus === "muted"
+                              ? pickLang(
+                                  language,
+                                  "Quitar silencio",
+                                  "Unmute notifications",
+                                  "Reativar avisos"
+                                )
+                              : pickLang(
+                                  language,
+                                  "Silenciar",
+                                  "Mute",
+                                  "Silenciar"
+                                ),
+                          subtitle:
+                            boundary?.chatStatus === "muted"
+                              ? pickLang(
+                                  language,
+                                  "Volver a recibir avisos",
+                                  "Resume chat notifications",
+                                  "Voltar a receber notificações"
+                                )
+                              : pickLang(
+                                  language,
+                                  "Apaga avisos sin cerrar la charla",
+                                  "Silence pings without closing chat",
+                                  "Silencia avisos sem encerrar o chat"
+                                ),
+                          icon: <VolumeX className="w-4 h-4" aria-hidden="true" />,
+                          tone: "sky",
+                          active: boundary?.chatStatus === "muted",
+                          onSelect: () => {
+                            audioEngine.playPulse();
+                            if (boundary?.chatStatus === "muted") {
+                              removeBoundaryProtocol?.(currentProfile.id);
+                              showToast({
+                                tone: "info",
+                                message: pickLang(
+                                  language,
+                                  `Notificaciones reactivadas para ${currentProfile.codename}`,
+                                  `Notifications resumed for ${currentProfile.codename}`,
+                                  `Notificações reativadas para ${currentProfile.codename}`
+                                ),
+                              });
+                            } else {
+                              applyBoundaryProtocol?.(currentProfile.id, {
+                                protocol: "cooldown",
+                                chatStatus: "muted",
+                                publicAlbumsVisible: true,
+                                privateVaultRevoked: false,
+                                radarVisibility: "normal",
+                                reason: pickLang(
+                                  language,
+                                  "Chat silenciado",
+                                  "Muted chat notifications",
+                                  "Notificações silenciadas"
+                                ),
+                              });
+                              showToast({
+                                tone: "info",
+                                message: pickLang(
+                                  language,
+                                  `${currentProfile.codename} silenciado`,
+                                  `${currentProfile.codename} muted`,
+                                  `${currentProfile.codename} silenciado`
+                                ),
+                              });
+                            }
+                          },
+                        },
+                        {
+                          id: "kind-closure",
+                          label: pickLang(
+                            language,
+                            "Despedirse con buena onda",
+                            "Kind closure",
+                            "Despedida numa boa"
+                          ),
+                          subtitle: pickLang(
+                            language,
+                            "Mensaje respetuoso y solo lectura",
+                            "Respectful note and read-only",
+                            "Mensagem educada e modo leitura"
+                          ),
+                          icon: <HeartHandshake className="w-4 h-4" aria-hidden="true" />,
+                          tone: "emerald",
+                          badge: (
+                            <TacticalBadge variant="emerald" size="xs">
+                              +5
+                            </TacticalBadge>
+                          ),
+                          active: boundary?.protocol === "polite_archive",
+                          onSelect: () => setIsBoundaryModalOpen(true),
+                        },
+                        {
+                          id: "block",
+                          label:
+                            boundary?.protocol === "hard_boundary"
+                              ? pickLang(
+                                  language,
+                                  "Desbloquear",
+                                  "Unblock",
+                                  "Desbloquear"
+                                )
+                              : pickLang(
+                                  language,
+                                  "Bloquear",
+                                  "Block",
+                                  "Bloquear"
+                                ),
+                          subtitle:
+                            boundary?.protocol === "hard_boundary"
+                              ? pickLang(
+                                  language,
+                                  "Restaurar visibilidad y chat",
+                                  "Restore visibility and chat",
+                                  "Restaurar visibilidade e chat"
+                                )
+                              : pickLang(
+                                  language,
+                                  "Corta el chat y oculta del radar",
+                                  "Disconnect chat and hide from radar",
+                                  "Corta o chat e oculta do radar"
+                                ),
+                          icon: <Ban className="w-4 h-4" aria-hidden="true" />,
+                          tone: "amber",
+                          active: boundary?.protocol === "hard_boundary",
+                          onSelect: () => {
+                            if (boundary?.protocol === "hard_boundary") {
+                              audioEngine.playPulse();
+                              removeBoundaryProtocol?.(currentProfile.id);
+                              showToast({
+                                tone: "success",
+                                message: pickLang(
+                                  language,
+                                  `${currentProfile.codename} desbloqueado`,
+                                  `${currentProfile.codename} unblocked`,
+                                  `${currentProfile.codename} desbloqueado`
+                                ),
+                              });
+                            } else {
+                              setIsBlockConfirmOpen(true);
+                            }
+                          },
+                        },
+                      ],
+                    },
+                    {
+                      items: [
+                        {
+                          id: "report",
+                          label: pickLang(
+                            language,
+                            "Reportar perfil",
+                            "Report profile",
+                            "Denunciar perfil"
+                          ),
+                          subtitle: pickLang(
+                            language,
+                            "Denunciar a moderación",
+                            "Report to moderation",
+                            "Denunciar à moderação"
+                          ),
+                          icon: <Flag className="w-4 h-4" aria-hidden="true" />,
+                          tone: "danger",
+                          destructive: true,
+                          onSelect: () => setIsReportSheetOpen(true),
+                        },
+                      ],
+                    },
+                  ]}
+                />
+              )}
             </GlassEffectUnion>
           }
         />
@@ -408,6 +685,93 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({
                 )}
               />
             )}
+
+            {/* 1. Banner de Toque Recibido / Onda Mutua */}
+            {!currentProfile.isCurrentUser &&
+              incomingPulse &&
+              (!isMutualTapActive || Boolean(incomingPulse.note) || !isLockedByDistance) && (
+                <AlertBanner
+                  tone={isMutualTapActive ? "success" : "info"}
+                  testId="profile-incoming-tap-banner"
+                  icon={
+                    isMutualTapActive ? (
+                      <Zap className="w-4 h-4 fill-current" aria-hidden="true" />
+                    ) : (
+                      <Flame className="w-4 h-4 fill-current" aria-hidden="true" />
+                    )
+                  }
+                  title={
+                    <span className="inline-flex items-center gap-2 flex-wrap">
+                      <span>
+                        {isMutualTapActive
+                          ? pickLang(language, "Onda mutua", "Mutual vibe", "Clima mútuo")
+                          : pickLang(
+                              language,
+                              "Te tiró un toque",
+                              "Sent you a tap",
+                              "Mandou um toque"
+                            )}
+                      </span>
+                      {incomingPulse.isPriority && (
+                        <TacticalBadge variant="violet" size="xs">
+                          {pickLang(language, "Toque Prioritario", "Priority Tap", "Toque Prioritário")}
+                        </TacticalBadge>
+                      )}
+                    </span>
+                  }
+                  description={
+                    incomingPulse.note
+                      ? `“${incomingPulse.note}”`
+                      : isMutualTapActive
+                      ? pickLang(
+                          language,
+                          "Ambos se tiraron un toque. Podés abrir chat directo.",
+                          "You both sent a tap. You can jump straight into chat.",
+                          "Os dois mandaram toque. Já podem conversar direto."
+                        )
+                      : pickLang(
+                          language,
+                          "Devolvé el toque en 1 tap para activar onda mutua o abrí chat.",
+                          "Tap back in 1 tap for mutual vibe or open chat.",
+                          "Retribua em 1 toque para clima mútuo ou abra o chat."
+                        )
+                  }
+                  actions={
+                    !isMutualTapActive ? (
+                      <BrutalistButton
+                        type="button"
+                        variant="primary"
+                        size="compact"
+                        data-testid="profile-return-tap-btn"
+                        onClick={() => {
+                          audioEngine.playSubBass(65, 0.15);
+                          transmitSignal?.(currentProfile.id);
+                        }}
+                        className="text-xs font-sans font-semibold shrink-0"
+                      >
+                        <Flame className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
+                        <span>
+                          {pickLang(language, "Devolver toque", "Tap back", "Retribuir")}
+                        </span>
+                      </BrutalistButton>
+                    ) : canChatDirectly ? (
+                      <BrutalistButton
+                        type="button"
+                        variant="primary"
+                        size="compact"
+                        onClick={() => {
+                          audioEngine.playPulse();
+                          onOpenChat(currentProfile.id);
+                        }}
+                        className="text-xs font-sans font-semibold shrink-0"
+                      >
+                        <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>{pickLang(language, "Chatear", "Chat", "Conversar")}</span>
+                      </BrutalistButton>
+                    ) : undefined
+                  }
+                />
+              )}
 
             {/* 1a. Banner Disponible Ahora (Unificado: Señal + OnTheClock) */}
             {isAvailableNow && (
@@ -666,19 +1030,6 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({
                   pickLang(language, "Al día", "Up to date", "Em dia")}
               </TacticalBadge>
             </StealthCard>
-
-            {/* Protocolo Post-Encuentro */}
-            <div className="space-y-1.5">
-              <span className="text-xs font-semibold font-sans text-glass-secondary block px-1">
-                {t.card?.exitProtocolHeader ||
-                  pickLang(language, "Después de vernos", "After we meet", "Depois do encontro")}
-              </span>
-              <ExitProtocolBadge
-                protocol={currentProfile.exitProtocol}
-                variant="tactical"
-                onClick={() => setIsBoundaryModalOpen(true)}
-              />
-            </div>
 
             {/* 4. BIO & NOTA DE VOZ */}
             {profile.statement && (
@@ -973,6 +1324,29 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({
               profileCodename={profile.codename}
               isOwner={!!profile.isCurrentUser}
             />
+
+            {!profile.isCurrentUser && (
+              <div className="pt-2 pb-4 flex justify-center">
+                <BrutalistButton
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setIsReportSheetOpen(true)}
+                  data-testid="profile-footer-report-btn"
+                  className="min-h-[44px] text-[var(--vessel-crimson-ink)] hover:bg-bloodNeon/10"
+                >
+                  <Flag className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>
+                    {pickLang(
+                      language,
+                      `Reportar a ${profile.codename}`,
+                      `Report ${profile.codename}`,
+                      `Denunciar ${profile.codename}`
+                    )}
+                  </span>
+                </BrutalistButton>
+              </div>
+            )}
           </div>
         </div>
 
@@ -1046,7 +1420,16 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({
                       variant={signalCount > 0 ? "primary" : "glass"}
                       size="icon"
                       soundEffect="pulse"
+                      aria-pressed={signalCount > 0}
                       onClick={() => {
+                        if (signalCount > 0) {
+                          if (typeof transmitSignal === "function") {
+                            transmitSignal(currentProfile.id);
+                          }
+                          setPulseNoteDraft("");
+                          setShowPriorityPulseInput(false);
+                          return;
+                        }
                         if (isUnlimited && !showPriorityPulseInput) {
                           setShowPriorityPulseInput(true);
                           return;
@@ -1071,19 +1454,24 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({
                         `Mandar toque para ${currentProfile.codename}`
                       )}
                       title={
-                        isUnlimited
+                        signalCount > 0
+                          ? pickLang(
+                              language,
+                              "Toque enviado (tocá para quitar)",
+                              "Tap sent (tap to remove)",
+                              "Toque enviado (toque para remover)"
+                            )
+                          : isUnlimited
                           ? pickLang(
                               language,
                               "Toque Prioritario con nota opcional",
                               "Priority tap with optional note",
                               "Toque Prioritário com recado"
                             )
-                          : signalCount > 0
-                          ? roleAction.sentLabel
                           : roleAction.tooltipTemplate
                       }
                       className={`min-h-[48px] min-w-[48px] !rounded-2xl flex-shrink-0 relative ${
-                        signalCount > 0 ? "shadow-violet-soft" : ""
+                        signalCount > 0 ? "shadow-violet-soft vessel-tap-pop" : ""
                       }`}
                     >
                       <Flame
@@ -1094,11 +1482,6 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({
                         }`}
                         aria-hidden="true"
                       />
-                      {signalCount > 0 && (
-                        <span className="text-[11px] font-sans font-bold tabular-nums ml-0.5">
-                          +{signalCount}
-                        </span>
-                      )}
                     </BrutalistButton>
                   </div>
 
@@ -1164,7 +1547,71 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({
           <BoundaryManagerModal
             profileId={currentProfile.id}
             onClose={() => setIsBoundaryModalOpen(false)}
+            onOpenReport={() => {
+              setIsBoundaryModalOpen(false);
+              setIsReportSheetOpen(true);
+            }}
           />
+        )}
+
+        {!currentProfile.isCurrentUser && (
+          <>
+            <ConfirmDialog
+              isOpen={isBlockConfirmOpen}
+              onClose={() => setIsBlockConfirmOpen(false)}
+              tone="danger"
+              title={pickLang(
+                language,
+                `¿Bloquear a ${currentProfile.codename}?`,
+                `Block ${currentProfile.codename}?`,
+                `Bloquear ${currentProfile.codename}?`
+              )}
+              description={pickLang(
+                language,
+                "Corta el chat al instante, revoca bóvedas privadas y oculta su perfil del radar.",
+                "Disconnects chat immediately, revokes private vaults, and hides them from radar.",
+                "Encerra o chat na hora, revoga álbuns privados e oculta do radar."
+              )}
+              confirmLabel={pickLang(language, "Bloquear", "Block", "Bloquear")}
+              cancelLabel={pickLang(language, "Cancelar", "Cancel", "Cancelar")}
+              onConfirm={() => {
+                audioEngine.playSubBass(45, 0.25);
+                applyBoundaryProtocol?.(currentProfile.id, {
+                  protocol: "hard_boundary",
+                  chatStatus: "disconnected",
+                  publicAlbumsVisible: false,
+                  privateVaultRevoked: true,
+                  radarVisibility: "hidden",
+                  reason: pickLang(
+                    language,
+                    "Usuario bloqueado",
+                    "Blocked user",
+                    "Usuário bloqueado"
+                  ),
+                });
+                setIsBlockConfirmOpen(false);
+                showToast({
+                  tone: "info",
+                  message: pickLang(
+                    language,
+                    `${currentProfile.codename} bloqueado`,
+                    `${currentProfile.codename} blocked`,
+                    `${currentProfile.codename} bloqueado`
+                  ),
+                });
+              }}
+            />
+
+            <ReportUserSheet
+              isOpen={isReportSheetOpen}
+              onClose={() => setIsReportSheetOpen(false)}
+              targetId={currentProfile.id}
+              targetName={currentProfile.codename}
+              targetAvatar={currentProfile.avatarUrl}
+              targetType="user"
+              source="profile"
+            />
+          </>
         )}
 
         <QuickPrivateNoteSheet

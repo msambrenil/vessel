@@ -19,6 +19,9 @@ const mockToggleTestimonialVisibility = vi.fn();
 const mockSetSelectedProfile = vi.fn();
 const mockSetActiveChatProfileId = vi.fn();
 const mockAddDoxyPepTracker = vi.fn();
+const mockConfirmPact = vi.fn();
+const mockCompletePact = vi.fn();
+const mockCancelPact = vi.fn();
 
 const mockEntries = [
   {
@@ -155,25 +158,13 @@ const mockProfiles = [
   },
 ];
 
-const mockOpenLoverDossierModal = vi.fn();
-
 const mockUpdateDiaryEntry = vi.fn();
 let mockPactsRecord: Record<string, any> = {};
 
 const mockDiaryContextValue = {
   openCreateDiaryModal: mockOpenCreateDiaryModal,
   openItsExposureModal: mockOpenItsExposureModal,
-  openLoverDossierModal: mockOpenLoverDossierModal,
   diaryEntries: mockEntries,
-  diaryStats: {
-    totalEncounters: 3,
-    averageSatisfaction: 4.8,
-    averageChemistry: 4.7,
-    repeatPercentage: 100,
-    topLocationCategory: "their_place",
-    upcomingDatesCount: 1,
-    pendingHealthChecksCount: 0,
-  },
   doxyPepTrackers: [],
   addDoxyPepTracker: mockAddDoxyPepTracker,
   deleteDiaryEntry: mockDeleteDiaryEntry,
@@ -208,8 +199,9 @@ vi.mock("@/context/VesselContext", () => ({
     pacts: mockPactsRecord,
     activePact: null,
     openPactSheet: vi.fn(),
-    completePact: vi.fn(),
-    cancelPact: vi.fn(),
+    confirmPact: mockConfirmPact,
+    completePact: mockCompletePact,
+    cancelPact: mockCancelPact,
     getPactByChatId: vi.fn().mockReturnValue(undefined),
   }),
   useNocheViva: () => ({
@@ -362,8 +354,59 @@ describe("DateDiaryView — Agenda Simple de Encuentros (Ola 3)", () => {
     // pero debe mostrarse una sola vez (como Pacto activo) y el contador debe ser 1
     expect(screen.getByTestId("active-pacts-section")).toBeInTheDocument();
     expect(screen.getByText(/Palermo/i)).toBeInTheDocument();
+    expect(screen.queryByText(/PIN:/i)).not.toBeInTheDocument();
     const upcomingTab = screen.getByTestId("diary-tab-schedule");
     expect(upcomingTab).toHaveTextContent("1");
+    mockPactsRecord = {};
+  });
+
+  it("permite completar una cita manual en 1 tap ('Ya nos vimos') y pasa a Historial", () => {
+    mockPactsRecord = {};
+    render(<DateDiaryView />);
+
+    fireEvent.click(screen.getByRole("button", { name: /Ya nos vimos/i }));
+
+    expect(mockUpdateDiaryEntry).toHaveBeenCalledWith(
+      "diary-03",
+      expect.objectContaining({
+        id: "diary-03",
+        isUpcoming: false,
+      })
+    );
+    expect(screen.getByTestId("diary-simple-history")).toBeInTheDocument();
+  });
+
+  it("permite completar un pacto confirmado en 1 tap ('Ya nos vimos') y pasa a Historial", () => {
+    mockPactsRecord = {
+      "pact-vessel-03": {
+        id: "pact-vessel-03",
+        chatId: "vessel-03",
+        partyA: { userId: "me", acceptedAt: Date.now() },
+        partyB: { userId: "vessel-03", acceptedAt: Date.now() },
+        timeWindow: { start: Date.now(), end: Date.now() + 3600000 },
+        whenLabel: "Hoy 22:00",
+        publicZone: "Palermo",
+        hostLocation: { hostUserId: "vessel-03", addressPhase1: "Palermo", amenities: [], type: "their_place" },
+        resonanceSnapshot: [],
+        exitProtocol: "fast_encounter",
+        status: "confirmed",
+        rendezvousPin: "9999",
+        safetyCheck: {},
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+    };
+
+    render(<DateDiaryView />);
+
+    expect(screen.queryByText(/PIN:/i)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Ya nos vimos/i }));
+
+    expect(mockCompletePact).toHaveBeenCalledWith(
+      "pact-vessel-03",
+      "Completado desde Agenda"
+    );
+    expect(screen.getByTestId("diary-simple-history")).toBeInTheDocument();
     mockPactsRecord = {};
   });
 });

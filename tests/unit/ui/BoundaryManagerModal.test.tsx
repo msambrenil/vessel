@@ -35,6 +35,7 @@ vi.mock("@/context/VesselContext", () => {
     useSettings: mockCtx,
     useRadarMatrix: mockCtx,
     useChat: mockCtx,
+    useChatOptional: mockCtx,
     useLogistics: mockCtx,
     useDiary: mockCtx,
     useSafety: mockCtx,

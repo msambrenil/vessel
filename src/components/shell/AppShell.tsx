@@ -18,6 +18,7 @@ import { resetBodyScrollLocks } from "@/components/ui/BrutalistModal";
 import { ToastProvider } from "@/components/ui/Toast";
 import { SpatialAmbientCanvas } from "@/components/shell/SpatialAmbientCanvas";
 import { useSettingsOptional } from "@/context/domains/SettingsContext";
+import { hasDoneIntentOnboardingLocally } from "@/components/auth/GenderInterestOnboardingModal";
 import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
 
 import { usePathname, useRouter } from "@/lib/navigation/router";
@@ -40,6 +41,8 @@ export function AppShell({ children, activeViewOverride }: AppShellProps) {
   const {
     isAuthenticated,
     isAuthLoading,
+    currentUserUid,
+    myProfile,
     isAuthModalOpen,
     authModalMode,
     closeAuthModal,
@@ -85,6 +88,53 @@ export function AppShell({ children, activeViewOverride }: AppShellProps) {
       }
     }
   }, [isMounted, isAuthLoading, isAuthenticated, pathname, router, setActiveView]);
+
+  // Primer ingreso: pedir rol, qué rol busca e intereses una única vez
+  useEffect(() => {
+    if (!isMounted || isAuthLoading || !isAuthenticated || !pathname) return;
+    if (
+      !currentUserUid ||
+      currentUserUid === "local-user" ||
+      currentUserUid === "unauthenticated" ||
+      !myProfile
+    ) {
+      return;
+    }
+    const excluded =
+      pathname.startsWith("/onboarding") ||
+      pathname.startsWith("/admin") ||
+      pathname.startsWith("/auth") ||
+      pathname.startsWith("/terminos") ||
+      pathname.startsWith("/terms") ||
+      pathname.startsWith("/privacidad") ||
+      pathname.startsWith("/privacy") ||
+      pathname.startsWith("/preview");
+    if (excluded) return;
+
+    if (
+      myProfile.isProfileSetupComplete ||
+      myProfile.isProfileCustomized ||
+      (Array.isArray(myProfile.genderInterests) &&
+        myProfile.genderInterests.length > 0) ||
+      (Array.isArray(myProfile.seekingRoles) &&
+        myProfile.seekingRoles.length > 0) ||
+      hasDoneIntentOnboardingLocally(currentUserUid)
+    ) {
+      return;
+    }
+
+    safeStartViewTransition(() => {
+      router.replace("/onboarding/intent");
+    });
+  }, [
+    isMounted,
+    isAuthLoading,
+    isAuthenticated,
+    currentUserUid,
+    myProfile,
+    pathname,
+    router,
+  ]);
 
   // Zero-Modal bridge: any openUnlimitedModal() call navigates directly to /upgrade
   useEffect(() => {

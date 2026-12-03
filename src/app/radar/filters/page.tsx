@@ -2,7 +2,7 @@
 
 import React from "react";
 import { useRouter } from "@/lib/navigation/router";
-import { useRadarMatrix, useSettings } from "@/context/VesselContext";
+import { useAuth, useRadarMatrix, useSettings } from "@/context/VesselContext";
 import {
   RotateCcw,
   SlidersHorizontal,
@@ -33,12 +33,14 @@ import { safeStartViewTransition } from "@/lib/ui/viewTransitions";
 import { pickLang } from "@/lib/i18n/localize";
 import { countActiveRadarFilters } from "@/lib/radar/radarFilters";
 import { ROLE_OPTIONS, KINK_CATALOG } from "@/data/kinkCatalog";
+import { GENDER_INTEREST_OPTIONS } from "@/data/genderCatalog";
 import { getRoleDisplayLabel } from "@/data/roleActionCatalog";
 import { getKinkLocalizedLabel } from "@/lib/kinks/kinkAdminService";
-import { RoleType } from "@/types/vessel";
+import { GenderInterest, RoleType } from "@/types/vessel";
 
 export default function RadarFiltersPage() {
   const router = useRouter();
+  const { myProfile } = useAuth();
   const {
     filters,
     setFilters,
@@ -118,6 +120,37 @@ export default function RadarFiltersPage() {
         roles: exists
           ? prev.roles.filter((r) => r !== role)
           : [...prev.roles, role],
+      };
+    });
+  };
+
+  const activeInterests: GenderInterest[] = React.useMemo(() => {
+    if (filters.genderInterests && filters.genderInterests.length > 0) {
+      return filters.genderInterests;
+    }
+    if (myProfile?.genderInterests && myProfile.genderInterests.length > 0) {
+      return myProfile.genderInterests;
+    }
+    return ["all"];
+  }, [filters.genderInterests, myProfile?.genderInterests]);
+
+  const toggleGenderInterest = (id: GenderInterest) => {
+    audioEngine.playPulse();
+    setFilters((prev) => {
+      if (id === "all") {
+        return { ...prev, genderInterests: ["all"] };
+      }
+      const current =
+        prev.genderInterests && prev.genderInterests.length > 0
+          ? prev.genderInterests
+          : activeInterests;
+      const withoutAll = current.filter((item) => item !== "all");
+      const next = withoutAll.includes(id)
+        ? withoutAll.filter((item) => item !== id)
+        : [...withoutAll, id];
+      return {
+        ...prev,
+        genderInterests: next.length === 0 ? ["all"] : next,
       };
     });
   };
@@ -457,6 +490,30 @@ export default function RadarFiltersPage() {
                     active={active}
                     variant="violet"
                     onClick={() => toggleRole(roleKey)}
+                  />
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="space-y-2 pt-2 border-t border-glass-rim/35">
+            <h2 className="text-xs font-semibold font-sans tracking-[-0.01em] text-glass-secondary">
+              {pickLang(language, "Intereses", "Interests", "Interesses")}
+            </h2>
+            <div className="flex flex-wrap gap-2">
+              {GENDER_INTEREST_OPTIONS.map((opt) => {
+                const isAll = activeInterests.includes("all");
+                const active =
+                  opt.id === "all"
+                    ? isAll
+                    : !isAll && activeInterests.includes(opt.id);
+                return (
+                  <FilterPill
+                    key={opt.id}
+                    label={opt.label}
+                    active={active}
+                    variant="amber"
+                    onClick={() => toggleGenderInterest(opt.id)}
                   />
                 );
               })}
