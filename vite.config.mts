@@ -8,6 +8,7 @@ const API_ROUTE_MAP: Record<string, string> = {
   "/api/admin/verify-passcode": "./api/admin/verify-passcode.ts",
   "/api/admin/session": "./api/admin/session.ts",
   "/api/system/version": "./api/system/version.ts",
+  "/api/user/entitlements": "./api/user/entitlements.ts",
 };
 
 function readRawBody(req: IncomingMessage): Promise<Buffer> {

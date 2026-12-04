@@ -206,15 +206,16 @@ export const StealthDrawer: React.FC<StealthDrawerProps> = ({
         onClick={(e) => e.stopPropagation()}
       >
         {isBottom && (
-          <div
+          <button
+            type="button"
             onTouchStart={handleDragTouchStart}
             onTouchEnd={handleDragTouchEnd}
             onClick={onClose}
-            className="pt-2.5 pb-1 px-4 flex flex-col items-center justify-center cursor-pointer select-none shrink-0 touch-none active:opacity-75"
-            aria-label="Deslizar hacia abajo para cerrar"
+            className="w-full pt-2.5 pb-1 px-4 flex flex-col items-center justify-center cursor-pointer select-none shrink-0 touch-none active:opacity-75 bg-transparent border-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+            aria-label="Deslizar hacia abajo o presionar para cerrar"
           >
             <div className="w-10 h-1 bg-glass-muted/35 hover:bg-glass-muted/55 rounded-full transition-colors" />
-          </div>
+          </button>
         )}
 
         {customHeader ? (

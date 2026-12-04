@@ -1,9 +1,19 @@
 "use client";
 
+import { doc, onSnapshot, setDoc, type Unsubscribe } from "firebase/firestore";
+import { db } from "@/lib/firebase/config";
+import { sanitizeForFirestore } from "@/lib/firebase/firestoreSanitizer";
+import { getActiveAppMode } from "@/lib/storage/localStorageSync";
 import { KINK_ITEMS_CATALOG, KinkItemDefinition } from "@/data/energyCatalog";
 
 const STORAGE_KEY = "vessel_kinks_catalog_v1";
 export const KINKS_UPDATED_EVENT = "vessel_kinks_updated";
+const KINKS_CONTROL_COLLECTION = "vessel_system_control";
+const KINKS_CONTROL_DOC = "kinks_catalog";
+
+function isFirestoreReady(): boolean {
+  return Boolean(db && typeof db === "object" && ("app" in db || "type" in db));
+}
 
 /**
  * Obtiene el listado completo de morbos y fetiches (activos e inactivos).
@@ -39,7 +49,8 @@ export function getActiveKinks(): KinkItemDefinition[] {
 }
 
 /**
- * Guarda el catálogo completo de morbos en localStorage y dispara el evento reactivo.
+ * Guarda el catálogo completo de morbos en localStorage, sincroniza con Firestore en modo real
+ * y dispara el evento reactivo.
  */
 export function saveKinksCatalog(kinks: KinkItemDefinition[]): void {
   if (typeof window === "undefined") return;
@@ -49,6 +60,70 @@ export function saveKinksCatalog(kinks: KinkItemDefinition[]): void {
   } catch (err) {
     console.error("Error saving kinks to storage", err);
   }
+
+  if (getActiveAppMode() === "real" && isFirestoreReady()) {
+    const docRef = doc(db, KINKS_CONTROL_COLLECTION, KINKS_CONTROL_DOC);
+    setDoc(
+      docRef,
+      sanitizeForFirestore({
+        items: kinks,
+        updatedAt: new Date().toISOString(),
+      }),
+      { merge: true }
+    ).catch((err) => {
+      console.warn("[VESSEL Kinks] Error sincronizando catálogo en Firestore:", err);
+    });
+  }
+}
+
+/**
+ * Suscribe el catálogo de morbos a cambios locales y en Firestore (modo real).
+ */
+export function subscribeToKinksCatalog(
+  callback: (kinks: KinkItemDefinition[]) => void
+): Unsubscribe {
+  callback(getAllKinks());
+
+  const handleLocal = () => {
+    callback(getAllKinks());
+  };
+
+  if (typeof window !== "undefined") {
+    window.addEventListener(KINKS_UPDATED_EVENT, handleLocal);
+    window.addEventListener("storage", handleLocal);
+  }
+
+  let unsubFirestore: Unsubscribe | null = null;
+  if (typeof window !== "undefined" && getActiveAppMode() === "real" && isFirestoreReady()) {
+    try {
+      const docRef = doc(db, KINKS_CONTROL_COLLECTION, KINKS_CONTROL_DOC);
+      unsubFirestore = onSnapshot(
+        docRef,
+        (snap) => {
+          if (snap.exists()) {
+            const data = snap.data() as { items?: KinkItemDefinition[] };
+            if (Array.isArray(data?.items) && data.items.length > 0) {
+              try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(data.items));
+              } catch {}
+              callback(data.items);
+            }
+          }
+        },
+        (err) => {
+          console.warn("[VESSEL Kinks] Error en listener de Firestore:", err);
+        }
+      );
+    } catch {}
+  }
+
+  return () => {
+    if (unsubFirestore) unsubFirestore();
+    if (typeof window !== "undefined") {
+      window.removeEventListener(KINKS_UPDATED_EVENT, handleLocal);
+      window.removeEventListener("storage", handleLocal);
+    }
+  };
 }
 
 /**

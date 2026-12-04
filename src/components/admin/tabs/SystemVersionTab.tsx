@@ -6,8 +6,8 @@ import {
   CURRENT_SYSTEM_VERSION,
   SYSTEM_BUILD_TIMESTAMP,
   SYSTEM_BUILD_FORMATTED,
-  SYSTEM_CHANGELOG,
-} from "@/lib/version/systemVersion";
+} from "@/lib/version/systemVersionMeta";
+import { SYSTEM_CHANGELOG } from "@/lib/version/systemChangelog";
 import {
   getSystemControlState,
   triggerForceReload,

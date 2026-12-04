@@ -11,22 +11,27 @@ service firebase.storage {
     }
 
     function isAdmin() {
-      return isAuthenticated() && (
-        request.auth.token.admin == true ||
-        (
-          request.auth.token.email != null &&
-          request.auth.token.email_verified == true &&
-          request.auth.token.email in ['admin@vessel.network', 'ojitos@vessel.app', 'msambrenil@gmail.com']
-        )
-      );
+      return isAuthenticated() && request.auth.token.admin == true;
     }
 
-    // Almacenamiento multimedia de usuarios (avatares, álbumes y bóvedas cifradas)
+    // Bóveda cifrada privada: lectura y escritura restringidas al propietario o admin
+    match /vessel_users/{userId}/encrypted_vault/{allPaths=**} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create, update: if (isOwner(userId) || isAdmin())
+        && request.resource.size < 15 * 1024 * 1024
+        && request.resource.contentType == 'application/octet-stream';
+      allow delete: if isOwner(userId) || isAdmin();
+    }
+
+    // Almacenamiento multimedia de usuarios (avatares y álbumes)
     match /vessel_users/{userId}/{allPaths=**} {
       // Lectura autenticada para permitir visualización en la matriz y chats
       allow read: if isAuthenticated();
-      // Escritura exclusiva del propietario o admin con límite de tamaño de 15MB
-      allow write: if (isOwner(userId) || isAdmin()) && request.resource.size < 15 * 1024 * 1024;
+      // Escritura exclusiva del propietario o admin con límite de tamaño de 15MB y MIME permitido
+      allow create, update: if (isOwner(userId) || isAdmin())
+        && request.resource.size < 15 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|webp|avif)|audio/(webm|mp4|mpeg|ogg)|application/octet-stream');
+      allow delete: if isOwner(userId) || isAdmin();
     }
 
     // Denegación por defecto para cualquier otra ruta no especificada

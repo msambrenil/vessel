@@ -106,7 +106,7 @@ export default function NightlifeEventDetailPage() {
           onBack={() => router.push("/nightlife")}
           backLabel={pickLang(language, "Volver", "Back", "Voltar")}
         />
-        <main className="flex-1 w-full max-w-[2200px] mx-auto px-3.5 sm:px-6 lg:px-8 py-8 pb-24">
+        <div className="flex-1 w-full max-w-[2200px] mx-auto px-3.5 sm:px-6 lg:px-8 py-8 pb-24">
           <EmptyState
             icon={<Calendar className="h-6 w-6" />}
             iconTone="amber"
@@ -129,7 +129,7 @@ export default function NightlifeEventDetailPage() {
               </BrutalistButton>
             }
           />
-        </main>
+        </div>
       </div>
     );
   }
@@ -150,7 +150,7 @@ export default function NightlifeEventDetailPage() {
         backLabel={pickLang(language, "Noche Viva", "Nightlife", "Vida Noturna")}
       />
 
-      <main className="flex-1 w-full max-w-[2200px] mx-auto px-3.5 sm:px-6 lg:px-8 py-4 space-y-4 pb-28">
+      <div className="flex-1 w-full max-w-[2200px] mx-auto px-3.5 sm:px-6 lg:px-8 py-4 space-y-4 pb-28">
       {/* 1. Cinema Hero Card */}
       <StealthCard
         tone="card"
@@ -379,7 +379,7 @@ export default function NightlifeEventDetailPage() {
           </div>
         )}
       </section>
-      </main>
+      </div>
     </div>
   );
 }

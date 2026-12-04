@@ -264,11 +264,16 @@ export const updateMyMatrixPresence = async (
   if (!uid || uid === "local-user") return false;
 
   try {
+    const safeProfile: Partial<VesselProfile> = { ...profile };
+    delete safeProfile.userPlan;
+    delete safeProfile.isUnlimited;
+    delete safeProfile.respectScore;
+
     const profileRef = doc(db, PROFILES_COLLECTION, uid);
     await setDoc(
       profileRef,
       sanitizeForFirestore({
-        ...profile,
+        ...safeProfile,
         id: uid,
         updatedAt: new Date().toISOString(),
       }),

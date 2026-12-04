@@ -2,6 +2,7 @@
 
 import { ref, uploadBytesResumable, getDownloadURL } from "firebase/storage";
 import { storage } from "./config";
+import { isFirebaseStorageEnabled } from "@/lib/env";
 
 /**
  * Comprime una imagen en el navegador usando HTMLCanvasElement a WebP/JPEG optimizado
@@ -118,42 +119,44 @@ export const uploadMediaFile = async (
     compressedDataUrl = await readFileAsDataUrl(file);
   }
 
-  // 2. Intentar subida a Cloud Storage con timeout estricto de 2.5s para no colgar la UI si no está activo el bucket
+  // 2. Intentar subida a Cloud Storage solo si el flag está habilitado (evita timeout de 2.5s en plan Spark gratis)
   let cloudStorageUrl: string | null = null;
 
-  try {
-    const storageRef = ref(storage, storagePath);
-    const uploadTask = uploadBytesResumable(storageRef, uploadBlob, {
-      contentType: file.type || (isImage ? "image/webp" : "video/mp4"),
-    });
+  if (isFirebaseStorageEnabled()) {
+    try {
+      const storageRef = ref(storage, storagePath);
+      const uploadTask = uploadBytesResumable(storageRef, uploadBlob, {
+        contentType: file.type || (isImage ? "image/webp" : "video/mp4"),
+      });
 
-    const storagePromise = new Promise<string>((resolve, reject) => {
-      uploadTask.on(
-        "state_changed",
-        (snapshot) => {
-          const pct = Math.round((snapshot.bytesTransferred / snapshot.totalBytes) * 100);
-          if (onProgress) onProgress(Math.min(95, Math.max(55, pct)));
-        },
-        (err) => reject(err),
-        async () => {
-          try {
-            const url = await getDownloadURL(uploadTask.snapshot.ref);
-            resolve(url);
-          } catch (e) {
-            reject(e);
+      const storagePromise = new Promise<string>((resolve, reject) => {
+        uploadTask.on(
+          "state_changed",
+          (snapshot) => {
+            const pct = Math.round((snapshot.bytesTransferred / snapshot.totalBytes) * 100);
+            if (onProgress) onProgress(Math.min(95, Math.max(55, pct)));
+          },
+          (err) => reject(err),
+          async () => {
+            try {
+              const url = await getDownloadURL(uploadTask.snapshot.ref);
+              resolve(url);
+            } catch (e) {
+              reject(e);
+            }
           }
-        }
-      );
-    });
+        );
+      });
 
-    // Timeout de 2.5 segundos
-    const timeoutPromise = new Promise<null>((resolve) => {
-      setTimeout(() => resolve(null), 2500);
-    });
+      // Timeout de 2.5 segundos
+      const timeoutPromise = new Promise<null>((resolve) => {
+        setTimeout(() => resolve(null), 2500);
+      });
 
-    cloudStorageUrl = await Promise.race([storagePromise, timeoutPromise]);
-  } catch (err) {
-    console.warn("Storage no disponible o timeout, persistiendo en Firestore Database:", err);
+      cloudStorageUrl = await Promise.race([storagePromise, timeoutPromise]);
+    } catch (err) {
+      console.warn("Storage no disponible o timeout, persistiendo en Firestore Database:", err);
+    }
   }
 
   if (onProgress) onProgress(100);

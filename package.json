@@ -1,6 +1,6 @@
 {
   "name": "vessel-app",
-  "version": "2.24.0",
+  "version": "2.25.0",
   "private": true,
   "scripts": {
     "dev": "vite --port 3001 --host",
@@ -13,7 +13,7 @@
     "test:coverage": "vitest run --coverage",
     "version:sync": "node scripts/sync-system-version.mjs",
     "version:bump": "node scripts/sync-system-version.mjs --bump",
-    "validate": "node scripts/sync-system-version.mjs && tsc --noEmit && vitest run"
+    "validate": "node scripts/sync-system-version.mjs && tsc --noEmit && eslint . && vitest run"
   },
   "dependencies": {
     "firebase": "^13.4.0",

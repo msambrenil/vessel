@@ -1,10 +1,11 @@
-import { timingSafeEqual } from "crypto";
+import { createHmac, timingSafeEqual } from "crypto";
 import {
   ADMIN_SESSION_COOKIE_NAME,
   ADMIN_SESSION_TTL_MS,
   createAdminSessionToken,
 } from "../../src/lib/admin/adminSessionToken";
 import { serializeCookie } from "../_lib/cookies";
+import { parsePasscodePayload } from "../../src/lib/validation/runtimeSchemas";
 
 // Rate limiting en memoria con tope LRU para mitigación de fuerza bruta (P0)
 const failedAttemptsMap = new Map<string, { count: number; resetAt: number }>();
@@ -59,8 +60,9 @@ function clearRateLimit(ip: string): void {
 export async function POST(request: Request): Promise<Response> {
   try {
     const clientIp =
-      request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+      request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() ||
       request.headers.get("x-real-ip") ||
+      request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
       "unknown-client";
 
     if (isRateLimited(clientIp)) {
@@ -71,7 +73,7 @@ export async function POST(request: Request): Promise<Response> {
     }
 
     const body = await request.json().catch(() => null);
-    const passcode = typeof body?.passcode === "string" ? body.passcode.trim() : "";
+    const parsed = parsePasscodePayload(body);
 
     // La variable de servidor privada ADMIN_MASTER_PASSCODE es la única autoridad de servidor (P0).
     const masterPasscode = (process.env.ADMIN_MASTER_PASSCODE || "").trim();
@@ -83,20 +85,18 @@ export async function POST(request: Request): Promise<Response> {
       );
     }
 
-    if (!passcode) {
+    if (!parsed.ok) {
       return Response.json(
-        { authorized: false, error: "Passcode required" },
+        { authorized: false, error: parsed.error },
         { status: 400 }
       );
     }
 
-    // Comparación segura en tiempo constante contra Timing Attacks
-    const passcodeBuffer = Buffer.from(passcode, "utf8");
-    const masterBuffer = Buffer.from(masterPasscode, "utf8");
-
-    const isAuthorized =
-      passcodeBuffer.length === masterBuffer.length &&
-      timingSafeEqual(passcodeBuffer, masterBuffer);
+    // Comparación HMAC de longitud fija en tiempo constante (no filtra longitud del secreto)
+    const key = masterPasscode;
+    const providedDigest = createHmac("sha256", key).update(parsed.passcode, "utf8").digest();
+    const expectedDigest = createHmac("sha256", key).update(masterPasscode, "utf8").digest();
+    const isAuthorized = timingSafeEqual(providedDigest, expectedDigest);
 
     if (!isAuthorized) {
       recordFailedAttempt(clientIp);

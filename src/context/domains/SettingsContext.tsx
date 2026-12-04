@@ -48,6 +48,7 @@ import {
   addMediaToCloudAlbum,
 } from "@/lib/firebase/albumService";
 import { saveFullUserDataToCloud } from "@/lib/firebase/userDataService";
+import { requestUserPlanChange } from "@/lib/firebase/entitlementsClient";
 import {
   FREE_TIER_LIMITS,
   getWeeklyFlashDaysRemaining,
@@ -721,9 +722,17 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
     setUserPlanState(plan);
     saveToStorage(STORAGE_KEYS.PLAN, plan);
     if (uidRef.current && uidRef.current !== "local-user" && uidRef.current !== "unauthenticated") {
-      saveFullUserDataToCloud(uidRef.current, { userPlan: plan }).catch((err) =>
-        console.warn("Fallo al sincronizar userPlan en Firestore:", err)
-      );
+      requestUserPlanChange(plan)
+        .then((res) => {
+          if (!res.ok && !res.skipped) {
+            console.warn(
+              `[VESSEL Entitlements] Cambio de plan rechazado por servidor (status ${res.status ?? "unknown"})`
+            );
+          }
+        })
+        .catch((err) =>
+          console.warn("Fallo al sincronizar userPlan vía /api/user/entitlements:", err)
+        );
     }
     audioEngine.playSignalSent();
   }, []);

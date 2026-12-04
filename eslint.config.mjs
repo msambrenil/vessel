@@ -85,6 +85,20 @@ export default [
     rules: sharedRules,
   },
   {
+    files: [
+      "src/context/**/*.{ts,tsx}",
+      "src/lib/navigation/router.tsx",
+      "src/components/ui/**/*.{ts,tsx}",
+      "src/components/pwa/PwaRegister.tsx",
+      "src/components/groups/groupCategoryUi.tsx",
+      "src/components/auth/GenderInterestOnboardingModal.tsx",
+      "src/components/chat/ChatMessageItem.tsx",
+    ],
+    rules: {
+      "react-refresh/only-export-components": "off",
+    },
+  },
+  {
     files: ["src/**/*.{ts,tsx}"],
     ignores: ["src/lib/i18n/translations.ts"],
     rules: {

@@ -11,12 +11,15 @@ import {
   getDocs,
   query,
   orderBy,
+  limit,
   Unsubscribe,
   serverTimestamp,
 } from "firebase/firestore";
 import { ref, uploadBytesResumable, getDownloadURL } from "firebase/storage";
 import { db, storage } from "./config";
 import { sanitizeForFirestore } from "./firestoreSanitizer";
+import { isFirebaseStorageEnabled } from "@/lib/env";
+import { uploadMediaFile } from "./storageService";
 import { UserAlbum, AlbumPhoto, AlbumPrivacy, MediaType } from "@/types/vessel";
 
 const USERS_COLLECTION = "vessel_users";
@@ -30,7 +33,7 @@ export const subscribeToUserAlbums = (
   onUpdate: (albums: UserAlbum[]) => void
 ): Unsubscribe => {
   const albumsRef = collection(db, USERS_COLLECTION, uid, ALBUMS_SUBCOLLECTION);
-  const q = query(albumsRef, orderBy("createdAtRaw", "desc"));
+  const q = query(albumsRef, orderBy("createdAtRaw", "desc"), limit(50));
 
   return onSnapshot(
     q,
@@ -165,6 +168,11 @@ export const uploadMediaToStorage = async (
   file: File | Blob,
   fileName: string
 ): Promise<string> => {
+  if (!isFirebaseStorageEnabled()) {
+    const result = await uploadMediaFile(uid, albumId, file);
+    return result.url;
+  }
+
   const fileExt = fileName.split(".").pop() || "media";
   const storagePath = `vessel_users/${uid}/albums/${albumId}/${Date.now()}_${Math.random().toString(36).substring(2, 6)}.${fileExt}`;
   const storageRef = ref(storage, storagePath);

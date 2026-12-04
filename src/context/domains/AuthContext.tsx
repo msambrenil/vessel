@@ -32,9 +32,11 @@ import {
   AccountDeletionResult,
 } from "@/lib/firebase/accountDeletionService";
 import { saveFullUserDataToCloud, subscribeToFullUserData } from "@/lib/firebase/userDataService";
+import { requestRespectBoost } from "@/lib/firebase/entitlementsClient";
 import { loadFromStorage, saveToStorage, removeFromStorage, STORAGE_KEYS } from "@/lib/storage/localStorageSync";
 import { useSettings } from "./SettingsContext";
 import { subscribeToSystemControl } from "@/lib/version/systemControlService";
+import { clearDecryptedPhotoCache } from "@/lib/security/encryptedPhotoService";
 
 export interface MyProfileState {
   codename: string;
@@ -473,6 +475,20 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children, onLogoutCl
                 isUnlimited: isUnl,
               }));
             }
+            if (
+              typeof cloudData.respectScore === "number" ||
+              typeof cloudData.isAntiGhost === "boolean"
+            ) {
+              setMyProfile((prev) => ({
+                ...prev,
+                ...(typeof cloudData.respectScore === "number"
+                  ? { respectScore: cloudData.respectScore }
+                  : {}),
+                ...(typeof cloudData.isAntiGhost === "boolean"
+                  ? { isAntiGhost: cloudData.isAntiGhost }
+                  : {}),
+              }));
+            }
             if (cloudData.bodyState) {
               setMyBodyStateInternal(cloudData.bodyState);
               saveToStorage(STORAGE_KEYS.BODY_STATE, cloudData.bodyState);
@@ -724,6 +740,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children, onLogoutCl
     }
 
     audioEngine.playStateSwitch("dormant");
+    clearDecryptedPhotoCache();
 
     // Limpiar estado reactivo de usuario en memoria
     setAuthUser(null);
@@ -770,6 +787,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children, onLogoutCl
       }
 
       audioEngine.playStateSwitch("dormant");
+    clearDecryptedPhotoCache();
       setAuthUser(null);
       setIsCloudConnected(false);
       setCurrentUserUid("unauthenticated");
@@ -887,6 +905,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children, onLogoutCl
       return updated;
     });
     audioEngine.playStateSwitch("dormant");
+    clearDecryptedPhotoCache();
   }, [syncProfileToCloudAndStorage]);
 
   const updateUserAvatar = useCallback(
@@ -949,6 +968,25 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children, onLogoutCl
         certificateHash: "0xZK" + Math.random().toString(36).substring(2, 8).toUpperCase(),
       },
     });
+    if (uidRef.current && uidRef.current !== "local-user" && uidRef.current !== "unauthenticated") {
+      requestRespectBoost(20, "liveness")
+        .then((res) => {
+          if (res.ok && typeof res.respectScore === "number") {
+            setMyProfile((prev) => {
+              const next: MyProfileState = {
+                ...prev,
+                respectScore: res.respectScore ?? prev.respectScore,
+                ...(typeof res.isAntiGhost === "boolean"
+                  ? { isAntiGhost: res.isAntiGhost }
+                  : {}),
+              };
+              saveToStorage(STORAGE_KEYS.PROFILE, next);
+              return next;
+            });
+          }
+        })
+        .catch(() => {});
+    }
     setIsLivenessModalOpen(false);
     audioEngine.playSubBass(85);
   }, [myProfile.verification?.hasFacialPrivacy, myProfile.respectScore, updateMyProfile]);

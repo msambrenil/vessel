@@ -111,6 +111,7 @@ export function AppRoutes() {
       <Route path="/auth" element={withSuspense(<AuthPage />)} />
       <Route path="/onboarding/intent" element={withSuspense(<OnboardingIntentPage />)} />
       <Route path="/admin" element={withSuspense(<AdminPage />)} />
+      <Route path="/admin/:tab" element={withSuspense(<AdminPage />)} />
       <Route path="/preview" element={withSuspense(<PreviewPage />)} />
       <Route path="/terminos" element={withSuspense(<TermsPage />)} />
       <Route path="/terms" element={withSuspense(<TermsPage />)} />

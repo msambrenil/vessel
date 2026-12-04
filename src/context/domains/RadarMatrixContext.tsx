@@ -49,7 +49,7 @@ import { saveFullUserDataToCloud, FullUserDataPayload } from "@/lib/firebase/use
 import { enqueueOfflineMutation } from "@/lib/sync/offlineMutationQueue";
 import { loadFromStorage, saveToStorage, STORAGE_KEYS, getActiveAppMode } from "@/lib/storage/localStorageSync";
 import { checkGenderInterestMatch } from "@/data/genderCatalog";
-import { isDeletedUserId } from "@/lib/admin/adminService";
+import { isDeletedUserId } from "@/lib/storage/deletedUsersRegistry";
 import { fetchPublicProfileById } from "@/lib/firebase/profileService";
 import { useAuth } from "./AuthContext";
 import { useLogistics } from "./LogisticsContext";

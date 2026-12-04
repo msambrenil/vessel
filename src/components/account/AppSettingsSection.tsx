@@ -37,6 +37,7 @@ import {
   BrutalistButton,
   BrutalistInput,
   BrutalistSwitch,
+  ConfirmDialog,
   SectionBlockHeader,
   StealthCard,
   TacticalAvatar,
@@ -80,6 +81,7 @@ export const AppSettingsSection: React.FC = () => {
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isPurgeConfirmOpen, setIsPurgeConfirmOpen] = useState(false);
+  const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false);
   const [isBlockedExpanded, setIsBlockedExpanded] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [deleteConfirmText, setDeleteConfirmText] = useState("");
@@ -903,19 +905,7 @@ export const AppSettingsSection: React.FC = () => {
             <BrutalistButton
               variant="secondary"
               size="compact"
-              onClick={() => {
-                if (window.confirm(t.settings.logoutConfirmDesc)) {
-                  logout?.();
-                  showToast(
-                    pickLang(
-                      language,
-                      "Sesión cerrada de forma segura",
-                      "Logged out securely",
-                      "Sessão encerrada com segurança"
-                    )
-                  );
-                }
-              }}
+              onClick={() => setIsLogoutConfirmOpen(true)}
               className="text-xs"
             >
               <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1120,6 +1110,28 @@ export const AppSettingsSection: React.FC = () => {
       </div>
 
       <LegalCommunityFooter language={language} className="pt-2" />
+
+      <ConfirmDialog
+        isOpen={isLogoutConfirmOpen}
+        onClose={() => setIsLogoutConfirmOpen(false)}
+        onConfirm={() => {
+          setIsLogoutConfirmOpen(false);
+          logout?.();
+          showToast(
+            pickLang(
+              language,
+              "Sesión cerrada de forma segura",
+              "Logged out securely",
+              "Sessão encerrada com segurança"
+            )
+          );
+        }}
+        title={t.settings.logoutBtn}
+        description={t.settings.logoutConfirmDesc}
+        confirmLabel={t.settings.logoutBtn}
+        cancelLabel={pickLang(language, "Cancelar", "Cancel", "Cancelar")}
+        tone="primary"
+      />
     </div>
   );
 };

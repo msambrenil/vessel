@@ -48,6 +48,7 @@ Sin título*
 
 # Local Archives & Scratch
 *.zip
+ver/
 
 # Agent Skill Registry (auto-generated)
 .atl/

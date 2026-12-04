@@ -12,20 +12,43 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      return isAuthenticated() && (
-        request.auth.token.admin == true ||
-        (
-          request.auth.token.email != null &&
-          request.auth.token.email_verified == true &&
-          request.auth.token.email in ['admin@vessel.network', 'ojitos@vessel.app', 'msambrenil@gmail.com']
-        )
-      );
+      return isAuthenticated() &&
+        'admin' in request.auth.token &&
+        request.auth.token.admin == true;
     }
 
-    // Perfiles públicos de la matriz VESSEL (Lectura exclusiva autenticada para Beta Cerrada, escritura del propietario)
+    // Helper para impedir que propietarios modifiquen campos de moderación, demo o entitlements
+    function hasNoProtectedModerationChanges() {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+        'moderationStatus',
+        'moderationNotes',
+        'forcedFogMode',
+        'bannedAt',
+        'suspendedUntil',
+        'isDemo',
+        'userPlan',
+        'isUnlimited',
+        'respectScore'
+      ]);
+    }
+
+    // Perfiles públicos de la matriz VESSEL (Lectura exclusiva autenticada para Beta Cerrada, escritura del propietario sin mutar moderación ni entitlements)
     match /vessel_profiles/{profileId} {
       allow read: if isAuthenticated();
-      allow write: if isOwner(profileId) || isAdmin();
+      allow create: if isAdmin() || (
+        isOwner(profileId) &&
+        !('moderationStatus' in request.resource.data) &&
+        !('moderationNotes' in request.resource.data) &&
+        !('forcedFogMode' in request.resource.data) &&
+        !('bannedAt' in request.resource.data) &&
+        !('suspendedUntil' in request.resource.data) &&
+        !('isDemo' in request.resource.data) &&
+        !('userPlan' in request.resource.data) &&
+        !('isUnlimited' in request.resource.data) &&
+        !('respectScore' in request.resource.data)
+      );
+      allow update: if isAdmin() || (isOwner(profileId) && hasNoProtectedModerationChanges());
+      allow delete: if isOwner(profileId) || isAdmin();
     }
 
     // Códigos de invitación VIP para Beta Cerrada (Validación por clave y redención autenticada)
@@ -63,8 +86,22 @@ service cloud.firestore {
 
     // Usuarios VESSEL: Expediente privado, límites, dossiers y álbumes (Privacidad estricta P0)
     match /vessel_users/{userId} {
-      // Blindaje IDOR: Únicamente el dueño del UID puede leer y modificar sus datos privados
-      allow read, write: if isOwner(userId) || isAdmin();
+      // Blindaje IDOR y entitlements: Únicamente el dueño del UID puede leer/borrar; creación y actualización bloquean mutación de entitlements por no-admins
+      allow read, delete: if isOwner(userId) || isAdmin();
+      allow create: if isAdmin() || (
+        isOwner(userId) &&
+        !('userPlan' in request.resource.data) &&
+        !('isUnlimited' in request.resource.data) &&
+        !('respectScore' in request.resource.data)
+      );
+      allow update: if isAdmin() || (
+        isOwner(userId) &&
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+          'userPlan',
+          'isUnlimited',
+          'respectScore'
+        ])
+      );
 
       match /albums/{albumId} {
         allow read: if isOwner(userId) || (resource != null && resource.data.privacy == 'public') || isAdmin();
@@ -192,19 +229,30 @@ service cloud.firestore {
           request.resource.data.senderId == request.auth.uid &&
           (!('text' in request.resource.data) || (request.resource.data.text is string && request.resource.data.text.size() <= 10000))
         );
-        // Solo participantes verificados del chat (o remitente/destinatario del mensaje) o admins pueden actualizar
+        // Solo participantes verificados del chat (o remitente/destinatario del mensaje) o admins pueden actualizar;
+        // solo el remitente original puede editar el texto y los no-remitentes solo pueden mutar estados efímeros/lectura
         allow update: if isAdmin() || (
           isAuthenticated() &&
+          resource != null &&
           (
             isChatMember(chatId) ||
-            (resource != null && (
-              resource.data.senderId == request.auth.uid ||
-              resource.data.recipientId == request.auth.uid
-            ))
+            resource.data.senderId == request.auth.uid ||
+            resource.data.recipientId == request.auth.uid
           ) &&
           (!('senderId' in request.resource.data.diff(resource.data).affectedKeys()) ||
            request.resource.data.senderId == resource.data.senderId) &&
-          (!('text' in request.resource.data) || (request.resource.data.text is string && request.resource.data.text.size() <= 10000))
+          (!('text' in request.resource.data) || (request.resource.data.text is string && request.resource.data.text.size() <= 10000)) &&
+          (!('text' in request.resource.data.diff(resource.data).affectedKeys()) || resource.data.senderId == request.auth.uid) &&
+          (
+            resource.data.senderId == request.auth.uid ||
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'isRead',
+              'isBurned',
+              'burnOpenedAt',
+              'isRevoked',
+              'revokedAt'
+            ])
+          )
         );
         allow delete: if isAdmin() || (
           isAuthenticated() && (
@@ -324,10 +372,22 @@ service cloud.firestore {
         (resource != null && resource.data.uid == request.auth.uid) ||
         isAdmin()
       );
-      allow create, update: if isAuthenticated() && (
-        identityId == 'user_' + request.auth.uid ||
-        (request.resource != null && request.resource.data.uid == request.auth.uid) ||
-        isAdmin()
+      allow create: if isAdmin() || (
+        isAuthenticated() && (
+          identityId == 'user_' + request.auth.uid ||
+          (request.resource != null && request.resource.data.uid == request.auth.uid)
+        )
+      );
+      allow update: if isAdmin() || (
+        isAuthenticated() && (
+          identityId == 'user_' + request.auth.uid ||
+          (
+            resource != null &&
+            resource.data.uid == request.auth.uid &&
+            request.resource != null &&
+            request.resource.data.uid == request.auth.uid
+          )
+        )
       );
       allow delete: if isAuthenticated() && (
         identityId == 'user_' + request.auth.uid ||
@@ -398,10 +458,14 @@ service cloud.firestore {
       );
       allow create: if isAuthenticated() &&
         request.resource.data.fromUid == request.auth.uid;
-      allow update: if isAuthenticated() && (
-        resource.data.toUid == request.auth.uid ||
-        resource.data.fromUid == request.auth.uid ||
-        isAdmin()
+      allow update: if isAdmin() || (
+        isAuthenticated() &&
+        (
+          resource.data.toUid == request.auth.uid ||
+          resource.data.fromUid == request.auth.uid
+        ) &&
+        (!('fromUid' in resource.data) || request.resource.data.fromUid == resource.data.fromUid) &&
+        (!('toUid' in resource.data) || request.resource.data.toUid == resource.data.toUid)
       );
       allow delete: if isAuthenticated() && (
         resource.data.toUid == request.auth.uid ||
@@ -440,7 +504,12 @@ service cloud.firestore {
         ]) &&
         (!('confirmedByUserIds' in request.resource.data) || (request.resource.data.confirmedByUserIds is list && request.resource.data.confirmedByUserIds.size() <= 500)) &&
         (!('ratings' in request.resource.data) || (request.resource.data.ratings is list && request.resource.data.ratings.size() <= 500)) &&
-        (!('reports' in request.resource.data) || (request.resource.data.reports is list && request.resource.data.reports.size() <= 500))
+        (!('reports' in request.resource.data) || (request.resource.data.reports is list && request.resource.data.reports.size() <= 500)) &&
+        (!('activeVesselsCount' in request.resource.data) || (request.resource.data.activeVesselsCount is number && request.resource.data.activeVesselsCount >= 0 && request.resource.data.activeVesselsCount <= 10000)) &&
+        (!('rating' in request.resource.data) || (request.resource.data.rating is number && request.resource.data.rating >= 0 && request.resource.data.rating <= 5)) &&
+        (!('confirmationsCount' in request.resource.data) || (request.resource.data.confirmationsCount is number && request.resource.data.confirmationsCount >= 0 && request.resource.data.confirmationsCount <= 5000)) &&
+        (!('ratingsCount' in request.resource.data) || (request.resource.data.ratingsCount is number && request.resource.data.ratingsCount >= 0 && request.resource.data.ratingsCount <= 5000)) &&
+        (!('reportsCount' in request.resource.data) || (request.resource.data.reportsCount is number && request.resource.data.reportsCount >= 0 && request.resource.data.reportsCount <= 5000))
       );
       allow delete: if isAdmin();
     }
@@ -812,6 +881,12 @@ service cloud.firestore {
     match /vessel_reports/{reportId} {
       allow create: if isAuthenticated() && isValidModerationReport(request.resource.data);
       allow read, update, delete: if isAdmin();
+    }
+
+    // Logs de auditoría administrativa (append-only para admins; sin mutación ni borrado)
+    match /vessel_admin_audit_logs/{logId} {
+      allow read, create: if isAdmin();
+      allow update, delete: if false;
     }
 
     // Denegación por defecto para cualquier otra ruta no declarada

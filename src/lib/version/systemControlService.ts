@@ -4,7 +4,7 @@ import {
   CURRENT_SYSTEM_VERSION,
   SYSTEM_BUILD_TIMESTAMP,
   SYSTEM_BUILD_FORMATTED,
-} from "./systemVersion";
+} from "./systemVersionMeta";
 import {
   loadFromStorage,
   saveToStorage,
@@ -13,7 +13,7 @@ import {
   getActiveAppMode,
 } from "@/lib/storage/localStorageSync";
 import { StaffMember, SystemFeatureFlags, GlobalQuotaSettings } from "@/types/admin";
-import { logAdminAction } from "@/lib/admin/adminService";
+import { logAdminAction } from "@/lib/admin/adminAuditLogger";
 import { FREE_TIER_LIMITS } from "@/lib/business/freeTierLimits";
 
 export const DEFAULT_LIVE_QUOTA_SETTINGS: GlobalQuotaSettings = {
@@ -75,6 +75,10 @@ export const DEFAULT_SYSTEM_CONTROL_STATE: SystemControlState = {
 const SYSTEM_CONTROL_COLLECTION = "vessel_system_control";
 const SYSTEM_CONTROL_DOC = "global_status";
 
+function isFirestoreReady(): boolean {
+  return Boolean(db && typeof db === "object" && ("app" in db || "type" in db));
+}
+
 /**
  * Obtiene el estado actual del control maestro del sistema.
  * En modo real consulta Firestore con fallback a almacenamiento local.
@@ -84,7 +88,7 @@ export async function getSystemControlState(
 ): Promise<SystemControlState> {
   const currentMode = mode || getActiveAppMode();
 
-  if (currentMode === "real" && db) {
+  if (currentMode === "real" && isFirestoreReady()) {
     try {
       const docRef = doc(db, SYSTEM_CONTROL_COLLECTION, SYSTEM_CONTROL_DOC);
       const snapshot = await getDoc(docRef);
@@ -131,15 +135,47 @@ export async function getSystemControlState(
   };
 }
 
-/**
- * Suscripción reactiva en tiempo real al control maestro.
- * Escucha cambios en Firestore (o eventos locales en modo test/offline).
- */
-export function subscribeToSystemControl(
-  callback: (state: SystemControlState) => void,
-  mode?: AppMode
-): () => void {
-  const currentMode = mode || getActiveAppMode();
+interface SystemControlChannel {
+  listeners: Set<(state: SystemControlState) => void>;
+  lastState: SystemControlState | null;
+  teardown: () => void;
+}
+
+const systemControlChannels = new Map<AppMode, SystemControlChannel>();
+
+function buildMergedSystemControlState(
+  raw?: Partial<SystemControlState> | null
+): SystemControlState {
+  return {
+    ...DEFAULT_SYSTEM_CONTROL_STATE,
+    ...(raw || {}),
+    featureFlags: {
+      ...DEFAULT_FEATURE_FLAGS,
+      ...(raw?.featureFlags || {}),
+    },
+    quotaSettings: {
+      ...DEFAULT_LIVE_QUOTA_SETTINGS,
+      ...(raw?.quotaSettings || {}),
+    },
+    currentVersion: CURRENT_SYSTEM_VERSION,
+    buildReleaseDate: SYSTEM_BUILD_TIMESTAMP,
+    formattedDate: SYSTEM_BUILD_FORMATTED,
+  };
+}
+
+function createSystemControlChannel(mode: AppMode): SystemControlChannel {
+  const channel: SystemControlChannel = {
+    listeners: new Set(),
+    lastState: null,
+    teardown: () => {},
+  };
+
+  const broadcast = (nextState: SystemControlState) => {
+    channel.lastState = nextState;
+    for (const listener of channel.listeners) {
+      listener(nextState);
+    }
+  };
 
   const handleLocalUpdate = (ev?: Event) => {
     const customDetail = (ev as CustomEvent<SystemControlState> | undefined)?.detail;
@@ -150,22 +186,11 @@ export function subscribeToSystemControl(
             STORAGE_KEYS.SYSTEM_CONTROL,
             DEFAULT_SYSTEM_CONTROL_STATE
           );
-    const merged: SystemControlState = {
-      ...DEFAULT_SYSTEM_CONTROL_STATE,
-      ...raw,
-      featureFlags: {
-        ...DEFAULT_FEATURE_FLAGS,
-        ...(raw?.featureFlags || {}),
-      },
-      quotaSettings: {
-        ...DEFAULT_LIVE_QUOTA_SETTINGS,
-        ...(raw?.quotaSettings || {}),
-      },
-    };
+    const merged = buildMergedSystemControlState(raw);
     if (customDetail) {
       saveToStorage(STORAGE_KEYS.SYSTEM_CONTROL, merged);
     }
-    callback(merged);
+    broadcast(merged);
   };
 
   if (typeof window !== "undefined") {
@@ -174,7 +199,7 @@ export function subscribeToSystemControl(
   }
 
   let firestoreUnsub: (() => void) | null = null;
-  if (currentMode === "real" && db) {
+  if (mode === "real" && isFirestoreReady()) {
     try {
       const docRef = doc(db, SYSTEM_CONTROL_COLLECTION, SYSTEM_CONTROL_DOC);
       firestoreUnsub = onSnapshot(
@@ -182,25 +207,11 @@ export function subscribeToSystemControl(
         (snapshot) => {
           if (snapshot.exists()) {
             const data = snapshot.data() as Partial<SystemControlState>;
-            const merged: SystemControlState = {
-              ...DEFAULT_SYSTEM_CONTROL_STATE,
-              ...data,
-              featureFlags: {
-                ...DEFAULT_FEATURE_FLAGS,
-                ...(data?.featureFlags || {}),
-              },
-              quotaSettings: {
-                ...DEFAULT_LIVE_QUOTA_SETTINGS,
-                ...(data?.quotaSettings || {}),
-              },
-              currentVersion: CURRENT_SYSTEM_VERSION,
-              buildReleaseDate: SYSTEM_BUILD_TIMESTAMP,
-              formattedDate: SYSTEM_BUILD_FORMATTED,
-            };
+            const merged = buildMergedSystemControlState(data);
             saveToStorage(STORAGE_KEYS.SYSTEM_CONTROL, merged);
-            callback(merged);
+            broadcast(merged);
           } else {
-            callback(DEFAULT_SYSTEM_CONTROL_STATE);
+            broadcast(DEFAULT_SYSTEM_CONTROL_STATE);
           }
         },
         (error) => {
@@ -217,11 +228,53 @@ export function subscribeToSystemControl(
     handleLocalUpdate();
   }
 
-  return () => {
+  channel.teardown = () => {
     if (firestoreUnsub) firestoreUnsub();
     if (typeof window !== "undefined") {
       window.removeEventListener("vessel:system-control-updated", handleLocalUpdate);
       window.removeEventListener("storage", handleLocalUpdate);
+    }
+  };
+
+  return channel;
+}
+
+/**
+ * Suscripción reactiva en tiempo real al control maestro (canal singleton compartido por modo).
+ * Evita abrir múltiples listeners onSnapshot idénticos sobre vessel_system_control/global_status.
+ */
+export function subscribeToSystemControl(
+  callback: (state: SystemControlState) => void,
+  mode?: AppMode
+): () => void {
+  const currentMode = mode || getActiveAppMode();
+  let channel = systemControlChannels.get(currentMode);
+
+  if (!channel) {
+    channel = createSystemControlChannel(currentMode);
+    systemControlChannels.set(currentMode, channel);
+  }
+
+  channel.listeners.add(callback);
+  if (channel.lastState) {
+    callback(channel.lastState);
+  } else {
+    const initial = buildMergedSystemControlState(
+      loadFromStorage<SystemControlState>(
+        STORAGE_KEYS.SYSTEM_CONTROL,
+        DEFAULT_SYSTEM_CONTROL_STATE
+      )
+    );
+    callback(initial);
+  }
+
+  return () => {
+    const activeChannel = systemControlChannels.get(currentMode);
+    if (!activeChannel) return;
+    activeChannel.listeners.delete(callback);
+    if (activeChannel.listeners.size === 0) {
+      activeChannel.teardown();
+      systemControlChannels.delete(currentMode);
     }
   };
 }
@@ -262,7 +315,7 @@ export async function triggerForceReload(
   }
 
   // Persistir en Firestore si estamos en modo real
-  if (currentMode === "real" && db) {
+  if (currentMode === "real" && isFirestoreReady()) {
     try {
       const docRef = doc(db, SYSTEM_CONTROL_COLLECTION, SYSTEM_CONTROL_DOC);
       await setDoc(docRef, updatedState, { merge: true });
@@ -314,7 +367,7 @@ export async function triggerForceLogout(
     );
   }
 
-  if (currentMode === "real" && db) {
+  if (currentMode === "real" && isFirestoreReady()) {
     try {
       const docRef = doc(db, SYSTEM_CONTROL_COLLECTION, SYSTEM_CONTROL_DOC);
       await setDoc(docRef, updatedState, { merge: true });
@@ -370,7 +423,7 @@ export async function updateFeatureFlags(
     );
   }
 
-  if (currentMode === "real" && db) {
+  if (currentMode === "real" && isFirestoreReady()) {
     try {
       const docRef = doc(db, SYSTEM_CONTROL_COLLECTION, SYSTEM_CONTROL_DOC);
       await setDoc(docRef, updatedState, { merge: true });
@@ -427,7 +480,7 @@ export async function updateGlobalQuotaSettings(
     );
   }
 
-  if (currentMode === "real" && db) {
+  if (currentMode === "real" && isFirestoreReady()) {
     try {
       const docRef = doc(db, SYSTEM_CONTROL_COLLECTION, SYSTEM_CONTROL_DOC);
       await setDoc(docRef, updatedState, { merge: true });

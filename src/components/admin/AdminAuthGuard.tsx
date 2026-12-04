@@ -59,8 +59,12 @@ export const AdminAuthGuard: React.FC<AdminAuthGuardProps> = ({ children }) => {
     );
   }
 
-  // Verificar si el usuario autenticado tiene un email de administrador oficial
-  const isEmailAuthorized = Boolean(authUser?.email && checkIsAdminAuthorized(authUser.email));
+  // Verificar si el usuario autenticado tiene un email verificado de administrador oficial
+  const isEmailAuthorized = Boolean(
+    authUser?.email &&
+      authUser.emailVerified !== false &&
+      checkIsAdminAuthorized(authUser.email)
+  );
 
   if (isEmailAuthorized || isSessionAuthorized) {
     return <>{children}</>;

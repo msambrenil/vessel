@@ -22,9 +22,9 @@ function rotr(n: number, x: number) {
 }
 
 /**
- * Genera hash SHA-256 puro y síncrono de un string
+ * Genera hash SHA-256 puro y síncrono de un string UTF-8 (soporta ASCII, acentos y emojis).
  */
-export function sha256Sync(ascii: string): string {
+export function sha256Sync(input: string): string {
   let h0 = 0x6a09e667;
   let h1 = 0xbb67ae85;
   let h2 = 0x3c6ef372;
@@ -34,11 +34,12 @@ export function sha256Sync(ascii: string): string {
   let h6 = 0x1f83d9ab;
   let h7 = 0x5be0cd19;
 
+  const utf8Bytes = new TextEncoder().encode(input);
   const words: number[] = [];
-  const byteLength = ascii.length;
+  const byteLength = utf8Bytes.length;
 
   for (let i = 0; i < byteLength; i++) {
-    words[i >>> 2] |= (ascii.charCodeAt(i) & 0xff) << (24 - (i % 4) * 8);
+    words[i >>> 2] |= (utf8Bytes[i] & 0xff) << (24 - (i % 4) * 8);
   }
 
   words[byteLength >>> 2] |= 0x80 << (24 - (byteLength % 4) * 8);
@@ -139,4 +140,66 @@ function timingSafeEqual(a: string, b: string): boolean {
     result |= a.charCodeAt(i) ^ b.charCodeAt(i);
   }
   return result === 0;
+}
+
+const PBKDF2_PREFIX = "pbkdf2:v1:";
+const PBKDF2_ITERATIONS = 100_000;
+
+/**
+ * Deriva un hash resistente a fuerza bruta para PINs usando Web Crypto PBKDF2-HMAC-SHA256.
+ */
+export async function hashPinPbkdf2(
+  pin: string,
+  saltHex?: string
+): Promise<string> {
+  if (!pin || !pin.trim()) return "";
+  const trimmed = pin.trim();
+  const saltBytes = saltHex
+    ? new Uint8Array((saltHex.match(/.{1,2}/g) || []).map((b) => parseInt(b, 16)))
+    : crypto.getRandomValues(new Uint8Array(16));
+  const resolvedSaltHex = Array.from(saltBytes)
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+
+  const keyMaterial = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(trimmed),
+    "PBKDF2",
+    false,
+    ["deriveBits"]
+  );
+  const derived = await crypto.subtle.deriveBits(
+    {
+      name: "PBKDF2",
+      salt: saltBytes,
+      iterations: PBKDF2_ITERATIONS,
+      hash: "SHA-256",
+    },
+    keyMaterial,
+    256
+  );
+  const digestHex = Array.from(new Uint8Array(derived))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+  return `${PBKDF2_PREFIX}${resolvedSaltHex}:${digestHex}`;
+}
+
+/**
+ * Verifica un PIN contra formato PBKDF2 o hash SHA-256 legado en tiempo constante.
+ */
+export async function verifyPinPbkdf2(
+  enteredPin: string,
+  storedValue: string,
+  legacySalt: string = DEFAULT_SALT
+): Promise<boolean> {
+  if (!enteredPin || !storedValue) return false;
+  if (storedValue.startsWith(PBKDF2_PREFIX)) {
+    const rest = storedValue.slice(PBKDF2_PREFIX.length);
+    const [saltHex, expectedHex] = rest.split(":");
+    if (!saltHex || !expectedHex) return false;
+    const computed = await hashPinPbkdf2(enteredPin, saltHex);
+    const computedHex = computed.split(":")[3] || "";
+    return timingSafeEqual(computedHex, expectedHex);
+  }
+  return verifyPin(enteredPin, storedValue, legacySalt);
 }

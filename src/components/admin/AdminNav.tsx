@@ -20,7 +20,7 @@ import {
   ExternalLink,
   X,
 } from "lucide-react";
-import { CURRENT_SYSTEM_VERSION } from "@/lib/version/systemVersion";
+import { CURRENT_SYSTEM_VERSION } from "@/lib/version/systemVersionMeta";
 
 export type AdminTabId =
   | "dashboard"
@@ -224,6 +224,7 @@ export const AdminNav: React.FC<AdminNavProps> = ({
                   <BrutalistButton
                     key={tab.id}
                     variant={isActive ? "primary" : "ghost"}
+                    aria-current={isActive ? "page" : undefined}
                     onClick={() => {
                       onSelectTab(tab.id);
                       onCloseMobile?.();

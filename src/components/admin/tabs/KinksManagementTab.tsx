@@ -29,7 +29,7 @@ import {
   deleteKink,
   resetKinksToDefault,
 } from "@/lib/kinks/kinkAdminService";
-import { logAdminAction } from "@/lib/admin/adminService";
+import { logAdminAction } from "@/lib/admin/adminAuditLogger";
 import {
   Flame,
   Plus,

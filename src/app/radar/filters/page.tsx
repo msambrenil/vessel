@@ -231,7 +231,7 @@ export default function RadarFiltersPage() {
         }
       />
 
-      <main className="flex-1 px-3.5 sm:px-6 lg:px-8 py-4 space-y-4 pb-44 lg:pb-28 max-w-[2200px] mx-auto w-full">
+      <div className="flex-1 px-3.5 sm:px-6 lg:px-8 py-4 space-y-4 pb-44 lg:pb-28 max-w-[2200px] mx-auto w-full">
         {/* Bloque 1: Búsqueda rápida */}
         <section
           aria-label={pickLang(
@@ -665,7 +665,7 @@ export default function RadarFiltersPage() {
             </div>
           )}
         </StealthCard>
-      </main>
+      </div>
 
       <ScrollEdgeGlassMask
         edge="bottom"

@@ -2,7 +2,7 @@ import {
   CURRENT_SYSTEM_VERSION,
   SYSTEM_BUILD_TIMESTAMP,
   SYSTEM_BUILD_FORMATTED,
-} from "../../src/lib/version/systemVersion";
+} from "../../src/lib/version/systemVersionMeta";
 
 interface FirestoreNumericField {
   integerValue?: string;

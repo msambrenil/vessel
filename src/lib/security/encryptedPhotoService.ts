@@ -13,7 +13,7 @@ import React, { useState, useEffect } from "react";
 import { ref, uploadString, getDownloadURL } from "firebase/storage";
 import { storage } from "@/lib/firebase/config";
 import { compressImage } from "@/lib/firebase/storageService";
-import { getPublicEnv } from "@/lib/env";
+import { getPublicEnv, isFirebaseStorageEnabled } from "@/lib/env";
 
 const ENCRYPTED_PREFIX = "vessel-enc:v1:";
 const LEGACY_VAULT_SECRET = "vessel_server_e2ee_vault_2026";
@@ -37,8 +37,45 @@ export function getLocalSovereignPepper(): string {
   }
 }
 
-// Caché en memoria RAM (nunca en disco en claro) para renderizado instantáneo tras el primer descifrado
+// Caché LRU acotada en memoria RAM (nunca en disco en claro) para evitar crecimiento ilimitado
+const MAX_DECRYPTED_CACHE_ENTRIES = 60;
 const decryptedMemoryCache = new Map<string, string>();
+
+export function getCachedDecryptedPhoto(key: string): string | undefined {
+  const hit = decryptedMemoryCache.get(key);
+  if (hit !== undefined) {
+    // Refrescar orden LRU
+    decryptedMemoryCache.delete(key);
+    decryptedMemoryCache.set(key, hit);
+  }
+  return hit;
+}
+
+export function setCachedDecryptedPhoto(key: string, value: string): void {
+  if (decryptedMemoryCache.has(key)) {
+    decryptedMemoryCache.delete(key);
+  }
+  decryptedMemoryCache.set(key, value);
+  while (decryptedMemoryCache.size > MAX_DECRYPTED_CACHE_ENTRIES) {
+    const oldestKey = decryptedMemoryCache.keys().next().value;
+    if (oldestKey === undefined) break;
+    decryptedMemoryCache.delete(oldestKey);
+  }
+}
+
+export function clearDecryptedPhotoCache(): void {
+  decryptedMemoryCache.clear();
+}
+
+export function getDecryptedPhotoCacheSize(): number {
+  return decryptedMemoryCache.size;
+}
+
+function toArrayBufferView(bytes: Uint8Array): Uint8Array<ArrayBuffer> {
+  const copy = new Uint8Array(new ArrayBuffer(bytes.byteLength));
+  copy.set(bytes);
+  return copy;
+}
 
 function bytesToHex(buffer: Uint8Array | ArrayBuffer): string {
   const bytes = new Uint8Array(buffer);
@@ -100,7 +137,7 @@ async function deriveVaultAesKey(
   return crypto.subtle.deriveKey(
     {
       name: "PBKDF2",
-      salt: salt as unknown as BufferSource,
+      salt: toArrayBufferView(salt),
       iterations: 50000,
       hash: "SHA-256",
     },
@@ -141,13 +178,13 @@ export async function encryptPhotoDataUrl(
   const plaintextBytes = enc.encode(dataUrl);
 
   const cipherBuffer = await crypto.subtle.encrypt(
-    { name: "AES-GCM", iv: iv as unknown as BufferSource },
+    { name: "AES-GCM", iv: toArrayBufferView(iv) },
     key,
-    plaintextBytes as unknown as BufferSource
+    toArrayBufferView(plaintextBytes)
   );
 
   const envelope = `${ENCRYPTED_PREFIX}${bytesToHex(salt)}:${bytesToHex(iv)}:${arrayBufferToBase64(cipherBuffer)}`;
-  decryptedMemoryCache.set(envelope, dataUrl);
+  setCachedDecryptedPhoto(envelope, dataUrl);
   return envelope;
 }
 
@@ -161,7 +198,7 @@ export async function decryptVaultPhoto(
   if (!source) return "";
   if (!isEncryptedVaultPhoto(source)) return source;
 
-  const cached = decryptedMemoryCache.get(source);
+  const cached = getCachedDecryptedPhoto(source);
   if (cached) return cached;
 
   try {
@@ -208,26 +245,26 @@ export async function decryptVaultPhoto(
       try {
         const key = await deriveVaultAesKey(candidateUid, salt);
         const plainBuffer = await crypto.subtle.decrypt(
-          { name: "AES-GCM", iv: iv as unknown as BufferSource },
+          { name: "AES-GCM", iv: toArrayBufferView(iv) },
           key,
-          cipherBytes as unknown as BufferSource
+          toArrayBufferView(cipherBytes)
         );
         const dec = new TextDecoder();
         const decryptedDataUrl = dec.decode(plainBuffer);
-        decryptedMemoryCache.set(source, decryptedDataUrl);
+        setCachedDecryptedPhoto(source, decryptedDataUrl);
         return decryptedDataUrl;
       } catch {
         // Intento 2: Fallback retrocompatible para fotos cifradas con clave previa
         try {
           const legacyKey = await deriveVaultAesKey(candidateUid, salt, "", true);
           const plainBuffer = await crypto.subtle.decrypt(
-            { name: "AES-GCM", iv: iv as unknown as BufferSource },
+            { name: "AES-GCM", iv: toArrayBufferView(iv) },
             legacyKey,
-            cipherBytes as unknown as BufferSource
+            toArrayBufferView(cipherBytes)
           );
           const dec = new TextDecoder();
           const decryptedDataUrl = dec.decode(plainBuffer);
-          decryptedMemoryCache.set(source, decryptedDataUrl);
+          setCachedDecryptedPhoto(source, decryptedDataUrl);
           return decryptedDataUrl;
         } catch {
           // Probar siguiente UID candidato
@@ -265,39 +302,41 @@ export async function uploadAndEncryptVaultPhoto(
   // 1. Cifrar el contenido en el navegador (AES-GCM 256-bit)
   const encryptedEnvelope = await encryptPhotoDataUrl(rawDataUrl, uid);
 
-  // 2. Subir el sobre ya cifrado al servidor Firebase Storage (con timeout de 2.5s)
-  try {
-    const photoId = `enc_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-    const storagePath = `vessel_users/${uid || "anonymous"}/encrypted_vault/${photoId}.vessel.enc`;
-    const storageRef = ref(storage, storagePath);
+  // 2. Subir el sobre ya cifrado a Firebase Storage solo si el flag está habilitado (evita espera en plan gratis)
+  if (isFirebaseStorageEnabled()) {
+    try {
+      const photoId = `enc_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+      const storagePath = `vessel_users/${uid || "anonymous"}/encrypted_vault/${photoId}.vessel.enc`;
+      const storageRef = ref(storage, storagePath);
 
-    const uploadPromise = (async () => {
-      await uploadString(storageRef, encryptedEnvelope, "raw", {
-        contentType: "application/octet-stream",
-        customMetadata: {
-          encryption: "AES-GCM-256",
-          app: "vessel-vault",
-        },
-      });
-      const downloadUrl = await getDownloadURL(storageRef);
-      decryptedMemoryCache.set(downloadUrl, rawDataUrl);
-      return downloadUrl;
-    })();
+      const uploadPromise = (async () => {
+        await uploadString(storageRef, encryptedEnvelope, "raw", {
+          contentType: "application/octet-stream",
+          customMetadata: {
+            encryption: "AES-GCM-256",
+            app: "vessel-vault",
+          },
+        });
+        const downloadUrl = await getDownloadURL(storageRef);
+        setCachedDecryptedPhoto(downloadUrl, rawDataUrl);
+        return downloadUrl;
+      })();
 
-    const timeoutPromise = new Promise<null>((resolve) =>
-      setTimeout(() => resolve(null), 2200)
-    );
+      const timeoutPromise = new Promise<null>((resolve) =>
+        setTimeout(() => resolve(null), 2200)
+      );
 
-    const cloudUrl = await Promise.race([uploadPromise, timeoutPromise]);
-    if (cloudUrl) {
-      return {
-        encryptedPayload: cloudUrl,
-        isCloudStored: true,
-      };
+      const cloudUrl = await Promise.race([uploadPromise, timeoutPromise]);
+      if (cloudUrl) {
+        return {
+          encryptedPayload: cloudUrl,
+          isCloudStored: true,
+        };
+      }
+    } catch {
+      // Si el bucket de Storage no responde, el sobre cifrado AES-GCM 256 (`vessel-enc:v1:...`)
+      // se sincroniza directamente en el documento del servidor Firestore del usuario.
     }
-  } catch {
-    // Si el bucket de Storage no responde, el sobre cifrado AES-GCM 256 (`vessel-enc:v1:...`)
-    // se sincroniza directamente en el documento del servidor Firestore del usuario.
   }
 
   return {
@@ -326,7 +365,7 @@ export const VaultEncryptedImage: React.FC<VaultEncryptedImageProps> = ({
   const [resolvedSrc, setResolvedSrc] = useState<string>(() => {
     if (!src) return fallbackSrc;
     if (!isEncryptedVaultPhoto(src)) return src;
-    return decryptedMemoryCache.get(src) || fallbackSrc;
+    return getCachedDecryptedPhoto(src) || fallbackSrc;
   });
 
   useEffect(() => {
@@ -339,7 +378,7 @@ export const VaultEncryptedImage: React.FC<VaultEncryptedImageProps> = ({
       setResolvedSrc(src);
       return;
     }
-    const cached = decryptedMemoryCache.get(src);
+    const cached = getCachedDecryptedPhoto(src);
     if (cached) {
       setResolvedSrc(cached);
       return;

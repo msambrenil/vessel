@@ -150,9 +150,30 @@ export function DataTable<T>({
           {sortedData.map((row, idx) => (
             <tr
               key={rowKey(row, idx)}
+              tabIndex={onRowClick ? 0 : undefined}
               onClick={onRowClick ? () => onRowClick(row) : undefined}
+              onKeyDown={
+                onRowClick
+                  ? (e) => {
+                      const target = e.target as HTMLElement | null;
+                      if (
+                        target &&
+                        target !== e.currentTarget &&
+                        target.closest("button, a, input, select, textarea")
+                      ) {
+                        return;
+                      }
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        onRowClick(row);
+                      }
+                    }
+                  : undefined
+              }
               className={`transition-colors ${
-                onRowClick ? "cursor-pointer hover:bg-obsidian-hover/45" : "hover:bg-obsidian-hover/25"
+                onRowClick
+                  ? "cursor-pointer hover:bg-obsidian-hover/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+                  : "hover:bg-obsidian-hover/25"
               } ${rowClassName?.(row) || ""}`.trim()}
             >
               {columns.map((col) => (

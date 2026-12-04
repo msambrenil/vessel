@@ -11,6 +11,7 @@ import {
 import { BrutalistHeader } from "@/components/brand/BrutalistHeader";
 import { BrutalistNav } from "@/components/navigation/BrutalistNav";
 import { ModalHost } from "@/components/modals/ModalHost";
+import { RouteErrorBoundary } from "@/components/shell/RouteErrorBoundary";
 import { BetaVipGateScreen } from "@/components/auth/BetaVipGateScreen";
 import { VesselLogo } from "@/components/brand/VesselLogo";
 import { LiquidGlassFilters } from "@/components/ui/LiquidGlassFilters";
@@ -484,6 +485,14 @@ export function AppShell({ children, activeViewOverride }: AppShellProps) {
         >
           <SpatialAmbientCanvas disabled={isBatteryCritical} />
 
+          {/* Skip link accesible para teclado */}
+          <a
+            href="#main-content"
+            className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[120] focus:px-4 focus:py-2 focus:rounded-xl focus:bg-electricViolet focus:text-white focus:text-xs focus:font-semibold focus:shadow-lg"
+          >
+            Saltar al contenido principal
+          </a>
+
           {/* Full-Width Responsive Container */}
           <div
             className={`w-full max-w-[2200px] mx-auto flex flex-col flex-1 relative z-10 ${
@@ -498,7 +507,9 @@ export function AppShell({ children, activeViewOverride }: AppShellProps) {
 
             {/* Route Content */}
             <main
-              className={`flex-1 flex flex-col view-transition-container px-0 ${
+              id="main-content"
+              tabIndex={-1}
+              className={`flex-1 flex flex-col view-transition-container px-0 focus:outline-none ${
                 isViewportLocked
                   ? "h-full max-h-full min-h-0 overflow-hidden pb-0 lg:p-4 lg:pl-0"
                   : !showPrimaryNav
@@ -510,16 +521,18 @@ export function AppShell({ children, activeViewOverride }: AppShellProps) {
                   : "vessel-pb-dock lg:pb-8"
               }`}
             >
-              {isViewportLocked ? (
-                <div
-                  data-testid="desktop-floating-stage"
-                  className="flex-1 flex flex-col min-h-0 h-full max-h-full w-full lg:rounded-[28px] lg:overflow-hidden lg:bg-obsidian-surface/55 lg:backdrop-blur-md lg:ring-1 lg:ring-inset lg:ring-glass-rim/55 lg:shadow-[var(--vessel-glass-chrome-shadow)]"
-                >
-                  {children}
-                </div>
-              ) : (
-                children
-              )}
+              <RouteErrorBoundary scope="AppRoute" resetKey={pathname}>
+                {isViewportLocked ? (
+                  <div
+                    data-testid="desktop-floating-stage"
+                    className="flex-1 flex flex-col min-h-0 h-full max-h-full w-full lg:rounded-[28px] lg:overflow-hidden lg:bg-obsidian-surface/55 lg:backdrop-blur-md lg:ring-1 lg:ring-inset lg:ring-glass-rim/55 lg:shadow-[var(--vessel-glass-chrome-shadow)]"
+                  >
+                    {children}
+                  </div>
+                ) : (
+                  children
+                )}
+              </RouteErrorBoundary>
             </main>
 
             {/* Tactical Bottom Mini-Dock for Active Telemetry Banners in Thumb Zone */}

@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useMemo, useCallback, useRef, useEffect } from "react";
 import type { ItsExposureAlert } from "@/types/vessel";
+import { requestRespectBoost } from "@/lib/firebase/entitlementsClient";
 import {
   I18nProvider,
   useI18n,
@@ -145,7 +146,24 @@ const VesselContextBridge: React.FC<{
     };
     respectBoostRef.current = () => {
       const currentScore = myProfile.respectScore || 70;
-      updateMyProfile({ respectScore: Math.min(100, currentScore + 5) });
+      const optimisticScore = Math.min(100, currentScore + 5);
+      updateMyProfile({ respectScore: optimisticScore });
+      requestRespectBoost(5, "encounter")
+        .then((res) => {
+          if (
+            res.ok &&
+            typeof res.respectScore === "number" &&
+            (res.respectScore !== optimisticScore || typeof res.isAntiGhost === "boolean")
+          ) {
+            updateMyProfile({
+              respectScore: res.respectScore,
+              ...(typeof res.isAntiGhost === "boolean"
+                ? { isAntiGhost: res.isAntiGhost }
+                : {}),
+            });
+          }
+        })
+        .catch(() => {});
     };
   }, [myProfile.respectScore, updateMyProfile, revokeVaultAccess, sendChatMessage, sendChatMessageRef, revokeVaultRef, respectBoostRef]);
 

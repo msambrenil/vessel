@@ -22,7 +22,7 @@ import {
   Moon,
 } from "lucide-react";
 import { AdminTabId } from "@/components/admin/AdminNav";
-import { CURRENT_SYSTEM_VERSION } from "@/lib/version/systemVersion";
+import { CURRENT_SYSTEM_VERSION } from "@/lib/version/systemVersionMeta";
 
 interface AdminHeaderProps {
   currentStaff: StaffMember;

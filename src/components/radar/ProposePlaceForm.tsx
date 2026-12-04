@@ -217,7 +217,7 @@ export const ProposePlaceForm: React.FC<ProposePlaceFormProps> = ({
         />
 
         {/* Contenido a ancho completo desktop alineado con SubrouteGlassHeader */}
-        <main className="flex-1 w-full max-w-[2200px] mx-auto px-3.5 sm:px-6 lg:px-8 py-4 vessel-pb-dock lg:pb-10">
+        <div className="flex-1 w-full max-w-[2200px] mx-auto px-3.5 sm:px-6 lg:px-8 py-4 vessel-pb-dock lg:pb-10">
           <div className="w-full satin-surface-card border-0 rounded-2xl sm:rounded-3xl p-4 sm:p-7 space-y-5">
             {/* Cabecera contextual dentro de la tarjeta */}
             <div className="border-b border-glass-rim pb-3.5 flex items-start justify-between gap-3">
@@ -243,7 +243,7 @@ export const ProposePlaceForm: React.FC<ProposePlaceFormProps> = ({
 
             {formFields}
           </div>
-        </main>
+        </div>
       </div>
     );
   }

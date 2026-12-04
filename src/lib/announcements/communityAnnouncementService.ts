@@ -3,7 +3,7 @@
 import { doc, onSnapshot, setDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase/config";
 import { sanitizeForFirestore } from "@/lib/firebase/firestoreSanitizer";
-import { logAdminAction } from "@/lib/admin/adminService";
+import { logAdminAction } from "@/lib/admin/adminAuditLogger";
 import { getLocalTodayIso } from "@/lib/calendar/dateLocale";
 import {
   getActiveAppMode,

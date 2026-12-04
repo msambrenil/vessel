@@ -1,6 +1,8 @@
 import React from "react";
 import { AlertTriangle, RefreshCw, Radio } from "lucide-react";
 import { StealthBadge, StealthButton, StealthCard } from "@/components/ui";
+import { isDev } from "@/lib/env";
+import { reportAppError } from "@/lib/observability/errorReporter";
 import {
   buildCacheBustedUrl,
   canTriggerReload,
@@ -15,6 +17,7 @@ interface GlobalErrorBoundaryProps {
 
 interface GlobalErrorBoundaryState {
   error: Error | null;
+  errorId: string | null;
 }
 
 /**
@@ -27,15 +30,18 @@ export class GlobalErrorBoundary extends React.Component<
 > {
   constructor(props: GlobalErrorBoundaryProps) {
     super(props);
-    this.state = { error: null };
+    this.state = { error: null, errorId: null };
   }
 
-  static getDerivedStateFromError(error: Error): GlobalErrorBoundaryState {
+  static getDerivedStateFromError(error: Error): Partial<GlobalErrorBoundaryState> {
     return { error };
   }
 
   componentDidCatch(error: Error, info: React.ErrorInfo): void {
-    console.error("[VESSEL Recovery Engine] Error capturado por GlobalErrorBoundary:", error, info);
+    const report = reportAppError("GlobalErrorBoundary", error, {
+      componentStack: info.componentStack,
+    });
+    this.setState({ errorId: report.id });
     if (
       typeof window !== "undefined" &&
       !isDevEnvironment() &&
@@ -49,7 +55,7 @@ export class GlobalErrorBoundary extends React.Component<
   }
 
   private handleReset = () => {
-    this.setState({ error: null });
+    this.setState({ error: null, errorId: null });
   };
 
   private handleClearCacheAndReload = () => {
@@ -92,7 +98,7 @@ export class GlobalErrorBoundary extends React.Component<
             </p>
           </div>
 
-          {error.message && (
+          {(this.state.errorId || (isDev() && error.message)) && (
             <StealthCard
               tone="deep"
               padding="sm"
@@ -103,9 +109,16 @@ export class GlobalErrorBoundary extends React.Component<
               <span className="text-[11px] font-sans font-semibold text-glass-muted block mb-1">
                 Diagnóstico técnico
               </span>
-              <p className="text-[11px] font-mono text-glass-secondary break-words line-clamp-3">
-                {error.message}
-              </p>
+              {this.state.errorId && (
+                <p className="text-[11px] font-mono text-glass-secondary break-words">
+                  Referencia: {this.state.errorId}
+                </p>
+              )}
+              {isDev() && error.message && (
+                <p className="text-[11px] font-mono text-glass-muted break-words line-clamp-3 mt-1">
+                  {error.message}
+                </p>
+              )}
             </StealthCard>
           )}
 

@@ -51,9 +51,9 @@ export default function AccountSettingsPage() {
         )}
       />
 
-      <main className="flex-1 px-3.5 sm:px-6 lg:px-8 py-4 space-y-4 vessel-pb-dock lg:pb-10 max-w-[2200px] w-full mx-auto">
+      <div className="flex-1 px-3.5 sm:px-6 lg:px-8 py-4 space-y-4 vessel-pb-dock lg:pb-10 max-w-[2200px] w-full mx-auto">
         <AppSettingsSection />
-      </main>
+      </div>
     </div>
   );
 }

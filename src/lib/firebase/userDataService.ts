@@ -34,6 +34,9 @@ export interface FullUserDataPayload {
   albums?: UserAlbum[];
   bodyState?: BodyState;
   userPlan?: UserSubscriptionTier;
+  isUnlimited?: boolean;
+  respectScore?: number;
+  isAntiGhost?: boolean;
   appSettings?: Partial<AppSettings>;
   boundaries?: Record<string, UserBoundarySetting>;
   dossiers?: Record<string, ProfileDossier>;
@@ -45,6 +48,14 @@ export interface FullUserDataPayload {
   hostCard?: HostCardInfo;
   exitProtocol?: ExitProtocol;
   favoriteProfileIds?: string[];
+}
+
+function stripProtectedUserFields(payload: FullUserDataPayload): FullUserDataPayload {
+  const safePayload: FullUserDataPayload = { ...payload };
+  delete safePayload.userPlan;
+  delete safePayload.isUnlimited;
+  delete safePayload.respectScore;
+  return safePayload;
 }
 
 /**
@@ -70,6 +81,9 @@ export const subscribeToFullUserData = (
           albums: cloudData.albums,
           bodyState: cloudData.bodyState,
           userPlan: cloudData.userPlan,
+          isUnlimited: cloudData.isUnlimited,
+          respectScore: cloudData.respectScore,
+          isAntiGhost: cloudData.isAntiGhost,
           appSettings: cloudData.appSettings,
           boundaries: cloudData.boundaries,
           dossiers: cloudData.dossiers,
@@ -85,7 +99,9 @@ export const subscribeToFullUserData = (
       } else {
         // Primera vez que se conecta este UID: sembramos sus datos en Firestore
         try {
-          const sanitizedPayload = sanitizeForFirestore(initialFallback);
+          const sanitizedPayload = sanitizeForFirestore(
+            stripProtectedUserFields(initialFallback)
+          );
           await setDoc(
             userRef,
             {
@@ -119,7 +135,7 @@ export const saveFullUserDataToCloud = async (
 
   try {
     const userRef = doc(db, USERS_COLLECTION, uid);
-    const sanitizedPayload = sanitizeForFirestore(payload);
+    const sanitizedPayload = sanitizeForFirestore(stripProtectedUserFields(payload));
     await setDoc(
       userRef,
       {

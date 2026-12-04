@@ -277,7 +277,7 @@ export default function AccountSecurityPage() {
       />
 
       {/* Contenido Principal — Jerarquía por importancia clínica y operativa */}
-      <main className="flex-1 px-3.5 sm:px-6 lg:px-8 py-4 space-y-5 vessel-pb-dock lg:pb-10 max-w-[2200px] w-full mx-auto">
+      <div className="flex-1 px-3.5 sm:px-6 lg:px-8 py-4 space-y-5 vessel-pb-dock lg:pb-10 max-w-[2200px] w-full mx-auto">
         {/* 0. RESUMEN RÁPIDO DE PROTECCIÓN (Interactive 1-tap jump to section) */}
         {showAll && (
           <section
@@ -547,7 +547,7 @@ export default function AccountSecurityPage() {
             <BoundariesListCard />
           </section>
         )}
-      </main>
+      </div>
     </div>
   );
 }

@@ -372,6 +372,7 @@ export const BrutalistNav: React.FC<BrutalistNavProps> = ({
         "Navegação Principal do VESSEL"
       )}
       aria-hidden={isHiddenByKeyboard || undefined}
+      inert={isHiddenByKeyboard || undefined}
       data-keyboard-hidden={isHiddenByKeyboard ? "true" : undefined}
       className={`fixed bottom-0 left-0 right-0 z-40 px-2 sm:px-4 lg:top-4 lg:bottom-4 lg:left-4 lg:right-auto lg:w-[84px] xl:w-[192px] lg:px-0 lg:pb-0 pointer-events-none pb-[max(env(safe-area-inset-bottom,0px),10px)] select-none transition-[transform,opacity] duration-200 ease-out ${
         isHiddenByKeyboard

@@ -93,9 +93,9 @@ export const BrutalistModal: React.FC<BrutalistModalProps> = ({
     onCloseRef.current = onClose;
   }, [onClose]);
 
-  // Accessible Focus Trap, Restoration, and Escape handler
+  // Accessible Focus Trap, Restoration, and Escape handler (disabled in embedded route mode)
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || variant === "embedded" || embedded) return;
 
     if (typeof document !== "undefined") {
       previousActiveElement.current = document.activeElement as HTMLElement;
@@ -156,7 +156,7 @@ export const BrutalistModal: React.FC<BrutalistModalProps> = ({
         previousActiveElement.current.focus();
       }
     };
-  }, [isOpen]);
+  }, [isOpen, variant, embedded]);
 
   useEffect(() => {
     if (isOpen && variant !== "embedded" && !embedded) {

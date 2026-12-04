@@ -6,7 +6,7 @@ import {
   CURRENT_SYSTEM_VERSION,
   SYSTEM_BUILD_TIMESTAMP,
   SYSTEM_BUILD_FORMATTED,
-} from "@/lib/version/systemVersion";
+} from "@/lib/version/systemVersionMeta";
 import {
   subscribeToSystemControl,
   DEFAULT_SYSTEM_CONTROL_STATE,

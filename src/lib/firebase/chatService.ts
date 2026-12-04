@@ -12,6 +12,7 @@ import {
   where,
   onSnapshot,
   query,
+  limit,
   serverTimestamp,
   Unsubscribe,
 } from "firebase/firestore";
@@ -145,7 +146,7 @@ export const subscribeToUserActiveChats = (
   }
 
   const chatsRef = collection(db, CHATS_COLLECTION);
-  const q = query(chatsRef, where("participants", "array-contains", myUid));
+  const q = query(chatsRef, where("participants", "array-contains", myUid), limit(200));
 
   return onSnapshot(
     q,

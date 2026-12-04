@@ -615,7 +615,7 @@ export function subscribeToUserGroupPrefs(
     return () => {};
   }
 
-  const prefsRef = collection(db, "vessel_users", uid, "group_prefs");
+  const prefsRef = query(collection(db, "vessel_users", uid, "group_prefs"), limit(100));
   return onSnapshot(
     prefsRef,
     (snapshot) => {

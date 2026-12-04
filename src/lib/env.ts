@@ -11,6 +11,7 @@ export type PublicEnvKey =
   | "FIREBASE_AUTH_DOMAIN"
   | "FIREBASE_PROJECT_ID"
   | "FIREBASE_STORAGE_BUCKET"
+  | "FIREBASE_STORAGE_ENABLED"
   | "FIREBASE_MESSAGING_SENDER_ID"
   | "FIREBASE_APP_ID"
   | "FIREBASE_DATABASE_ID"
@@ -27,6 +28,8 @@ function getStaticMetaEnv(key: PublicEnvKey): string | undefined {
       return import.meta.env?.VITE_FIREBASE_PROJECT_ID ?? import.meta.env?.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
     case "FIREBASE_STORAGE_BUCKET":
       return import.meta.env?.VITE_FIREBASE_STORAGE_BUCKET ?? import.meta.env?.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET;
+    case "FIREBASE_STORAGE_ENABLED":
+      return import.meta.env?.VITE_FIREBASE_STORAGE_ENABLED ?? import.meta.env?.NEXT_PUBLIC_FIREBASE_STORAGE_ENABLED;
     case "FIREBASE_MESSAGING_SENDER_ID":
       return (
         import.meta.env?.VITE_FIREBASE_MESSAGING_SENDER_ID ??
@@ -52,6 +55,11 @@ export function getPublicEnv(key: PublicEnvKey): string | undefined {
   }
   const fromMeta = getStaticMetaEnv(key);
   return typeof fromMeta === "string" && fromMeta !== "" ? fromMeta : undefined;
+}
+
+export function isFirebaseStorageEnabled(): boolean {
+  const raw = (getPublicEnv("FIREBASE_STORAGE_ENABLED") || "").trim().toLowerCase();
+  return raw === "true" || raw === "1";
 }
 
 export function getServerEnv(key: string): string | undefined {

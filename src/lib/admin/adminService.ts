@@ -22,11 +22,43 @@ import {
 import { VesselProfile } from "@/types/vessel";
 import { isGhostOrMockProfile } from "@/lib/firebase/matrixService";
 import { DEFAULT_FALLBACK_COORDINATES } from "@/lib/geo/GeospatialEngine";
-import { collection, doc, setDoc, deleteDoc, getDocs, onSnapshot, Unsubscribe } from "firebase/firestore";
+import {
+  collection,
+  doc,
+  setDoc,
+  deleteDoc,
+  getDocs,
+  onSnapshot,
+  query,
+  limit,
+  writeBatch,
+  Unsubscribe,
+} from "firebase/firestore";
 import { db } from "@/lib/firebase/config";
 import { sanitizeForFirestore } from "@/lib/firebase/firestoreSanitizer";
 import { updateModerationReportInCloud } from "@/lib/firebase/reportService";
 import { getPublicEnv, getServerEnv } from "@/lib/env";
+import {
+  getDeletedUserIds,
+  recordDeletedUserId,
+  isDeletedUserId,
+} from "@/lib/storage/deletedUsersRegistry";
+import {
+  INITIAL_AUDIT_LOGS,
+  getAdminAuditLogs,
+  logAdminAction,
+  subscribeToAdminAuditLogs,
+} from "@/lib/admin/adminAuditLogger";
+
+export {
+  getDeletedUserIds,
+  recordDeletedUserId,
+  isDeletedUserId,
+  INITIAL_AUDIT_LOGS,
+  getAdminAuditLogs,
+  logAdminAction,
+  subscribeToAdminAuditLogs,
+};
 
 export const DEFAULT_STAFF_MEMBERS: StaffMember[] = [
   {
@@ -108,28 +140,7 @@ export const INITIAL_MOCK_REPORTS: ModerationReport[] = [
   },
 ];
 
-export const INITIAL_AUDIT_LOGS: AdminAuditLogEntry[] = [
-  {
-    id: "aud-001",
-    timestamp: "Hoy, 01:15",
-    operatorId: "staff-01",
-    operatorName: "ALEX // COMMAND_ROOT",
-    operatorRole: "superadmin",
-    action: "STAFF_CREATED",
-    details: "Inicialización del sistema de consola táctica VESSEL OPS.",
-  },
-  {
-    id: "aud-002",
-    timestamp: "Hoy, 00:30",
-    operatorId: "staff-02",
-    operatorName: "VAL // TRUST_LEAD",
-    operatorRole: "moderator",
-    action: "USER_VERIFIED",
-    targetUserId: "usr-001",
-    targetUserCodename: "MATÍAS // TOP",
-    details: "Aprobación de verificación biométrica 3D con 99.8% de confianza facial.",
-  },
-];
+// INITIAL_AUDIT_LOGS re-exportado desde @/lib/admin/adminAuditLogger
 
 /* -------------------------------------------------------------
  * GESTIÓN DE PERSONAL & SESIÓN (RBAC) & AUTORIZACIÓN
@@ -153,8 +164,8 @@ export const checkIsAdminAuthorized = (
 
   const envEmails = getPublicEnv("ADMIN_EMAILS");
   const allowedEmails = envEmails
-    ? envEmails.split(",").map((e) => e.trim().toLowerCase())
-    : ["admin@vessel.network", "ojitos@vessel.app", "msambrenil@gmail.com"];
+    ? envEmails.split(",").map((e) => e.trim().toLowerCase()).filter(Boolean)
+    : ["admin@vessel.network", "ojitos@vessel.app"];
 
   return Boolean(
     userEmail && allowedEmails.includes(userEmail.trim().toLowerCase())
@@ -208,7 +219,7 @@ export const getStaffMembers = (
     }
 
     // Inicialización del Fundador como Superadmin principal en Modo Real
-    const founderEmail = authUser?.email || "msambrenil@gmail.com";
+    const founderEmail = authUser?.email || "admin@vessel.network";
     const founderName =
       authUser?.displayName?.toUpperCase() ||
       `${founderEmail.split("@")[0].toUpperCase()} // COMMAND_ROOT`;
@@ -255,12 +266,18 @@ export const saveStaffMembers = (
 ): void => {
   saveToStorage(STORAGE_KEYS.STAFF_MEMBERS, staff, mode);
 
-  if (mode === "real" && typeof window !== "undefined") {
-    for (const member of staff) {
-      const staffRef = doc(db, STAFF_COLLECTION, member.id);
-      setDoc(staffRef, sanitizeForFirestore(member), { merge: true }).catch((err) =>
-        console.warn("[VESSEL Admin] Error sincronizando miembro de staff en Firestore:", err)
+  if (mode === "real" && typeof window !== "undefined" && db && ("app" in db || "type" in db)) {
+    try {
+      const batch = writeBatch(db);
+      for (const member of staff) {
+        const staffRef = doc(db, STAFF_COLLECTION, member.id);
+        batch.set(staffRef, sanitizeForFirestore(member), { merge: true });
+      }
+      void batch.commit().catch((err) =>
+        console.warn("[VESSEL Admin] Error sincronizando staff en Firestore:", err)
       );
+    } catch (err) {
+      console.warn("[VESSEL Admin] Error preparando batch de staff:", err);
     }
   }
 };
@@ -323,30 +340,7 @@ export const setActiveStaffSession = (
  * REGISTRO DE AUDITORÍA (AUDIT TRAIL)
  * ------------------------------------------------------------- */
 
-export const getAdminAuditLogs = (mode: "test" | "real" = getActiveAppMode()): AdminAuditLogEntry[] => {
-  const logs = loadFromStorage<AdminAuditLogEntry[]>(STORAGE_KEYS.ADMIN_AUDIT, [], mode);
-  if (!logs || logs.length === 0) {
-    return mode === "test" ? INITIAL_AUDIT_LOGS : [];
-  }
-  return logs;
-};
-
-export const logAdminAction = (
-  entry: Omit<AdminAuditLogEntry, "id" | "timestamp">
-): AdminAuditLogEntry => {
-  const currentLogs = getAdminAuditLogs();
-  const now = new Date();
-  const timeStr = `${now.getHours().toString().padStart(2, "0")}:${now.getMinutes().toString().padStart(2, "0")}`;
-  const newEntry: AdminAuditLogEntry = {
-    ...entry,
-    id: `aud-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
-    timestamp: `Hoy, ${timeStr}`,
-  };
-
-  const updated = [newEntry, ...currentLogs.slice(0, 199)];
-  saveToStorage(STORAGE_KEYS.ADMIN_AUDIT, updated);
-  return newEntry;
-};
+// Auditoría delegada y re-exportada desde @/lib/admin/adminAuditLogger
 
 /* -------------------------------------------------------------
  * REPORTES DE MODERACIÓN
@@ -493,28 +487,7 @@ export const isTestOrMockProfile = (
   return isGhostOrMockProfile(p);
 };
 
-/**
- * Registro de IDs de usuarios eliminados definitivamente por administradores (Tombstones).
- * Previene que perfiles cacheados en localStorage o en memoria revivan usuarios eliminados.
- */
-export const getDeletedUserIds = (mode: AppMode = getActiveAppMode()): string[] => {
-  return loadFromStorage<string[]>(STORAGE_KEYS.DELETED_USER_IDS, [], mode) || [];
-};
-
-export const recordDeletedUserId = (userId: string, mode: AppMode = getActiveAppMode()): void => {
-  if (!userId) return;
-  const current = getDeletedUserIds(mode);
-  if (!current.includes(userId)) {
-    const updated = [...current, userId];
-    saveToStorage(STORAGE_KEYS.DELETED_USER_IDS, updated, mode);
-  }
-};
-
-export const isDeletedUserId = (userId?: string | null, mode: AppMode = getActiveAppMode()): boolean => {
-  if (!userId) return false;
-  const list = getDeletedUserIds(mode);
-  return list.includes(userId);
-};
+// Tombstones delegados y re-exportados desde @/lib/storage/deletedUsersRegistry
 
 export const getManagedProfiles = (
   mode: "test" | "real" = getActiveAppMode(),
@@ -588,7 +561,7 @@ export const fetchRealUsersFromCloud = async (): Promise<ManagedUserProfile[]> =
   if (typeof window === "undefined" || !db) return [];
   try {
     const deletedIds = new Set(getDeletedUserIds("real"));
-    const profilesCol = collection(db, "vessel_profiles");
+    const profilesCol = query(collection(db, "vessel_profiles"), limit(300));
     const snap = await getDocs(profilesCol);
     if (!snap.empty) {
       const savedRealOverrides = loadFromStorage<ManagedUserProfile[]>(STORAGE_KEYS.CUSTOM_PROFILES, [], "real");
@@ -647,7 +620,7 @@ export const subscribeToRealUsersForAdmin = (
   onUpdate: (users: ManagedUserProfile[]) => void
 ): Unsubscribe => {
   if (typeof window === "undefined" || !db) return () => {};
-  const profilesCol = collection(db, "vessel_profiles");
+  const profilesCol = query(collection(db, "vessel_profiles"), limit(300));
   return onSnapshot(
     profilesCol,
     (snapshot) => {
@@ -700,62 +673,133 @@ export const subscribeToRealUsersForAdmin = (
   );
 };
 
+/**
+ * Sincroniza atómicamente en Firestore O(1) únicamente el usuario modificado por Admin.
+ */
+async function syncSingleManagedProfileToCloud(profile: ManagedUserProfile): Promise<void> {
+  if (
+    typeof window === "undefined" ||
+    !db ||
+    !("app" in db || "type" in db) ||
+    isTestOrMockProfile(profile)
+  ) {
+    return;
+  }
+
+  try {
+    const batch = writeBatch(db);
+    const nowIso = new Date().toISOString();
+
+    batch.set(
+      doc(db, "vessel_profiles", profile.id),
+      sanitizeForFirestore({
+        moderationStatus: profile.moderationStatus,
+        moderationNotes: profile.moderationNotes,
+        suspendedUntil: profile.suspendedUntil,
+        bannedAt: profile.bannedAt,
+        respectScore: profile.respectScore,
+        isAntiGhost: profile.isAntiGhost,
+        isFogMode: profile.isFogMode,
+        forcedFogMode: profile.forcedFogMode,
+        verification: profile.verification,
+        userPlan: profile.userPlan,
+        isUnlimited: profile.isUnlimited,
+        hasSafetyAlert: profile.hasSafetyAlert,
+        updatedAt: nowIso,
+      }),
+      { merge: true }
+    );
+
+    batch.set(
+      doc(db, "vessel_users", profile.id),
+      sanitizeForFirestore({
+        userPlan: profile.userPlan,
+        isUnlimited: profile.isUnlimited,
+        updatedAt: nowIso,
+      }),
+      { merge: true }
+    );
+
+    if (profile.moderationStatus === "banned") {
+      batch.set(
+        doc(db, "vessel_blacklist", profile.id),
+        {
+          bannedAt: nowIso,
+          reason: profile.moderationNotes?.slice(-1)[0] || "Banned by admin",
+        },
+        { merge: true }
+      );
+    }
+
+    await batch.commit();
+  } catch (err) {
+    console.warn("[VESSEL Admin] Error sincronizando perfil único en Firestore:", err);
+  }
+}
+
+function persistManagedProfilesLocally(
+  profiles: ManagedUserProfile[],
+  mode: AppMode = getActiveAppMode()
+): ManagedUserProfile[] {
+  const cleanProfiles =
+    mode === "real" ? profiles.filter((p) => !isTestOrMockProfile(p)) : profiles;
+  saveToStorage(STORAGE_KEYS.CUSTOM_PROFILES, cleanProfiles, mode);
+  return cleanProfiles;
+}
+
 export const saveManagedProfiles = (
   profiles: ManagedUserProfile[],
   mode: AppMode = getActiveAppMode()
 ): void => {
-  const cleanProfiles = mode === "real" ? profiles.filter((p) => !isTestOrMockProfile(p)) : profiles;
-  saveToStorage(STORAGE_KEYS.CUSTOM_PROFILES, cleanProfiles, mode);
+  const cleanProfiles = persistManagedProfilesLocally(profiles, mode);
 
-  if (mode === "real" && typeof window !== "undefined") {
-    for (const profile of cleanProfiles) {
-      if (isTestOrMockProfile(profile)) continue;
+  if (mode === "real" && typeof window !== "undefined" && db && ("app" in db || "type" in db)) {
+    const CHUNK_SIZE = 150;
+    for (let i = 0; i < cleanProfiles.length; i += CHUNK_SIZE) {
+      const slice = cleanProfiles.slice(i, i + CHUNK_SIZE);
       try {
-        const profileRef = doc(db, "vessel_profiles", profile.id);
-        const userRef = doc(db, "vessel_users", profile.id);
-        setDoc(
-          profileRef,
-          sanitizeForFirestore({
-            moderationStatus: profile.moderationStatus,
-            respectScore: profile.respectScore,
-            isAntiGhost: profile.isAntiGhost,
-            isFogMode: profile.isFogMode,
-            verification: profile.verification,
-            userPlan: profile.userPlan,
-            isUnlimited: profile.isUnlimited,
-          }),
-          { merge: true }
-        ).catch((err) =>
-          console.warn("[VESSEL Admin] Error sincronizando perfil en Firestore:", err)
-        );
-
-        setDoc(
-          userRef,
-          sanitizeForFirestore({
-            userPlan: profile.userPlan,
-            isUnlimited: profile.isUnlimited,
-            updatedAt: new Date().toISOString(),
-          }),
-          { merge: true }
-        ).catch((err) =>
-          console.warn("[VESSEL Admin] Error sincronizando userPlan en vessel_users:", err)
-        );
-
-        if (profile.moderationStatus === "banned") {
-          const blacklistRef = doc(db, "vessel_blacklist", profile.id);
-          setDoc(
-            blacklistRef,
-            {
-              bannedAt: new Date().toISOString(),
-              reason: profile.moderationNotes?.slice(-1)[0] || "Banned by admin",
-            },
+        const batch = writeBatch(db);
+        for (const profile of slice) {
+          if (isTestOrMockProfile(profile)) continue;
+          batch.set(
+            doc(db, "vessel_profiles", profile.id),
+            sanitizeForFirestore({
+              moderationStatus: profile.moderationStatus,
+              respectScore: profile.respectScore,
+              isAntiGhost: profile.isAntiGhost,
+              isFogMode: profile.isFogMode,
+              forcedFogMode: profile.forcedFogMode,
+              verification: profile.verification,
+              userPlan: profile.userPlan,
+              isUnlimited: profile.isUnlimited,
+            }),
             { merge: true }
-          ).catch((err) =>
-            console.warn("[VESSEL Admin] Error registrando en blacklist:", err)
           );
+          batch.set(
+            doc(db, "vessel_users", profile.id),
+            sanitizeForFirestore({
+              userPlan: profile.userPlan,
+              isUnlimited: profile.isUnlimited,
+              updatedAt: new Date().toISOString(),
+            }),
+            { merge: true }
+          );
+          if (profile.moderationStatus === "banned") {
+            batch.set(
+              doc(db, "vessel_blacklist", profile.id),
+              {
+                bannedAt: new Date().toISOString(),
+                reason: profile.moderationNotes?.slice(-1)[0] || "Banned by admin",
+              },
+              { merge: true }
+            );
+          }
         }
+        void batch.commit().catch((err) =>
+          console.warn("[VESSEL Admin] Error sincronizando lote en Firestore:", err)
+        );
       } catch (err) {
-        console.warn("[VESSEL Admin] Excepción sincronizando perfil en Firestore:", err);
+        console.warn("[VESSEL Admin] Excepción preparando lote en Firestore:", err);
       }
     }
   }
@@ -786,7 +830,10 @@ export const applyUserModeration = (
   };
 
   profiles[index] = updated;
-  saveManagedProfiles(profiles, mode);
+  persistManagedProfilesLocally(profiles, mode);
+  if (mode === "real") {
+    void syncSingleManagedProfileToCloud(updated);
+  }
 
   logAdminAction({
     operatorId: operator.id,
@@ -831,7 +878,10 @@ export const adjustUserKarma = (
   };
 
   profiles[index] = updated;
-  saveManagedProfiles(profiles, mode);
+  persistManagedProfilesLocally(profiles, mode);
+  if (mode === "real") {
+    void syncSingleManagedProfileToCloud(updated);
+  }
 
   logAdminAction({
     operatorId: operator.id,
@@ -874,7 +924,10 @@ export const verifyUserProfile = (
   };
 
   profiles[index] = updated;
-  saveManagedProfiles(profiles, mode);
+  persistManagedProfilesLocally(profiles, mode);
+  if (mode === "real") {
+    void syncSingleManagedProfileToCloud(updated);
+  }
 
   logAdminAction({
     operatorId: operator.id,
@@ -910,7 +963,10 @@ export const toggleUserForcedFogMode = (
   };
 
   profiles[index] = updated;
-  saveManagedProfiles(profiles, mode);
+  persistManagedProfilesLocally(profiles, mode);
+  if (mode === "real") {
+    void syncSingleManagedProfileToCloud(updated);
+  }
 
   logAdminAction({
     operatorId: operator.id,
@@ -948,27 +1004,9 @@ export const changeUserPlan = (
   };
 
   profiles[index] = updated;
-  saveManagedProfiles(profiles, mode);
-
-  // Inmediata sincronización atómica con Firestore para ambos documentos (vessel_profiles y vessel_users)
-  if (mode === "real" && typeof window !== "undefined" && db && ("app" in db || "type" in db)) {
-    try {
-      const publicRef = doc(db, "vessel_profiles", userId);
-      const userRef = doc(db, "vessel_users", userId);
-      const payload = sanitizeForFirestore({
-        userPlan: tier,
-        isUnlimited,
-        updatedAt: new Date().toISOString(),
-      });
-      setDoc(publicRef, payload, { merge: true }).catch((err) =>
-        console.warn("[VESSEL Admin] Error actualizando plan en vessel_profiles:", err)
-      );
-      setDoc(userRef, payload, { merge: true }).catch((err) =>
-        console.warn("[VESSEL Admin] Error actualizando plan en vessel_users:", err)
-      );
-    } catch (err) {
-      console.warn("[VESSEL Admin] Error sincronizando membresía en Firestore:", err);
-    }
+  persistManagedProfilesLocally(profiles, mode);
+  if (mode === "real") {
+    void syncSingleManagedProfileToCloud(updated);
   }
 
   // Notificar al entorno cliente local en tiempo real si coincide con la misma sesión
@@ -1010,7 +1048,10 @@ export const clearUserDuressAlert = (
   };
 
   profiles[index] = updated;
-  saveManagedProfiles(profiles, mode);
+  persistManagedProfilesLocally(profiles, mode);
+  if (mode === "real") {
+    void syncSingleManagedProfileToCloud(updated);
+  }
 
   logAdminAction({
     operatorId: operator.id,

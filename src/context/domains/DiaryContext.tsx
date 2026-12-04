@@ -95,6 +95,15 @@ export interface DiaryContextType {
   revokeVaultAccess: (vaultId: string) => void;
 }
 
+interface CloudHydrationEventDetail {
+  uid: string;
+  cloudData?: {
+    prepControl?: PrepControlState;
+    doxyPepTrackers?: DoxyPepTracker[];
+    diaryEntries?: DiaryEntry[];
+  };
+}
+
 const DiaryContext = createContext<DiaryContextType | undefined>(undefined);
 
 interface DiaryProviderProps {
@@ -187,29 +196,25 @@ export const DiaryProvider: React.FC<DiaryProviderProps> = ({
     };
 
     const handleCloudHydrated = (e: Event) => {
-      const detail = (
-        e as CustomEvent<{
-          uid: string;
-          cloudData?: {
-            prepControl?: PrepControlState;
-            doxyPepTrackers?: DoxyPepTracker[];
-            diaryEntries?: DiaryEntry[];
-          };
-        }>
-      ).detail;
-      const cloud = detail?.cloudData;
-      if (!cloud) return;
-      if (cloud.prepControl) {
-        setPrepControl(cloud.prepControl);
-        saveToStorage(STORAGE_KEYS.PREP_CONTROL, cloud.prepControl);
+      const detail = (e as CustomEvent<CloudHydrationEventDetail>).detail;
+      const cloudData = detail?.cloudData;
+      if (!cloudData) return;
+      const {
+        prepControl: cloudPrepControl,
+        doxyPepTrackers: cloudDoxyTrackers,
+        diaryEntries: cloudDiaryEntries,
+      } = cloudData;
+      if (cloudPrepControl) {
+        setPrepControl(cloudPrepControl);
+        saveToStorage(STORAGE_KEYS.PREP_CONTROL, cloudPrepControl);
       }
-      if (Array.isArray(cloud.doxyPepTrackers)) {
-        setDoxyPepTrackers(cloud.doxyPepTrackers);
-        saveToStorage(STORAGE_KEYS.DOXYPEP_TRACKERS, cloud.doxyPepTrackers);
+      if (Array.isArray(cloudDoxyTrackers)) {
+        setDoxyPepTrackers(cloudDoxyTrackers);
+        saveToStorage(STORAGE_KEYS.DOXYPEP_TRACKERS, cloudDoxyTrackers);
       }
-      if (Array.isArray(cloud.diaryEntries) && cloud.diaryEntries.length > 0) {
-        setDiaryEntries(cloud.diaryEntries);
-        saveToStorage(STORAGE_KEYS.DIARY, cloud.diaryEntries);
+      if (Array.isArray(cloudDiaryEntries) && cloudDiaryEntries.length > 0) {
+        setDiaryEntries(cloudDiaryEntries);
+        saveToStorage(STORAGE_KEYS.DIARY, cloudDiaryEntries);
       }
     };
 
