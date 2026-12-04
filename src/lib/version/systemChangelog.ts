@@ -2,6 +2,27 @@ import type { SystemVersionEntry } from "./systemVersionMeta";
 
 export const SYSTEM_CHANGELOG: SystemVersionEntry[] = [
   {
+    version: "v2.25.1",
+    releaseDate: "2026-12-04T00:37:00-03:00",
+    formattedDate: "04/12/2026, 00:37 ART",
+    title: "Hotfix Producción: Habilitación de Blob Workers en CSP y Fallback Geoespacial",
+    type: "bugfix",
+    modules: [
+      "Content Security Policy en Vercel (worker-src 'self' blob:)",
+      "Motor Geoespacial & Web Worker (proximityWorkerClient.ts)",
+      "Integración Firebase Auth / Avatares en Producción",
+    ],
+    description:
+      "Corrección de incidente en producción donde la directiva default-src 'self' del Content-Security-Policy bloqueaba el Web Worker blob: de proximidad, dejando el cálculo Haversine colgado sin fallback y vaciando la grilla del Radar en producción mientras funcionaba en local.",
+    changes: [
+      "CSP Vercel (worker-src & child-src): Se habilita 'self' blob: para Web Workers en vercel.json junto a orígenes legítimos de Google Auth/GStatic y WebSockets.",
+      "Fallback Resiliente en proximityWorkerClient.ts: Se agrega manejo de evento error, timeout de seguridad (1500 ms) y retorno sincrónico automático en computeBatchProximitySync() ante bloqueo o fallo del Worker.",
+      "Blindaje sin Colgados en RadarMatrix: Evita que la promesa de calculateBatchProximityOffMainThread quede pendiente ante restricciones de entorno o navegador.",
+      "Test de Regresión: Nuevo test en proximityWorkerClient.test.ts validando recuperación automática cuando el Worker emite un evento error.",
+    ],
+    isCurrent: true,
+  },
+  {
     version: "v2.25.0",
     releaseDate: "2026-12-04T00:31:00-03:00",
     formattedDate: "04/12/2026, 00:31 ART",
@@ -20,7 +41,7 @@ export const SYSTEM_CHANGELOG: SystemVersionEntry[] = [
       "Accesibilidad & Resiliencia: RouteErrorBoundary y errorReporter desacoplado, eliminación de <main> anidados con Skip Link hacia #main-content, soporte inert en BrutalistNav, modal embebido sin trampa de foco en BrutalistModal, activación por teclado en DataTable y ConfirmDialog en reemplazo de window.confirm().",
       "Modo Spark Instantáneo & Higiene de Repo: Flag opt-in VITE_FIREBASE_STORAGE_ENABLED (false por defecto) para omitir el timeout de 2,5s contra Storage y guardar al instante en Firestore, junto a la extracción de archivos pesados del historial activo hacia ver/ (fuera de Git).",
     ],
-    isCurrent: true,
+    isCurrent: false,
   },
   {
     version: "v2.24.0",

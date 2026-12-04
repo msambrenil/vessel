@@ -1,7 +1,14 @@
-import { describe, it, expect } from "vitest";
-import { calculateBatchProximityOffMainThread } from "@/lib/geo/proximityWorkerClient";
+import { describe, it, expect, vi, afterEach } from "vitest";
+import {
+  calculateBatchProximityOffMainThread,
+  resetProximityWorkerForTest,
+} from "@/lib/geo/proximityWorkerClient";
 
 describe("proximityWorkerClient — Cómputo Fuera del Hilo Principal (Main Thread)", () => {
+  afterEach(() => {
+    resetProximityWorkerForTest();
+    vi.unstubAllGlobals();
+  });
   it("calcula distancias con precisión para perfiles con coordenadas", async () => {
     const myCoords = { lat: -34.5885, lng: -58.4376 }; // Obelisco / CABA
     const profiles = [
@@ -44,5 +51,58 @@ describe("proximityWorkerClient — Cómputo Fuera del Hilo Principal (Main Thre
     expect(results[0].s2CellId).toBeDefined();
     expect(results[1].id).toBe("mid");
     expect(results[2].id).toBe("far");
+  });
+
+  it("resuelve con cálculo sincrónico si el Web Worker dispara error (ej. CSP bloqueando blob:)", async () => {
+    resetProximityWorkerForTest();
+
+    class FailingMockWorker {
+      private listeners = new Map<string, Set<EventListenerOrEventListenerObject>>();
+
+      addEventListener(type: string, listener: EventListenerOrEventListenerObject) {
+        if (!this.listeners.has(type)) this.listeners.set(type, new Set());
+        this.listeners.get(type)!.add(listener);
+      }
+
+      removeEventListener(type: string, listener: EventListenerOrEventListenerObject) {
+        this.listeners.get(type)?.delete(listener);
+      }
+
+      postMessage() {
+        queueMicrotask(() => {
+          const errorListeners = this.listeners.get("error");
+          if (errorListeners) {
+            const event = new Event("error");
+            for (const listener of errorListeners) {
+              if (typeof listener === "function") listener(event);
+              else listener.handleEvent(event);
+            }
+          }
+        });
+      }
+
+      terminate() {}
+    }
+
+    vi.stubGlobal("Worker", FailingMockWorker);
+    const originalCreateObjectURL = URL.createObjectURL;
+    URL.createObjectURL = vi.fn(() => "blob:mock-worker");
+
+    try {
+      const results = await calculateBatchProximityOffMainThread(
+        { lat: -34.5885, lng: -58.4376 },
+        [
+          { id: "p1", coordinates: { lat: -34.5885, lng: -58.4376 } },
+          { id: "p2", distanceMeters: 450 },
+        ]
+      );
+
+      expect(results).toEqual([
+        { id: "p1", distanceMeters: 0 },
+        { id: "p2", distanceMeters: 450 },
+      ]);
+    } finally {
+      URL.createObjectURL = originalCreateObjectURL;
+    }
   });
 });

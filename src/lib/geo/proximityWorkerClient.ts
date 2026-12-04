@@ -19,10 +19,22 @@ export interface WorkerProximityOptions {
 }
 
 let workerInstance: Worker | null = null;
-let isWorkerSupported: boolean = false;
+let hasWorkerFailed = false;
+
+export function resetProximityWorkerForTest(): void {
+  if (workerInstance) {
+    try {
+      workerInstance.terminate?.();
+    } catch {
+      // noop
+    }
+  }
+  workerInstance = null;
+  hasWorkerFailed = false;
+}
 
 function getWorker(): Worker | null {
-  if (typeof window === "undefined" || typeof Worker === "undefined") {
+  if (hasWorkerFailed || typeof window === "undefined" || typeof Worker === "undefined") {
     return null;
   }
 
@@ -100,17 +112,70 @@ function getWorker(): Worker | null {
     const blob = new Blob([workerScript], { type: "application/javascript" });
     const url = URL.createObjectURL(blob);
     workerInstance = new Worker(url);
-    isWorkerSupported = true;
     return workerInstance;
   } catch {
-    isWorkerSupported = false;
+    hasWorkerFailed = true;
     return null;
   }
 }
 
+export function computeBatchProximitySync(
+  myCoordinates: { lat: number; lng: number },
+  profiles: Array<{
+    id: string;
+    coordinates?: { lat: number; lng: number } | null;
+    distanceMeters?: number;
+    geohash?: string;
+    s2CellId?: string;
+  }>,
+  options?: WorkerProximityOptions
+): WorkerProximityResult[] {
+  const R = 6371e3;
+  const toRad = Math.PI / 180;
+  const lat1 = myCoordinates.lat * toRad;
+  const lon1 = myCoordinates.lng * toRad;
+
+  const results = profiles.map((p) => {
+    let rawDist = 300;
+    let gh = p.geohash;
+    let s2 = p.s2CellId;
+
+    if (p.coordinates) {
+      const lat2 = p.coordinates.lat * toRad;
+      const lon2 = p.coordinates.lng * toRad;
+      const dLat = lat2 - lat1;
+      const dLon = lon2 - lon1;
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      rawDist = Math.round(R * c);
+
+      if (options?.computeGeohash && !gh) {
+        gh = encodeGeohash(p.coordinates.lat, p.coordinates.lng, 7);
+        s2 = `s2-${gh.substring(0, 4)}-${gh.substring(4)}`;
+      }
+    } else if (p.distanceMeters !== undefined) {
+      rawDist = p.distanceMeters;
+    }
+
+    const item: WorkerProximityResult = { id: p.id, distanceMeters: rawDist };
+    if (gh) item.geohash = gh;
+    if (s2) item.s2CellId = s2;
+    return item;
+  });
+
+  if (options?.sortByProximity) {
+    results.sort((a, b) => a.distanceMeters - b.distanceMeters);
+  }
+
+  return results;
+}
+
 /**
  * Calcula de forma asíncrona en un Web Worker las distancias de un lote de perfiles.
- * Si el entorno no soporta Workers (ej. SSR / Vitest / Happy-DOM), resuelve inmediatamente de forma sincrónica.
+ * Si el entorno no soporta Workers (ej. SSR / Vitest / Happy-DOM) o un Worker falla/expira (ej. CSP),
+ * cae automáticamente a cálculo sincrónico sin colgar la hidratación de perfiles.
  */
 export async function calculateBatchProximityOffMainThread(
   myCoordinates: { lat: number; lng: number },
@@ -120,60 +185,57 @@ export async function calculateBatchProximityOffMainThread(
   const worker = getWorker();
 
   if (!worker) {
-    // Cálculo sincrónico directo para entornos sin soporte de Worker (SSR, Vitest, Happy-DOM)
-    const R = 6371e3;
-    const toRad = Math.PI / 180;
-    const lat1 = myCoordinates.lat * toRad;
-    const lon1 = myCoordinates.lng * toRad;
-
-    const results = profiles.map((p) => {
-      let rawDist = 300;
-      let gh = p.geohash;
-      let s2 = p.s2CellId;
-
-      if (p.coordinates) {
-        const lat2 = p.coordinates.lat * toRad;
-        const lon2 = p.coordinates.lng * toRad;
-        const dLat = lat2 - lat1;
-        const dLon = lon2 - lon1;
-        const a =
-          Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-          Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
-        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-        rawDist = Math.round(R * c);
-
-        if (options?.computeGeohash && !gh) {
-          gh = encodeGeohash(p.coordinates.lat, p.coordinates.lng, 7);
-          s2 = `s2-${gh.substring(0, 4)}-${gh.substring(4)}`;
-        }
-      } else if (p.distanceMeters !== undefined) {
-        rawDist = p.distanceMeters;
-      }
-
-      const item: WorkerProximityResult = { id: p.id, distanceMeters: rawDist };
-      if (gh) item.geohash = gh;
-      if (s2) item.s2CellId = s2;
-      return item;
-    });
-
-    if (options?.sortByProximity) {
-      results.sort((a, b) => a.distanceMeters - b.distanceMeters);
-    }
-
-    return results;
+    return computeBatchProximitySync(myCoordinates, profiles, options);
   }
 
   return new Promise((resolve) => {
     const reqId = `${Date.now()}-${Math.random()}`;
+    let settled = false;
+
+    const cleanup = () => {
+      clearTimeout(timeoutId);
+      worker.removeEventListener("message", handleMessage);
+      worker.removeEventListener("error", handleError);
+    };
+
+    const fallbackToSync = () => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      hasWorkerFailed = true;
+      if (workerInstance === worker) {
+        try {
+          worker.terminate?.();
+        } catch {
+          // noop
+        }
+        workerInstance = null;
+      }
+      resolve(computeBatchProximitySync(myCoordinates, profiles, options));
+    };
 
     const handleMessage = (e: MessageEvent) => {
+      if (settled) return;
       if (e.data && e.data.reqId === reqId) {
-        worker.removeEventListener("message", handleMessage);
+        settled = true;
+        cleanup();
         resolve(e.data.results);
       }
     };
 
+    const handleError = () => {
+      fallbackToSync();
+    };
+
+    const timeoutId = setTimeout(fallbackToSync, 1500);
+
     worker.addEventListener("message", handleMessage);
-    worker.postMessage({ reqId, myCoordinates, profiles, options });
+    worker.addEventListener("error", handleError);
+
+    try {
+      worker.postMessage({ reqId, myCoordinates, profiles, options });
+    } catch {
+      fallbackToSync();
+    }
   });
 }

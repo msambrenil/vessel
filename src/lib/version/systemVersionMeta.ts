@@ -10,6 +10,6 @@ export interface SystemVersionEntry {
   isCurrent?: boolean;
 }
 
-export const CURRENT_SYSTEM_VERSION = "v2.25.0";
-export const SYSTEM_BUILD_TIMESTAMP = "2026-12-04T00:31:00-03:00";
-export const SYSTEM_BUILD_FORMATTED = "04/12/2026, 00:31:00 ART";
+export const CURRENT_SYSTEM_VERSION = "v2.25.1";
+export const SYSTEM_BUILD_TIMESTAMP = "2026-12-04T00:37:00-03:00";
+export const SYSTEM_BUILD_FORMATTED = "04/12/2026, 00:37:00 ART";
